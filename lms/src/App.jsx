@@ -1,0 +1,36 @@
+import React, { Suspense, lazy } from "react";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+
+const Layout = lazy(() => import("./layouts/Layout"));
+const LMSHome = lazy(() => import("./pages/LMSHome"));
+const Course = lazy(() => import("./pages/course"));
+const CourseUnits = lazy(() => import("./sections/course/course-weeks"));
+const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
+const Post = lazy(() => import("./pages/post"));
+const PostDetail = lazy(() => import("./sections/posts/post-detail"));
+const Roster = lazy(() => import("./pages/Roster"));
+const Grading = lazy(() => import("./pages/Grading"));
+const Profile = lazy(() => import("./pages/profile"));
+const App = () => {
+  return (
+    <Router>
+      <Suspense>
+        <Routes>
+          <Route path="/" element={<Layout />}>
+            <Route index element={<LMSHome />} />
+            <Route path="course" element={<Course />} />
+            <Route path="course/:courseId" element={<CourseUnits />} />
+            <Route path="course/:courseId/:weekId" element={<CourseWeekDetail />} />
+            <Route path="post" element={<Post />} />
+            <Route path="post/:postId" element={<PostDetail />} />
+            <Route path="roster" element={<Roster />} />
+            <Route path="grading" element={<Grading />} />
+            <Route path="profile" element={<Profile />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </Router>
+  );
+};
+
+export default App;

@@ -1,0 +1,252 @@
+import { useState } from "react";
+import "./Grading.scss";
+import CircularProgress from "../sections/grading/CircularProgress";
+const Grading = () => {
+    const [isCorrected, setIsCorrected] = useState(true);
+    const [activeStudent, setActiveStudent] = useState(0);
+    
+    const GradingStudentList = [
+        {
+            id: 1,
+            student_profile: "/icons/grading/avatar_base.png",
+            student_name: "Mia Watson",
+            student_email: "mia@mercure.studio",
+            isSubmitted: true,
+            isCorrected: true
+        },
+        {
+            id: 2,
+            student_profile: "/icons/grading/avatar_base.png",
+            student_name: "Mia Watson",
+            student_email: "mia@mercure.studio",
+            isSubmitted: false,
+            isCorrected: true
+        },
+        {
+            id: 3,
+            student_profile: "/icons/grading/avatar_base.png",
+            student_name: "Mia Watson",
+            student_email: "mia@mercure.studio",
+            isSubmitted: true,
+            isCorrected: true
+        },
+        {
+            id: 4,
+            student_profile: "/icons/grading/avatar_base.png",
+            student_name: "Mia Watson",
+            student_email: "mia@mercure.studio",
+            isSubmitted: true,
+            isCorrected: true
+        },
+        {
+            id: 5,
+            student_profile: "/icons/grading/avatar_base.png",
+            student_name: "Mia Watson",
+            student_email: "mia@mercure.studio",
+            isSubmitted: false,
+            isCorrected: false
+        },
+        {
+            id: 6,
+            student_profile: "/icons/grading/avatar_base.png",
+            student_name: "Mia Watson",
+            student_email: "mia@mercure.studio",
+            isSubmitted: true,
+            isCorrected: false
+        },
+        {
+            id: 7,
+            student_profile: "/icons/grading/avatar_base.png",
+            student_name: "Mia Watson",
+            student_email: "mia@mercure.studio",
+            isSubmitted: true,
+            isCorrected: false
+        },
+        {
+            id: 8,
+            student_profile: "/icons/grading/avatar_base.png",
+            student_name: "Mia Watson",
+            student_email: "mia@mercure.studio",
+            isSubmitted: false,
+            isCorrected: false
+        }
+    ]
+
+    return (
+        <div className="grading-container">
+            <div className="grading-content">
+                <div className="grading-header">
+                    <h1>[CS01]Computer Science</h1>
+                    <img className="courses-dropdown-icon" src="/icons/grading/arrow-down.png" alt="arrow-down" />
+                    <div className="spacer" />
+                    <div className="roster-header-search">
+                        <img src="/icons/roster/search.png" alt="search" />
+                        <input type="text" placeholder="Search" />
+                    </div>
+                </div>
+                <div className="grading-body">
+                    <div className="grading-body-list">
+                        <div className="grading-body-list-header">
+                            <h1>All File</h1>
+                            <img src="/icons/roster/arrow-down.png" alt="arrow-down" />
+                            <div className="spacer" />
+                            <div className="corrected-box">
+                                <p className={!isCorrected ? "active" : ""} onClick={() => {setIsCorrected(false); setActiveStudent(0)}}>Uncorrected</p>
+                                <p className={isCorrected ? "active" : ""} onClick={() => {setIsCorrected(true); setActiveStudent(0)}}>Corrected</p>
+                            </div>
+                        </div>
+                        <div className="horizontal-divider"></div>
+                        <div className="homework-header">
+                            <h1>Homework</h1>
+                            {isCorrected ? <p>Corrected</p> : <p style={{backgroundColor: "#ED8936"}}>Uncorrected</p>}
+                            <div className="spacer" />
+                            <img className="cursor-pointer" src="/icons/roster/more.png" alt="more" />
+                        </div>
+                        <div className="grading-body-list-items">
+                            {   GradingStudentList.filter((studentItem) => studentItem.isCorrected === isCorrected).map((studentItem, index) => (
+                                    <div className={`grading-body-list-item ${activeStudent === index ? "active" : ""}`} key={index} onClick={() => setActiveStudent(index)}>
+                                        <div className="grading-body-list-item-header">
+                                            <img className="profile" src={studentItem.student_profile} alt="profile" />
+                                            <div className="profile-info">
+                                                <h1>{studentItem.student_name}</h1>
+                                                <p>{studentItem.student_email}</p>
+                                            </div>
+                                            <div className="spacer"></div>
+                                            <p style={{backgroundColor: studentItem.isSubmitted ? "#48BB78" : "#F56565"}}>{studentItem.isSubmitted ? "Submitted" : "Not Submitted"}</p>
+                                        </div>
+                                        
+                                    </div>
+                                ))
+                            }
+                        </div>
+                        <div className="horizontal-divider"></div>
+                        <div className="homework-header">
+                            <h1>Homework</h1>
+                            <p style={{backgroundColor: "#ED8936"}}>Uncorrected</p>
+                            <div className="spacer" />
+                            <img className="cursor-pointer" src="/icons/roster/more.png" alt="more" />
+                        </div>
+                        <div className="homework-analysis-uncorrected">
+                            <CircularProgress percentage={40} color="#ED8936" />
+                            <div className="uncorrected-counts">
+                                <h1>Uncorrected</h1>
+                                <p>32/50</p>
+                            </div>
+                            <div className="uncorrected-counts">
+                                <h1>Deadline</h1>
+                                <p>2025/03/19</p>
+                            </div>
+                        </div>
+                        <div className="horizontal-divider"></div>
+                        <div className="homework-header">
+                            <h1>Homework</h1>
+                            <p style={{backgroundColor: "#48BB78"}}>Corrected</p>
+                            <div className="spacer" />
+                            <img className="cursor-pointer" src="/icons/roster/more.png" alt="more" />
+                        </div>
+                        <div className="homework-analysis-uncorrected">
+                            <CircularProgress percentage={100} color="#48BB78" />
+                            <div className="uncorrected-counts">
+                                <h1>Corrected</h1>
+                                <p>50/50</p>
+                            </div>
+                            <div className="uncorrected-counts">
+                                <h1>Average Score</h1>
+                                <p>80.5</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="grading-body-content">
+                        <div className="grading-body-content-header">
+                        <img className="profile-image" src={GradingStudentList[activeStudent].student_profile} alt="profile" />
+                            <div className="profile-info">
+                                <h1>{GradingStudentList[activeStudent].student_name}</h1>
+                                <p>{GradingStudentList[activeStudent].student_email}</p>
+                            </div>                        
+                            <div className="task-tab">
+                                <h1>Task</h1>
+                                <p>Homework</p>
+                            </div>       
+                            <div className="task-tab">
+                                <h1>Submission time</h1>
+                                <p>2025/03/19 23:59</p>
+                            </div>   
+                            <div className="spacer"></div>
+                            <div className="action-box">
+                                <img className="cursor-pointer" src="/icons/grading/edit.png" alt="edit" />
+                                <img className="cursor-pointer" src="/icons/grading/archive.png" alt="archive" />
+                                <div className="star-box">
+                                    <img src="/icons/grading/star.png" alt="star" />
+                                </div>
+                            </div>
+                        </div>
+                        <div className="horizontal-divider"></div>
+                        <div className="grading-student-submission-content">
+                            <h1>What is Programming?</h1>
+                            <p>
+                                In this course, we'll be teaching the concepts of the JavaScript programming language and the cool functions you can use with it in the ProcessingJS library. Before you dig in, here's a brief tour of how we teach programming here on Khan Academy, and how we think you can learn the most.
+                                Normally, we teach on Khan Academy using videos, but here in programming land, we teach with something we call "talk-throughs". A talk-through is like a video, but it's actually interactive- you can pause at any time if you want to play with the code yourself, and you can spin-off if you want to make your own version of what we made. Here's an animated GIF of a talk-through (there will be sound in the actual talk-throughs!):
+                            </p>
+                            <div className="image-box">
+                                <img src="/icons/grading/submission-image.png" alt="submission-image" />
+                            </div>
+                        </div>
+                        <div className="spacer" />
+                        <div className="next-page-area">
+                            <p>Next Page</p>
+                            <img src="/icons/grading/arrow-right.png" alt="arrow-right" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div className="grading-ai-assistant">
+                <div className="grading-ai-assistant-header">
+                    <img src="/icons/course/AI_blue.png" alt="AI-icon" />
+                    <p>AI Course</p>
+                    <div className="spacer" />
+                    <img className="cursor-pointer" src="/icons/course/rotate-right.png" alt="arrow-right" />
+                    <img className="cursor-pointer" src="/icons/course/setting-4.png" alt="setting" />
+                </div>
+                <div className="grading-ai-assistant-suggestions">
+                    <div className="suggestion-box">
+                        <p>Rating suggestions</p>
+                        <img src="/icons/roster/suggestion.png" alt="suggestion" />
+                    </div>
+                    <div className="suggestion-box">
+                        <p>Error Detection</p>
+                        <img src="/icons/roster/suggestion.png" alt="suggestion" />
+                    </div>
+                    <div className="suggestion-box">
+                        <p>Job Statistics</p>
+                        <img src="/icons/roster/suggestion.png" alt="suggestion" />
+                    </div>
+                </div>
+                <div className="spacer" />
+                <div className="grading-ai-assistant-footer">
+                    <div className="continue-box">
+                        <p>Continue chatting</p>
+                        <img src="/icons/course/summary.png" alt="summarize" />
+                    </div>
+                    <div className="spacer" />
+                    <img className="cursor-pointer" src="/icons/course/archive-add.png" alt="archive-add" />
+                    <img className="cursor-pointer" src="/icons/course/copy.png" alt="copy" />
+                </div>
+            </div>
+            <div className="grading-footer-container">
+                <div className="grading-footer">
+                    <img className="footer-icon" src="/icons/grading/footer1.png" alt="footer1" />
+                    <img className="footer-icon" src="/icons/grading/footer2.png" alt="footer2" />
+                    <img className="footer-icon" src="/icons/grading/footer3.png" alt="footer3" />
+                    <img className="footer-icon" src="/icons/grading/footer4.png" alt="footer4" />
+                    <img src="/icons/grading/horizontal_line.png" alt="footer5" />
+                    <div className="grading-footer-actions">
+                        <img src="/icons/grading/edit_v2.png" alt="edit" />  
+                        <p>Grading</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+export default Grading;

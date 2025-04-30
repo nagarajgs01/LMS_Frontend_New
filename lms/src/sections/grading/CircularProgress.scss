@@ -1,0 +1,21 @@
+.circular-progress {
+    display: inline-block;
+    margin-top: 1.2rem;
+    margin-left: 1rem;
+  
+    svg {
+      transform: rotate(0deg); // Start from top
+    }
+  
+    .progress-ring__circle {
+      transition: stroke-dashoffset 0.35s;
+      transform: rotate(-90deg);
+      transform-origin: center;
+    }
+  
+    .progress-text {
+      font-size: 1.3rem;
+      fill: #2c3e50;
+      font-weight: bold;
+    }
+  }
