@@ -63,7 +63,7 @@ const LMSHome = () => {
   });
 
   const learningScheduleConstraints = calculateGridSize({
-    desiredMinWidthPx: 500,
+    desiredMinWidthPx: 300,
     desiredMinHeightPx: 350,
     gridLayoutWidth,
     cols,
@@ -72,8 +72,8 @@ const LMSHome = () => {
   });
 
   const postConstraints = calculateGridSize({
-    desiredMinWidthPx: 500,
-    desiredMinHeightPx: 250,
+    desiredMinWidthPx: 300,
+    desiredMinHeightPx: 200,
     gridLayoutWidth,
     cols,
     rowHeight,
@@ -90,7 +90,7 @@ const LMSHome = () => {
   });
 
   const skillGraphConstraints = calculateGridSize({
-    desiredMinWidthPx: 500,
+    desiredMinWidthPx: 300,
     desiredMinHeightPx: 150,
     gridLayoutWidth,
     cols,

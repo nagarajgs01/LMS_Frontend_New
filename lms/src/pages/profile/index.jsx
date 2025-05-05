@@ -1,10 +1,9 @@
 import styles from "./styles.module.scss";
 import { useState } from "react";
-
-
+import About from "./about";
+import MyCourse from "./myCourse";
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
-    const [activeAction, setActiveAction] = useState("Learning");
     return (
     <div className="max-w-[1400px] mx-auto flex flex-col items-center p-8">
       {/* Cover Image */}
@@ -56,55 +55,9 @@ const Profile = () => {
             </div>
             <div className={styles.horizontalDivider}/>
         </div>
-        {/* Analytics Section */}
-        <div className="flex flex-row mt-8 w-[90%]">
-          {/* Analytics Header */}
-          <div className="flex flex-col">
-            <h3 className="text-2xl font-md">Analytics</h3>
-            <div className="flex flex-row gap-2 items-center">
-                <img className="w-4 h-4" src="/icons/profile/eye-slash.png" alt="eye-slash" />
-                <span className="text-sm text-[rgba(160,174,192,1)]">private to you</span>
-            </div>
-          </div>
-          <div className="flex-1"/>
-          {/* Action Tabs */}
-          <div className="flex flex-row gap-2 mr-5">
-            {/* Learning Tabs */}
-            <button
-                onClick={() => setActiveAction('Learning')}
-                className={`cursor-pointer px-4 h-10 rounded-xl text-sm font-medium ${
-                activeAction === 'Learning'
-                    ? 'bg-[rgba(203,213,224,1)] text-gray-800'
-                    : 'text-gray-400'
-                }`}
-            >
-                Learning
-            </button>
-            {/* Posts Tab */}
-            <button
-                onClick={() => setActiveAction('Posts')}
-                className={`cursor-pointer px-4 h-10 rounded-xl text-sm font-medium ${
-                activeAction === 'Posts'
-                    ? 'bg-[rgba(203,213,224,1)] text-gray-800'
-                    : 'text-gray-400'
-                }`}
-            >
-            Posts
-            </button>
-        </div>
-      </div>
-        {/* Analytics Content */}
-        <div className="w-[85%] flex flex-row justify-between text-center text-gray-700 mt-10">
-        {["Courses", "Project Briefs", "Assessments", "Hours Learning"].map((item) => (
-            <>
-            <div>
-                <p className="text-md mb-2 text-[rgba(160,174,192,1)]">{item}</p>
-                <p className="text-2xl font-bold">0</p>
-            </div>
-            {item !== "Hours Learning" && <div className={styles.verticalDivider}/>}
-            </>
-        ))}
-        </div>
+        {/* About Tab */}
+        {activeTab === "About" && <About />}
+        {activeTab === "My course" && <MyCourse />}
     </div>
     )
 }
