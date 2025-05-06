@@ -1,10 +1,12 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styles from "./styles.module.scss";
 import CourseComponent from "../../sections/course/course-page-course";
 import DropdownMenu from "./dropdown-menu";
 const Course = () => {
     const [activeTab, setActiveTab] = useState("My Course");
     const [currentPage, setCurrentPage] = useState(1);
+    const navigate = useNavigate();
     const options = [
         "All",
         "2025 Spring Semester",
@@ -43,6 +45,12 @@ const Course = () => {
                 </div>
                 <div className="flex-1"/>
                 <DropdownMenu options={options} />
+                <button className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
+                    onClick={() => navigate("/course/add-content")}
+                >
+                    <span className="font-light text-[1.6rem]">+</span>
+                    <span className="text-[1rem] mt-[0.1rem]">New Content</span>
+                </button>          
             </div>
             <div className={styles.courseListContainer}>
                 {courseList1.map((course, index) => (

@@ -25,7 +25,7 @@ const DropdownMenu = ({ options = ["All"] }) => {
 
 
   return (
-    <div className="relative inline-block text-left mr-4" ref={dropdownRef}>
+    <div className="relative inline-block text-left mr-1" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="inline-flex justify-center w-full rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"

@@ -37,24 +37,24 @@ const Profile = () => {
         </button>
       </div>
        {/* Tabs */}
-       <div className="w-[90%]">
+      <div className="w-[90%]">
         <div className="flex mt-10 space-x-6 justify-start gap-5">
-            {["About", "My course", "Preferences"].map((item) => (
-                <button
-                key={item}
-                className={`pb-2 cursor-pointer text-xl tracking-wide ${
-                    activeTab === item
-                    ? "border-b-5 border-[rgba(86,111,232,1)]"
-                    : "border-b-5 border-transparent"
-                }`}
-                onClick={() => setActiveTab(item)}
-                >
-                {item}
-                </button>
-            ))}
-            </div>
-            <div className={styles.horizontalDivider}/>
+          {["About", "My course", "Preferences"].map((item) => (
+              <button
+              key={item}
+              className={`pb-2 cursor-pointer text-xl tracking-wide ${
+                  activeTab === item
+                  ? "border-b-5 border-[rgba(86,111,232,1)]"
+                  : "border-b-5 border-transparent"
+              }`}
+              onClick={() => setActiveTab(item)}
+              >
+              {item}
+              </button>
+          ))}
         </div>
+        <div className={styles.horizontalDivider}/>
+      </div>
         {/* About Tab */}
         {activeTab === "About" && <About />}
         {activeTab === "My course" && <MyCourse />}

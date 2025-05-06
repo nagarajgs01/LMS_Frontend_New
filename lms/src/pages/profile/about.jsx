@@ -94,10 +94,9 @@ const About = () => {
             {activeAction == "Learning" && (
                 <>
                 <h3 className="text-2xl font-md">Let's start learning</h3>
-
                     <div className={styles.courseListContainer}>
-                        {courseList1.map((course, index) => (
-                            <div key={index} className={styles.course}>
+                        {courseList1.map((course, key) => (
+                            <div key={key} className={styles.course}>
                                 <CourseComponent {...course} />
                             </div>
                         ))}
