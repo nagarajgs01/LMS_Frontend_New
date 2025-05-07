@@ -1,14 +1,9 @@
 
 
-.horizontal-line {
-    width: calc(100% + 2rem);
-    height: 1px;
-    border: 1px dashed rgba(226, 232, 240, 1);
-    margin: 1rem auto 1rem -1rem;
-}
+
 
 .chat-container {
-    max-width: 100%;
+    width: 100%;
     display: flex;   
     flex-direction: column;
     height: 100%;
@@ -60,6 +55,12 @@
     }
     .spacer {
         flex: 1;
+    }
+    .horizontal-line {
+        width: 100%;
+        height: 1px;
+        border: 1px dashed rgba(226,232,240,1);
+        margin: 1rem auto;
     }
     .chat-input-container {
         width: 100%;

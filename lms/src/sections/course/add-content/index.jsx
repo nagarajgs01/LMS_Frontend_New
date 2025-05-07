@@ -17,11 +17,15 @@ const AddContent = () => {
 
     const resize = () => {
         const el = textareaRef.current;
-        if (el) {
+        if (el && el.value !== "") {
             el.style.height = "auto";       // Reset height
             el.style.height = `${el.scrollHeight}px`; // Adjust to content
+        } else {
+            el.style.height = "30px";
         }
     };
+
+    useEffect(resize, [courseDetails[activeIndex].description]);
     const updateCourseDetail = (index, field, value) => {
         const newDetails = [...courseDetails];
         newDetails[index][field] = value;
@@ -146,7 +150,7 @@ const AddContent = () => {
                             value={courseDetails[activeIndex].title}
                             onChange={(e) => updateCourseDetail(activeIndex, 'title', e.target.value)}
                             placeholder="Untitled Page"
-                            className={`text-3xl font-semibold mt-6 bg-transparent border-none focus:outline-none w-full ${courseDetails[activeIndex].title === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
+                            className={`placeholder:text-[rgba(160,174,192,1)] text-3xl font-semibold mt-6 bg-transparent border-none focus:outline-none w-full ${courseDetails[activeIndex].title === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
                         />
                        <div className="flex items-start gap-2 mt-2 text-[rgba(160,174,192,1)]">
                             {courseDetails[activeIndex].description === "" && (
@@ -165,7 +169,7 @@ const AddContent = () => {
                                         resize()
                                     }
                                 }
-                                className={`bg-transparent border-none focus:outline-none w-full resize-none text-lg font-medium ${courseDetails[activeIndex].description === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
+                                className={`h-[30px] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none w-full resize-none text-lg font-medium ${courseDetails[activeIndex].description === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
                                 placeholder="Write something here.."
                             />
                         </div>

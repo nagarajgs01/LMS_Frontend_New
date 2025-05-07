@@ -78,6 +78,8 @@ $secondary-color: #718096;
         }
     }
     .chat {
+        width: 100%;
+        height: 100%;
         position: relative;
         padding: 1rem;
         border-radius: 1rem;
@@ -91,9 +93,6 @@ $secondary-color: #718096;
 
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px); /* for Safari */
-        overflow: hidden;
-        overflow-x: auto; 
-        overflow-y: auto; 
     }
     .assignments {
         width: 100%;
@@ -101,19 +100,14 @@ $secondary-color: #718096;
         background-color: #FFFFFF;
         border-radius: 1rem;
         padding: 1rem;
-        overflow: hidden;
-        overflow-x: auto; 
-        overflow-y: auto; 
     }
-    .course {
+    .course1 {
         width: 100%;
         height: 100%;
         background-color: #FFFFFF;
         border-radius: 1rem;
         padding: 1rem;
-        overflow: hidden;
-        overflow-x: auto; 
-        overflow-y: auto; 
+        z-index: 0;
     }
     .learning-schedule {
         width: 100%;
@@ -121,9 +115,6 @@ $secondary-color: #718096;
         background-color: #FFFFFF;
         border-radius: 1rem;
         padding: 1rem;
-        overflow: hidden;
-        overflow-x: auto; 
-        overflow-y: auto; 
     }
     .posts {
         width: 100%;
@@ -131,27 +122,19 @@ $secondary-color: #718096;
         background-color: #FFFFFF;
         border-radius: 1rem;
         padding: 1rem;
-        overflow: hidden;
-        overflow-x: auto; 
-        overflow-y: auto; 
     }
     .announcements {
         width: 100%;
         height: 100%;
         background-color: #FFFFFF;
         border-radius: 1rem;
-        overflow: hidden;
-        overflow-x: auto; 
-        overflow-y: auto; 
     }
     .skill-graph {
         width: 100%;
         height: 100%;
         background-color: #FFFFFF;
         border-radius: 1rem;
-        overflow: hidden;
-        overflow-x: auto; 
-        overflow-y: auto; 
+        padding: 1rem;
     }
     .grid-layout-container {
         // margin-left: -25px;

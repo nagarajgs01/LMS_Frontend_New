@@ -23,6 +23,9 @@ const ChatComponent = () => {
           <span className="text-[1rem]">New</span>
         </button>
       </div>
+      {/* Horizontal Line */}
+      {/* <div className="w-full mt-2 h-[1px] border-t border-dashed border-[rgba(226,232,240,1)]" />
+       */}
       <div className="horizontal-line" />
       <h1 className="text-[2.5rem] font-medium">
           Welcome back, <br></br> Mia ! 👋
