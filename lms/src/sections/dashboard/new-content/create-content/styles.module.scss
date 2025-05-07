@@ -10,6 +10,50 @@
     gap: 1rem;
     margin-top: 0rem;
 }
+
+.correctedBox {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.1rem;
+    border: 1px solid #CBD5E0;
+    border-radius: 0.5rem;
+    padding: 0.1rem 0.1rem;
+    .submitted {
+        font-size: 0.9rem;
+        letter-spacing: 0.05em;
+        color: #A0AEC0;
+        cursor: pointer; 
+        border-radius: 0.5rem;
+        padding: 0.1rem 0.5rem;
+        transition: background-color 0.3s ease;
+        &:hover {
+            color: white;
+            background-color: #566FE8;
+        }
+        &.active {
+            color: white;
+            background-color: #566FE8;
+        }
+    }
+    .notSubmitted {
+        font-size: 0.9rem;
+        letter-spacing: 0.05em;
+        color: #A0AEC0;
+        cursor: pointer; 
+        border-radius: 0.5rem;
+        padding: 0.1rem 0.5rem;
+        transition: background-color 0.3s ease;
+        &:hover {
+            color: white;
+            background-color: rgba(203, 213, 224, 1);
+        }
+        &.active {
+            color: white;
+            background-color: rgba(203, 213, 224, 1);
+        }
+    }
+}
 .courseUnitsContent {
     max-width: 95%;
     display: flex;

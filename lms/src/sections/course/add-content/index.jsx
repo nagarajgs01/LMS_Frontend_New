@@ -108,7 +108,7 @@ const AddContent = () => {
                                     </button>
                                 ) :
                                 (
-                                    <button className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-[#F1F4F9] cursor-pointer transition-colors duration-200`}
+                                    <button className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 cursor-pointer transition-colors duration-200`}
                                 >
                                     <img src="/icons/course/notstarted.png" alt="not-started" />
                                 </button>
