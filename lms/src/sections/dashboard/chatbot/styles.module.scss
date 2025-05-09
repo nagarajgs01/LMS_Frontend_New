@@ -1,20 +1,16 @@
-
-
-
-
-.chat-container {
+.chatContainer {
     width: 100%;
     display: flex;   
     flex-direction: column;
     height: 100%;
     font-family: 'Inter', sans-serif;
-    .chat-header {
+    .chatHeader {
         margin-top: 1rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        .chat-menu {
+        .chatMenu {
             width: 32px;
             height: 32px;
             border: 1px solid #A0AEC0;
@@ -22,13 +18,13 @@
             cursor: pointer;
             margin-left: 10px;
         }
-        .chat-title {
+        .chatTitle {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
         }
-        .glass-button {
+        .glassButton {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -56,13 +52,13 @@
     .spacer {
         flex: 1;
     }
-    .horizontal-line {
+    .horizontalLine {
         width: 100%;
         height: 1px;
         border: 1px dashed rgba(226,232,240,1);
         margin: 1rem auto;
     }
-    .chat-input-container {
+    .chatInputContainer {
         width: 100%;
         display: flex;
         flex-direction: column;
@@ -70,7 +66,7 @@
         border-radius: 1rem;
         padding: 0.7rem;
         margin: 0.1rem auto;
-        .chat-course {
+        .chatCourse {
             display: flex;
             align-items: center;
             justify-content: center;
@@ -79,7 +75,7 @@
             padding: 0.2rem 0.3rem;
             width: 100px;
             cursor: pointer;
-            .chat-course-icon {
+            .chatCourseIcon {
                 margin-left: -0.2rem;
             }
             p {
@@ -90,8 +86,8 @@
             }
             
         }
-        .chat-input-message {
-            .chat-textarea {
+        .chatInputMessage {
+            .chatTextarea {
                 border: none;
                 outline: none;
                 background-color: transparent;
@@ -107,22 +103,22 @@
                 letter-spacing: 0.05em;
             }
               
-            .chat-textarea::placeholder {
+            .chatTextarea::placeholder {
                 color: #A0AEC0;
             }
         }
-        .chat-footer {
+        .chatFooter {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            .chat-footer-icon {
+            .chatFooterIcon {
                 cursor: pointer;
                 margin-right: 5px;
             }
             .spacer {
                 flex: 1;
             }
-            .chat-footer-send {
+            .chatFooterSend {
                 cursor: pointer;
                 background-color: #566FE8;
                 color: white;

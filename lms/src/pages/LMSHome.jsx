@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import GridLayout from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
-import ChatComponent from "../sections/dashboard/ChatComponent";
+import ChatComponent from "../sections/dashboard/chatbot";
 import AssignmentComponent from "../sections/assignments/AssignmentComponent";
 import DashboardCourse from "../sections/course/dashboard-course";
 import LearningScheduleComponent from "../sections/learning_schedule/LearningScheduleComponent";
