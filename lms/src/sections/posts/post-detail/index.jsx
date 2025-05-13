@@ -1,8 +1,10 @@
 import { useParams, useNavigate } from "react-router-dom";
-import React from "react";
+import React, { useState } from "react";
 import styles from "./styles.module.scss";
 import Comment from "./comment";
+import ChatComponent from "../../dashboard/new-content/create-content/chatbot/index";
 const PostDetail = () => {
+    const [isChatbotOpen, setIsChatbotOpen] = useState(false);
     const { postId } = useParams();
     const navigate = useNavigate();
     const commentData = {
@@ -129,6 +131,17 @@ const PostDetail = () => {
                     <Comment {...commentData} />
                 </div>
             </div>
+            {/* Chatbot */}
+            {!isChatbotOpen && (
+                    <div className="fixed bottom-6 right-6 z-50">
+                        <img src="/icons/add-content/chatbot.png" alt="Floating Icon" 
+                            className="rounded-full cursor-pointer hover:scale-110 transition-all duration-300"
+                         onClick={() => {
+                            setIsChatbotOpen(true);
+                        }}/>
+                    </div>
+            )}
+            {isChatbotOpen && <ChatComponent setIsChatbotOpen={setIsChatbotOpen}/>}
         </div>
     );
 };
