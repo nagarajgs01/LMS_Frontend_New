@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./Roster.scss";
 
 const Roster = () => {
+    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState("Students");
     const [activeView, setActiveView] = useState("List");
     const [activeClass, setActiveClass] = useState(0);
@@ -125,6 +127,26 @@ const Roster = () => {
     ]
 
     return (
+        <div className="w-full">
+            <div className="w-full flex items-center justify-between px-6 py-3">
+                {/* Back Button */}
+                <button className="cursor-pointer hover:opacity-70 transition-opacity duration-300" onClick={() => navigate(-1)}>
+                    <img src="/icons/course/arrow-left-v2.png" alt="arrow-left" />
+                </button>
+                {/* Title */}
+                <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
+                    [CS01]Computer programming - Roster
+                    <img src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
+                </div>
+
+                {/* Next Button */}
+                <button className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1">
+                    Create group
+                    <img src="/icons/course/arrow-right-v2.png" alt="arrow-right" />
+                </button>
+            </div>
+            <div className="horizontal-divider"></div>
+
         <div className="roster-container">
             <div className="roster-content">
                 <div className="roster-header">
@@ -318,6 +340,7 @@ const Roster = () => {
                     <img className="footer-icon" src="/icons/roster/footer-icon4.png" alt="course-footer4" />
                 </div>
             </div>
+        </div>
         </div>
     )
 }

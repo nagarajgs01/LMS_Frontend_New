@@ -9,7 +9,7 @@ const Layout = () => {
 
   const location = useLocation();
   // Hide layout only for course content pages
-  const hideLayout = /^\/(course\/\d+\/\d+|post\/\d+|course\/add-content)|create\/[a-zA-Z]+$/.test(location.pathname);
+  const hideLayout = /^\/(course\/\d+\/\d+|post\/\d+|course\/add-content|create\/[a-zA-Z]+|roster\/?)$/.test(location.pathname);
   // const [searchTerm, setSearchTerm] = useState("");
   return (
     <div className="layout-container">

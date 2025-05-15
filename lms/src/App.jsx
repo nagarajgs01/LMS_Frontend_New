@@ -8,7 +8,7 @@ const CourseUnits = lazy(() => import("./sections/course/course-weeks"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
 const PostDetail = lazy(() => import("./sections/posts/post-detail"));
-const Roster = lazy(() => import("./pages/Roster"));
+const Roster = lazy(() => import("./pages/roster"));
 const Grading = lazy(() => import("./pages/Grading"));
 const Profile = lazy(() => import("./pages/profile"));
 const AddContent = lazy(() => import("./sections/course/add-content"));

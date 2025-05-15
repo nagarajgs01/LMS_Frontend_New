@@ -98,7 +98,7 @@ const Post = () => {
                 </div>
                 <button className="flex items-center gap-2 ml-3 px-4 py-1 bg-[rgba(86,111,232,1)] cursor-pointer text-white rounded-lg font-medium text-sm hover:bg-[rgba(86,111,232,0.8)] transition">
                   <span className="text-lg">+</span>
-                    <span>New Post</span>
+                    <span>New Post</span> 
                 </button>
             </div>
             <div className="flex items-flex-start gap-8">
