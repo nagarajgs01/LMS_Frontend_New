@@ -35,6 +35,9 @@ const Profile = () => {
         <button className="cursor-pointer mr-10 px-4 py-2 border border-[rgba(203,213,224,1)] rounded-lg text-gray-700 hover:bg-gray-100 transition">
             Edit Profile
         </button>
+        <button className="cursor-pointer mr-10 px-4 py-2 border border-[rgba(203,213,224,1)] rounded-lg text-gray-700 hover:bg-gray-100 transition">
+            Settings
+        </button>
       </div>
        {/* Tabs */}
       <div className="w-[90%]">
