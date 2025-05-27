@@ -1,5 +1,5 @@
 import styles from './styles.module.scss';
-
+import ChatHeader from './header';
 const ChatMainComponent = () => {
     const chatIcons = [
         { src: "icons/chat/cut.png", alt: "cut"},
@@ -9,9 +9,15 @@ const ChatMainComponent = () => {
         { src: "icons/chat/video-square.png", alt: "video-square"}
       ];
     return (
-        <div className='flex flex-col flex-1 p-2'>
-            <div className="flex-1 flex flex-col justify-end items-start text-left mb-8 ml-3">
-                <h1 className="text-2xl font-bold">Welcome back, Michael! 👋</h1>
+        <>
+            {/* Header */}
+            <div className="border-b border-[rgba(203,213,224,1)] px-6 py-[11.5px] h-[57px]">
+                <ChatHeader params={ { label: "Chat" } }/>
+            </div>
+            {/* Content */}
+            <div className='flex flex-col flex-1 p-2 h-full'>
+                <div className="flex-1 flex flex-col justify-end items-start text-left mb-8 ml-3">
+                    <h1 className="text-2xl font-bold">Welcome back, Michael! 👋</h1>
                 <p className="text-sm text-gray-500 mt-2">Every small step forward brings you closer to your big dream.</p>
             </div>
             {/* Input */}
@@ -35,8 +41,9 @@ const ChatMainComponent = () => {
                     <img src="icons/chat/send-star.png" alt="send-star"/>
                 </div>
                 </div>
+                </div>
             </div>
-        </div>
+        </>
     )
 }
 

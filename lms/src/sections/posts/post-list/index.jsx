@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import styles from "./styles.module.scss";
 
-const PostComponent = ({ posts }) => {
+const PostComponent = ({ posts, onSelectPost }) => {
   const navigate = useNavigate();
   return (
     <div className={styles.postListContainer}>
@@ -40,7 +40,7 @@ const PostComponent = ({ posts }) => {
                     </div>
                 </div>
                 <div className={styles.spacer} />
-                <a onClick={() => navigate(`/post/${post.postId}`)}> Learn more</a>
+                <a onClick={() => onSelectPost(post.postId)}> Learn more</a>
             </div>
             </div>
         ))}

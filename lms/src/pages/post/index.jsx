@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import PostList from "../../sections/posts/post-list";
+import styles from "./styles.module.scss";
 import { useDropdown } from "./useDropDown";
 import NewPostModal from "./NewPostModal";
 const Post = () => {
@@ -49,7 +50,7 @@ const Post = () => {
     }
     const posts = Array(8).fill(null).map(() => ({ ...postTemplate }));
     return (
-        <div className="flex items-center justify-center flex-col">
+        <div className="flex items-center justify-center">
             {/* Post Header */}
             <div className="flex items-center justify-center gap-4 mt-10">
                     {postContentCategories.map((item, index) => (

@@ -8,7 +8,6 @@ const Chat = () => {
     const [selectedChatSection, setSelectedChatSection] = useState('ai');
     const [selectedChatSectionParams, setSelectedChatSectionParams] = useState({});
     const Section = CHAT_SECTION_MAP[selectedChatSection];
-    const HeaderComponent = Section.header;
     const ContentComponent = Section.content;
 
     useEffect(() => {
@@ -48,16 +47,7 @@ const Chat = () => {
 
             {/* Main Content */}
             <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl">
-                {/* Header */}
-                <div className="border-b border-[rgba(203,213,224,1)] px-6 py-[11.5px] h-[57px]">
-                    {/* Header */}
-                    {HeaderComponent && <HeaderComponent params={selectedChatSectionParams}/>}
-                </div>
-                
-                {/* Scrollable Content Area */}
-                <div className="flex-1 overflow-y-auto">
-                    {ContentComponent && <ContentComponent />}
-                </div>
+                <ContentComponent selectedChatSectionParams={selectedChatSectionParams}/>
             </div>
         </div>
     );

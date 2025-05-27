@@ -13,7 +13,7 @@ const PostHeader = ({params}) => {
             <div className="flex items-center space-x-2">
                 {/* Create Button */}
                 <button className="w-16 h-8 cursor-pointer bg-[rgba(86,111,232,1)] hover:bg-[rgba(75,89,177,1)] rounded-lg flex items-center justify-center transition-all duration-300">
-                <span className="text-white text-sm">Create</span>
+                <span className="text-white text-sm" >Create</span>
                 </button>
 
                 {/* Search Box */}

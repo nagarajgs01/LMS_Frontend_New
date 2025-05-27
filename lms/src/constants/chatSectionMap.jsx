@@ -8,7 +8,6 @@ export const CHAT_SECTION_MAP = {
     id: 'ai',
     title: 'AI Course',
     icon: '/icons/chat/ai-icon.png',
-    header: ChatHeader,
     content: ChatMainComponent,
   },
   announcement: {
@@ -47,7 +46,6 @@ export const CHAT_SECTION_MAP = {
     id: 'post',
     title: 'Post',
     icon: '/icons/chat/post-icon.png',
-    header: PostHeader,
     content: PostMainComponent,
   },
   // Add more sections as needed
