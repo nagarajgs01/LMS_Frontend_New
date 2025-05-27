@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import PostList from "../../sections/posts/post-list";
 import { useDropdown } from "./useDropDown";
+import NewPostModal from "./NewPostModal";
 const Post = () => {
     const categories = [
         { label: "Homework", color: "bg-sky-400" },
@@ -23,6 +24,7 @@ const Post = () => {
     const [selectedCategory, setSelectedCategory] = useState(categories[0].label);
     const [selectedSort, setSelectedSort] = useState("Sort");
     const sortDropdown = useDropdown();
+    const [showNewPostModal, setShowNewPostModal] = useState(false);
     const handleSortSelect = (item) => {
         setSelectedSort(item);
         sortDropdown.close();
@@ -32,7 +34,7 @@ const Post = () => {
         title: "TCP mode measurement",
         time: "12:14 PM",
         postType: "Question",
-        body: "In this course, we'll be teaching the concepts of the JavaScript programming language and the cool ...",
+        body: "In this course, we'll be teaching the concepts of the JavaScript programming language and the cool functions you can use with it in the ProcessingJS library. Before you dig in, here's a brief tour of how we teach...",
         instructor: {
         name: "Sylvia Reyes",
         role: "Instructor",
@@ -73,6 +75,21 @@ const Post = () => {
                             </div>
                         )}
                 </div>
+                
+                <div className={styles.spacer} />
+                <div className={styles.postHeaderSearch}>
+                    <img src="icons/search.png" alt="search" />
+                    <input type="text" placeholder="Search" />
+                </div>
+                <button
+                    className="flex items-center gap-2 ml-3 px-4 py-1 bg-[rgba(86,111,232,1)] cursor-pointer text-white rounded-lg font-medium text-sm hover:bg-[rgba(86,111,232,0.8)] transition"
+                    onClick={() => setShowNewPostModal(true)}
+                >
+                    <span className="text-lg">+</span>
+                    <span>New Post</span>
+                </button>
+            </div>
+            <div className="flex items-flex-start gap-8">
                 {/* Post Categories */}
                 {categories.map((item) => (
                     <div
@@ -95,11 +112,7 @@ const Post = () => {
                     </div>
                 </div>
             </div>
-            {/* Post Content */}
-            <div className="w-full px-10">
-                {/* Post Content Items */}
-                <PostList posts={posts} />
-            </div>
+            <NewPostModal open={showNewPostModal} onClose={() => setShowNewPostModal(false)} />
         </div>
     )
 }
