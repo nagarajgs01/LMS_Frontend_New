@@ -1,6 +1,10 @@
+import { useState } from 'react';
+import NewPostModal from './NewPostModal';
 
 const PostHeader = ({params}) => {
     const { label } = params;
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
     return (
         <div className='flex flex-row justify-between flex-1'>
             {/* Left: Icon + Title */}
@@ -12,8 +16,11 @@ const PostHeader = ({params}) => {
             {/* Right: Buttons + Search */}
             <div className="flex items-center space-x-2">
                 {/* Create Button */}
-                <button className="w-16 h-8 cursor-pointer bg-[rgba(86,111,232,1)] hover:bg-[rgba(75,89,177,1)] rounded-lg flex items-center justify-center transition-all duration-300">
-                <span className="text-white text-sm" >Create</span>
+                <button 
+                    className="w-16 h-8 cursor-pointer bg-[rgba(86,111,232,1)] hover:bg-[rgba(75,89,177,1)] rounded-lg flex items-center justify-center transition-all duration-300"
+                    onClick={() => setIsModalOpen(true)}
+                >
+                    <span className="text-white text-sm">Create</span>
                 </button>
 
                 {/* Search Box */}
@@ -28,6 +35,9 @@ const PostHeader = ({params}) => {
                     />
                 </div>
             </div>
+
+            {/* New Post Modal */}
+            <NewPostModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
         </div>
     )
 }

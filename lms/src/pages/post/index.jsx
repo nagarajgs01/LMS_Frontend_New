@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import PostList from "../../sections/posts/post-list";
 import styles from "./styles.module.scss";
 import { useDropdown } from "./useDropDown";
-import NewPostModal from "./NewPostModal";
+import NewPostModal from "../../sections/chat/post-main-component/NewPostModal";
 const Post = () => {
     const categories = [
         { label: "Homework", color: "bg-sky-400" },
