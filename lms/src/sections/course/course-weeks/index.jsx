@@ -1,11 +1,25 @@
 import styles from "./styles.module.scss";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
 const CourseUnits = () => {
 
     const { courseId } = useParams();
     const [activeUnit, setActiveUnit] = useState(0);
     const navigate = useNavigate();
+    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+    const [courseName, setCourseName] = useState("");
+    useEffect(() => {
+        const fetchCourseName = async () => {
+            try {
+                const response = await axios.get(`${API_DOMAIN}/course/selectById/${courseId}`);
+                setCourseName(response.data.data.name);
+            } catch (error) {
+                console.error("Error fetching course name:", error);
+            }
+        }
+        fetchCourseName();
+    }, [courseId]);
     const courseDetails = [
         {
             unit: "WEEK 1",
@@ -81,7 +95,7 @@ const CourseUnits = () => {
         <div className={styles.courseUnitsContainer}>
             <div className={styles.courseUnitsContent}>
                 <div className={styles.courseUnitsCategory}>
-                    <p>[CS01]Computer programming - JavaScript and the web</p>
+                    <p>{courseName}</p>
                     <div className={styles.unitsSkills}>
                         <p>8 WEEKS</p>
                         <p>·</p>

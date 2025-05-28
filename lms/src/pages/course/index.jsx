@@ -1,12 +1,16 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./styles.module.scss";
 import CourseComponent from "../../sections/course/course-page-course";
 import DropdownMenu from "./dropdown-menu";
+import axios from "axios";
 const Course = () => {
     const [activeTab, setActiveTab] = useState("My Course");
+    const [courseList, setCourseList] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(10);
     const navigate = useNavigate();
+    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     const options = [
         "All",
         "2025 Spring Semester",
@@ -22,12 +26,44 @@ const Course = () => {
             skills: "95",
             classTime: "April 18 09:00",
             classroom: "I-A Room #200",
-            Favorite: false,
+            favorite: false,
             id: 1
     }
     const courseList1 = Array(8)
     .fill(null)
-    .map(() => ({ ...courseTemplate }));
+    .map(() => ({ ...courseTemplate }));// fetch data from backend
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
+                console.log(response.data.data);
+                if (response.data.data) {
+                    for (const course of response.data.data) {
+                        const transformedCourses = response.data.data.map(course => ({
+                            id: course.id,
+                            instructor: course.instructorName,
+                            title: course.name,
+                            units: courseTemplate.units,
+                            skills: courseTemplate.skills,
+                            classTime: courseTemplate.classTime,
+                            classroom: courseTemplate.classroom,
+                            favorite: courseTemplate.favorite
+                        }));
+                        setCourseList(transformedCourses);
+                    }
+                }
+            } catch (error) {
+                console.error("Error fetching messages:", error);
+            }
+            }
+        fetchData();
+    }, []);
+    // pagination
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const paginatedCourses = courseList.slice(startIndex, endIndex);
+    const totalPages = Math.ceil(courseList.length / itemsPerPage);
+    
     return (
         <div className={styles.coursesContainer}>
             <div className={styles.tabsContainer}>
@@ -53,26 +89,49 @@ const Course = () => {
                 </button>          
             </div>
             <div className={styles.courseListContainer}>
-                {courseList1.map((course, index) => (
+                {paginatedCourses.map((course, index) => (
                     <div key={index} className={styles.course}>
                         <CourseComponent {...course} />
                     </div>
                 ))}
             </div>
             <div className={styles.paginationContainer}>
-                <img className={styles.arrowLeftIcon} src="icons/course/arrow-left.png" alt="arrow-left" />
-                <span className={`${styles.paginationNumber} ${currentPage === 1 ? "active" : ""}`} onClick={() => setCurrentPage(1)}>1</span>
-                <span className={`${styles.paginationNumber} ${currentPage === 2 ? "active" : ""}`} onClick={() => setCurrentPage(2)}>2</span>
-                <img className={styles.moreIcon} src="icons/course/more.png" alt="more" />
-                <span className={`${styles.paginationNumber} ${currentPage === 9 ? "active" : ""}`} onClick={() => setCurrentPage(9)}>9</span>
-                <span className={`${styles.paginationNumber} ${currentPage === 10 ? "active" : ""}`} onClick={() => setCurrentPage(10)}>10</span>
-                <img className={styles.arrowRightIcon} src="icons/course/arrow-right_v2.png" alt="arrow-right" />
+                <img
+                    className={styles.arrowLeftIcon}
+                    src="/icons/course/arrow-left.png"
+                    alt="arrow-left"
+                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                />
+                {[...Array(totalPages)].map((_, i) => (
+                    <span
+                    key={i}
+                    className={`${styles.paginationNumber} ${currentPage === i + 1 ? styles.active : ""}`}
+                    onClick={() => setCurrentPage(i + 1)}
+                    >
+                    {i + 1}
+                    </span>
+                ))}
+                <img
+                    className={styles.arrowRightIcon}
+                    src="/icons/course/arrow-right_v2.png"
+                    alt="arrow-right"
+                    onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                />
                 <span className={styles.linesPerPage}>Lines per page</span>
                 <div className={styles.linesPerPageContainer}>
-                    <span className={styles.linesPerPageNumber}>1</span>
-                    <span className={styles.linesPerPageTotal}>/</span>
-                    <span className={styles.linesPerPageTotal}>3</span>
-                    <img className={styles.linesPerPageIcon} src="icons/course/arrow-down.png" alt="arrow-down" />
+                    <select
+                    value={itemsPerPage}
+                    onChange={(e) => {
+                        setItemsPerPage(Number(e.target.value));
+                        setCurrentPage(1); // Reset to page 1 on change
+                    }}
+                    >
+                    {[5, 10, 20].map((count) => (
+                        <option key={count} value={count}>
+                        {count}
+                        </option>
+                    ))}
+                    </select>
                 </div>
             </div>
         </div>

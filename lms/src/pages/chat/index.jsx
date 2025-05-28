@@ -47,7 +47,7 @@ const Chat = () => {
 
             {/* Main Content */}
             <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl">
-                <ContentComponent selectedChatSectionParams={selectedChatSectionParams}/>
+               {ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams}/>}
             </div>
         </div>
     );

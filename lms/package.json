@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "start": "vite dev",
-    "dev": "vite",
+    "dev": "vite --mode local",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "vite:build": "vite build --mode production"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.0.17",
+    "axios": "^1.9.0",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.511.0",
     "react": "^19.0.0",
