@@ -251,7 +251,7 @@ const LMSHome = () => {
 
   const getCourseWidth = () => {
     if (!screenSize.isSmall) return 8;    // 6 units on large screens
-    return 5;                           // 4 units on small screens (default)
+    return 4.5;                           // 4 units on small screens (default)
   };
 
   const getLearningScheduleHeight = () => {
@@ -279,12 +279,12 @@ const LMSHome = () => {
   //   // Add more items here
   // ];
   const layout = [
-    { i: 'chat', x: 0, y: 0, w: getChatWidth(), h: 22, ...chatConstraints},
-    { i: 'assignments', x: 4, y: 6.5, w: 5, h: 8, ...assignmentConstraints},
+    { i: 'chat', x: 0, y: 0, w: getChatWidth(), h: screenSize.isSmall ? 22 : 23, ...chatConstraints},
+    { i: 'assignments', x: 4, y: 6.5, w: screenSize.isSmall ? 4.5 : 5, h: screenSize.isSmall ? 8 : 9, ...assignmentConstraints},
     { i: 'course1', x: 4, y: 0, w: getCourseWidth(), h: 6.5, ...courseConstraints},
-    { i: 'learning-schedule', x: 9, y: 0, w: 3, h: screenSize.isSmall ? 14.5 : 15.5, ...learningScheduleConstraints},
-    { i: 'posts', x: 4, y: 11, w: 5, h: 7.5, ...postConstraints},
-    ...(showSkillGraph ? [{ i: 'skill-graph', x: skillGraphPos.x, y: skillGraphPos.y, w: 3, h: 7.5, ...skillGraphConstraints}] : [])
+    { i: 'learning-schedule', x: 9, y: 0, w: screenSize.isSmall ? 3.5 : 3, h: screenSize.isSmall ? 14.5 : 16.5, ...learningScheduleConstraints},
+    { i: 'posts', x: 4, y: 11, w: screenSize.isSmall ? 4.5 : 5, h: 7.5, ...postConstraints},
+    ...(showSkillGraph ? [{ i: 'skill-graph', x: skillGraphPos.x, y: skillGraphPos.y, w: 3.5, h: 7.5, ...skillGraphConstraints}] : [])
   ];
 
   useEffect(() => {
