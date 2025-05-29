@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import axios from "axios";
 import GridLayout from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
@@ -49,6 +50,8 @@ const LMSHome = () => {
   const learningScheduleRef = useRef(null);
   const postsRef = useRef(null);
   const skillGraphRef = useRef(null);
+  const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+
   useEffect(() => {
     const refs = [
       chatRef,
@@ -72,6 +75,7 @@ const LMSHome = () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isEditingWidget]);
+
   const courseList1 = [
     {
       instructor: "Sylvia Reyes",
@@ -86,6 +90,30 @@ const LMSHome = () => {
       avatar: "/icons/course/instructor.png",
     },
   ];
+  const [courseList, setCourseList] = useState([]);
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
+        if(response.data.data) {
+          for(const course of response.data.data) {
+            const transformedCourses = response.data.data.map(course => ({
+              id: course.id,
+              instructor: course.instructorName,
+              title: course.name,
+              subtitle: courseList1[0].subtitle,
+              avatar: courseList1[0].avatar
+            }));
+            setCourseList(transformedCourses.slice(0, 2));
+          } 
+        }
+      } catch (error) {
+        console.error("Error fetching course data:", error);
+      }
+    };
+    fetchData();
+  }, []);
+
   const posts = [
   {
     title: "Test post",
@@ -127,7 +155,7 @@ const LMSHome = () => {
   const widgetConfigs = [
     { key: "chat", ref: chatRef, component: <ChatComponent /> },
     { key: "assignments", ref: assignmentsRef, component: <AssignmentComponent /> },
-    { key: "course1", ref: course1Ref, component: <DashboardCourse courses={courseList1} /> },
+    { key: "course1", ref: course1Ref, component: <DashboardCourse courses={courseList} /> },
     { key: "learning-schedule", ref: learningScheduleRef, component: <LearningScheduleComponent /> },
     { key: "posts", ref: postsRef, component: <PostComponent posts={posts} /> },
     ...(showSkillGraph ? [{ key: "skill-graph", ref: skillGraphRef, component: <SkillGraphComponent /> }] : [])
