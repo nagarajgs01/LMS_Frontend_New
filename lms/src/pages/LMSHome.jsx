@@ -21,6 +21,28 @@ const LMSHome = () => {
   const [activeWidget, setActiveWidget] = useState("");
   const [isEditingWidget, setIsEditingWidget] = useState(false);
   const gridLayoutRef = useRef(null);
+  const [screenSize, setScreenSize] = useState({
+    isLarge: false,  // ≥ 1600px
+    isMedium: false, // 1280px - 1599px
+    isSmall: false   // < 1280px
+  });
+  useEffect(() => {
+    const handleResize = () => {
+      const width = window.innerWidth;
+      setScreenSize({
+        isLarge: width >= 1920,
+        isMedium: width >= 1600 && width < 1920,
+        isSmall: width < 1600
+      });
+      console.log(width);
+    };
+
+    handleResize(); // Initial check
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const showSkillGraph = screenSize.isSmall; // Show skill graph on medium and small screens
   const chatRef = useRef(null);
   const assignmentsRef = useRef(null);
   const course1Ref = useRef(null);
@@ -108,7 +130,7 @@ const LMSHome = () => {
     { key: "course1", ref: course1Ref, component: <DashboardCourse courses={courseList1} /> },
     { key: "learning-schedule", ref: learningScheduleRef, component: <LearningScheduleComponent /> },
     { key: "posts", ref: postsRef, component: <PostComponent posts={posts} /> },
-    { key: "skill-graph", ref: skillGraphRef, component: <SkillGraphComponent /> },
+    ...(showSkillGraph ? [{ key: "skill-graph", ref: skillGraphRef, component: <SkillGraphComponent /> }] : [])
   ];
   
   const calculateGridSize = ({
@@ -131,7 +153,7 @@ const LMSHome = () => {
     return { minW, minH };
   };
   const chatConstraints = calculateGridSize({
-    desiredMinWidthPx: 200,
+    desiredMinWidthPx: 150,
     desiredMinHeightPx: 240,
     gridLayoutWidth,
     cols,
@@ -193,17 +215,50 @@ const LMSHome = () => {
     marginX,
   });
 
+  // Adjust layout based on screen size
+  const getChatWidth = () => {
+    if (screenSize.isSmall) return 4;    // 6 units on large screens
+    return 4;   // 5 units on medium screens
+  };
+
+  const getCourseWidth = () => {
+    if (!screenSize.isSmall) return 8;    // 6 units on large screens
+    return 5;                           // 4 units on small screens (default)
+  };
+
+  const getLearningScheduleHeight = () => {
+    if (screenSize.isLarge) return 22;   // Full height on large screens
+    return 14.5;                         // Partial height on medium/small screens
+  };
+
+  const getSkillGraphPosition = () => {
+    if (screenSize.isMedium) return { x: 11, y: 0 };  // Right side on medium screens
+    return { x: 9, y: 14.5 };                        // Below learning schedule on small screens
+  };
+
+  const courseWidth = getCourseWidth();
+  const learningScheduleHeight = getLearningScheduleHeight();
+  const skillGraphPos = getSkillGraphPosition();
+
+  // const layout = [
+  //   { i: 'chat', x: 0, y: 0, w: 4, h: 22, ...chatConstraints},
+  //   { i: 'assignments', x: 4, y: 6.5, w: 5, h: 8, ...assignmentConstraints},
+  //   { i: 'course1', x: 4, y: 0, w: 5, h: 6.5, ...courseConstraints},
+  //   // { i: 'course2', x: 6.5, y: 0, w: 2.5, h: 7, ...courseConstraints},
+  //   { i: 'learning-schedule', x: 9, y: 0, w: 3, h: showSkillGraph ? 14.5 : 22, ...adjustedLearningScheduleConstraints},
+  //   { i: 'posts', x: 4, y: 11, w: 5, h: 7.5, ...postConstraints},
+  //   ...(showSkillGraph ? [{ i: 'skill-graph', x: 9, y: 14.5, w: 3, h: 7.5, ...skillGraphConstraints}] : [])
+  //   // Add more items here
+  // ];
   const layout = [
-    { i: 'chat', x: 0, y: 0, w: 4, h: 22, ...chatConstraints},
+    { i: 'chat', x: 0, y: 0, w: getChatWidth(), h: 22, ...chatConstraints},
     { i: 'assignments', x: 4, y: 6.5, w: 5, h: 8, ...assignmentConstraints},
-    { i: 'course1', x: 4, y: 0, w: 5, h: 6.5, ...courseConstraints},
-    // { i: 'course2', x: 6.5, y: 0, w: 2.5, h: 7, ...courseConstraints},
-    { i: 'learning-schedule', x: 9, y: 0, w: 3, h: 14.5, ...learningScheduleConstraints},
+    { i: 'course1', x: 4, y: 0, w: getCourseWidth(), h: 6.5, ...courseConstraints},
+    { i: 'learning-schedule', x: 9, y: 0, w: 3, h: screenSize.isSmall ? 14.5 : 15.5, ...learningScheduleConstraints},
     { i: 'posts', x: 4, y: 11, w: 5, h: 7.5, ...postConstraints},
-    // { i: 'announcements', x: 0, y: 26, w: 8.5, h: 5, ...announcementConstraints},
-    { i: 'skill-graph', x: 9, y: 5, w: 3, h: 7.5, ...skillGraphConstraints},
-    // Add more items here
+    ...(showSkillGraph ? [{ i: 'skill-graph', x: skillGraphPos.x, y: skillGraphPos.y, w: 3, h: 7.5, ...skillGraphConstraints}] : [])
   ];
+
   useEffect(() => {
     const handleResize = () => {
       setGridLayoutWidth(gridLayoutRef.current.offsetWidth);
