@@ -36,10 +36,8 @@ const Course = () => {
         const fetchData = async () => {
             try {
                 const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
-                console.log(response.data.data);
                 if (response.data.data) {
-                    for (const course of response.data.data) {
-                        const transformedCourses = response.data.data.map(course => ({
+                    const transformedCourses = response.data.data.map(course => ({
                             id: course.id,
                             instructor: course.instructorName,
                             title: course.name,
@@ -48,14 +46,13 @@ const Course = () => {
                             classTime: courseTemplate.classTime,
                             classroom: courseTemplate.classroom,
                             favorite: courseTemplate.favorite
-                        }));
-                        setCourseList(transformedCourses);
-                    }
+                    }));
+                    setCourseList(transformedCourses);
                 }
             } catch (error) {
                 console.error("Error fetching messages:", error);
             }
-            }
+        };
         fetchData();
     }, []);
     // pagination

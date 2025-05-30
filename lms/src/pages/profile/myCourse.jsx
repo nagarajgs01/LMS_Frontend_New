@@ -23,18 +23,16 @@ const MyCourse = () => {
             try {
                 const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
                 if (response.data.data) {
-                    for (const course of response.data.data) {
-                        const transformedCourses = response.data.data.map(course => ({
-                            id: course.id,
-                            title: course.name,
-                            progress: courseTemplate.progress,
-                            timeLeft: courseTemplate.timeLeft,
-                            units: courseTemplate.units,
-                            skills: courseTemplate.skills,
-                        }));
-                        setCourseList(transformedCourses);
-                    }
-                }
+                    const transformedCourses = response.data.data.map(course => ({
+                        id: course.id,
+                        title: course.name,
+                        progress: courseTemplate.progress,
+                        timeLeft: courseTemplate.timeLeft,
+                        units: courseTemplate.units,
+                        skills: courseTemplate.skills,
+                    }));
+                    setCourseList(transformedCourses);
+            }
             } catch (error) {
                 console.error("Error fetching messages:", error);
             }

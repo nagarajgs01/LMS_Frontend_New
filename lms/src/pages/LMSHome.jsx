@@ -96,16 +96,14 @@ const LMSHome = () => {
       try {
         const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
         if(response.data.data) {
-          for(const course of response.data.data) {
-            const transformedCourses = response.data.data.map(course => ({
-              id: course.id,
-              instructor: course.instructorName,
-              title: course.name,
-              subtitle: courseList1[0].subtitle,
-              avatar: courseList1[0].avatar
-            }));
-            setCourseList(transformedCourses.slice(0, 2));
-          } 
+          const transformedCourses = response.data.data.map(course => ({
+            id: course.id,
+            instructor: course.instructorName,
+            title: course.name,
+            subtitle: courseList1[0].subtitle,
+            avatar: courseList1[0].avatar
+          }));
+          setCourseList(transformedCourses.slice(0, 2));
         }
       } catch (error) {
         console.error("Error fetching course data:", error);
