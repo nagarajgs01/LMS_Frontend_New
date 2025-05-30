@@ -13,6 +13,9 @@ const Grading = lazy(() => import("./pages/Grading"));
 const Profile = lazy(() => import("./pages/profile"));
 const AddContent = lazy(() => import("./sections/course/add-content"));
 const CreateContent = lazy(() => import("./sections/dashboard/new-content/create-content"));
+const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
+const Chat = lazy(() => import("./pages/chat"));
+const Settings = lazy(() => import("./pages/settings"));
 const App = () => {
   return (
     <Router>
@@ -30,6 +33,9 @@ const App = () => {
             <Route path="profile" element={<Profile />} />
             <Route path="course/add-content" element={<AddContent />} />
             <Route path="create/:contentType" element={<CreateContent />} />
+            <Route path="roster/create" element={<CreateGroup />} />
+            <Route path="chat" element={<Chat />} />
+            <Route path="settings" element={<Settings />} />
           </Route>
         </Routes>
       </Suspense>

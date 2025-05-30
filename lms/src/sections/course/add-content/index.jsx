@@ -1,11 +1,24 @@
 import styles from "./styles.module.scss";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import { useState, useRef, useEffect } from "react";
 const AddContent = () => {
     const navigate = useNavigate();
     const fileInputRef = useRef(null);
     const [thumbnailUrl, setThumbnailUrl] = useState(null);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [courseInfo, setCourseInfo] = useState({
+        name: "",
+        courseCode: "ctest01",
+        teacherId: 1,
+        instructorName: "Young Cho",
+        school: "Test Uni",
+        semester: "Spring 2025",
+        teacherName: "Young Cho",
+        teacherPhone: "123",
+        teacherEmail: "123"
+        
+    })
     const [courseDetails, setCourseDetails] = useState([
         {
             unit: "UNT 1",
@@ -14,6 +27,15 @@ const AddContent = () => {
         }
     ])
     const textareaRef = useRef(null);
+    const titleRef = useRef(null);
+    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+
+    useEffect(() => {
+        if (titleRef.current) {
+            titleRef.current.style.height = 'auto'; // Reset height
+            titleRef.current.style.height = `${titleRef.current.scrollHeight}px`; // Set to scrollHeight
+        }
+      }, [courseInfo.name]);
 
     const resize = () => {
         const el = textareaRef.current;
@@ -31,6 +53,11 @@ const AddContent = () => {
         newDetails[index][field] = value;
         setCourseDetails(newDetails);
     };
+    const updateCourseInfo = (field, value) => {
+        const newInfo = {...courseInfo};
+        newInfo[field] = value;
+        setCourseInfo(newInfo);
+    };
     const handleUploadThumbnail = (event) => {
         const file = event.target.files?.[0];
         if (file && file.type === 'image/png') {
@@ -40,6 +67,30 @@ const AddContent = () => {
           alert('Please upload a PNG image.');
         }
       };
+    const handlePublish = async () => {
+        try {
+            const payload = {
+                name: courseInfo.name,
+                courseCode: courseInfo.courseCode,
+                teacherId: courseInfo.teacherId,
+                instructorName: courseInfo.instructorName,
+                school: courseInfo.school,
+                semester: courseInfo.semester,
+                teacherName: courseInfo.teacherName,
+                teacherPhone: courseInfo.teacherPhone,
+                teacherEmail: courseInfo.teacherEmail
+            };
+            const response = await axios.post(`${API_DOMAIN}/course/add`, payload);
+            if(response.data.code === "200") {
+                alert(`${payload.name} published successfully`);
+                navigate("/course");
+            } else {
+                alert("Error publishing course");
+            }
+        } catch (error) {
+            console.error("Error publishing course:", error);
+        }
+    }
     return (
         
         <div className="w-full">
@@ -51,17 +102,23 @@ const AddContent = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className="text-[1.5rem] font-[550] text-[rgba(45,55,72,1)]">[CS01]Computer programming - JavaScript and the web</span>
+                    <span className="text-[1.5rem] font-[550] text-[rgba(45,55,72,1)]">{courseInfo.name}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
                 {/* Publish Button */}
                 <div className="flex items-center gap-3">
-                    <button className="cursor-pointer hover:bg-[rgba(243,244,246,1)] text-sm px-3 py-2 rounded-xl border border-[rgba(160,174,192,1)] transition flex items-center gap-1 transition-all duration-300">
+                    <button 
+                        className="cursor-pointer hover:bg-[rgba(243,244,246,1)] text-sm px-3 py-2 rounded-xl border border-[rgba(160,174,192,1)] transition flex items-center gap-1 transition-all duration-300"
+                        onClick={() => handlePublish()}
+                    >
                         <img src="/icons/course/publish-icon.png" alt="publish-draft" />
                         <span className="font-[550] text-[rgba(160,174,192,1)]">Publish</span>
                     </button>
-                    <button className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300">
+                    <button 
+                        className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
+                        onClick={() => handlePublish()}
+                    >
                         <span className=" font-[550] text-white">Publish</span>
                     </button>
                 </div>
@@ -71,10 +128,23 @@ const AddContent = () => {
             <div className={styles.courseUnitsContent}>
                 {/* Course Units Category */}
                 <div className={styles.courseUnitsCategory}>
-                    <p>
-                        [CS01]Computer programming - JavaScript and the web
-                        <img className="inline-flex ml-3" src="/icons/course/edit-2.png" alt="edit-icon" />
-                    </p>
+                <div className="relative w-full max-w-full">
+                    <textarea
+                        ref={titleRef}
+                        value={courseInfo.name}
+                        onChange={(e) => updateCourseInfo('name', e.target.value)}
+                        placeholder="Untitled Course"
+                        className="w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
+                        rows={1} // dynamically grow height if needed
+                    />
+                    {/* <img
+                        src="/icons/course/edit-2.png"
+                        alt="edit-icon"
+                        className="absolute right-0 top-1/2 cursor-pointer"
+                    /> */}
+                </div>
+
+                    
                     <div className={styles.unitsSkills}>
                         <p>0 WEEK</p>
                         <p>·</p>

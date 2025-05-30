@@ -2,6 +2,8 @@ import styles from "./styles.module.scss";
 import { useState } from "react";
 import About from "./about";
 import MyCourse from "./myCourse";
+import Preferences from "./preferences";
+
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
     return (
@@ -20,7 +22,7 @@ const Profile = () => {
         {/* Profile Picture */}
         <div className="relative ml-10 mt-[-40px]">
           <img
-            src="/icons/profile/avatar.png" // Replace with your profile image
+            src="/icons/profile/avatar.png" 
             alt="Profile"
             className="max-w-40 max-h-40"
           />
@@ -58,6 +60,7 @@ const Profile = () => {
         {/* About Tab */}
         {activeTab === "About" && <About />}
         {activeTab === "My course" && <MyCourse />}
+        {activeTab === "Preferences" && <Preferences />}
     </div>
     )
 }

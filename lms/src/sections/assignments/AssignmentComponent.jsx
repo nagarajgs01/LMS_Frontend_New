@@ -1,8 +1,13 @@
 import React, { useState, useEffect, useRef } from "react";
+import axios from "axios";
+import dayjs from 'dayjs';
+import advancedFormat from 'dayjs/plugin/advancedFormat'; // ✅ this comes from the main dayjs package
+dayjs.extend(advancedFormat);
 import "./AssignmentComponent.scss"; // Import the SCSS file
 
 const AssignmentComponent = () => {
-    const assignmentItems = [
+    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+    const assignmentItemTemplate = [
         {
             type: "Homework",
             course: "[CS01] Social Practice",
@@ -40,6 +45,34 @@ const AssignmentComponent = () => {
         },
         // Add more here...
     ];
+    const [assignmentItems, setAssignmentItems] = useState([]);
+    useEffect(() => {
+        const fetchAssignments = async () => {
+            try {
+                const response = await axios.get(`${API_DOMAIN}/assignment/selectAll`);
+                if (response.data.data) {
+                    const transformedAssignments = response.data.data.map(assignment => ({
+                        type: assignmentItemTemplate[0].type,
+                        course: assignment.title,
+                        // dueDate: assignmentItemTemplate[0].dueDate,
+                        dueDate: assignment.due,
+                        dueDateStatus: assignment.dueDateStatus,
+                        progress: assignmentItemTemplate[0].progress,
+                        progressBar: assignmentItemTemplate[0].progressBar,
+                        progressBarWidth: assignmentItemTemplate[0].progressBarWidth,
+                        progressBarColor: assignmentItemTemplate[0].progressBarColor,
+                        actionText: assignmentItemTemplate[0].actionText,
+                        actionIcon: assignmentItemTemplate[0].actionIcon,
+                    }));
+                    setAssignmentItems(transformedAssignments.slice(0, 3));
+                }
+            } catch (error) {
+                console.error("Error fetching assignments:", error);
+            }
+        };
+        fetchAssignments();
+    }, []);
+
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef(null);
   
@@ -121,8 +154,8 @@ const AssignmentComponent = () => {
             <div className="assignment-body-item" key={index}>
             <div className="assignment-body-item-course">
                 <div className="assignment-body-item-course-header">
-                <img src="icons/assignments/ellipse_blue.png" alt="ellipse_blue" />
-                <p>{item.type}</p>
+                    <img src="icons/assignments/ellipse_blue.png" alt="ellipse_blue" />
+                    <p>{item.type}</p>
                 </div>
                 <p>{item.course}</p>
             </div>
@@ -134,7 +167,7 @@ const AssignmentComponent = () => {
                 <div
                 className={`assignment-body-item-due-date-date due-${item.dueDateStatus}`}
                 >
-                {item.dueDate}
+                { dayjs(item.dueDate).format('MMM Do, HH:mm') }
                 </div>
             </div>
 

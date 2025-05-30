@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import GroupMenu from "../../sections/roster/menu";
 import styles from"./styles.module.scss";
 
 const Roster = () => {
@@ -8,6 +9,8 @@ const Roster = () => {
     const [activeView, setActiveView] = useState("List");
     const [activeClass, setActiveClass] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
+    const [menuOpenIndex, setMenuOpenIndex] = useState(null);
+    const [rightMenuOpenIndex, setRightMenuOpenIndex] = useState(null);
     const rosterClassTemplate = {
             id: 1,
             title: "[CS01]Computer Science",
@@ -125,6 +128,15 @@ const Roster = () => {
             ai_status_color: "#48BB78",
         }
     ]
+    const group = [
+        "Exit Group",
+        "Invite students"
+    ];
+    const rightGroup = [
+        "Upgrade TAs",
+        "Cancel TAs",
+        "Remove"
+    ];
 
     return (
         <div className="w-full">
@@ -140,7 +152,9 @@ const Roster = () => {
                 </div>
 
                 {/* Next Button */}
-                <button className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1">
+                <button className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1"
+                    onClick={() => navigate("/roster/create")}
+                >
                     Create group
                     <img src="/icons/course/arrow-right-v2.png" alt="arrow-right" />
                 </button>
@@ -169,12 +183,28 @@ const Roster = () => {
                             {
                                 rosterClassList.map((classItem, index) => (
                                     <div className={`${styles.rosterBodyListItem} ${activeClass === index ? "active" : ""}`} key={index} onClick={() => setActiveClass(index)}>
-                                        <div className="flex items-center justify-between mb-5">
+                                        <div className="flex items-center justify-between mb-5 relative">
                                             <div className="flex items-center gap-2">
                                                 <div className="w-3 h-3 bg-sky-400 rounded-full" />
                                                 <span className="text-gray-800 font-medium text-lg">Alpha</span>
                                             </div>
-                                            <div className="text-gray-400 text-xl font-bold cursor-pointer">⋯</div>
+                                            {/* ⋯ Button */}
+                                            <div
+                                                className="text-gray-400 text-xl font-bold cursor-pointer"
+                                                onClick={(e) => {
+                                                e.stopPropagation(); // prevent triggering card click
+                                                setMenuOpenIndex(index === menuOpenIndex ? null : index); // toggle
+                                                }}
+                                            >
+                                                ⋯
+                                            </div>
+                                            {/* GroupMenu shown only for the selected index */}
+                                            {menuOpenIndex === index && (
+                                                <GroupMenu
+                                                group={group}
+                                                setMenuOpen={() => setMenuOpenIndex(null)}
+                                                />
+                                            )}
                                         </div>
                                         {/* <h1>{classItem.title}</h1> */}
                                         <div className={styles.classInfo}>
@@ -245,8 +275,14 @@ const Roster = () => {
                                     </div>
                                     <div className={styles.actions}>
                                         <img className="cursor-pointer" src="/icons/roster/sms-edit_color.png" alt="sms-edit" />
-                                        <img className="cursor-pointer" src="/icons/roster/more.png" alt="more" />
+                                        <img className="cursor-pointer" src="/icons/roster/more.png" alt="more" onClick={() => setRightMenuOpenIndex(index === rightMenuOpenIndex ? null : index)}/>
                                     </div>
+                                    {rightMenuOpenIndex === index && (
+                                        <GroupMenu
+                                        group={rightGroup}
+                                        setMenuOpen={() => setRightMenuOpenIndex(null)}
+                                        />
+                                    )}
                                 </div>
                             ))}
                         </div>

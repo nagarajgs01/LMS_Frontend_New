@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import styles from "./styles.module.scss";
 
-const PostComponent = ({ posts }) => {
+const PostComponent = ({ posts, onSelectPost }) => {
   const navigate = useNavigate();
   return (
     <div className={styles.postListContainer}>
@@ -17,24 +17,11 @@ const PostComponent = ({ posts }) => {
                 <div className={styles.spacer} />
                 <p>{post.time}</p>
                 </div>
-                <div className={styles.postItemActionsInstructor}>
-                <img
-                    className={styles.courseHeaderInstructorImage}
-                    src={post.instructor.image}
-                    alt="course-icon"
-                />
-                <div className={styles.courseHeaderInstructor}>
-                    <h1>{post.instructor.name}</h1>
-                    <p>{post.instructor.role}</p>
-                </div>
-                <div className={styles.postItemActionsPostType}>
-                    <p>{post.postType}</p>
-                </div>
-                </div>
                 <div className={styles.postItemContentBody}>
-                <p>
-                    {post.body}
-                </p>
+                <div className="text-sm text-gray-800">
+                  <span className="text-blue-600 hover:underline cursor-pointer">Sylvia Reyes:</span>
+                  <span>{post.body}</span>
+                </div>
                 </div>
             </div>
             <div className={styles.postItemFooter}>
@@ -53,7 +40,7 @@ const PostComponent = ({ posts }) => {
                     </div>
                 </div>
                 <div className={styles.spacer} />
-                <a onClick={() => navigate(`/post/${post.postId}`)}> Learn more</a>
+                <a onClick={() => onSelectPost(post.postId, post.title)}> Learn more</a>
             </div>
             </div>
         ))}

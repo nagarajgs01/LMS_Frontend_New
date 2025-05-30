@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import styles from "./styles.module.scss";
 import PostList from "../../sections/posts/post-list-profile";
 import CourseComponent from "../../sections/course/course-profile-about";
+import axios from "axios";
 
 const About = () => {
     const [activeAction, setActiveAction] = useState("Learning");
+    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
 
     const courseTemplate = {
         title: "[CS01] Computer Science",
@@ -14,9 +16,32 @@ const About = () => {
         skills: "95",
         id: 1
     }
-    const courseList1 = Array(8)
-    .fill(null)
-    .map(() => ({ ...courseTemplate }));
+    const [courseList, setCourseList] = useState([]);
+    // const courseList1 = Array(8)
+    // .fill(null)
+    // .map(() => ({ ...courseTemplate }));
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
+                if (response.data.data) {
+                    const transformedCourses = response.data.data.map(course => ({
+                        id: course.id,
+                        title: course.name,
+                        progress: courseTemplate.progress,
+                        timeLeft: courseTemplate.timeLeft,
+                        units: courseTemplate.units,
+                        skills: courseTemplate.skills,
+                    }));
+                    setCourseList(transformedCourses.slice(0, 6));
+                }
+            } catch (error) {
+                console.error("Error fetching messages:", error);
+            }
+        }
+        fetchData();
+    }, []);
 
     const postTemplate = 
     {
@@ -36,6 +61,7 @@ const About = () => {
         shares: 5,
         },
     }
+
     const posts = Array(8).fill(null).map(() => ({ ...postTemplate }));
     return (
         <>
@@ -95,7 +121,7 @@ const About = () => {
                 <>
                 <h3 className="text-2xl font-md">Let's start learning</h3>
                     <div className={styles.courseListContainer}>
-                        {courseList1.map((course, key) => (
+                        {courseList.map((course, key) => (
                             <div key={key} className={styles.course}>
                                 <CourseComponent {...course} />
                             </div>

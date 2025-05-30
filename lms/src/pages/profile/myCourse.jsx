@@ -1,8 +1,10 @@
-
+import { useState, useEffect } from "react";
 import CourseComponent from "../../sections/course/course-profile-about";
 import styles from "./styles.module.scss";
+import axios from "axios";
 
 const MyCourse = () => {
+    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     const courseTemplate = {
         title: "[CS01] Computer Science",
         progress: 40,
@@ -11,9 +13,32 @@ const MyCourse = () => {
         skills: "95",
         id: 1
     }
-    const courseList = Array(8)
-    .fill(null)
-    .map(() => ({ ...courseTemplate }));
+    const [courseList, setCourseList] = useState([]);
+    // const courseList = Array(8)
+    // .fill(null)
+    // .map(() => ({ ...courseTemplate }));
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
+                if (response.data.data) {
+                    const transformedCourses = response.data.data.map(course => ({
+                        id: course.id,
+                        title: course.name,
+                        progress: courseTemplate.progress,
+                        timeLeft: courseTemplate.timeLeft,
+                        units: courseTemplate.units,
+                        skills: courseTemplate.skills,
+                    }));
+                    setCourseList(transformedCourses);
+            }
+            } catch (error) {
+                console.error("Error fetching messages:", error);
+            }
+        }
+        fetchData();
+    }, []);
 
     return (
         <div className="w-[90%] mt-10">
