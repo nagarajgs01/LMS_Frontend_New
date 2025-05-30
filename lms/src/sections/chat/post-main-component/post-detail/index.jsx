@@ -1,8 +1,9 @@
-const PostDetail = () => {
+import PostDetailComponent from "../../../posts/post-detail";
+
+const PostDetail = ({ postId }) => {
+
     return (
-        <div>
-            <h1>Post Detail</h1>
-        </div>
+        <PostDetailComponent postId={postId} />
     )
 }
 

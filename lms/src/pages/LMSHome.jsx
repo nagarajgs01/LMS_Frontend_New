@@ -35,7 +35,6 @@ const LMSHome = () => {
         isMedium: width >= 1600 && width < 1920,
         isSmall: width < 1600
       });
-      console.log(width);
     };
 
     handleResize(); // Initial check
@@ -75,7 +74,8 @@ const LMSHome = () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isEditingWidget]);
-
+  
+  // Course List
   const courseList1 = [
     {
       instructor: "Sylvia Reyes",
@@ -151,6 +151,7 @@ const LMSHome = () => {
   },
   // add more posts as needed
   ];
+  
   const [showModal, setShowModal] = useState(false);
   const widgetConfigs = [
     { key: "chat", ref: chatRef, component: <ChatComponent /> },

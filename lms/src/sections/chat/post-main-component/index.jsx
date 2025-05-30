@@ -1,25 +1,29 @@
 import Post from "./post";
 import PostDetail from "./post-detail";
-import PostHeader from "./header";
+import PostDetailHeader from "./post-detail/header";
+import PostHeader from "./post/header";
 import { useState } from "react";
 const PostMainComponent = ({ selectedChatSectionParams }) => {
     const [selectedPostId, setSelectedPostId] = useState(null);
-    const handleSelectPost = ( postId ) => {
+    const [selectedPostTitle, setSelectedPostTitle] = useState(null);
+    const handleSelectPost = ( postId, postTitle ) => {
         setSelectedPostId(postId);
+        setSelectedPostTitle(postTitle);
     };
     const handleBack = () => {
         setSelectedPostId(null);
+        setSelectedPostTitle(null);
     };
     return selectedPostId ? (
         <>
             {/* Header */}
             <div className="border-b border-[rgba(203,213,224,1)] px-6 py-[11.5px] h-[57px]">
-                <PostHeader params={ { label: "Post" } }/>
+                <PostDetailHeader params={ { title: selectedPostTitle } } onBack={handleBack} />
             </div>
 
             {/* Scrollable Content Area */}
             <div className="flex-1 overflow-y-auto">
-                <PostDetail postId={selectedPostId} onBack={handleBack} />
+                <PostDetail postId={selectedPostId} />
             </div>
         </>
       ) : (

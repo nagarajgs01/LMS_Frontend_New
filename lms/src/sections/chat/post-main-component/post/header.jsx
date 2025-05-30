@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import NewPostModal from './NewPostModal';
+import NewPostModal from '../NewPostModal';
 
 const PostHeader = ({params}) => {
     const { label } = params;

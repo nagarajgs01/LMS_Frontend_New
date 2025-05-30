@@ -1,6 +1,6 @@
 import ChatHeader from '../sections/chat/chat-main-component/header';
 import ChatMainComponent from '../sections/chat/chat-main-component/index';
-import PostHeader from '../sections/chat/post-main-component/header';
+import PostHeader from '../sections/chat/post-main-component/post/header';
 import PostMainComponent from '../sections/chat/post-main-component/index';
 
 export const CHAT_SECTION_MAP = {

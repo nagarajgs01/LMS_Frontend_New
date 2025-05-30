@@ -1,16 +1,18 @@
 import React from "react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 const CourseCard = ({ 
+  id,
   instructor, 
   title, 
   subtitle, 
-  avatar, 
-  onDetailsClick 
+  avatar
 }) => {
     const [isStarred, setIsStarred] = useState(false);
     const handleStarClick = () => {
         setIsStarred(!isStarred);
     };
+    const navigate = useNavigate();
     return (
         <div className="rounded-2xl border border-[rgba(226,232,240,1)] p-4 flex flex-col justify-between">
         {/* Header */}
@@ -45,7 +47,7 @@ const CourseCard = ({
         {/* Footer */}
         <div className="mt-6 flex justify-end">
             <button
-            onClick={onDetailsClick}
+            onClick={() => navigate(`/course/${id}`)}
             className=" bg-[rgba(86,111,232,1)] text-white px-4 py-2 rounded-xl max-w-[150px] w-full font-medium flex justify-center items-center gap-2 hover:bg-[rgba(86,111,232,0.8)] cursor-pointer transition"
             >
                 View details

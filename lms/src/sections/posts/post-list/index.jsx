@@ -40,7 +40,7 @@ const PostComponent = ({ posts, onSelectPost }) => {
                     </div>
                 </div>
                 <div className={styles.spacer} />
-                <a onClick={() => onSelectPost(post.postId)}> Learn more</a>
+                <a onClick={() => onSelectPost(post.postId, post.title)}> Learn more</a>
             </div>
             </div>
         ))}
