@@ -7,7 +7,7 @@ export default function SidebarList({ setSelectedChatSection, setSelectedChatSec
     <div className="w-72 p-0 space-y-[6px] text-sm text-[#1E293B] mt-[-10px]">
       
       {/* Chat AI and Announcement */}
-      {['ai', 'announcement'].map((key) => (
+      {['ai'].map((key) => (
         <Item 
           type={CHAT_SECTION_MAP[key].id}
           id={CHAT_SECTION_MAP[key].id}
@@ -20,6 +20,21 @@ export default function SidebarList({ setSelectedChatSection, setSelectedChatSec
           setSelectedChatSectionParams={setSelectedChatSectionParams}
         />
       ))}
+      {/* Announcement */}
+      {['announcement'].map((key) => (
+        <Item2 
+          type={CHAT_SECTION_MAP[key].id}
+          id={CHAT_SECTION_MAP[key].id}
+          key={CHAT_SECTION_MAP[key].id}
+          icon={CHAT_SECTION_MAP[key].icon}
+          label={CHAT_SECTION_MAP[key].title}
+          selected={selected}
+          setSelected={setSelected}
+          setSelectedChatSection={setSelectedChatSection}
+          setSelectedChatSectionParams={setSelectedChatSectionParams}
+        />
+      ))}
+
       <hr className="border-t border-[rgba(203,213,224,1)] my-2" />
 
       {/* Course Group */}
@@ -176,6 +191,21 @@ function Item({ id, type, icon, label, selected, setSelected, setSelectedChatSec
         isSelected ? 'bg-[rgba(226,232,240,1)]' : 'hover:bg-[rgba(226,232,240,1)]'
       }`}
       onClick={() => { setSelected(id); setSelectedChatSection(type); setSelectedChatSectionParams({'label': label_param}); }}
+    >
+      <img src={icon} className="w-4 h-4" alt="" />
+      <span className="truncate">{label}</span>
+    </div>
+  );
+}
+
+function Item2({ id, type, icon, label, selected, setSelected, setSelectedChatSection, setSelectedChatSectionParams, label_param = null }) {
+  const isSelected = selected === id;
+  return (
+    <div
+      className={`flex items-center space-x-2 px-3 py-2 rounded-lg cursor-pointer transition-colors ${
+        isSelected ? 'bg-[rgba(226,232,240,1)]' : 'hover:bg-[rgba(226,232,240,1)]'
+      }`}
+      onClick={() => console.log("pop up")}
     >
       <img src={icon} className="w-4 h-4" alt="" />
       <span className="truncate">{label}</span>
