@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useEffect } from 'react';
 import { Icon } from '@iconify/react';
-import { useAuth } from "../.../../contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext";
 import { InputAdornment, IconButton } from '@mui/material';
 
 export default function LoginView() {
