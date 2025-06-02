@@ -201,7 +201,7 @@ const CourseUnits = () => {
             </div>
             <div className={styles.courseUnitsFooterContainer}>
                 <div className={styles.courseUnitsFooter}>
-                    <div className="flex items-center gap-1.5 ml-3 cursor-pointer">
+                    <div className="flex items-center gap-1.5 ml-3 cursor-pointer" onClick={() => navigate(`/course/${courseId}/file-management`)}>
                         <img className={styles.footerIcon} src="/icons/course/assignments.png" alt="assignments"/>
                         <span className="pointer-events-auto">Assignments</span>
                     </div>

@@ -5,6 +5,7 @@ import PrivateRoute from "./routers/PrivateRoute";
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LMSHome"));
 const Course = lazy(() => import("./pages/course"));
+const CourseFileManagement = lazy(() => import("./pages/course/file-management"));
 const CourseUnits = lazy(() => import("./sections/course/course-weeks"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
@@ -32,6 +33,7 @@ const App = () => {
               <Route index element={<LMSHome />} />
               <Route path="course" element={<Course />} />
               <Route path="course/:courseId" element={<CourseUnits />} />
+              <Route path="course/:courseId/file-management" element={<CourseFileManagement />} />
               <Route path="course/:courseId/:weekId" element={<CourseWeekDetail />} />
               <Route path="post" element={<Post />} />
               <Route path="post/:postId" element={<PostDetail />} />
