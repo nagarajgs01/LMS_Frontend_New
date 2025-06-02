@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useEffect } from 'react';
-// import { useAccount } from 'src/context/AccountContext'; // Commented out AccountContext import
 
-import { useAuth } from "./contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext";
 
 export default function LoginView() {
   const [emailid, setEmail] = useState('');
@@ -110,7 +109,7 @@ export default function LoginView() {
     setSuccess('');
     try {
       console.log(API_DOMAIN);
-      const response = await axios.post(`https://dash.coursistant.com:8085/api/login`, { 
+      const response = await axios.post(`${API_DOMAIN}/login`, { 
         email: emailid, 
         password, 
         role: 'USER'

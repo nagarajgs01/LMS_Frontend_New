@@ -1,9 +1,7 @@
 import { useState } from "react";
 import "./Grading.scss";
 import CircularProgress from "../sections/grading/CircularProgress";
-import { useAuth } from "../context/AuthContext";
 const Grading = () => {
-    const { user, login, logout } = useAuth();
     const [isCorrected, setIsCorrected] = useState(true);
     const [activeStudent, setActiveStudent] = useState(0);
     
