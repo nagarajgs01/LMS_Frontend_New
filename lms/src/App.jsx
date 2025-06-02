@@ -17,12 +17,17 @@ const CreateContent = lazy(() => import("./sections/dashboard/new-content/create
 const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
 const Settings = lazy(() => import("./pages/settings"));
+const Login = lazy(() => import("./pages/login/LoginView"));
+const Signup = lazy(() => import("./pages/Signup/signup"));
+
 const App = () => {
   return (
     <AuthProvider>
       <Router>
         <Suspense>
           <Routes>
+            <Route path="/login" element={<Login/>}></Route>
+            <Route path="/signup" element={<Signup/>}></Route>
             <Route path="/" element={<Layout />}>
               <Route index element={<LMSHome />} />
               <Route path="course" element={<Course />} />
