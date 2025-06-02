@@ -1,16 +1,22 @@
-import React from "react";
+import React, { useEffect } from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import './Layout.scss';
 // export const SearchContext = createContext();
 import { useAuth } from "../contexts/AuthContext"
 
 const Layout = () => {
-  const {user} = useAuth();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const location = useLocation();
-
-  console.log('user:', user)
+  useEffect(() => {
+    if( !user ) {
+      alert('Please login to continue');
+      navigate('/login');
+    }
+  }, [user, navigate]);
+  
   // Hide layout only for course content pages
   const hideLayout = /^\/(course\/\d+\/\d+|post\/\d+|course\/add-content|create\/[a-zA-Z]+|roster\/?|roster\/create)$/.test(location.pathname);
   // const [searchTerm, setSearchTerm] = useState("");

@@ -3,9 +3,13 @@ import { useState } from "react";
 import About from "./about";
 import MyCourse from "./myCourse";
 import Preferences from "./preferences";
+import { useAuth } from "../../contexts/AuthContext";
 
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
+    const { user } = useAuth();
+    const profileImage = user?.avatar || "/icons/default_avatar.jpg";
+    const name = user?.name;
     return (
     <div className="max-w-[1400px] mx-auto flex flex-col items-center p-8">
       {/* Cover Image */}
@@ -22,15 +26,15 @@ const Profile = () => {
         {/* Profile Picture */}
         <div className="relative ml-10 mt-[-40px]">
           <img
-            src="/icons/profile/avatar.png" 
+            src={profileImage} 
             alt="Profile"
-            className="max-w-40 max-h-40"
+            className="max-w-40 max-h-40 rounded-full border-4 border-[rgba(203,213,224,1)] bg-gray-100"
           />
           {/* Verified Badge */}
         </div>
         {/* Name and Info */}
         <div className="flex flex-col gap-1">
-            <h2 className="mt-3 text-2xl font-medium tracking-wide">Sylvia Reyes</h2>
+            <h2 className="mt-3 text-2xl font-medium tracking-wide">{name}</h2>
             <p className="text-lg text-[rgba(113,128,150,1)]">Manhattan College · Class of 2023</p>
         </div>
         <div className="flex-1"/>

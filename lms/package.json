@@ -12,6 +12,10 @@
     "vite:build": "vite build --mode production"
   },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.0",
+    "@iconify/react": "^6.0.0",
+    "@mui/material": "^7.1.1",
     "@tailwindcss/vite": "^4.0.17",
     "axios": "^1.9.0",
     "date-fns": "^4.1.0",

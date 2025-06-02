@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
-
+import PrivateRoute from "./routers/PrivateRoute";
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LMSHome"));
 const Course = lazy(() => import("./pages/course"));
@@ -18,7 +18,7 @@ const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
 const Settings = lazy(() => import("./pages/settings"));
 const Login = lazy(() => import("./pages/login/LoginView"));
-const Signup = lazy(() => import("./pages/Signup/signup"));
+const Signup = lazy(() => import("./pages/Signup/Signupview"));
 
 const App = () => {
   return (
@@ -28,7 +28,7 @@ const App = () => {
           <Routes>
             <Route path="/login" element={<Login/>}></Route>
             <Route path="/signup" element={<Signup/>}></Route>
-            <Route path="/" element={<Layout />}>
+            <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
               <Route index element={<LMSHome />} />
               <Route path="course" element={<Course />} />
               <Route path="course/:courseId" element={<CourseUnits />} />
