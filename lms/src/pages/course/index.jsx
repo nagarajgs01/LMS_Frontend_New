@@ -29,6 +29,41 @@ const Course = () => {
             favorite: false,
             id: 1
     }
+
+    // const openPreviewFunction = async (filePath) => {
+    //     try {
+    //       const response = await axios.get(`${API_DOMAIN}/common/readFile/`, {
+    //         params: { filePath },
+    //         responseType: "arraybuffer"
+    //       });
+    //       const fileExtension = filePath.split(".").pop().toLowerCase();
+    //       const mimeType = fileExtension === "pdf" ? "application/pdf" : "image/png";
+          
+    //       // Create Blob URL
+    //       const blob = new Blob([response.data], { type: mimeType });
+    //       const fileURL = URL.createObjectURL(blob);
+    
+    //       if (fileExtension === "pdf") {
+    //         // Open PDF in a new tab
+    //         window.open(fileURL, "_blank");
+    //       } else {
+    //         // Set state to show image preview
+    //         // setPreviewUrl(fileURL);
+    //       }
+    //     } catch (e) {
+    //       console.error("Error fetching image:", e);
+    //     }
+    //   }
+  
+    //   const handleOpenPreview = async (file=null) => {
+    //     openPreviewFunction(file);
+    // }
+
+    // useEffect(() => {
+    //     const filePath = "/home/admir/SpringBoot/disk/53/Linux-installation.pdf";
+    //     handleOpenPreview(filePath);
+    // }, []);
+
     const courseList1 = Array(8)
     .fill(null)
     .map(() => ({ ...courseTemplate }));// fetch data from backend

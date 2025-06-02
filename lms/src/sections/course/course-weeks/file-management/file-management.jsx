@@ -21,7 +21,8 @@ const CourseFileManagement = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("All File");
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selected, setSelected] = useState([]);
   const [selectAll, setSelectAll] = useState(false);
 
@@ -31,10 +32,12 @@ const CourseFileManagement = () => {
     if (courseId) {
       // Fetch files for a specific course
       axios
-        .get(`${API_DOMAIN}/diskFiles/selectById/${courseId}`)
+        // .get(`${API_DOMAIN}/diskFiles/selectById/${courseId}`)
+        .get(`${API_DOMAIN}/diskFiles/selectAll`)
         .then((res) => {
           // API returns a single file object or null, so wrap in array if needed
-          const fileData = res.data.data ? [res.data.data] : [];
+          // const fileData = res.data.data ? [res.data.data] : [];
+          const fileData = res.data.data ? res.data.data : [];
           setFiles(fileData);
           setLoading(false);
         })
@@ -61,19 +64,86 @@ const CourseFileManagement = () => {
     }
   }, [courseId, filter, search]);
 
+
+  // pagination
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedFiles = files.slice(startIndex, endIndex);
+  const totalPages = Math.ceil(files.length / itemsPerPage);
+
   // Handle select all
   useEffect(() => {
     if (selectAll) {
-      setSelected(files.map((file) => file.id));
+      setSelected(files.map(file => ({
+        id: file.id,
+        filePath: file.filePath
+      })));
     } else {
       setSelected([]);
     }
   }, [selectAll, files]);
 
-  const handleSelect = (id) => {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((sid) => sid !== id) : [...prev, id]
-    );
+
+  // Toggle selection of a single file
+  const handleSelect = (id, filePath) => {
+    setSelected((prev) => {
+      const exists = prev.some(item => item.id === id);
+      if (exists) {
+        return prev.filter(item => item.id !== id);
+      } else {
+        return [...prev, { id, filePath }];
+      }
+    });
+  };
+
+  const downloadFileFunction = async (filePath) => {
+    try {
+      const response = await axios.get(`${API_DOMAIN}/common/readFile/`, {
+        params: { filePath },
+        responseType: "arraybuffer"
+      });
+  
+      const fileExtension = filePath.split(".").pop().toLowerCase();
+      const mimeType =
+        fileExtension === "pdf"
+          ? "application/pdf"
+          : fileExtension === "png"
+          ? "image/png"
+          : "application/octet-stream";
+  
+      const blob = new Blob([response.data], { type: mimeType });
+      const fileURL = URL.createObjectURL(blob);
+  
+      const a = document.createElement("a");
+      a.href = fileURL;
+      a.download = filePath.split("/").pop(); // Filename
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(fileURL);
+    } catch (e) {
+      console.error(`Error downloading file ${filePath}:`, e);
+    }
+  };
+  
+  // file can be:
+  // - null
+  // - a single object: { id, filePath }
+  // - an array of such objects
+  const downloadFiles = async (file = null) => {
+    if (!file) return;
+  
+    if (Array.isArray(file)) {
+      for (const f of file) {
+        await downloadFileFunction(f.filePath);
+      }
+    } else {
+      await downloadFileFunction(file.filePath);
+    }
+  };
+
+  const handleDownload = () => {
+    downloadFiles(selected);
   };
 
   // Table rendering
@@ -98,7 +168,7 @@ const CourseFileManagement = () => {
             ))}
           </div>
         </div>
-        <button className={styles.downloadButton}>Download</button>
+        <button className={styles.downloadButton} onClick={handleDownload}>Download</button>
       </div>
       <table className={styles.table}>
         <thead>
@@ -124,13 +194,13 @@ const CourseFileManagement = () => {
           ) : files.length === 0 ? (
             <tr><td colSpan={7}>No files found.</td></tr>
           ) : (
-            files.map((file) => (
+            paginatedFiles.map((file) => (
               <tr key={file.id}>
                 <td>
                   <input
                     type="checkbox"
-                    checked={selected.includes(file.id)}
-                    onChange={() => handleSelect(file.id)}
+                    checked={selected.some(item => item.id === file.id)}
+                    onChange={() => handleSelect(file.id, file.path)}
                   />
                 </td>
                 <td>{file.name}</td>
@@ -148,7 +218,46 @@ const CourseFileManagement = () => {
           )}
         </tbody>
       </table>
-      <div className={styles.pagination}>
+      <div className={styles.paginationContainer}>
+                <img
+                    className={styles.arrowLeftIcon}
+                    src="/icons/course/arrow-left.png"
+                    alt="arrow-left"
+                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                />
+                {[...Array(totalPages)].map((_, i) => (
+                    <span
+                    key={i}
+                    className={`${styles.paginationNumber} ${currentPage === i + 1 ? styles.active : ""}`}
+                    onClick={() => setCurrentPage(i + 1)}
+                    >
+                    {i + 1}
+                    </span>
+                ))}
+                <img
+                    className={styles.arrowRightIcon}
+                    src="/icons/course/arrow-right_v2.png"
+                    alt="arrow-right"
+                    onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                />
+                <span className={styles.linesPerPage}>Lines per page</span>
+                <div className={styles.linesPerPageContainer}>
+                    <select
+                    value={itemsPerPage}
+                    onChange={(e) => {
+                        setItemsPerPage(Number(e.target.value));
+                        setCurrentPage(1); // Reset to page 1 on change
+                    }}
+                    >
+                    {[5, 10, 20].map((count) => (
+                        <option key={count} value={count}>
+                        {count}
+                        </option>
+                    ))}
+                    </select>
+                </div>
+            </div>
+      {/* <div className={styles.pagination}>
         <span>Showing {files.length} of 1,473</span>
         <div className={styles.paginationControls}>
           <button disabled={page === 1} onClick={() => setPage(page - 1)}>&lt;</button>
@@ -156,7 +265,7 @@ const CourseFileManagement = () => {
           <button onClick={() => setPage(page + 1)}>&gt;</button>
         </div>
         <span>Lines per page: 7/12</span>
-      </div>
+      </div> */}
     </div>
   );
 };
