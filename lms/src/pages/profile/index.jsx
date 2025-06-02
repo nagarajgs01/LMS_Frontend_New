@@ -4,12 +4,14 @@ import About from "./about";
 import MyCourse from "./myCourse";
 import Preferences from "./preferences";
 import { useAuth } from "../../contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
     const { user } = useAuth();
     const profileImage = user?.avatar || "/icons/default_avatar.jpg";
     const name = user?.name;
+    const navigate = useNavigate();
     return (
     <div className="max-w-[1400px] mx-auto flex flex-col items-center p-8">
       {/* Cover Image */}
@@ -38,6 +40,9 @@ const Profile = () => {
             <p className="text-lg text-[rgba(113,128,150,1)]">Manhattan College · Class of 2023</p>
         </div>
         <div className="flex-1"/>
+        <button className="cursor-pointer mr-3 px-4 py-2 border border-[rgba(203,213,224,1)] rounded-lg text-gray-700 hover:bg-gray-100 transition" onClick={() => navigate('/settings')}>
+            Settings
+        </button>
         <button className="cursor-pointer mr-10 px-4 py-2 border border-[rgba(203,213,224,1)] rounded-lg text-gray-700 hover:bg-gray-100 transition">
             Edit Profile
         </button>

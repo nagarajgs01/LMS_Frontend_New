@@ -2,6 +2,7 @@ import styles from "./styles.module.scss";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import ChatComponent from "../../dashboard/new-content/create-content/chatbot";
 const CourseUnits = () => {
 
     const { courseId } = useParams();
@@ -9,6 +10,7 @@ const CourseUnits = () => {
     const navigate = useNavigate();
     const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     const [courseName, setCourseName] = useState("");
+    const [isChatbotOpen, setIsChatbotOpen] = useState(false);
     useEffect(() => {
         const fetchCourseName = async () => {
             try {
@@ -199,26 +201,29 @@ const CourseUnits = () => {
                     </div>
                 </div>
             </div>
-            <div className={styles.courseUnitsFooterContainer}>
-                <div className={styles.courseUnitsFooter}>
-                    <div className="flex items-center gap-1.5 ml-3 cursor-pointer">
-                        <img className={styles.footerIcon} src="/icons/course/assignments.png" alt="assignments"/>
-                        <span className="pointer-events-auto">Assignments</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 cursor-pointer">
-                        <img className={styles.footerIcon} src="/icons/course/posts.png" alt="posts"/>
-                        <span className="pointer-events-auto">Posts</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 cursor-pointer">
-                        <img className={styles.footerIcon} src="/icons/course/note.png" alt="note" />
-                        <span className="pointer-events-auto">Notes</span>
-                    </div>
-                    <div className={styles.courseUnitsFooterActions}>
-                        <img src="/icons/course/ai_course.png" alt="ai-course" />  
-                        <p>AI Course</p>
+            {!isChatbotOpen && (
+                <div className={styles.courseUnitsFooterContainer}>
+                        <div className={styles.courseUnitsFooter}>
+                            <div className="flex items-center gap-1.5 ml-3 cursor-pointer" onClick={() => navigate(`/course/${courseId}/file-management`)}>
+                                <img className={styles.footerIcon} src="/icons/course/assignments.png" alt="assignments"/>
+                                <span className="pointer-events-auto">Assignments</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 cursor-pointer">
+                                <img className={styles.footerIcon} src="/icons/course/posts.png" alt="posts"/>
+                                <span className="pointer-events-auto">Posts</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 cursor-pointer">
+                                <img className={styles.footerIcon} src="/icons/course/note.png" alt="note" />
+                                <span className="pointer-events-auto">Notes</span>
+                            </div>
+                            <div className={styles.courseUnitsFooterActions} onClick={() => { setIsChatbotOpen(true); }}>
+                                <img src="/icons/course/ai_course.png" alt="ai-course" />  
+                                <p>AI Course</p>
+                            </div>
                     </div>
                 </div>
-            </div>
+            )}
+            {isChatbotOpen && <ChatComponent setIsChatbotOpen={setIsChatbotOpen}/>}
         </div>
     )
 }
