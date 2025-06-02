@@ -14,6 +14,5 @@ lms/lerna-debug.log*
 lms/node_modules
 lms/dist
 lms/dist-ssr
-lms/*.local
 lms/lms@0.0.0
 lms/vite
