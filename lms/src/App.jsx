@@ -18,7 +18,7 @@ const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
 const Settings = lazy(() => import("./pages/settings"));
 const Login = lazy(() => import("./pages/login/LoginView"));
-const Signup = lazy(() => import("./pages/Signup/signup"));
+const Signup = lazy(() => import("./pages/Signup/Signupview"));
 
 const App = () => {
   return (
