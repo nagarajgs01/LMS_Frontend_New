@@ -1,6 +1,7 @@
 import React from "react";
 import styles from "./styles.module.scss"; // Import the SCSS file
-import ChatContent from "../../../../chat/chat-main-component/chat-content";
+import ChatContent from 'src/sections/chat/chat-main-component/chat-content';
+
 
 const ChatComponent = ({setIsChatbotOpen}) => {
   const chatIcons = [
@@ -29,14 +30,9 @@ const ChatComponent = ({setIsChatbotOpen}) => {
           <img className="w-[1.3rem]" src="/icons/add-content/close-circle.png" alt="plus"/>
         </button>
       </div>
-      {/* Horizontal Line */}
-      {/* <div className="w-full mt-2 h-[1px] border-t border-dashed border-[rgba(226,232,240,1)]" />
-       */}
       <div className={styles.horizontalLine} />
 
       <ChatContent isSummary={true} />
-      {/* <div className={styles.chatContent}> */}
-      {/* </div> */}
     </div>
   );
 };
