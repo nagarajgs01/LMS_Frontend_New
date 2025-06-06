@@ -151,41 +151,41 @@ export default function LoginView() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white text-gray-900 px-4 font-['Inter']">
-      <div className="w-full max-w-[1400px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden ml-[-28px]">
+    <div className="min-h-screen flex items-left justify-center bg-white text-gray-900 px-4">
+      <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden ml-[-28px]">
         {/* Left side image */}
         <div className="sp-2 flex flex-col items-center justify-center">
-          <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-full object-cover rounded-xl" />
+          <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-[95%] object-cover rounded-2xl" />
         </div>
 
         {/* Right side form */}
-        <div className="p-8 sm:p-10 ml-20 flex flex-col justify-center min-h-[600px]">
+        <div className="p-8 sm:p-10 ml-15 flex flex-col justify-center min-h-[600px]">
           <h2 className="text-3xl sm:text-4xl mb-4 text-gray-900">Hi, Welcome back <span>👋</span></h2>
           <p className="text-sm text-[#718096] mb-8">Welcome back! Please enter your details.</p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-2 rounded-lg text-sm font-normal cursor-pointer">
-              <Icon icon="flat-color-icons:google" className="w-6 h-6" />
+            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
+              <Icon icon="flat-color-icons:google" className="w-5 h-5" />
               Sign in with Google
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-2 rounded-lg text-sm font-normal cursor-pointer">
-              <Icon icon="logos:apple" className="w-6 h-6" />
+            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
+              <Icon icon="logos:apple" className="w-5 h-5" />
               Sign in with Apple
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-2 rounded-lg text-sm font-normal cursor-pointer">
-              <Icon icon="logos:linkedin-icon" className="w-6 h-6" />
+            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
+              <Icon icon="logos:linkedin-icon" className="w-5 h-5" />
               Sign in with Linkedin
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-2 rounded-lg text-sm font-normal cursor-pointer">
-              <Icon icon="logos:facebook" className="w-6 h-6" />
+            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
+              <Icon icon="logos:facebook" className="w-5 h-5" />
               Sign in with Facebook
             </button>
           </div>
 
           <div className="flex items-center gap-2 my-4">
-            <div className="flex-1 border-t border-gray-700"></div>
+            <div className="flex-1 border-t border-[#E2E8F0]"></div>
             <p className="text-xs text-[#2D3748]">Or Sign Up With Coursistant</p>
-            <div className="flex-1 border-t border-gray-700"></div>
+            <div className="flex-1 border-t border-[#E2E8F0]"></div>
           </div>
           
           <form className="space-y-4 mt-6" onSubmit={handleSubmit}>
@@ -193,7 +193,7 @@ export default function LoginView() {
               value={emailid}
               onChange={handleEmailChange}
               placeholder="Enter email address"
-              className="w-full px-4 py-3 rounded-lg bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
+              className="w-full px-4 py-3 rounded-lg bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none mb-6"
               required
             />
             <div className="relative">
@@ -225,7 +225,7 @@ export default function LoginView() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="mr-2 border-[#A0AEC0] rounded"
+                  className="mr-2 border-[#A0AEC0] rounded accent-[#566FE8] cursor-pointer"
                 />
                 Remember for 30 days
               </label>

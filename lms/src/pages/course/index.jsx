@@ -30,6 +30,24 @@ const Course = () => {
             id: 1
     }
 
+    // useEffect(() => {
+    //     const fetchData = async () => {
+    //         const formData = new FormData();
+    //         formData.append('courseId', 1);
+    //         formData.append('dialogueId', 1);
+    //         formData.append('query', "Hello");
+    //         formData.append('userId', 1); 
+    //         formData.append('file', null);
+    //         formData.forEach((value, key) => {
+    //             console.log(key, value);
+    //         });
+            
+    //         const response = await axios.post(`${API_DOMAIN}/query`, formData);
+    //         console.log(response.data);
+    //     };
+    //     fetchData();
+    // }, []);
+
     // const openPreviewFunction = async (filePath) => {
     //     try {
     //       const response = await axios.get(`${API_DOMAIN}/common/readFile/`, {

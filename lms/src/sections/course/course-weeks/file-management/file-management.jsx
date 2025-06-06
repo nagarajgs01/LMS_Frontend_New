@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import styles from "./file-management.module.scss";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 
 const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
 
@@ -16,6 +16,7 @@ const FILE_TYPES = [
 ];
 
 const CourseFileManagement = () => {
+  const navigate = useNavigate();
   const { courseId } = useParams();
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -148,6 +149,22 @@ const CourseFileManagement = () => {
 
   // Table rendering
   return (
+    <>
+    {/* Header */}
+    <div className="w-full flex items-center justify-between px-6 py-3">
+      {/* Back Button */}
+      <button className="cursor-pointer hover:opacity-70 transition-opacity duration-300" onClick={() => navigate(-1)}>
+          <img src="/icons/course/arrow-left-v2.png" alt="arrow-left" />
+      </button>
+
+      {/* Download Button */}
+      <button className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1"
+        onClick={handleDownload}
+      >
+          Download
+      </button>
+    </div>
+    <div className={styles.horizontalDivider}></div>
     <div className={styles.wrapper}>
       <div className={styles.header}>
         <input
@@ -168,7 +185,6 @@ const CourseFileManagement = () => {
             ))}
           </div>
         </div>
-        <button className={styles.downloadButton} onClick={handleDownload}>Download</button>
       </div>
       <table className={styles.table}>
         <thead>
@@ -267,6 +283,7 @@ const CourseFileManagement = () => {
         <span>Lines per page: 7/12</span>
       </div> */}
     </div>
+    </>
   );
 };
 
