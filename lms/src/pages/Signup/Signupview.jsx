@@ -1,129 +1,422 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { Icon } from '@iconify/react';
+import { useAuth } from "../../contexts/AuthContext";
 
-export default function Signup() {
+export default function SignUpView() {
+  const navigate = useNavigate();
+  const [inputUsername, setInputUsername] = useState('');
   const [nickname, setNickname] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [verificationCode, setVerificationCode] = useState('');
+  const [emailid, setEmail] = useState('');
+  const [passwordfield, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [inputLevel, setInputLevel] = useState('');
+  const [invitationCode, setInvitationCode] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+  const [isVerificationButtonDisabled, setIsVerificationButtonDisabled] = useState(false);
+  const [showOtpScreen, setShowOtpScreen] = useState(false);
+  const inputRefs = useRef([]);
+  const [countdown, setCountdown] = useState(0);
+  const [nicknameError, setNicknameError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [verificationError, setVerificationError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Submission logic here (commented out for UI-only view)
+    
+    if (!showOtpScreen) {
+      // If validation fails, the browser will show errors and this function won’t run.
+      // If we get here, the required fields are valid.
+      console.log("Step 1 validated, moving to OTP screen");
+      setShowOtpScreen(true);
+      return; // Do not perform final submission yet.
+    }
+    setLoading(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const response = await axios.post(`${API_DOMAIN}/register`, {
+        username: nickname,
+        email: emailid,
+        password: passwordfield,
+        role: 'USER',
+        level: 'TEACHER',  
+        name: nickname,
+        invitation: invitationCode,
+        verification: verificationCode 
+      });
+     console.log(inputUsername,
+      emailid,
+      passwordfield,
+        inputLevel,  
+      nickname,
+     invitationCode,
+      verificationCode)
+
+      console.log("regiter response", response)
+      if (response.data.msg === 'Invitation Not Exist') {
+        alert('Invalid invitation code. Please try again.');
+        setSuccess('');
+      } else if (response.data.msg === 'Success') {
+        setError('');
+
+        setTimeout(() => {
+          window.alert('Signup successful! Please login.');
+          router.push('/login');
+        }, 1500);
+      } else if (response.data?.msg) {
+        alert(response.data.msg,"Please try again!!");
+        setSuccess('');
+      } else {
+        alert('Signup failed. Please try again.');
+        setSuccess('');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Signup failed. Please try again.');
+      setSuccess('');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignup = async () => {
+    try {
+      window.location.href = `${API_DOMAIN}/thirdParty/google`;
+    } catch (err) {
+      setError('Failed to initiate Google signup.');
+    }
+  };
+
+  const handleMicrosoftSignup = async () => {
+    try {
+      window.location.href = `${API_DOMAIN}/thirdParty/microsoft`;
+    } catch (err) {
+      setError('Failed to initiate Microsoft signup.');
+    }
+  };
+
+  const handleLinkedInSignup = async () => {
+    try {
+      const response = await axios.post(`${API_DOMAIN}/thirdParty/linkedIn/loginUrl`);
+      if (response.data.code === "200" && response.data?.data) {
+        window.location.href = response.data.data;
+      }
+    } catch (err) {
+      setError('Failed to initiate LinkedIn signup.');
+    }
+  };
+
+  const handleFacebookSignup = async () => {
+    try {
+      window.location.href = `${API_DOMAIN}/thirdParty/facebook`;
+    } catch (err) {
+      setError('Failed to initiate Facebook signup.');
+    }
+  };
+
+  const handleChange = (setter) => (e) => {
+    setter(e.target.value);
+  };
+
+  const handleRequestVerificationCode = async () => {
+    if (!isValidEmail(emailid)) {
+      setError('Please enter a valid email address');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const formData = new FormData();
+      formData.append('email', emailid);
+      
+      const response = await axios.post(`${API_DOMAIN}/sendRegisterEmailVerification`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+        console.log("Hi,",response)
+      if (response.status === 200) {
+        setSuccess('Verification code sent to your email');
+        setIsVerificationButtonDisabled(true);
+        setCountdown(60); // Start 60 second countdown
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to send verification code');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const isValidEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  useEffect(() => {
+    let timer;
+    if (countdown > 0) {
+      timer = setInterval(() => {
+        setCountdown((prev) => prev - 1);
+      }, 1000);
+    } else {
+      setIsVerificationButtonDisabled(false);
+    }
+    return () => clearInterval(timer);
+  }, [countdown]);
+
+  const validateFirstStep = () => {
+    // Clear all errors first
+    setNicknameError('');
+    setEmailError('');
+    setPasswordError('');
+    setVerificationError('');
+
+    // Check fields in order of appearance
+    if (!nickname) {
+      setNicknameError('Please enter your nickname');
+      return false;
+    }
+
+    if (!emailid) {
+      setEmailError('Please enter your email');
+      return false;
+    } else if (!isValidEmail(emailid)) {
+      setEmailError('Please enter a valid email address');
+      return false;
+    }
+
+    if (!passwordfield) {
+      setPasswordError('Please enter your password');
+      return false;
+    }
+
+    if (!verificationCode) {
+      setVerificationError('Please enter the verification code');
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleContinue = () => {
+    if (validateFirstStep()) {
+      setShowOtpScreen(true);
+      setError('');
+    }
+  };
+
+  // Update input handlers to clear only their specific error
+  const handleNicknameChange = (e) => {
+    setNickname(e.target.value);
+    setNicknameError('');
+  };
+
+  const handleEmailChange = (e) => {
+    setEmail(e.target.value);
+    setEmailError('');
+  };
+
+  const handlePasswordChange = (e) => {
+    setPassword(e.target.value);
+    setPasswordError('');
+  };
+
+  const handleVerificationChange = (e) => {
+    setVerificationCode(e.target.value);
+    setVerificationError('');
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white text-gray-900 px-4 font-['Inter']">
-      <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-[55%_45%] rounded-xl overflow-hidden">
-        {/* Left side image */}
-        <div className="sp-2 flex flex-col items-center justify-center">
-          <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-full object-cover rounded-xl" />
+    <div className="min-h-screen flex flex-col items-left justify-center bg-white text-gray-900 px-4">
+      <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden">
+        {/* Left Section */}
+        <div className="ml-[30px] sp-2 flex flex-col items-center justify-center">
+          <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-full object-contain rounded-xl" />
         </div>
 
-        {/* Right side form */}
-        <div className="p-8 sm:p-10 ml-20 flex flex-col justify-center min-h-[600px]">
-          <h2 className="text-3xl sm:text-4xl font-medium mb-2">Create an account <span>👋</span></h2>
-          <p className="text-sm text-[#718096] mb-8">Describe yourself as clearly so that there are no mistakes</p>
+        {/* Right Section */}
+        <div className="flex items-center justify-center p-8 ml-20">
+          <div className="w-full max-w-[500px]">
+            <form onSubmit={handleSubmit}>
+              {!showOtpScreen ? (
+                <>
+                  <div className="flex flex-col items-start justify-center">
+                    <h2 className="text-4xl mt-2 font-900 mb-4">
+                      Create an account 👋
+                    </h2>
+                    <p className="text-sm text-[#718096] mb-10">
+                      Describe yourself as clearly so that there are no mistakes
+                    </p>
+                  </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-2 rounded-lg text-sm font-normal cursor-pointer">
-              <svg className="w-6 h-6" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              </svg>
-              Sign up with Google
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer">
+              <Icon icon="flat-color-icons:google" className="w-5 h-5" />
+              Sign in with Google
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-2 rounded-lg text-sm font-normal cursor-pointer">
-              <svg className="w-6 h-6" viewBox="0 0 24 24">
-                <path fill="#000000" d="M17.05 20.28c-.98.95-2.05.88-3.08.41-1.09-.47-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.41C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.19 2.31-.89 3.51-.84 1.54.07 2.7.61 3.44 1.57-3.14 1.88-2.29 5.13.22 6.15-.65 1.29-1.46 2.58-2.25 3.29zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
-              </svg>
-              Sign up with Apple
+            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer">
+              <Icon icon="logos:apple" className="w-5 h-5" />
+              Sign in with Apple
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-2 rounded-lg text-sm font-normal cursor-pointer">
-              <svg className="w-6 h-6" viewBox="0 0 24 24">
-                <path fill="#0077B5" d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/>
-              </svg>
-              Sign up with Linkedin
+            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer">
+              <Icon icon="logos:linkedin-icon" className="w-5 h-5" />
+              Sign in with Linkedin
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-2 rounded-lg text-sm font-normal cursor-pointer">
-              <svg className="w-6 h-6" viewBox="0 0 24 24">
-                <path fill="#1877F2" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-              </svg>
-              Sign up with Facebook
+            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer">
+              <Icon icon="logos:facebook" className="w-5 h-5" />
+              Sign in with Facebook
             </button>
           </div>
-
-          <div className="flex items-center gap-2 my-4">
-            <div className="flex-1 border-t border-gray-300"></div>
-            <p className="text-xs text-gray-500">Or Sign Up With Coursistant</p>
-            <div className="flex-1 border-t border-gray-300"></div>
+          <div className="flex items-center gap-2 my-10">
+            <div className="flex-1 border-t border-[#E2E8F0]"></div>
+            <p className="text-xs text-[#2D3748]">Or Sign Up With Coursistant</p>
+            <div className="flex-1 border-t border-[#E2E8F0]"></div>
           </div>
+                  <div className="space-y-6">
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="Enter nick name"
+                        value={nickname}
+                        onChange={handleNicknameChange}
+                        required
+                        className="w-full px-4 py-3 rounded-[10px] bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
+                      />
+                      {nicknameError && <p className="text-red-500 text-xs mt-1 text-right">{nicknameError}</p>}
+                    </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4 mt-6">
-            <input
-              type="text"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value)}
-              placeholder="Enter nick name"
-              className="w-full px-4 py-3 rounded-lg bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
-              required
-            />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter email address"
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 text-sm"
-              required
-            />
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="w-full px-4 py-3 rounded-lg bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm"
-              >
-                {showPassword ? '🙈' : '👁️'}
-              </button>
-            </div>
-            <div className="relative">
-              <input
-                type="text"
-                value={verificationCode}
-                onChange={(e) => setVerificationCode(e.target.value)}
-                placeholder="Enter the verification code"
-                className="w-full px-4 py-3 rounded-lg bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
-                required
-              />
-              <button
-                type="button"
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-[12px] text-[#566FE8]"
-              >
-                Verify Email
-              </button>
-            </div>
+                    <div className="relative">
+                      <input
+                        type="email"
+                        required
+                        placeholder="Email address"
+                        value={emailid}
+                        onChange={handleEmailChange}
+                        className="w-full px-4 py-3 rounded-[10px] bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
+                      />
+                      {emailError && <p className="text-red-500 text-xs mt-1 text-right">{emailError}</p>}
+                    </div>
 
-            <button
-              type="submit"
-              className="w-full py-3 rounded-lg bg-[#566FE8] hover:bg-[#7F9CF5] text-white textsm mt-8"
-            >
-              Continue
-            </button>
-          </form>
+                    <div className="relative">
+                      <div className="relative">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          placeholder="Password"
+                          value={passwordfield}
+                          onChange={handlePasswordChange}
+                          className="w-full px-4 py-3 rounded-[10px] bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                        >
+                          <Icon icon={showPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} width={20} height={20} />
+                        </button>
+                      </div>
+                      {passwordError && <p className="text-red-500 text-xs mt-1 text-right">{passwordError}</p>}
+                    </div>
 
-          <p className="text-sm text-center mt-6">
-            Already registered?
-            <a href="/login" className="text-[#566FE8] text-sm ml-1">Sign in</a>
-          </p>
+                    <div className="relative">
+                      <div className="relative">
+                        <input
+                          type="text"
+                          placeholder="Enter the Verification Code"
+                          value={verificationCode}
+                          onChange={handleVerificationChange}
+                          className="w-full px-4 py-3 rounded-[10px] bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={handleRequestVerificationCode}
+                          disabled={!isValidEmail(emailid) || countdown > 0}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#566FE8] text-xs font-medium disabled:opacity-50 cursor-pointer"
+                        >
+                          {countdown > 0 ? `Verify time: ${formatTime(countdown)}` : 'Verify Email'}
+                        </button>
+                      </div>
+                      {verificationError && <p className="text-red-500 text-xs mt-1 text-right">{verificationError}</p>}
+                    </div>
+                  </div>
+
+                  {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
+                  {success && <p className="text-green-500 text-sm mt-2">{success}</p>}
+
+                  <button
+                    type="button"
+                    className="w-full py-3 rounded-[12px] bg-[#566FE8] hover:bg-[#7F9CF5] text-white text-sm mt-8 cursor-pointer"
+                    disabled={loading}  
+                    onClick={handleContinue}
+                  >
+                    {loading ? 'Loading...' : 'Continue'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <a
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setShowOtpScreen(false);
+                    }}
+                    className="block mb-5 text-gray-500 hover:text-gray-700"
+                  >
+                    ← Back to
+                  </a>
+
+                  <div className="flex flex-col items-start justify-center">
+                    <h2 className="text-4xl mt-2 font-900 mb-4">
+                      Create an account 👋
+                    </h2>
+                    <p className="text-sm text-[#718096] mb-3">
+                      Describe yourself as clearly so that there are no mistakes
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <input
+                      type="text"
+                      placeholder="Enter the invitation code"
+                      value={invitationCode}
+                      onChange={(e) => setInvitationCode(e.target.value)}
+                      required
+                      className="w-full px-4 mb-100 mt-5 py-3 rounded-[15px] bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 mt-10 rounded-[15px] bg-[#566FE8] hover:bg-[#7F9CF5] text-white text-sm cursor-pointer"
+                    disabled={loading}
+                  >
+                    {loading ? 'Loading...' : 'Complete Signup'}
+                  </button>
+                </>
+              )}
+            </form>
+
+            <p className="text-sm text-center mt-6 mb-5">
+              Already registered?
+              <a href="/login" className="text-[#566FE8] ml-1 hover:underline">
+                Sign in
+              </a>
+            </p>
+          </div>
         </div>
       </div>
     </div>
