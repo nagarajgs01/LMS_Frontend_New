@@ -30,10 +30,10 @@ const CourseCard = ({
             </div>
             <div className="flex gap-2.5 text-[rgba(86,111,232,1)] mt-1">
             <button aria-label="Star" onClick={handleStarClick}>
-                <img src={isStarred ? "/icons/course/star-filled.png" : "/icons/course/star.png"} alt="star" className="w-5 h-5 cursor-pointer"/>
+                <img src={isStarred ? "/icons/course/star-filled.png" : "/icons/course/star.png"} alt="star" className="cursor-pointer"/>
             </button>
             <button aria-label="Notifications">
-                <img src="/icons/course/notification.png" alt="notification" className="w-5 h-5 cursor-pointer"/>
+                <img src="/icons/course/notification.png" alt="notification" className="cursor-pointer"/>
             </button>
             </div>
         </div>

@@ -1,9 +1,11 @@
 import React, { Suspense, lazy } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-
+import { AuthProvider } from "./contexts/AuthContext";
+import PrivateRoute from "./routers/PrivateRoute";
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LMSHome"));
 const Course = lazy(() => import("./pages/course"));
+const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
 const CourseUnits = lazy(() => import("./sections/course/course-weeks"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
@@ -16,30 +18,38 @@ const CreateContent = lazy(() => import("./sections/dashboard/new-content/create
 const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
 const Settings = lazy(() => import("./pages/settings"));
+const Login = lazy(() => import("./pages/login/LoginView"));
+const Signup = lazy(() => import("./pages/Signup/Signupview"));
+
 const App = () => {
   return (
-    <Router>
-      <Suspense>
-        <Routes>
-          <Route path="/" element={<Layout />}>
-            <Route index element={<LMSHome />} />
-            <Route path="course" element={<Course />} />
-            <Route path="course/:courseId" element={<CourseUnits />} />
-            <Route path="course/:courseId/:weekId" element={<CourseWeekDetail />} />
-            <Route path="post" element={<Post />} />
-            <Route path="post/:postId" element={<PostDetail />} />
-            <Route path="roster" element={<Roster />} />
-            <Route path="grading" element={<Grading />} />
-            <Route path="profile" element={<Profile />} />
-            <Route path="course/add-content" element={<AddContent />} />
-            <Route path="create/:contentType" element={<CreateContent />} />
-            <Route path="roster/create" element={<CreateGroup />} />
-            <Route path="chat" element={<Chat />} />
-            <Route path="settings" element={<Settings />} />
-          </Route>
-        </Routes>
-      </Suspense>
-    </Router>
+    <AuthProvider>
+      <Router>
+        <Suspense>
+          <Routes>
+            <Route path="/login" element={<Login/>}></Route>
+            <Route path="/signup" element={<Signup/>}></Route>
+            <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
+              <Route index element={<LMSHome />} />
+              <Route path="course" element={<Course />} />
+              <Route path="course/:courseId" element={<CourseUnits />} />
+              <Route path="course/:courseId/file-management" element={<CourseFileManagement />} />
+              <Route path="course/:courseId/:weekId" element={<CourseWeekDetail />} />
+              <Route path="post" element={<Post />} />
+              <Route path="post/:postId" element={<PostDetail />} />
+              <Route path="roster" element={<Roster />} />
+              <Route path="grading" element={<Grading />} />
+              <Route path="profile" element={<Profile />} />
+              <Route path="course/add-content" element={<AddContent />} />
+              <Route path="create/:contentType" element={<CreateContent />} />
+              <Route path="roster/create" element={<CreateGroup />} />
+              <Route path="chat" element={<Chat />} />
+              <Route path="settings" element={<Settings />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </Router>
+    </AuthProvider>
   );
 };
 

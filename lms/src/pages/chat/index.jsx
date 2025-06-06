@@ -7,8 +7,9 @@ import FileUploadBox from '../../sections/dashboard/new-content/create-content/f
 const Chat = () => {
     const [menuOpen, setMenuOpen] = useState(false);
     const dropdownRef = useRef(null);
-    const [selectedChatSection, setSelectedChatSection] = useState('ai');
+    const [selectedChatSection, setSelectedChatSection] = useState('ai'); // ai, announcement, course group, group messages, etc
     const [selectedChatSectionParams, setSelectedChatSectionParams] = useState({});
+    const [selectedChatType, setSelectedChatType] = useState('Message'); // Message, Members
     const Section = CHAT_SECTION_MAP[selectedChatSection];
     const ContentComponent = Section.content;
 
@@ -52,13 +53,13 @@ const Chat = () => {
                         className="w-full cursor-pointer flex items-center justify-between bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-400 text-white px-4 py-4 rounded-tl-xl shadow"
                         onClick={() => setMenuOpen((prev) => !prev)}
                     >
-                        Message
-                        <img src="icons/chat/arrow-down.png" className="w-4 h-4" />
+                        {selectedChatType}
+                        <img src="/icons/chat/arrow-down.png" className="w-4 h-4" />
                     </button>
                     {menuOpen && (
                         <div ref={dropdownRef} className="absolute top-12 w-[80%] left-1/2 -translate-x-1/2 bg-white rounded-md shadow-md z-10">
-                            <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer mt-[5px]">Message</div>
-                            <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer mb-[5px]">Members</div>
+                            <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer mt-[5px]" onClick={() => { setSelectedChatType('Message'); setMenuOpen(false) }}>Message</div>
+                            <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer mb-[5px]" onClick={() => { setSelectedChatType('Members'); setMenuOpen(false) }}>Members</div>
                         </div>
                     )}
                 </div>

@@ -27,7 +27,7 @@ export default function DashboardCourse({courses}) {
                 </div>
             </div>
             <div className={styles.horizontalLine}/>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols- xl:grid-cols-2 gap-4">
                 {courses.map((course) => (
                     <CourseCard key={course.title} {...course} />
                 ))}
