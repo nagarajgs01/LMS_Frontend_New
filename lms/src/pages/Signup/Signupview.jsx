@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Icon } from '@iconify/react';
 import { useAuth } from "../../contexts/AuthContext";
+import { EllipsisVertical } from 'lucide-react';
 
 export default function SignUpView() {
   const navigate = useNavigate();
@@ -31,7 +32,7 @@ export default function SignUpView() {
     e.preventDefault();
     
     if (!showOtpScreen) {
-      // If validation fails, the browser will show errors and this function won’t run.
+      // If validation fails, the browser will show errors and this function won't run.
       // If we get here, the required fields are valid.
       console.log("Step 1 validated, moving to OTP screen");
       setShowOtpScreen(true);
@@ -142,14 +143,22 @@ export default function SignUpView() {
           'Content-Type': 'multipart/form-data'
         }
       });
-        console.log("Hi,",response)
-      if (response.status === 200) {
+      
+      console.log("Hi,", response);
+      setCountdown(60);
+      if (response.data.code === "200") {
         setSuccess('Verification code sent to your email');
         setIsVerificationButtonDisabled(true);
-        setCountdown(60); // Start 60 second countdown
+        // Start 60 second countdown
+        setError(''); // Clear any existing errors
+      }
+      else if (response.data.code === "4020") {
+        setError('User Email Already Exists');
+        setSuccess('');
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to send verification code');
+      setSuccess(''); 
     } finally {
       setLoading(false);
     }
@@ -183,7 +192,7 @@ export default function SignUpView() {
     setNicknameError('');
     setEmailError('');
     setPasswordError('');
-    setVerificationError('');
+    setError('');
 
     // Check fields in order of appearance
     if (!nickname) {
@@ -205,7 +214,7 @@ export default function SignUpView() {
     }
 
     if (!verificationCode) {
-      setVerificationError('Please enter the verification code');
+      setError('Please enter the verification code');
       return false;
     }
 
@@ -350,16 +359,14 @@ export default function SignUpView() {
                           {countdown > 0 ? `Verify time: ${formatTime(countdown)}` : 'Verify Email'}
                         </button>
                       </div>
-                      {verificationError && <p className="text-red-500 text-xs mt-1 text-right">{verificationError}</p>}
+                      {error && <p className="text-red-500 text-xs mt-1 text-right">{error}</p>}
+                      {success && <p className="text-green-500 text-xs mt-1 text-right">{success}</p>}
                     </div>
                   </div>
 
-                  {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
-                  {success && <p className="text-green-500 text-sm mt-2">{success}</p>}
-
                   <button
                     type="button"
-                    className="w-full py-3 rounded-[12px] bg-[#566FE8] hover:bg-[#7F9CF5] text-white text-sm mt-8 cursor-pointer"
+                    className="w-full py-3 rounded-[15px] bg-[#566FE8] hover:bg-[#7F9CF5] text-white text-sm mt-8 cursor-pointer"
                     disabled={loading}  
                     onClick={handleContinue}
                   >
