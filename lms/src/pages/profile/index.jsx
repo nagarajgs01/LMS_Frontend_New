@@ -5,6 +5,7 @@ import MyCourse from "./myCourse";
 import Preferences from "./preferences";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import EditProfileModal from "./editProfileModal";
 
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
@@ -12,6 +13,7 @@ const Profile = () => {
     const profileImage = user?.avatar || "/icons/default_avatar.jpg";
     const name = user?.name;
     const navigate = useNavigate();
+    const [isEditModalOpen, setEditModalOpen] = useState(false);
     return (
     <div className="max-w-[1400px] mx-auto flex flex-col items-center p-8">
       {/* Cover Image */}
@@ -43,7 +45,7 @@ const Profile = () => {
         <button className="cursor-pointer mr-3 px-4 py-2 border border-[rgba(203,213,224,1)] rounded-lg text-gray-700 hover:bg-gray-100 transition" onClick={() => navigate('/settings')}>
             Settings
         </button>
-        <button className="cursor-pointer mr-10 px-4 py-2 border border-[rgba(203,213,224,1)] rounded-lg text-gray-700 hover:bg-gray-100 transition">
+        <button className="cursor-pointer mr-10 px-4 py-2 border border-[rgba(203,213,224,1)] rounded-lg text-gray-700 hover:bg-gray-100 transition" onClick={() => setEditModalOpen(true)}>
             Edit Profile
         </button>
       </div>
@@ -70,6 +72,7 @@ const Profile = () => {
         {activeTab === "About" && <About />}
         {activeTab === "My course" && <MyCourse />}
         {activeTab === "Preferences" && <Preferences />}
+        <EditProfileModal isOpen={isEditModalOpen} onClose={() => setEditModalOpen(false)} />
     </div>
     )
 }
