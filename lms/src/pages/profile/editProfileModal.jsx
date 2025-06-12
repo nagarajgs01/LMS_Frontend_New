@@ -1,19 +1,31 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import styles from "./styles.module.scss";
 import axios from "axios";
 import { useAuth } from "../../contexts/AuthContext";
 
 const EditProfileModal = ({ isOpen, onClose }) => {
   const { user } = useAuth();
-  const [role, setRole] = useState("Student");
-  const [level, setLevel] = useState("Junior");
-  const [schoolName, setSchoolName] = useState("Manhattan College");
-  const [orderN, setOrderN] = useState("8547921");
+  const [role, setRole] = useState("");
+  const [level, setLevel] = useState("");
+  const [schoolName, setSchoolName] = useState("");
+  const [orderN, setOrderN] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
 
+  useEffect(() => {
+    if (isOpen && user) {
+      setRole(user.profile || "Student");
+      setLevel(user.level || "Junior");
+      setSchoolName(user.schoolName || "Manhattan College");
+      setOrderN(user.orderN || "8547921");
+      setFullName(user.preferredName || user.fullName || "");
+      setEmail(user.email || "");
+    }
+  }, [isOpen, user]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.log('Submitting...');
     const userId = user?.id;
     if (!userId) {
       alert("User ID not found");
@@ -25,18 +37,23 @@ const EditProfileModal = ({ isOpen, onClose }) => {
       "profile",
       JSON.stringify({
         userId,
+        id: 1,
         preferredName: fullName,
+        pronouns: null,
         email,
-        profile: role,
-        level,
-        schoolName,
-        orderN,
+        introduction: null,
         avatar: null,
+        schoolName,
+        graduationYear: null,
+        major: null,
+        interest: null,
+        profile: role,
+        // orderN is not in backend? not really sure what it is lol
       })
     );
     formData.append("avatar", null);
     try {
-      await axios.post("http://localhost:9090/api/profile/update", formData, {
+      await axios.post(`${import.meta.env.VITE_API_DOMAIN_NAME || 'http://localhost:8085/api'}/profile/update`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       alert("Profile updated (request sent)");
