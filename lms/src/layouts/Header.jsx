@@ -27,8 +27,6 @@ const Header = () => {
     };
   }, []);
 
-
-
   const profileMenuItems = [
     { icon: "/icons/profile-menu/profile.png", label: "Profile", path: "/profile" },
     { icon: "/icons/profile-menu/feedback.png", label: "Feedback", path: "/profile" },
