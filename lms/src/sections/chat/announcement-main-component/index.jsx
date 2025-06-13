@@ -1,83 +1,99 @@
-import React, { useState, useEffect } from 'react';
+//AnnouncementManager for lazy loading, keeps state, shows the modals
+
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+
 import AnnouncementModal from './AnnouncementModal';
 import CreateAnnouncementModal from './CreateAnnouncementModal';
-import axios from 'axios';
-//get user timezone
+
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 
-const AnnouncementManager = ({ selectedChatSection, setSelectedChatSection }) => {
-  const [showAnnouncement, setShowAnnouncement] = useState(false);
-  const [showCreateAnnouncement, setShowCreateAnnouncement] = useState(false);
-  const [isHavingContent, setIsHavingContent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [announcements, setAnnouncements] = useState([]);
-  const [userLevel, setUserLevel] = useState('USER');
-  const [authToken, setAuthToken] = useState(null);
+export default function AnnouncementManager({ selectedChatSection, setSelectedChatSection, }) {
+    const [showAnnouncement, setShowAnnouncement] = useState(false);
+    const [showCreate, setShowCreate] = useState(false);
+    const [announcements, setAnnouncements] = useState([]);
+    const [authToken, setAuthToken] = useState(null);
+    const [userLevel, setUserLevel] = useState('USER');
+    const [loading, setLoading] = useState(false);
 
-  const refreshAnnouncements = async (token) => {
-    const tz = getBrowserTimeZone();
-    const res = await axios.get('https://dash.coursistant.com:8086/api/announcement/selectAll', {
-      headers: { token, 'X-Timezone': tz }
-    });
-    setAnnouncements(res.data?.data ?? []);
-  };
+    //lazy loading
+    useEffect(() => {
+        const opened = selectedChatSection === 'announcement';
+        setShowAnnouncement(opened);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        const response = await axios.post('https://dash.coursistant.com:8086/api/login', {
-          email: '123',
-          password: '123',
-          role: 'USER'
-        });
-        const token = response.data?.data?.accessToken;
-        const level = response.data?.data?.level ?? 'USER';
-        setAuthToken(token);
-        setUserLevel(level);
-        await refreshAnnouncements(token);
-      } catch (e) {
-        console.error('announcement fetch failed →', e);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+        if (!opened) return; // user not in Announcement
+        if (announcements.length) return; // already have data
 
-  useEffect(() => {
-    setShowAnnouncement(selectedChatSection === 'announcement');
-  }, [selectedChatSection]);
+        (async () => {
+            try {
+                setLoading(true);
+                let token = authToken;
+                let level = userLevel;
+                if (!token) {
+                    const login = await axios.post(
+                        'https://dash.coursistant.com:8086/api/login',
+                        {
+                            email: '123',
+                            password: '123',
+                            role: 'USER'
+                        }
+                    );
+                    token = login.data?.data?.accessToken;
+                    level = login.data?.data?.level ?? 'USER';
+                    setAuthToken(token);
+                    setUserLevel(level);
+                }
 
-  const closeAnnouncement = () => {
-    setShowAnnouncement(false);
-    setShowCreateAnnouncement(false);
-    setSelectedChatSection('ai'); // or fallback section
-  };
+                const res = await axios.get(
+                    'https://dash.coursistant.com:8086/api/announcement/selectAll',
+                    { headers: { token, 'X-Timezone': getBrowserTimeZone() } }
+                );
+                setAnnouncements(res.data?.data ?? []);
+            } catch (err) {
+                console.error('announcement fetch failed →', err);
+            } finally {
+                setLoading(false);
+            }
+        })();
+    }, [selectedChatSection, announcements.length, authToken, userLevel]);
 
-  return (
-    <>
-      {showAnnouncement && (
-        <AnnouncementModal
-          loading={loading}
-          announcements={announcements}
-          onClose={closeAnnouncement}
-          canCreate={userLevel === 'TEACHER'}
-          onCreate={() => {
-            setShowAnnouncement(false);
-            setShowCreateAnnouncement(true);
-          }}
-        />
-      )}
-      {showCreateAnnouncement && (
-        <CreateAnnouncementModal
-          onClose={closeAnnouncement}
-          setIsHavingContent={setIsHavingContent}
-          token={authToken}
-          refresh={refreshAnnouncements}
-        />
-      )}
-    </>
-  );
-};
+    //Helper to refresh after a Publish
+    const refresh = async (token = authToken) => {
+        if (!token) return;
+        const res = await axios.get(
+            'https://dash.coursistant.com:8086/api/announcement/selectAll',
+            { headers: { token, 'X-Timezone': getBrowserTimeZone() } }
+        );
+        setAnnouncements(res.data?.data ?? []);
+    };
 
-export default AnnouncementManager;
+    //close helper
+    const closeEverything = () => {
+        setShowAnnouncement(false);
+        setShowCreate(false);
+        setSelectedChatSection('ai'); // return user to AI chat
+    };
+
+    return (
+        <>
+            {showAnnouncement && (
+                <AnnouncementModal
+                    loading={loading}
+                    announcements={announcements}
+                    canCreate={userLevel === 'TEACHER'}
+                    onClose={closeEverything}
+                    onCreate={() => { setShowAnnouncement(false); setShowCreate(true); }}
+                />
+            )}
+
+            {showCreate && (
+                <CreateAnnouncementModal
+                    onClose={closeEverything}
+                    setIsHavingContent={() => { }}
+                    token={authToken}
+                    refresh={refresh}
+                />
+            )}
+        </>
+    );
+}
