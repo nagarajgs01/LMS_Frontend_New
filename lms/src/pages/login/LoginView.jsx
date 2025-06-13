@@ -4,7 +4,6 @@ import axios from 'axios';
 import { useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { useAuth } from "../../contexts/AuthContext";
-import { InputAdornment, IconButton } from '@mui/material';
 
 export default function LoginView() {
   const [emailid, setEmail] = useState('');
@@ -45,7 +44,7 @@ export default function LoginView() {
       const parsedAccount = JSON.parse(savedAccount);
       if (parsedAccount.token) {
 //        setAccount(parsedAccount); // Commented out AccountContext usage
-        navigate('/app');
+        navigate('/');
       }
     }
   }, [navigate]); // Removed setAccount from dependency array
@@ -151,7 +150,7 @@ export default function LoginView() {
   };
 
   return (
-    <div className="min-h-screen flex items-left justify-center bg-white text-gray-900 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-white text-gray-900 px-4">
       <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden ml-[-28px]">
         {/* Left side image */}
         <div className="sp-2 flex flex-col items-center justify-center">
@@ -159,24 +158,25 @@ export default function LoginView() {
         </div>
 
         {/* Right side form */}
-        <div className="p-8 sm:p-10 ml-15 flex flex-col justify-center min-h-[600px]">
-          <h2 className="text-3xl sm:text-4xl mb-4 text-gray-900">Hi, Welcome back <span>👋</span></h2>
-          <p className="text-sm text-[#718096] mb-8">Welcome back! Please enter your details.</p>
+        <div className="p-8 sm:p-10 ml-25 flex flex-col justify-center min-h-[600px] w-[512px]">
+          <h2 className="text-3xl sm:text-4xl mb-6 text-gray-800">Hi, Welcome back <span>👋</span></h2>
+          <p className="text-sm text-[#718096] mb-12">Welcome back! Please enter your details.</p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
+            <button onClick={handleGoogleLogin} className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
               <Icon icon="flat-color-icons:google" className="w-5 h-5" />
               Sign in with Google
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
-              <Icon icon="logos:apple" className="w-5 h-5" />
-              Sign in with Apple
+            <button onClick={handleMicrosoftLogin} className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
+              <Icon icon="logos:microsoft-icon" className="w-5 h-5" />
+              Sign in with Microsoft
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
+            <button onClick={handleLinkedInLogin} className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
               <Icon icon="logos:linkedin-icon" className="w-5 h-5" />
+              
               Sign in with Linkedin
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
+            <button onClick={handleFacebookLogin} className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
               <Icon icon="logos:facebook" className="w-5 h-5" />
               Sign in with Facebook
             </button>
@@ -229,7 +229,7 @@ export default function LoginView() {
                 />
                 Remember for 30 days
               </label>
-              <a href="/forgotpassword" className="text-[#566FE8] text-sm hover:underline">
+              <a href="/forgotpassword" className=" text-[14px] text-[#566FE8] text-sm hover:underline">
                 Forgot password?
               </a>
             </div>
