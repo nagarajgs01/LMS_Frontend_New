@@ -24,6 +24,7 @@ const LinkedinReRouteHandler = lazy(() => import("./pages/rerouteHandler/Linkedi
 const SignupSocialmedia = lazy(() => import("./pages/Signup-socialmedia"));
 const GoogleReRouteHandler = lazy(() => import("./pages/rerouteHandler/GoogleReRouteHandler"));
 const MicrosoftRerouteHandler = lazy(() => import("./pages/rerouteHandler/MicrosoftReRouteHandler"));
+const FacebookReRouteHandler = lazy(() => import("./pages/rerouteHandler/FacebookReRouteHandler"))
 
 const App = () => {
   return (
@@ -56,6 +57,14 @@ const App = () => {
               element={
                 <Suspense fallback={<div>Loading...</div>}>
                   <LinkedinReRouteHandler/>
+                </Suspense>
+              }
+            />
+            <Route
+              path="login/oauth2/code/facebook"
+              element={
+                <Suspense fallback={<div>Loading...</div>}>
+                  <FacebookReRouteHandler/>
                 </Suspense>
               }
             />
