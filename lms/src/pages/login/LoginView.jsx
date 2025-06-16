@@ -184,7 +184,7 @@ export default function LoginView() {
 
           <div className="flex items-center gap-2 my-4">
             <div className="flex-1 border-t border-[#E2E8F0]"></div>
-            <p className="text-xs text-[#2D3748]">Or Sign Up With Coursistant</p>
+            <p className="text-xs text-[#2D3748]">Or Sign in With Coursistant</p>
             <div className="flex-1 border-t border-[#E2E8F0]"></div>
           </div>
           
