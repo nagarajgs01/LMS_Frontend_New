@@ -19,7 +19,12 @@ const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
 const Settings = lazy(() => import("./pages/settings"));
 const Login = lazy(() => import("./pages/login/LoginView"));
-const Signup = lazy(() => import("./pages/Signup/Signupview"));
+const Signup = lazy(() => import("./pages/signup/Signupview"));
+const LinkedinReRouteHandler = lazy(() => import("./pages/rerouteHandler/LinkedinReRouteHandler"));
+const SignupSocialmedia = lazy(() => import("./pages/Signup-socialmedia"));
+const GoogleReRouteHandler = lazy(() => import("./pages/rerouteHandler/GoogleReRouteHandler"));
+const MicrosoftRerouteHandler = lazy(() => import("./pages/rerouteHandler/MicrosoftReRouteHandler"));
+const FacebookReRouteHandler = lazy(() => import("./pages/rerouteHandler/FacebookReRouteHandler"))
 
 const App = () => {
   return (
@@ -29,6 +34,41 @@ const App = () => {
           <Routes>
             <Route path="/login" element={<Login/>}></Route>
             <Route path="/signup" element={<Signup/>}></Route>
+            <Route path="/signupsocialmedia" element={<SignupSocialmedia/>}></Route>
+       
+            <Route
+              path="login/oauth2/code/microsoft"
+              element={
+                <Suspense fallback={<div>Loading...</div>}>
+                  <MicrosoftRerouteHandler/>
+                </Suspense>
+              }
+            />
+            <Route
+              path="login/oauth2/code/google"
+              element={
+                <Suspense fallback={<div>Loading...</div>}>
+                  <GoogleReRouteHandler/>
+                </Suspense>
+              }
+            />
+            <Route
+              path="/re"
+              element={
+                <Suspense fallback={<div>Loading...</div>}>
+                  <LinkedinReRouteHandler/>
+                </Suspense>
+              }
+            />
+            <Route
+              path="login/oauth2/code/facebook"
+              element={
+                <Suspense fallback={<div>Loading...</div>}>
+                  <FacebookReRouteHandler/>
+                </Suspense>
+              }
+            />
+            
             <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
               <Route index element={<LMSHome />} />
               <Route path="course" element={<Course />} />

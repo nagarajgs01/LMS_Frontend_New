@@ -250,16 +250,16 @@ export default function SignUpView() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-left justify-center bg-white text-gray-900 px-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-white text-gray-900 px-4">
       <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden">
         {/* Left Section */}
-        <div className="ml-[30px] sp-2 flex flex-col items-center justify-center">
-          <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-full object-contain rounded-xl" />
+        <div className="sp-2 flex flex-col items-center justify-center">
+          <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-[95%] object-cover rounded-2xl" />
         </div>
 
         {/* Right Section */}
-        <div className="flex items-center justify-center p-8 ml-20">
-          <div className="w-full max-w-[500px]">
+        <div className="flex items-center justify-center p-8 ml-[14%] w-[512px]">
+          <div className="w-full">
             <form onSubmit={handleSubmit}>
               {!showOtpScreen ? (
                 <>
@@ -273,21 +273,37 @@ export default function SignUpView() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer">
+            <button 
+              type="button"
+              onClick={handleGoogleSignup} 
+              className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
+            >
               <Icon icon="flat-color-icons:google" className="w-5 h-5" />
-              Sign in with Google
+              Sign up with Google
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer">
-              <Icon icon="logos:apple" className="w-5 h-5" />
-              Sign in with Apple
+            <button 
+              type="button"
+              onClick={handleMicrosoftSignup} 
+              className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] cursor-pointer"
+            >
+              <Icon icon="logos:microsoft-icon" className="w-5 h-5" />
+              Sign up with Microsoft
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer">
+            <button 
+              type="button"
+              onClick={handleLinkedInSignup} 
+              className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
+            >
               <Icon icon="logos:linkedin-icon" className="w-5 h-5" />
-              Sign in with Linkedin
+              Sign up with Linkedin
             </button>
-            <button className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer">
+            <button 
+              type="button"
+              onClick={handleFacebookSignup} 
+              className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
+            >
               <Icon icon="logos:facebook" className="w-5 h-5" />
-              Sign in with Facebook
+              Sign up with Facebook
             </button>
           </div>
           <div className="flex items-center gap-2 my-10">
