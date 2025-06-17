@@ -2,10 +2,17 @@ import React, { useState, useEffect } from "react";
 import styles from "./styles.module.scss";
 import axios from "axios";
 import { useAuth } from "../../contexts/AuthContext";
+import getCroppedImg from '../../utils/cropImage';
 
 const EditProfileModal = ({ isOpen, onClose }) => {
   const { user } = useAuth();
   const [profileData, setProfileData] = useState(null);
+  const [showCrop, setShowCrop] = useState(false);
+  const [imageSrc, setImageSrc] = useState(null);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedImage, setCroppedImage] = useState(null);
 
   useEffect(() => {
     console.log("Modal open:", isOpen, "User:", user);
@@ -32,6 +39,31 @@ const EditProfileModal = ({ isOpen, onClose }) => {
     setProfileData(prev => ({ ...prev, [field]: value }));
   };
 
+  const onSelectFile = (e) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        setImageSrc(reader.result);
+        setShowCrop(true);
+      });
+      reader.readAsDataURL(e.target.files[0]);
+    }
+  };
+
+  const onCropComplete = (croppedArea, croppedAreaPixels) => {
+    setCroppedAreaPixels(croppedAreaPixels);
+  };
+
+  const showCroppedImage = async () => {
+    try {
+      const croppedImg = await getCroppedImg(imageSrc, croppedAreaPixels);
+      setCroppedImage(croppedImg);
+      setShowCrop(false);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const userId = user?.id;
@@ -49,10 +81,13 @@ const EditProfileModal = ({ isOpen, onClose }) => {
         level: profileData.level,
         schoolName: profileData.schoolName ?? "",
         orderN: profileData.orderN,
-        // so, currently, the only field that is editable is the school due to some schema and design mismatches
       })
     );
-    formData.append("avatar", null);
+    if (croppedImage) {
+      formData.append("avatar", croppedImage, "avatar.jpg");
+    } else {
+      formData.append("avatar", null);
+    }
     try {
       const res = await axios.post(
         `${import.meta.env.VITE_API_DOMAIN_NAME || 'http://localhost:8085/api'}/profile/update`,
