@@ -32,7 +32,7 @@ export default function FriendsPanel() {
 
     return (
         <div className="flex justify-center items-start pt-[228px] flex-1">
-            <div className="w-[600px] h-[700px] rounded-xl border border-[#E2E8F0]
+            <div className="w-[600px] h-[300px] rounded-xl border border-[#E2E8F0]
                       bg-white shadow-sm px-10 py-8 relative overflow-hidden">
 
                 {/* Search */}
