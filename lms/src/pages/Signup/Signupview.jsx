@@ -407,7 +407,7 @@ export default function SignUpView() {
                       Create an account 👋
                     </h2>
                     <p className="text-sm text-[#718096] mb-3">
-                      Describe yourself as clearly so that there are no mistakes
+                      Type your invitation code to join
                     </p>
                   </div>
 
