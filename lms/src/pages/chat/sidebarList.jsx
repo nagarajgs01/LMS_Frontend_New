@@ -35,6 +35,21 @@ export default function SidebarList({ setSelectedChatSection, setSelectedChatSec
         />
       ))}
 
+      {/* Friends */}
+      {['friends'].map((key) => (
+        <Item
+          type={CHAT_SECTION_MAP[key].id}
+          id={CHAT_SECTION_MAP[key].id}
+          key={CHAT_SECTION_MAP[key].id}
+          icon={CHAT_SECTION_MAP[key].icon}
+          label={CHAT_SECTION_MAP[key].title}
+          selected={selected}
+          setSelected={setSelected}
+          setSelectedChatSection={setSelectedChatSection}
+          setSelectedChatSectionParams={setSelectedChatSectionParams}
+        />
+      ))}
+
       <hr className="border-t border-[rgba(203,213,224,1)] my-2" />
 
       {/* Course Group */}

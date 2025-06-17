@@ -13,6 +13,10 @@ function CreateAnnouncementModal({ onClose, setIsHavingContent, token, refresh }
     };
 
     const publish = async () => {
+        if (!title.trim() && !content.trim()) return;          // both empty
+        if (!title.trim()) return;                           // or just title
+        if (!content.trim()) return;                           // or just content
+
         try {
             setSaving(true);
 
@@ -119,11 +123,13 @@ function CreateAnnouncementModal({ onClose, setIsHavingContent, token, refresh }
                         Cancel
                     </button>
                     <button
-                        disabled={saving}
+                        disabled={saving || !title.trim() || !content.trim()}
                         onClick={publish}
                         className={`bg-indigo-500 text-white px-5 py-2 rounded-lg
-                                  ${saving ? 'opacity-50 cursor-not-allowed'
-                                : 'hover:bg-indigo-600'}`}>
+                            ${saving || !title.trim() || !content.trim()
+                                ? 'opacity-50 cursor-not-allowed'
+                                : 'hover:bg-indigo-600'
+                            }`}>
                         {saving ? 'Publishing…' : 'Publish'}
                     </button>
                 </div>
