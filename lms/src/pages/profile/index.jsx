@@ -22,7 +22,7 @@ const Profile = () => {
     const [avatarUrl, setAvatarUrl] = useState(null);
 
     useEffect(() => {
-      axios.get(`https://dash.coursistant.com:8087/api/profile/avatar/${user.id}`).then((res) => {
+      axios.get(`${API_DOMAIN}/profile/avatar/${user.id}`).then((res) => {
         if (res.data) {
           const filePath = res.data;
           getProfileImageUrl(filePath).then(setAvatarUrl);
@@ -57,8 +57,7 @@ const Profile = () => {
         formData.append("profile", JSON.stringify({ userId: user.id }));
         formData.append("avatar", croppedImg, "avatar.jpg");
         await axios.post(`${API_DOMAIN}/profile/update`, formData, { headers: { "Content-Type": "multipart/form-data" } });
-        setAvatarUrl(`${API_DOMAIN}/profile/avatar/${user.id}?t=${Date.now()}`);
-        setCropModalOpen(false);
+        window.location.reload();
       } catch (e) {
         alert('Failed to update avatar');
         setCropModalOpen(false);
