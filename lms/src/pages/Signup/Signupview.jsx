@@ -70,7 +70,7 @@ export default function SignUpView() {
 
         setTimeout(() => {
           window.alert('Signup successful! Please login.');
-          router.push('/login');
+          navigate('/login');
         }, 1500);
       } else if (response.data?.msg) {
         alert(response.data.msg,"Please try again!!");

@@ -21,7 +21,7 @@ export default function CreateGroupModal({ isOpen, onClose, onOpenAutoAssign }) 
     };
 
     const handlePublish = () => {
-      // Optional: Validate and handle form submission
+      
       console.log({
         groupName,
         studentCount,
@@ -29,8 +29,7 @@ export default function CreateGroupModal({ isOpen, onClose, onOpenAutoAssign }) 
         description,
         autoAssign,
       });
-  
-      onClose(); // Close modal after publish
+      onClose(); 
     };
   
     return (
@@ -69,7 +68,6 @@ export default function CreateGroupModal({ isOpen, onClose, onOpenAutoAssign }) 
                 <path d="M5.52962 9.13216H5.53561" stroke="#A0AEC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="M5.52962 11.1322H5.53561" stroke="#A0AEC0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-
                 <span className="text-[#A0AEC0]">Number of students</span>
                 
               </div>
