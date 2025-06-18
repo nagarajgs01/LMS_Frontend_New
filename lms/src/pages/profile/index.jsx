@@ -22,7 +22,8 @@ const Profile = () => {
     const [avatarUrl, setAvatarUrl] = useState(null);
 
     useEffect(() => {
-      axios.get(`${API_DOMAIN}/profile/avatar/${user.id}`).then((res) => {
+      axios.get(`https://dash.coursistant.com:8087/api/profile/avatar/${user.id}`).then((res) => {
+      // axios.get(`${VITE_API_DOMAIN_NAME}/profile/avatar/${user.id}`).then((res) => {
         if (res.data) {
           const filePath = res.data;
           getProfileImageUrl(filePath).then(setAvatarUrl);
