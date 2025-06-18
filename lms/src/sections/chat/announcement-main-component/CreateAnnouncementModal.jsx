@@ -13,6 +13,10 @@ function CreateAnnouncementModal({ onClose, setIsHavingContent, token, refresh }
     };
 
     const publish = async () => {
+        if (!title.trim() && !content.trim()) return;          // both empty
+        if (!title.trim()) return;                           // or just title
+        if (!content.trim()) return;                           // or just content
+
         try {
             setSaving(true);
 
@@ -59,7 +63,7 @@ function CreateAnnouncementModal({ onClose, setIsHavingContent, token, refresh }
                     <button
                         aria-label="Close"
                         onClick={onClose}
-                        className="p-1 hover:bg-gray-100 rounded-full"
+                        className="p-1 hover:bg-gray-100 rounded-full cursor-pointer"
                     >
                         <img src="/icons/chat/announcement/close-circle.png" className="w-4 h-4" alt="Close" />
                     </button>
@@ -115,15 +119,17 @@ function CreateAnnouncementModal({ onClose, setIsHavingContent, token, refresh }
                 </div>
 
                 <div className="flex justify-end gap-4 mt-6">
-                    <button onClick={onClose} className="text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-100">
+                    <button onClick={onClose} className="text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-100 cursor-pointer">
                         Cancel
                     </button>
                     <button
-                        disabled={saving}
+                        disabled={saving || !title.trim() || !content.trim()}
                         onClick={publish}
                         className={`bg-indigo-500 text-white px-5 py-2 rounded-lg
-                                  ${saving ? 'opacity-50 cursor-not-allowed'
-                                : 'hover:bg-indigo-600'}`}>
+                            ${saving || !title.trim() || !content.trim()
+                                ? 'opacity-50 cursor-not-allowed'
+                                : 'cursor-pointer hover:bg-indigo-600'
+                            }`}>
                         {saving ? 'Publishing…' : 'Publish'}
                     </button>
                 </div>

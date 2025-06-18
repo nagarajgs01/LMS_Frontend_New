@@ -28,7 +28,7 @@ function AnnouncementCard({ ann }) {
                         alt="avatar"
                     />
                     <button className="flex items-center gap-1 px-2 py-0.5 rounded-md text-xs
-                               text-gray-600 bg-gray-100 hover:bg-gray-200">
+                               text-gray-600 bg-gray-100 hover:bg-gray-200 cursor-pointer">
                         <img src="/icons/chat/announcement/profile-2user.png" className="w-4 h-4" />
                         {peopleCount}
                     </button>
@@ -48,7 +48,7 @@ function AnnouncementCard({ ann }) {
                     {deadlineLabel}
                 </div>
                 <button className="flex items-center gap-1 border bg-gray-100 rounded-lg px-3 py-1
-                             text-sm text-gray-700 hover:bg-gray-200">
+                             text-sm text-gray-700 hover:bg-gray-200 cursor-pointer">
                     <img src="/icons/chat/announcement/notification.png" className="w-4 h-4" />
                     Interested
                 </button>
@@ -66,7 +66,7 @@ function AnnouncementCard({ ann }) {
                     </div>
                 </div>
                 <button className="flex items-center gap-1 border bg-gray-100 rounded-lg px-3 py-1
-                             text-sm text-gray-700 hover:bg-gray-200">
+                             text-sm text-gray-700 hover:bg-gray-200 cursor-pointer">
                     <img src="/icons/chat/announcement/directbox-receive.png" className="w-4 h-4" />
                     Download
                 </button>
@@ -75,4 +75,4 @@ function AnnouncementCard({ ann }) {
     );
 }
 
-  export default AnnouncementCard;
+export default AnnouncementCard;

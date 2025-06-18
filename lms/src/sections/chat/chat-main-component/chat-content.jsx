@@ -4,10 +4,13 @@ import { useState, useRef, useEffect } from 'react';
 import TypingText from "../../../utils/typing-text";
 import { renderMessageText } from '../../../utils/render-message-text';
 import { useAuth } from '../../../contexts/AuthContext';
+import axios from 'axios';
 
 const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
     const { user } = useAuth();
     const [imageSrc, setImageSrc] = useState(null);
+    const [fileObj, setFileObj] = useState(null);
+    const imageInputRef = useRef(null);
     const fileInputRef = useRef(null);
     const [isWriting, setIsWriting] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
@@ -17,42 +20,111 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
         { src: "/icons/chat/document.png", alt: "document"},
         { src: "/icons/chat/link.png", alt: "link"},
         { src: "/icons/chat/video-square.png", alt: "video-square"}
-      ];
+    ];
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
+
+    function base64ToBlob(base64, mimeType) {
+        const byteString = atob(base64.split(',')[1]); // remove data:image/...;base64,
+        const ab = new ArrayBuffer(byteString.length);
+        const ia = new Uint8Array(ab);
+      
+        for (let i = 0; i < byteString.length; i++) {
+          ia[i] = byteString.charCodeAt(i);
+        }
+      
+        return new Blob([ab], { type: mimeType });
+    }
+
+    const getFileIcon = (fileName) => {
+        const ext = fileName.split('.').pop().toLowerCase();
+        switch (ext) {
+          case 'pdf':
+            return "/icons/add-content/pdf.png";
+          case 'ppt':
+          case 'pptx':
+            return "/icons/add-content/ppt.png";
+          case 'doc':
+          case 'docx':
+            return "/icons/add-content/doc.png";
+          default:
+            return "/icons/add-content/directbox-send.png";
+        }
+      };
+
     const handleSend = () => {
         if (!input.trim()) return;
 
-        const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null }];
+        const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }];
         setMessages(newMessages);
         setInput('');
+        const tempImageSrc = imageSrc;
+        const tempFileObj = fileObj;
         removeImage();
-
+        removeFile();
         // Simulate AI reply
         setIsLoading(true);
-        setTimeout(() => {
+        const formData = new FormData();
+        formData.append('courseId', '0');
+        formData.append('query', input);
+        formData.append('dialogueId', '0');
+        formData.append('userId', user.id);
+        if (tempImageSrc) {
+            const mimeType = tempImageSrc.match(/^data:(.*);base64,/)[1];
+            const blob = base64ToBlob(tempImageSrc, mimeType);
+            formData.append('file', blob);
+        } else if (tempFileObj) {
+            formData.append('file', tempFileObj);
+        }
+
+        axios.post('https://dash.coursistant.com:8088/api/query', formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
+        })
+        .then(response => {
+            console.log(response);
             setIsLoading(false);
-            setMessages(prev => [...prev, { text: "Hi Young Cho, I'm here to help you with your questions.", sender: 'chatbot' }]);
+            setMessages(prev => [...prev, { text: response.data.data.answer, sender: 'chatbot' }]);
             setIsWriting(true);
-        }, 5000);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
     };
     const handleIconClick = (icon) => {
         if (icon.alt === 'gallery') {
+            imageInputRef.current.click(); // Trigger file input
+        } else if (icon.alt === 'document') {
             fileInputRef.current.click(); // Trigger file input
         }
     };
+
+    const handleImageChange = (event) => {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setImageSrc(e.target.result); // same as when uploaded via file input
+            };
+            reader.readAsDataURL(file);
+            event.preventDefault(); // stop browser from inserting image in text input
+        }
+    };
+    
     const handleFileChange = (event) => {
         const file = event.target.files[0];
         if (file) {
-          const reader = new FileReader();
-          reader.onload = () => {
-            setImageSrc(reader.result);
-          };
-          reader.readAsDataURL(file);
+            setFileObj(file);
         }
     };
     const removeImage = () => {
         setImageSrc(null);
+        imageInputRef.current.value = ""; // Clear the file input
+    };
+
+    const removeFile = () => {
+        setFileObj(null);
         fileInputRef.current.value = ""; // Clear the file input
     };
 
@@ -63,22 +135,28 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
       
           for (const item of items) {
             if (item.type.indexOf("image") === 0) {
-              const file = item.getAsFile();
-              const reader = new FileReader();
-              reader.onload = (e) => {
-                setImageSrc(e.target.result); // same as when uploaded via file input
-              };
-              reader.readAsDataURL(file);
-              event.preventDefault(); // stop browser from inserting image in text input
-              break;
+                const file = item.getAsFile();
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    setImageSrc(e.target.result); // same as when uploaded via file input
+                };
+                reader.readAsDataURL(file);
+                event.preventDefault(); // stop browser from inserting image in text input
+                break;
+            } else if (item.type.indexOf("application") === 0) {
+                const file = item.getAsFile();
+                setFileObj(file);
+                event.preventDefault(); // stop browser from inserting image in text input
+                break;
             }
+
           }
         };
       
         window.addEventListener("paste", handlePaste);
         return () => window.removeEventListener("paste", handlePaste);
       }, []);
-
+    
     return (  
         <div className='flex flex-col flex-1 p-2 h-full'>
         { messages.length === 0 ? (
@@ -118,6 +196,15 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
                             className="mb-2 max-w-full rounded"
                         />
                     )}
+
+                    {msg.fileObj && (
+                        <div className="relative mb-2 mt-2 rounded-lg border border-[rgba(226,232,240,1)] w-fit">
+                            <div className="flex items-center gap-2">
+                                <img src={getFileIcon(msg.fileObj.name)} alt="file type icon"/>
+                                <span className="text-sm text-gray-800">{msg.fileObj.name}</span>
+                            </div>    
+                        </div>
+                    )}
                     
                     {isWriting && index === messages.length - 1 ? (
                             <TypingText
@@ -154,10 +241,16 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
                 {/* Hidden file input */}
                 <input
                     type="file"
+                    ref={imageInputRef}
+                    style={{ display: "none" }}
+                    onChange={handleImageChange}
+                    accept="image/*"
+                />
+                <input
+                    type="file"
                     ref={fileInputRef}
                     style={{ display: "none" }}
                     onChange={handleFileChange}
-                    accept="image/*"
                 />
 
                 {/* Image Preview */}
@@ -170,6 +263,20 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
                         />
                         <button
                             onClick={removeImage}
+                            className="cursor-pointer absolute top-[-3px] right-[-3px] bg-black border rounded-full px-[6px] text-white text-sm"
+                        >
+                            ×
+                        </button>
+                    </div>
+                )}
+                {fileObj && (
+                    <div className="relative mb-2 mt-2 rounded-lg p-2 border border-[rgba(226,232,240,1)] w-fit">
+                        <div className="flex items-center gap-2">
+                            <img src={getFileIcon(fileObj.name)} alt="file type icon"/>
+                            <span className="text-sm text-gray-800">{fileObj.name}</span>
+                        </div>
+                        <button
+                            onClick={removeFile}
                             className="cursor-pointer absolute top-[-3px] right-[-3px] bg-black border rounded-full px-[6px] text-white text-sm"
                         >
                             ×

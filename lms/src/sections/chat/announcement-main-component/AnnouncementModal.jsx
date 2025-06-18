@@ -24,7 +24,7 @@ function AnnouncementModal({ loading, announcements, canCreate, onClose, onCreat
                 Create
               </button>
             )}
-            <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full">
+            <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full cursor-pointer">
               <img src="/icons/chat/announcement/close-circle.png" className="w-4 h-4" />
             </button>
           </div>
@@ -42,4 +42,3 @@ function AnnouncementModal({ loading, announcements, canCreate, onClose, onCreat
 }
 
 export default AnnouncementModal;
-
