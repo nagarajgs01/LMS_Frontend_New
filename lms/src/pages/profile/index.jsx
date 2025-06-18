@@ -22,15 +22,19 @@ const Profile = () => {
     const [avatarUrl, setAvatarUrl] = useState(null);
 
     useEffect(() => {
-      axios.get(`https://dash.coursistant.com:8087/api/profile/avatar/${user.id}`).then((res) => {
-      // axios.get(`${VITE_API_DOMAIN_NAME}/profile/avatar/${user.id}`).then((res) => {
-        if (res.data) {
-          const filePath = res.data;
-          getProfileImageUrl(filePath).then(setAvatarUrl);
-        } else {
+      axios.get(`https://dash.coursistant.com:8085/api/profile/avatar/${user.id}`)
+      // axios.get(`${VITE_API_DOMAIN_NAME}/profile/avatar/${user.id}`)
+        .then((res) => {
+          if (res.data) {
+            const filePath = res.data;
+            getProfileImageUrl(filePath).then(setAvatarUrl);
+          } else {
+            setAvatarUrl("/icons/default_avatar.jpg");
+          }
+        })
+        .catch(() => {
           setAvatarUrl("/icons/default_avatar.jpg");
-        }
-      });
+        });
     }, [user]);
 
     const name = user?.name;
