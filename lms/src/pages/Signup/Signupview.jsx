@@ -70,7 +70,7 @@ export default function SignUpView() {
 
         setTimeout(() => {
           window.alert('Signup successful! Please login.');
-          router.push('/login');
+          navigate('/login');
         }, 1500);
       } else if (response.data?.msg) {
         alert(response.data.msg,"Please try again!!");
@@ -407,7 +407,7 @@ export default function SignUpView() {
                       Create an account 👋
                     </h2>
                     <p className="text-sm text-[#718096] mb-3">
-                      Describe yourself as clearly so that there are no mistakes
+                      Type your invitation code to join
                     </p>
                   </div>
 

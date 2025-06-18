@@ -42,4 +42,3 @@ function AnnouncementModal({ loading, announcements, canCreate, onClose, onCreat
 }
 
 export default AnnouncementModal;
-

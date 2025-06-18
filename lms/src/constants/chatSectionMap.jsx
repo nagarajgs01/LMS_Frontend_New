@@ -1,8 +1,7 @@
-import ChatHeader from '../sections/chat/chat-main-component/header';
 import ChatMainComponent from '../sections/chat/chat-main-component/index';
-import PostHeader from '../sections/chat/post-main-component/post/header';
 import PostMainComponent from '../sections/chat/post-main-component/index';
-
+import FriendsMainComponent from '../sections/chat/friends-main-component/index';
+import CourseGroupComponent from '../sections/chat/course-group-main-component/index';
 
 const Empty = () => null;
 
@@ -17,17 +16,21 @@ export const CHAT_SECTION_MAP = {
     id: 'announcement',
     title: 'Announcement',
     icon: '/icons/chat/announcement-icon.png',
-    // header: <AnnouncementHeader />,
-    // content: <AnnouncementBody />,
     content: Empty,
+  },
+
+  friends: {
+    id: 'friends',
+    title: 'Friends',
+    icon: '/icons/chat/friends/user-add.png',
+    content: FriendsMainComponent
   },
 
   courseGroup: {
     id: 'courseGroup',
     title: 'Course Group',
     icon: '/icons/chat/group-icon.png',
-    // header: <CourseGroupHeader />,
-    // content: <CourseGroupBody />,
+    content: CourseGroupComponent,
   },
 
   groupMessages: {

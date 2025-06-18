@@ -1,19 +1,69 @@
 import styles from "./styles.module.scss";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import About from "./about";
 import MyCourse from "./myCourse";
 import Preferences from "./preferences";
 import { useAuth } from "../../contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
-import EditProfileModal from "./editProfileModal";
+import Cropper from 'react-easy-crop';
+import Slider from '@mui/material/Slider';
+import getCroppedImg from '../../utils/cropImage';
+import getProfileImageUrl from '../../utils/getImage';
+import axios from 'axios';
 
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
     const { user } = useAuth();
-    const profileImage = user?.avatar || "/icons/default_avatar.jpg";
+    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+    const [isCropModalOpen, setCropModalOpen] = useState(false);
+    const [imageSrc, setImageSrc] = useState(null);
+    const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+    const [crop, setCrop] = useState({ x: 0, y: 0 });
+    const [zoom, setZoom] = useState(1);
+    const [avatarUrl, setAvatarUrl] = useState(null);
+
+    useEffect(() => {
+      axios.get(`${API_DOMAIN}/profile/avatar/${user.id}`).then((res) => {
+        if (res.data) {
+          const filePath = res.data;
+          getProfileImageUrl(filePath).then(setAvatarUrl);
+        } else {
+          setAvatarUrl("/icons/default_avatar.jpg");
+        }
+      });
+    }, [user]);
+
     const name = user?.name;
-    const navigate = useNavigate();
-    const [isEditModalOpen, setEditModalOpen] = useState(false);
+
+    const onSelectFile = (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        const reader = new FileReader();
+        reader.addEventListener('load', () => {
+          setImageSrc(reader.result);
+          setCropModalOpen(true);
+        });
+        reader.readAsDataURL(e.target.files[0]);
+      }
+    };
+
+    const onCropComplete = (croppedArea, croppedAreaPixels) => {
+      setCroppedAreaPixels(croppedAreaPixels);
+    };
+
+    const showCroppedImage = async () => {
+      try {
+        const croppedImg = await getCroppedImg(imageSrc, croppedAreaPixels);
+        const formData = new FormData();
+        formData.append("userId", user.id);
+        formData.append("profile", JSON.stringify({ userId: user.id }));
+        formData.append("avatar", croppedImg, "avatar.jpg");
+        await axios.post(`${API_DOMAIN}/profile/update`, formData, { headers: { "Content-Type": "multipart/form-data" } });
+        window.location.reload();
+      } catch (e) {
+        alert('Failed to update avatar');
+        setCropModalOpen(false);
+      }
+    };
+
     return (
     <div className="max-w-[1400px] mx-auto flex flex-col items-center p-8">
       {/* Cover Image */}
@@ -30,11 +80,12 @@ const Profile = () => {
         {/* Profile Picture */}
         <div className="relative ml-10 mt-[-40px]">
           <img
-            src={profileImage} 
+            src={avatarUrl}
             alt="Profile"
-            className="max-w-40 max-h-40 rounded-full border-4 border-[rgba(203,213,224,1)] bg-gray-100"
+            className="max-w-40 max-h-40 rounded-full border-4 border-[rgba(203,213,224,1)] bg-gray-100 cursor-pointer"
+            onClick={() => document.getElementById('avatarUploadHome').click()}
           />
-          {/* Verified Badge */}
+          <input type="file" accept="image/*" onChange={onSelectFile} style={{ display: 'none' }} id="avatarUploadHome" />
         </div>
         {/* Name and Info */}
         <div className="flex flex-col gap-1">
@@ -49,7 +100,40 @@ const Profile = () => {
             Edit Profile
         </button>
       </div>
-       {/* Tabs */}
+
+       {/* Cropping Modal */}
+      {isCropModalOpen && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-40 z-50">
+          <div className="bg-white p-6 rounded-lg flex flex-col items-center">
+            <div className="relative w-72 h-72 bg-gray-200">
+              <Cropper
+                image={imageSrc}
+                crop={crop}
+                zoom={zoom}
+                aspect={1}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={onCropComplete}
+              />
+            </div>
+            <div className="w-60 mt-4">
+              <Slider
+                value={zoom}
+                min={1}
+                max={3}
+                step={0.1}
+                aria-labelledby="Zoom"
+                onChange={(e, z) => setZoom(z)}
+              />
+            </div>
+            <div className="flex gap-2 mt-4">
+              <button className="px-4 py-2 border rounded" onClick={() => setCropModalOpen(false)}>Cancel</button>
+              <button className="px-4 py-2 bg-blue-600 text-white rounded" onClick={showCroppedImage}>Save</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Tabs */}
       <div className="w-[90%]">
         <div className="flex mt-10 space-x-6 justify-start gap-5">
           {["About", "My course", "Preferences"].map((item) => (
@@ -72,7 +156,6 @@ const Profile = () => {
         {activeTab === "About" && <About />}
         {activeTab === "My course" && <MyCourse />}
         {activeTab === "Preferences" && <Preferences />}
-        <EditProfileModal isOpen={isEditModalOpen} onClose={() => setEditModalOpen(false)} />
     </div>
     )
 }

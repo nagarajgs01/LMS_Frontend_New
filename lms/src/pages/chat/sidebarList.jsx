@@ -1,8 +1,30 @@
 import { useState, useRef, useEffect } from 'react';
 import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
+import CreateGroupModal from './creategroupmodal'; 
+import AutoAssignModal from './AutoAssignModal';
 
 export default function SidebarList({ setSelectedChatSection, setSelectedChatSectionParams }) {
   const [selected, setSelected] = useState(CHAT_SECTION_MAP['ai'].id);
+  const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
+  const [showAutoAssign, setShowAutoAssign] = useState(false);
+
+
+  const handleOpenAutoAssign = () => {
+    setIsCreateGroupModalOpen(false);
+    setShowAutoAssign(true);
+  };
+
+  
+  const handleCloseAutoAssign = () => {
+    setShowAutoAssign(false);
+    setIsCreateGroupModalOpen(true);
+  };
+  
+  const handleAutoAssignComplete = () => {
+    setShowAutoAssign(false);
+    // Optionally close everything or return to create group
+  };
+
   return (
     <div className="w-72 p-0 space-y-[6px] text-sm text-[#1E293B] mt-[-10px]">
 
@@ -35,6 +57,21 @@ export default function SidebarList({ setSelectedChatSection, setSelectedChatSec
         />
       ))}
 
+      {/* Friends */}
+      {['friends'].map((key) => (
+        <Item
+          type={CHAT_SECTION_MAP[key].id}
+          id={CHAT_SECTION_MAP[key].id}
+          key={CHAT_SECTION_MAP[key].id}
+          icon={CHAT_SECTION_MAP[key].icon}
+          label={CHAT_SECTION_MAP[key].title}
+          selected={selected}
+          setSelected={setSelected}
+          setSelectedChatSection={setSelectedChatSection}
+          setSelectedChatSectionParams={setSelectedChatSectionParams}
+        />
+      ))}
+
       <hr className="border-t border-[rgba(203,213,224,1)] my-2" />
 
       {/* Course Group */}
@@ -55,7 +92,11 @@ export default function SidebarList({ setSelectedChatSection, setSelectedChatSec
         ))}
       </Section>
       {/* Group Messages */}
-      <Section title={CHAT_SECTION_MAP['groupMessages'].title} addIcon>
+      <Section 
+        title={CHAT_SECTION_MAP['groupMessages'].title} 
+        addIcon
+        onCreateGroup={() => setIsCreateGroupModalOpen(true)}
+      >
         {["Homework Group-A", "Paper Group-B", "Alpha"].map((label, i) => (
           <Item
             id={`${CHAT_SECTION_MAP['groupMessages'].id}-${i}`}
@@ -103,12 +144,24 @@ export default function SidebarList({ setSelectedChatSection, setSelectedChatSec
           label_param="[CS01]Computer Science..."
         />
       </Section>
+
+      <CreateGroupModal 
+          isOpen={isCreateGroupModalOpen} 
+          onClose={() => setIsCreateGroupModalOpen(false)}
+          onOpenAutoAssign={handleOpenAutoAssign}
+      />
+
+      <AutoAssignModal 
+          isOpen={showAutoAssign} 
+          onClose={handleCloseAutoAssign}
+          onAssign={handleAutoAssignComplete}
+      />
     </div>
   );
 }
 
 // Section Title Component
-function Section({ title, children, addIcon = false }) {
+function Section({ title, children, addIcon = false, onCreateGroup}) {
   // Define menu items per section title
   const dropdownRef = useRef(null);
   const menuItems =
@@ -121,7 +174,7 @@ function Section({ title, children, addIcon = false }) {
       ]
       : title === 'Group Messages'
         ? [
-          { label: 'Create Group' },
+          { label: 'Create Group', onClick: onCreateGroup},
           { label: 'Invite to' },
           { label: 'Copy Link' },
         ]
@@ -164,13 +217,16 @@ function Section({ title, children, addIcon = false }) {
   );
 }
 
-function DropdownMenu({ items = [], dropdownRef }) {
+function DropdownMenu({ items = [], dropdownRef , setMenuOpen }) {
   return (
     <div className={`absolute mt-2 w-40 bg-white rounded-xl shadow-lg border border-[rgba(203,213,224,1)] z-50`} ref={dropdownRef}>
       {items.map(({ label, onClick }, idx) => (
         <div
           key={idx}
-          onClick={onClick}
+          onClick={() => {
+            if (onClick) onClick();
+            setMenuOpen(false);
+          }}
           className={`px-4 py-2 text-sm cursor-pointer hover:bg-gray-100
             ${idx === 0 ? 'rounded-t-xl' : ''}
             ${idx === items.length - 1 ? 'rounded-b-xl' : ''}`}
