@@ -1,9 +1,107 @@
 import { useState } from "react";
 import "./Grading.scss";
+import "./GradingPopup.scss";
 import CircularProgress from "../sections/grading/CircularProgress";
+
+const GradingPopup = ({ isOpen, onClose }) => {
+  const [score, setScore] = useState(80);
+
+  if (!isOpen) return null;
+
+  const handleOverlayClick = (e) => {
+    if (e.target.className === 'grading-popup-overlay') {
+      onClose();
+    }
+  };
+
+  const handlePopupClick = (e) => {
+    e.stopPropagation();
+  };
+
+  return (
+    <div className="grading-popup-overlay" onClick={handleOverlayClick}>
+      <div className="grading-popup" onClick={handlePopupClick}>
+        <div className="popup-header">
+          <span>Score</span>
+          <button className="close-button" onClick={onClose}>
+            ×
+          </button>
+        </div>
+        <div className="score-container">
+          <div className="score-slider">
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={score}
+              onChange={(e) => setScore(e.target.value)}
+              className="slider"
+            />
+            <div className="score-labels">
+              <span>10</span>
+              <span>25</span>
+              <span>50</span>
+              <span>75</span>
+              <span>100</span>
+            </div>
+          </div>
+          <div className="score-input">
+            <input
+              type="number"
+              value={score}
+              onChange={(e) => setScore(e.target.value)}
+              min="0"
+              max="100"
+            />
+            <button className="auto-grade">Auto Grade</button>
+          </div>
+        </div>
+        <div className="comments-section">
+          <span>Comments</span>
+          <textarea placeholder="Add your comments here..."></textarea>
+          <div className="ai-comments">
+            <img src="/icons/grading/ai_comments.png" alt="AI" />
+            <button className="ai-comments-button">AI Comments</button>
+          </div>
+        </div>
+        <div className="upload-section">
+          <span>Upload files</span>
+          <div className="upload-box">
+            <input
+              type="file"
+              id="file-upload"
+              accept=".jpg,.png"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const files = e.target.files;
+                if (files && files.length > 0) {
+                  // Check file size
+                  if (files[0].size > 500 * 1024) { // 500kb in bytes
+                    alert('File size exceeds 500kb limit');
+                    return;
+                  }
+                  // Handle the file upload here
+                  console.log('File selected:', files[0].name);
+                }
+              }}
+            />
+            <img src="/icons/grading/upload.png" alt="Upload" />
+            <p>Drag and drop files here or <span className="choose-link" onClick={() => document.getElementById('file-upload').click()}>choose</span> file to upload</p>
+            <p className="file-info">Max file size is 500kb. Supported file types are .jpg and .png</p>
+          </div>
+        </div>
+        <div className="popup-footer">
+          <button className="cancel" onClick={onClose}>Cancel</button>
+          <button className="publish">Publish</button>
+        </div>
+      </div>
+    </div>
+  );
+};
 const Grading = () => {
     const [isCorrected, setIsCorrected] = useState(true);
     const [activeStudent, setActiveStudent] = useState(0);
+    const [isGradingPopupOpen, setIsGradingPopupOpen] = useState(false);
     
     const GradingStudentList = [
         {
@@ -239,10 +337,14 @@ const Grading = () => {
                     <img className="footer-icon" src="/icons/grading/footer3.png" alt="footer3" />
                     <img className="footer-icon" src="/icons/grading/footer4.png" alt="footer4" />
                     <img src="/icons/grading/horizontal_line.png" alt="footer5" />
-                    <div className="grading-footer-actions">
+                    <div className="grading-footer-actions" onClick={() => setIsGradingPopupOpen(true)}>
                         <img src="/icons/grading/edit_v2.png" alt="edit" />  
                         <p>Grading</p>
                     </div>
+                    <GradingPopup 
+                        isOpen={isGradingPopupOpen}
+                        onClose={() => setIsGradingPopupOpen(false)}
+                    />
                 </div>
             </div>
         </div>

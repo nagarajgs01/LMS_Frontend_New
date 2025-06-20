@@ -1,0 +1,186 @@
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.lms-home-container {
+  background-color: transparent;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+.lms-home-container .lms-home-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+.lms-home-container .lms-home-tabs .tabs-container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.lms-home-container .lms-home-tabs .tabs-container .tab {
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: 1rem;
+  color: #718096;
+  transition: all 0.3s;
+  position: relative;
+}
+.lms-home-container .lms-home-tabs .tabs-container .tab:hover {
+  color: #2D3748;
+}
+.lms-home-container .lms-home-tabs .tabs-container .tab.active {
+  color: #2D3748;
+}
+.lms-home-container .lms-home-tabs .tabs-container .tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background-color: #566FE8;
+}
+.lms-home-container .lms-home-tabs .widget-container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-end;
+  gap: 10px;
+}
+.lms-home-container .lms-home-tabs .widget-container .widget-slider {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #566FE8;
+  border-radius: 0.5rem;
+  padding: 5px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.lms-home-container .lms-home-tabs .widget-container .widget-slider .widget-slide {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-user-select: none;
+     -moz-user-select: none;
+          user-select: none;
+  color: #718096;
+}
+.lms-home-container .lms-home-tabs .widget-container .widget-slider .widget-slide.active {
+  background-color: #7F9CF5;
+  color: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 4px 0 #C3DAFE;
+}
+.lms-home-container .lms-home-tabs .widget-container .edit-widget {
+  cursor: pointer;
+}
+.lms-home-container .chat {
+  width: 100%;
+  position: relative;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1.5px solid transparent;
+  background: linear-gradient(#F4F7FA, #F4F7FA) padding-box, linear-gradient(45deg, #2D0FB4, #4983FF, #3EF8C3) border-box; /* border */
+  background-clip: padding-box, border-box;
+  background-origin: padding-box, border-box;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px); /* for Safari */
+}
+.lms-home-container .assignments {
+  width: 100%;
+  height: 100%;
+  background-color: #FFFFFF;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.lms-home-container .course1 {
+  width: 100%;
+  height: 100%;
+  background-color: #FFFFFF;
+  border-radius: 1rem;
+  padding: 1rem;
+  z-index: 0;
+}
+.lms-home-container .learning-schedule {
+  width: 100%;
+  height: 100%;
+  background-color: #FFFFFF;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.lms-home-container .posts {
+  width: 100%;
+  height: 100%;
+  background-color: #FFFFFF;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.lms-home-container .announcements {
+  width: 100%;
+  height: 100%;
+  background-color: #FFFFFF;
+  border-radius: 1rem;
+}
+.lms-home-container .skill-graph {
+  width: 100%;
+  height: 100%;
+  background-color: #FFFFFF;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.lms-home-container .grid-layout-container {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.lms-home-container .grid-layout-container .grid-edit-mode, .lms-home-container .grid-layout-container .grid-view-mode {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+}
+.lms-home-container .grid-layout-container .react-grid-layout {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 100%;
+  height: auto !important;
+  width: 100% !important;
+}
+.lms-home-container .grid-layout-container .react-grid-layout .react-grid-item {
+  overflow: hidden;
+}
+.lms-home-container .grid-layout-container .react-grid-layout .react-grid-item > div {
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 0.5rem;
+}
+.lms-home-container .grid-view-mode .react-grid-item * {
+  pointer-events: auto !important;
+  -webkit-user-select: auto !important;
+     -moz-user-select: auto !important;
+          user-select: auto !important;
+}/*# sourceMappingURL=LMSHome.css.map */
