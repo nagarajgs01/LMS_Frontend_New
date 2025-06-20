@@ -2,11 +2,16 @@ import styles from "./styles.module.scss";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useState, useRef, useEffect } from "react";
+import Assignments from "./assignments";
+import Schedule from "./schedule";
+import CourseContentModal from "./CourseContentModal";
+
 const AddContent = () => {
     const navigate = useNavigate();
     const fileInputRef = useRef(null);
     const [thumbnailUrl, setThumbnailUrl] = useState(null);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [isModalOpen, setIsModalOpen] = useState(false);
     const [courseInfo, setCourseInfo] = useState({
         name: "",
         courseCode: "ctest01",
@@ -91,6 +96,11 @@ const AddContent = () => {
             console.error("Error publishing course:", error);
         }
     }
+    const handleSaveModal = (updatedDetails) => {
+        const newDetails = [...courseDetails];
+        newDetails[activeIndex] = updatedDetails;
+        setCourseDetails(newDetails);
+    };
     return (
         
         <div className="w-full">
@@ -102,7 +112,7 @@ const AddContent = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className="text-[1.5rem] font-[550] text-[rgba(45,55,72,1)]">{courseInfo.name}</span>
+                    <span className="text-[1.5rem] font-[550] text-[rgba(45,55,72,1)]">[CS01]Computer programming - JavaScript and the web</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
@@ -133,15 +143,15 @@ const AddContent = () => {
                         ref={titleRef}
                         value={courseInfo.name}
                         onChange={(e) => updateCourseInfo('name', e.target.value)}
-                        placeholder="Untitled Course"
+                        placeholder="[CS01]Computer programming - JavaScript and the web"
                         className="w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
                         rows={1} // dynamically grow height if needed
                     />
-                    {/* <img
+                     <img
                         src="/icons/course/edit-2.png"
                         alt="edit-icon"
-                        className="absolute right-0 top-1/2 cursor-pointer"
-                    /> */}
+                        className="absolute right-0 top-1/2 transform -translate-y-1/2 cursor-pointer"
+                    />
                 </div>
 
                     
@@ -187,70 +197,60 @@ const AddContent = () => {
                         ))}
                     </div>
                 </div>
-                {/* Course Units Description */}
-                <div className={styles.courseUnitsDescription}>
-                    {/* Thumbnail */}
-                    <button
-                        className="cursor-pointer w-full h-32 rounded-2xl bg-[rgba(226,232,240,1)] flex flex-col items-center justify-center text-gray-400 hover:bg-[rgba(223,230,238,1)] transition-bg duration-200 overflow-hidden"
-                        onClick={() => {fileInputRef.current.click()}}>
-                            {thumbnailUrl ? (
+                {/* Right Column */}
+                <div className={styles.rightColumn}>
+                    <div className={styles.topRow}>
+                        {/* Course Content */}
+                        <div className={styles.courseContentContainer} onClick={() => setIsModalOpen(true)}>
+                            <h3 className={styles.courseContentTitle}>Course Content</h3>
+                            <input
+                                type="text"
+                                value={courseDetails[activeIndex].title}
+                                onChange={(e) => updateCourseDetail(activeIndex, 'title', e.target.value)}
+                                placeholder="Untitled Page"
+                                className={styles.untitledPageInput}
+                            />
+                            <div className={styles.descriptionWrapper}>
+                                {courseDetails[activeIndex].description === "" && (
                                     <img
-                                        src={thumbnailUrl}
-                                        alt="Thumbnail"
-                                        className="object-cover w-full h-full"
-                                    />
-                                ) : (
-                                    <span className="text-sm font-medium flex items-center gap-2">
-                                        <img src="/icons/course/gallery.png" alt="gallery" />
-                                        Add thumbnail
-                                    </span>
-                                 )}
-                    </button>
-                    {/* Input */}
-                    <input
-                        type="file"
-                        accept="image/png"
-                        ref={fileInputRef}
-                        className="hidden"
-                        onChange={handleUploadThumbnail}
-                    />
-                    <div className={styles.courseUnitsDescriptionContent}>
-                        <input
-                            type="text"
-                            value={courseDetails[activeIndex].title}
-                            onChange={(e) => updateCourseDetail(activeIndex, 'title', e.target.value)}
-                            placeholder="Untitled Page"
-                            className={`placeholder:text-[rgba(160,174,192,1)] text-3xl font-semibold mt-6 bg-transparent border-none focus:outline-none w-full ${courseDetails[activeIndex].title === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
-                        />
-                       <div className="flex items-start gap-2 mt-2 text-[rgba(160,174,192,1)]">
-                            {courseDetails[activeIndex].description === "" && (
-                                <img
-                                    className="w-5 h-5 mt-1"
-                                    src="/icons/course/edit-3.png"
-                                    alt="edit-icon"
-                            />
-                            )}
-                            <textarea
-                                ref={textareaRef}
-                                value={courseDetails[activeIndex].description}
-                                onChange={(e) =>
-                                    {
-                                        updateCourseDetail(activeIndex, 'description', e.target.value)
-                                        resize()
+                                        className="w-5 h-5"
+                                        src="/icons/course/edit-3.png"
+                                        alt="edit-icon"
+                                />
+                                )}
+                                <textarea
+                                    ref={textareaRef}
+                                    value={courseDetails[activeIndex].description}
+                                    onChange={(e) =>
+                                        {
+                                            updateCourseDetail(activeIndex, 'description', e.target.value)
+                                            resize()
+                                        }
                                     }
-                                }
-                                className={`h-[30px] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none w-full resize-none text-lg font-medium ${courseDetails[activeIndex].description === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
-                                placeholder="Write something here.."
-                            />
+                                    className={styles.descriptionTextarea}
+                                    placeholder="Write something here.."
+                                />
+                            </div>
+                            <div className={styles.aiWriter}>
+                                <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" />
+                                <span>Start writing with AI..</span>
+                            </div>
                         </div>
-                        <div className="text-lg font-md text-[rgba(160,174,192,1)] cursor-pointer">
-                            <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" />
-                            <span>Start writing with AI..</span>
-                        </div>
+
+                        {/* Assignments */}
+                        <Assignments />
                     </div>
+
+                    {/* Schedule */}
+                    <Schedule />
                 </div>
             </div>
-
+            <CourseContentModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                initialDetails={courseDetails[activeIndex]}
+                onSave={handleSaveModal}
+            />
         </div>
     )
 }
