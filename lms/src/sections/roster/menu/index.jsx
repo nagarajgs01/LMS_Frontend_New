@@ -23,7 +23,7 @@ export default function GroupMenu( {group, setMenuOpen} ) {
     >
         <div className="py-1">
             {group.map((item, index) => (
-                <button key={index} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                <button key={index} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer">
                 {item}
                 </button>
             ))}    
