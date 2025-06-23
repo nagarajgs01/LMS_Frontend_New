@@ -4,12 +4,14 @@ import styles from "./styles.module.scss";
 import CourseComponent from "../../sections/course/course-page-course";
 import DropdownMenu from "./dropdown-menu";
 import axios from "axios";
+import { useAuth } from "../../contexts/AuthContext";
 const Course = () => {
     const [activeTab, setActiveTab] = useState("My Course");
     const [courseList, setCourseList] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const navigate = useNavigate();
+    const { user } = useAuth();
     const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     const options = [
         "All",
@@ -29,66 +31,22 @@ const Course = () => {
             favorite: false,
             id: 1
     }
-
-    // useEffect(() => {
-    //     const fetchData = async () => {
-    //         const formData = new FormData();
-    //         formData.append('courseId', 1);
-    //         formData.append('dialogueId', 1);
-    //         formData.append('query', "Hello");
-    //         formData.append('userId', 1); 
-    //         formData.append('file', null);
-    //         formData.forEach((value, key) => {
-    //             console.log(key, value);
-    //         });
-            
-    //         const response = await axios.post(`${API_DOMAIN}/query`, formData);
-    //         console.log(response.data);
-    //     };
-    //     fetchData();
-    // }, []);
-
-    // const openPreviewFunction = async (filePath) => {
-    //     try {
-    //       const response = await axios.get(`${API_DOMAIN}/common/readFile/`, {
-    //         params: { filePath },
-    //         responseType: "arraybuffer"
-    //       });
-    //       const fileExtension = filePath.split(".").pop().toLowerCase();
-    //       const mimeType = fileExtension === "pdf" ? "application/pdf" : "image/png";
-          
-    //       // Create Blob URL
-    //       const blob = new Blob([response.data], { type: mimeType });
-    //       const fileURL = URL.createObjectURL(blob);
-    
-    //       if (fileExtension === "pdf") {
-    //         // Open PDF in a new tab
-    //         window.open(fileURL, "_blank");
-    //       } else {
-    //         // Set state to show image preview
-    //         // setPreviewUrl(fileURL);
-    //       }
-    //     } catch (e) {
-    //       console.error("Error fetching image:", e);
-    //     }
-    //   }
-  
-    //   const handleOpenPreview = async (file=null) => {
-    //     openPreviewFunction(file);
-    // }
-
-    // useEffect(() => {
-    //     const filePath = "/home/admir/SpringBoot/disk/53/Linux-installation.pdf";
-    //     handleOpenPreview(filePath);
-    // }, []);
-
-    const courseList1 = Array(8)
-    .fill(null)
-    .map(() => ({ ...courseTemplate }));// fetch data from backend
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
+                const loginResponse = await axios.post(`https://dash.coursistant.com:8086/api/login`, {
+                    email: "123",
+                    password: "123",
+                    role: "USER"
+                });
+                const token = loginResponse.data.data.accessToken;
+                const response = await axios.get(`https://dash.coursistant.com:8086/api/course/selectByUserId/${user.id}`, {
+                    headers: {
+                        'token': `${token}`
+                    }
+                });
+                // later (TODO: change to backend)
+                // const response = await axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`);
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => ({
                             id: course.id,

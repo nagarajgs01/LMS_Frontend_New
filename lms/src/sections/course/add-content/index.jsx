@@ -5,9 +5,11 @@ import { useState, useRef, useEffect } from "react";
 import Assignments from "./assignments";
 import Schedule from "./schedule";
 import CourseContentModal from "./CourseContentModal";
+import { useAuth } from "../../../contexts/AuthContext";
 
 const AddContent = () => {
     const navigate = useNavigate();
+    const { user } = useAuth();
     const fileInputRef = useRef(null);
     const [thumbnailUrl, setThumbnailUrl] = useState(null);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -15,14 +17,13 @@ const AddContent = () => {
     const [courseInfo, setCourseInfo] = useState({
         name: "",
         courseCode: "ctest01",
-        teacherId: 1,
-        instructorName: "Young Cho",
+        teacherId: user.id,
+        instructorName: user.name,
         school: "Test Uni",
         semester: "Spring 2025",
-        teacherName: "Young Cho",
-        teacherPhone: "123",
-        teacherEmail: "123"
-        
+        teacherName: user.name,
+        teacherPhone: user.phone ? user.phone : "",
+        teacherEmail: user.email
     })
     const [courseDetails, setCourseDetails] = useState([
         {
