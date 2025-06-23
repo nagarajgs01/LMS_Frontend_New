@@ -19,7 +19,7 @@ export default function GroupMenu( {group, setMenuOpen} ) {
   return (
     <div
     ref={menuRef}
-    className="absolute right-[-1.5px] top-7 w-40 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10"
+    className="absolute right-[-1.5px] top-7 w-40 rounded-md border border-[#E2E8F0] shadow-lg bg-white ring-opacity-5 z-10"
     >
         <div className="py-1">
             {group.map((item, index) => (

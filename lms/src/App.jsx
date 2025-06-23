@@ -25,6 +25,7 @@ const SignupSocialmedia = lazy(() => import("./pages/Signup-socialmedia"));
 const GoogleReRouteHandler = lazy(() => import("./pages/rerouteHandler/GoogleReRouteHandler"));
 const MicrosoftRerouteHandler = lazy(() => import("./pages/rerouteHandler/MicrosoftReRouteHandler"));
 const FacebookReRouteHandler = lazy(() => import("./pages/rerouteHandler/FacebookReRouteHandler"))
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"))
 
 const App = () => {
   return (
@@ -35,7 +36,7 @@ const App = () => {
             <Route path="/login" element={<Login/>}></Route>
             <Route path="/signup" element={<Signup/>}></Route>
             <Route path="/signupsocialmedia" element={<SignupSocialmedia/>}></Route>
-       
+            <Route path="/forgotpassword" element={<ForgotPassword/>}></Route>
             <Route
               path="login/oauth2/code/microsoft"
               element={
