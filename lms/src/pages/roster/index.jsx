@@ -307,10 +307,10 @@ const Roster = () => {
   
 
                             <div className={styles.student}>
-                            <span >Students Name</span>
+                            <span>Students Name</span>
                             </div>
                             <div className={styles.stuId}> 
-                            <span>Student ID</span>
+                            <span mr-5>Student ID</span>
                             </div>
                             <div className={styles.progress}> 
                                 Progress
