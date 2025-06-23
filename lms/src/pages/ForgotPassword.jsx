@@ -315,10 +315,17 @@ export default function ForgotPassword() {
         </div>
     
               {/* Right Section */}
-              <div className="flex-1 flex flex-col items-center justify-between bg-white mt-15 p-12">
+              <div className="flex-1 flex flex-col items-center justify-between bg-white mt-12 p-12">
                 <div className="w-full max-w-md">
+                    
                   {!showOtpScreen && !showNewPasswordScreen && !showSuccessPasswordScreen && (
                     <>
+                    <a
+                          href="/login"
+                          className="block mb-12 text-[#A0AEC0] cursor-pointer hover:text-gray-400 text-sm"
+                        >
+                          ← Back to
+                    </a>
                       {renderForm}
                       <p className="text-sm text-center text-[#A0AEC0] mt-4 mb-12">
                         New to Coursistant?
@@ -387,10 +394,10 @@ export default function ForgotPassword() {
                         ))}
                       </div>
                       {error && (
-      <p className="text-[#F56565] text-sm mb-4 mr-8 text-right">
-        {error}
-      </p>
-    )}
+                        <p className="text-[#F56565] text-sm mb-4 mr-8 text-right">
+                            {error}
+                        </p>
+                        )}
                       <button
                         onClick={handleVerifyEmail}
                         disabled={loading}
@@ -520,12 +527,7 @@ export default function ForgotPassword() {
                   {showSuccessPasswordScreen && (
                     <>
                       <div className="flex flex-col items-start justify-center">
-                        <a
-                          href="#"
-                          className="block mb-12 text-[#A0AEC0] cursor-pointer hover:text-gray-400 text-sm"
-                        >
-                          ← Back to
-                        </a>
+                        
                         <h1 className="text-3xl lg:text-4xl font-medium mb-2">
                           Successful 🙌<br /> password reset!
                         </h1>
