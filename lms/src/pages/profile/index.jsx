@@ -9,6 +9,8 @@ import Slider from '@mui/material/Slider';
 import getCroppedImg from '../../utils/cropImage';
 import getProfileImageUrl from '../../utils/getImage';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+import EditProfileModal from './editProfileModal';
 
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
@@ -20,10 +22,12 @@ const Profile = () => {
     const [crop, setCrop] = useState({ x: 0, y: 0 });
     const [zoom, setZoom] = useState(1);
     const [avatarUrl, setAvatarUrl] = useState(null);
+    const [editModalOpen, setEditModalOpen] = useState(false);
+    const navigate = useNavigate();
 
     useEffect(() => {
       axios.get(`https://dash.coursistant.com:8085/api/profile/avatar/${user.id}`)
-      // axios.get(`${VITE_API_DOMAIN_NAME}/profile/avatar/${user.id}`)
+      // axios.get(`${API_DOMAIN}/profile/avatar/${user.id}`)
         .then((res) => {
           if (res.data) {
             const filePath = res.data;
@@ -161,6 +165,7 @@ const Profile = () => {
         {activeTab === "About" && <About />}
         {activeTab === "My course" && <MyCourse />}
         {activeTab === "Preferences" && <Preferences />}
+        <EditProfileModal isOpen={editModalOpen} onClose={() => setEditModalOpen(false)} />
     </div>
     )
 }
