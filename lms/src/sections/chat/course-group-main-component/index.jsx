@@ -55,6 +55,7 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
                 <CourseGroupHeader params={selectedChatSectionParams}/>
             </div>
             {/* Main Content */}
+            
             <div className="h-full flex flex-col">
                 <div className="p-4">
                     <MessageList messages={messages} />

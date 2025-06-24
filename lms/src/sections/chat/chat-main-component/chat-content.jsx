@@ -5,7 +5,6 @@ import TypingText from "../../../utils/typing-text";
 import { renderMessageText } from '../../../utils/render-message-text';
 import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
-import { getToken } from '../../../utils/getToken';
 const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
@@ -78,12 +77,11 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
         } else if (tempFileObj) {
             formData.append('file', tempFileObj);
         }
-        const token = await getToken(VITE_CHAT_API_DOMAIN, user.accessToken);
         axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
         headers: {
             'Content-Type': 'multipart/form-data',
             'X-Timezone': getBrowserTimeZone(),
-            'token': token
+            'token': user.accessToken
         },
         })
         .then(response => {

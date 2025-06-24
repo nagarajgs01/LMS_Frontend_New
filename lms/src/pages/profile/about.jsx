@@ -3,10 +3,11 @@ import styles from "./styles.module.scss";
 import PostList from "../../sections/posts/post-list-profile";
 import CourseComponent from "../../sections/course/course-profile-about";
 import axios from "axios";
-
+import { useAuth } from "../../contexts/AuthContext";
 const About = () => {
-    const [activeAction, setActiveAction] = useState("Learning");
-    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+    const [activeAction, setActiveAction] = useState("Learning");   
+    const { user } = useAuth();
+    const VITE_COURSE_API_DOMAIN_NAME = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
     const courseTemplate = {
         title: "[CS01] Computer Science",
@@ -17,14 +18,15 @@ const About = () => {
         id: 1
     }
     const [courseList, setCourseList] = useState([]);
-    // const courseList1 = Array(8)
-    // .fill(null)
-    // .map(() => ({ ...courseTemplate }));
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
+                const response = await axios.get(`${VITE_COURSE_API_DOMAIN_NAME}/course/selectByUserId/${user.id}`, {
+                    headers: {
+                        'token': user.accessToken
+                    }
+                });
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => ({
                         id: course.id,

@@ -11,7 +11,6 @@ import getProfileImageUrl from '../../utils/getImage';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import EditProfileModal from './editProfileModal';
-import { getToken } from '../../utils/getToken';
 
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
@@ -29,11 +28,9 @@ const Profile = () => {
 
     useEffect(() => {
       console.log("Fetching avatar for user:", user?.id, "PROFILE_API_DOMAIN:", VITE_PROFILE_API_DOMAIN);
-      const token = getToken(VITE_PROFILE_API_DOMAIN, user.accessToken);
-      console.log("Token:", token);
       // comment this out if the image doesnt work and uncomment the line below, this was the old api domain
       // axios.get(`https://dash.coursistant.com:8087/api/profile/avatar/${user.id}`)
-      axios.get(`${VITE_PROFILE_API_DOMAIN}/profile/avatar/${user.id}`, { headers: { token } })
+      axios.get(`${VITE_PROFILE_API_DOMAIN}/profile/avatar/${user.id}`, { headers: { 'token': user.accessToken } })
         .then((res) => {
           console.log("Avatar GET response:", res);
           if (res.data) {

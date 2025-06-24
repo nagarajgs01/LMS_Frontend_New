@@ -13,6 +13,7 @@ import SkillGraphComponent from "../sections/skill_graph/SkillGraphComponent";
 import WidgetWrapper from "../sections/dashboard/widget-wrapper";
 import "./LMSHome.scss"
 import AddNewContent from "../sections/dashboard/new-content";
+import { useAuth } from "../contexts/AuthContext";
 const LMSHome = () => {
   const cols = 12;
   const rowHeight = 30;
@@ -50,7 +51,8 @@ const LMSHome = () => {
   const learningScheduleRef = useRef(null);
   const postsRef = useRef(null);
   const skillGraphRef = useRef(null);
-  const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+  const COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+  const { user } = useAuth();
 
   useEffect(() => {
     const refs = [
@@ -95,7 +97,12 @@ const LMSHome = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
+        const response = await axios.get(`${COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
+          headers: {
+            'token': user.accessToken
+          }
+        });
+        console.log(response.data.data);
         if(response.data.data) {
           const transformedCourses = response.data.data.map(course => ({
             id: course.id,
