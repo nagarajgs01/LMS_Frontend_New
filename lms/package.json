@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "vite dev",
-    "dev": "vite --mode local",
+    "dev": "vite", 
+
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
