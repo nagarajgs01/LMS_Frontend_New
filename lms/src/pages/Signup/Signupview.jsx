@@ -43,7 +43,7 @@ export default function SignUpView() {
     setSuccess('');
 
     try {
-      const response = await axios.post(`${API_DOMAIN}/register`, {
+      const response = await axios.post(`https://dash.coursistant.com:8086/api/register`, {
         username: nickname,
         email: emailid,
         password: passwordfield,
@@ -134,11 +134,12 @@ export default function SignUpView() {
     }
 
     try {
+      setVerificationCode('')
       setLoading(true);
       const formData = new FormData();
       formData.append('email', emailid);
       
-      const response = await axios.post(`${API_DOMAIN}/sendRegisterEmailVerification`, formData, {
+      const response = await axios.post(`https://dash.coursistant.com:8086/api/sendRegisterEmailVerification`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
@@ -221,10 +222,33 @@ export default function SignUpView() {
     return true;
   };
 
-  const handleContinue = () => {
-    if (validateFirstStep()) {
-      setShowOtpScreen(true);
-      setError('');
+
+
+  const handleContinue = async () => {
+    setLoading(true);
+    setError('');
+    setSuccess('');
+  
+    try {
+      const response = await axios.post('https://dash.coursistant.com:8086/api/validateRegisterEmailVerification', null, {
+        params: {
+          email: emailid,
+          code: verificationCode,
+        },
+      });
+  
+      console.log('API Response:', response.data);
+  
+      if (response.data.msg === 'Success') {
+       setShowOtpScreen(true)
+      } else {
+        setError(response.data.msg || 'Verification failed. Please try again.');
+      }
+    } catch (err) {
+      console.error('API Error:', err);
+      setError('An error occurred. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 

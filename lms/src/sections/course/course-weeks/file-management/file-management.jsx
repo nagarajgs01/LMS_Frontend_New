@@ -219,6 +219,17 @@ const CourseFileManagement = () => {
                     onChange={() => handleSelect(file.id, file.path)}
                   />
                 </td>
+                {/* <td className={styles.fileNameCell}>
+                  {file.name.length > 40 ? (
+                    <>
+                      {file.name.slice(0, 40)}-
+                      <br />
+                      {file.name.slice(40)}
+                    </>
+                  ) : (
+                    file.name
+                  )}
+                </td> */}
                 <td>{file.name}</td>
                 <td>
                   <span style={{ color: FILE_TYPES.find(t => t.label === file.category)?.color || '#64748B', fontWeight: 700 }}>

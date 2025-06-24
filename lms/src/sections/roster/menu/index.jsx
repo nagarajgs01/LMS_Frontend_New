@@ -19,11 +19,11 @@ export default function GroupMenu( {group, setMenuOpen} ) {
   return (
     <div
     ref={menuRef}
-    className="absolute right-[-1.5px] top-7 w-40 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-10"
+    className="absolute right-[-1.5px] top-7 w-40 rounded-md border border-[#E2E8F0] shadow-lg bg-white ring-opacity-5 z-10"
     >
         <div className="py-1">
             {group.map((item, index) => (
-                <button key={index} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                <button key={index} className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer">
                 {item}
                 </button>
             ))}    

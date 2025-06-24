@@ -74,6 +74,29 @@
   padding: 0.75rem 1rem;
   text-align: left;
   border-bottom: 1px solid #e2e8f0;
+
+  // Set widths for each column
+  &:nth-child(1) { width: 40px; } // Checkbox
+  &:nth-child(2) { 
+    width: 50%;
+    max-width: 50%;
+    word-break: break-all;
+    white-space: normal;
+  } // File Name
+  &:nth-child(3) { width: 15%; } // Type
+  &:nth-child(4) { width: 15%; } // Course Title
+  &:nth-child(5) { width: 10%; } // Upload Time
+  &:nth-child(6) { width: 5%; } // Download
+  &:nth-child(7) { width: 5%; } // Actions
+
+
+
+
+  // &.fileNameCell {
+  //   line-height: 1.4;
+  //   max-width: 300px;
+  //   word-break: break-word;
+  // }
 }
 .table th {
   color: #a0aec0;

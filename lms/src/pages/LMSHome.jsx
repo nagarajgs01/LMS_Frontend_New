@@ -19,6 +19,7 @@ const LMSHome = () => {
   const marginX = 10;
   const marginY = 20;
   const [gridLayoutWidth, setGridLayoutWidth] = useState(0);
+  const [containerHeight, setContainerHeight] = useState(0);
   const [activeWidget, setActiveWidget] = useState("");
   const [isEditingWidget, setIsEditingWidget] = useState(false);
   const gridLayoutRef = useRef(null);
@@ -242,10 +243,10 @@ const LMSHome = () => {
     marginX,
   });
 
-  // Adjust layout based on screen size
-  const getChatWidth = () => {
-    if (screenSize.isSmall) return 4;    // 6 units on large screens
-    return 4;   // 5 units on medium screens
+  const getChatHeight = () => {
+    if (screenSize.isLarge) return 21;   // Reduced height to fit viewport
+    if (screenSize.isMedium) return 21;
+    return 21;                           // Reduced height for medium/small screens
   };
 
   const getCourseWidth = () => {
@@ -254,8 +255,15 @@ const LMSHome = () => {
   };
 
   const getLearningScheduleHeight = () => {
-    if (screenSize.isLarge) return 22;   // Full height on large screens
-    return 14.5;                         // Partial height on medium/small screens
+    if (screenSize.isSmall) return 13.5;   // Reduced height to fit viewport
+    if (screenSize.isMedium) return 14.5;
+    return 14.5;                           // Reduced height for medium/small screens
+  };
+
+  const getPostsHeight = () => {
+    if (screenSize.isLarge) return 6;   // Reduced height to fit viewport
+    if (screenSize.isMedium) return 6;
+    return 7.5;                           // Reduced height for medium/small screens
   };
 
   const getSkillGraphPosition = () => {
@@ -277,23 +285,122 @@ const LMSHome = () => {
   //   ...(showSkillGraph ? [{ i: 'skill-graph', x: 9, y: 14.5, w: 3, h: 7.5, ...skillGraphConstraints}] : [])
   //   // Add more items here
   // ];
-  const layout = [
-    { i: 'chat', x: 0, y: 0, w: getChatWidth(), h: screenSize.isSmall ? 22 : 23, ...chatConstraints},
-    { i: 'assignments', x: 4, y: 6.5, w: screenSize.isSmall ? 4.5 : 5, h: screenSize.isSmall ? 8 : 9, ...assignmentConstraints},
-    { i: 'course1', x: 4, y: 0, w: getCourseWidth(), h: 6.5, ...courseConstraints},
-    { i: 'learning-schedule', x: 9, y: 0, w: screenSize.isSmall ? 3.5 : 3, h: screenSize.isSmall ? 14.5 : 16.5, ...learningScheduleConstraints},
-    { i: 'posts', x: 4, y: 11, w: screenSize.isSmall ? 4.5 : 5, h: 7.5, ...postConstraints},
-    ...(showSkillGraph ? [{ i: 'skill-graph', x: skillGraphPos.x, y: skillGraphPos.y, w: 3.5, h: 7.5, ...skillGraphConstraints}] : [])
-  ];
-
-  useEffect(() => {
-    const handleResize = () => {
-      setGridLayoutWidth(gridLayoutRef.current.offsetWidth);
+  // Calculate the layout with useMemo to optimize performance
+  const layout = React.useMemo(() => {
+    // Calculate the exact number of rows needed to fill the container
+    const calculateTotalRows = () => {
+      if (!containerHeight) return 21; // Default fallback
+      const calculated = containerHeight / rowHeight;
+      // Round to nearest 0.5 to maintain clean grid alignment
+      return Math.round(calculated * 2) / 2;
     };
-    handleResize();
-    window.addEventListener("resize", handleResize);
+
+    const totalRows = calculateTotalRows();
+    // Calculate the actual height in pixels that totalRows represents
+    const actualHeight = totalRows * rowHeight;
+    
+    // Calculate widget heights in rows and pixels
+    const chatHeight = totalRows;
+    const assignmentsHeight = screenSize.isSmall ? 7 : 8.5;
+    const courseHeight = 6.5;
+    const learningScheduleHeight = getLearningScheduleHeight();
+    const postsHeight = getPostsHeight();
+    const skillGraphHeight = 7.5;
+    
+    // Log all widget heights for debugging
+    console.group('Widget Heights');
+    console.log('Container height:', containerHeight, 'px');
+    console.log('Row height:', rowHeight, 'px');
+    console.log('Total rows:', totalRows, `(${actualHeight}px)`);
+    console.log('---');
+    console.log('Chat:', chatHeight, 'rows', `(${chatHeight * rowHeight}px)`);
+    console.log('Assignments:', assignmentsHeight, 'rows', `(${assignmentsHeight * rowHeight}px)`);
+    console.log('Course:', courseHeight, 'rows', `(${courseHeight * rowHeight}px)`);
+    console.log('Learning Schedule:', learningScheduleHeight, 'rows', `(${learningScheduleHeight * rowHeight}px)`);
+    console.log('Posts:', postsHeight, 'rows', `(${postsHeight * rowHeight}px)`);
+    if (showSkillGraph) {
+      console.log('Skill Graph:', skillGraphHeight, 'rows', `(${skillGraphHeight * rowHeight}px)`);
+    }
+    console.groupEnd();
+
+    return [
+      { 
+        i: 'chat', 
+        x: 0, 
+        y: 0, 
+        w: 4, 
+        h: (totalRows / 12) * 7,
+        ...chatConstraints,
+        // Lock the height to match container exactly
+        static: true
+      },
+      { 
+        i: 'assignments', 
+        x: 4, 
+        y: 6, 
+        w: screenSize.isSmall ? 4.5 : 5, 
+        h: (totalRows / 12) * 2.5, 
+        ...assignmentConstraints
+      },
+      { 
+        i: 'course1', 
+        x: 4, 
+        y: 0, 
+        w: getCourseWidth(), 
+        h: (totalRows / 12) * 2, 
+        ...courseConstraints
+      },
+      { 
+        i: 'learning-schedule', 
+        x: 9, 
+        y: 0, 
+        w: screenSize.isSmall ? 3.5 : 3, 
+        h: (totalRows / 12) * 5, 
+        ...learningScheduleConstraints
+      },
+      { 
+        i: 'posts', 
+        x: 4, 
+        y: 11, 
+        w: screenSize.isSmall ? 4.5 : 5, 
+        h: (totalRows / 12) * 2.5, 
+        ...postConstraints
+      },
+      ...(showSkillGraph ? [{ 
+        i: 'skill-graph', 
+        x: skillGraphPos.x, 
+        y: skillGraphPos.y, 
+        w: 3.5, 
+        h: (totalRows / 12) * 2, 
+        ...skillGraphConstraints
+      }] : [])
+    ];
+  }, [containerHeight, rowHeight, screenSize, showSkillGraph, skillGraphPos, chatConstraints, assignmentConstraints, courseConstraints, learningScheduleConstraints, postConstraints, skillGraphConstraints]);
+
+  // Update grid layout dimensions on resize
+  useEffect(() => {
+    const updateDimensions = () => {
+      if (gridLayoutRef.current) {
+        setGridLayoutWidth(gridLayoutRef.current.offsetWidth);
+        setContainerHeight(gridLayoutRef.current.offsetHeight);
+      }
+    };
+
+    // Initial update
+    updateDimensions();
+
+    // Create ResizeObserver for more accurate container size tracking
+    const resizeObserver = new ResizeObserver(updateDimensions);
+    if (gridLayoutRef.current) {
+      resizeObserver.observe(gridLayoutRef.current);
+    }
+
+    // Also listen to window resize as a fallback
+    window.addEventListener('resize', updateDimensions);
+
     return () => {
-      window.removeEventListener("resize", handleResize);
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', updateDimensions);
     };
   }, []);
 
@@ -332,7 +439,21 @@ const LMSHome = () => {
       </div>
       <div className="grid-layout-container" ref={gridLayoutRef}>
         <div className={isEditingWidget ? "grid-edit-mode" : "grid-view-mode"}>
-          <GridLayout layout={layout} cols={cols} rowHeight={rowHeight} width={gridLayoutWidth} isDraggable={isEditingWidget} isResizable={isEditingWidget} margin={[marginX, marginY]} draggableCancel=".no-drag">
+          <GridLayout 
+            layout={layout} 
+            cols={cols} 
+            rowHeight={rowHeight} 
+            width={gridLayoutWidth}
+            height={containerHeight}
+            isDraggable={isEditingWidget} 
+            isResizable={isEditingWidget} 
+            margin={[marginX, marginY]} 
+            draggableCancel=".no-drag"
+            style={{
+              height: '100%',
+              minHeight: '100%'
+            }}
+          >
           {widgetConfigs.map(({ key, ref, component }) => (
             <div key={key}>
               <div className={key} ref={ref}>

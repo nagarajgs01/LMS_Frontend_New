@@ -9,6 +9,8 @@ import Slider from '@mui/material/Slider';
 import getCroppedImg from '../../utils/cropImage';
 import getProfileImageUrl from '../../utils/getImage';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+import EditProfileModal from './editProfileModal';
 
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
@@ -20,16 +22,29 @@ const Profile = () => {
     const [crop, setCrop] = useState({ x: 0, y: 0 });
     const [zoom, setZoom] = useState(1);
     const [avatarUrl, setAvatarUrl] = useState(null);
+    const [editModalOpen, setEditModalOpen] = useState(false);
+    const navigate = useNavigate();
 
     useEffect(() => {
-      axios.get(`${API_DOMAIN}/profile/avatar/${user.id}`).then((res) => {
-        if (res.data) {
-          const filePath = res.data;
-          getProfileImageUrl(filePath).then(setAvatarUrl);
-        } else {
+      console.log("Fetching avatar for user:", user?.id, "API_DOMAIN:", API_DOMAIN);
+
+      // comment this out if the image doesnt work and uncomment the line below, this was the old api domain
+      axios.get(`https://dash.coursistant.com:8087/api/profile/avatar/${user.id}`)
+      // axios.get(`${API_DOMAIN}/profile/avatar/${user.id}`)
+        .then((res) => {
+          console.log("Avatar GET response:", res);
+          if (res.data) {
+            // have to do result.data.data because the response is like this: {data: "path/to/avatar.jpg"}
+            const filePath = res.data.data;
+            getProfileImageUrl(filePath).then(setAvatarUrl);
+          } else {
+            setAvatarUrl("/icons/default_avatar.jpg");
+          }
+        })
+        .catch((err) => {
+          console.error("Avatar GET error:", err);
           setAvatarUrl("/icons/default_avatar.jpg");
-        }
-      });
+        });
     }, [user]);
 
     const name = user?.name;
@@ -56,11 +71,14 @@ const Profile = () => {
         formData.append("userId", user.id);
         formData.append("profile", JSON.stringify({ userId: user.id }));
         formData.append("avatar", croppedImg, "avatar.jpg");
-        await axios.post(`${API_DOMAIN}/profile/update`, formData, { headers: { "Content-Type": "multipart/form-data" } });
-        window.location.reload();
+        console.log("Uploading avatar for user:", user.id);
+        const uploadRes = await axios.post(`${API_DOMAIN}/profile/update`, formData, { headers: { "Content-Type": "multipart/form-data" } });
+        console.log("Avatar upload response:", uploadRes);
+        setCropModalOpen(false);
       } catch (e) {
         alert('Failed to update avatar');
         setCropModalOpen(false);
+        console.error("Avatar upload error:", e);
       }
     };
 
@@ -69,7 +87,7 @@ const Profile = () => {
       {/* Cover Image */}
       <div className="w-full h-48 rounded-xl overflow-hidden mb-[-48px]">
         <img
-          src="/icons/profile/header.png" // You can replace this with your own URL
+          src="/icons/profile/header.png"
           alt="Cover"
           className="w-full h-full object-cover"
         />
@@ -156,6 +174,7 @@ const Profile = () => {
         {activeTab === "About" && <About />}
         {activeTab === "My course" && <MyCourse />}
         {activeTab === "Preferences" && <Preferences />}
+        <EditProfileModal isOpen={editModalOpen} onClose={() => setEditModalOpen(false)} />
     </div>
     )
 }

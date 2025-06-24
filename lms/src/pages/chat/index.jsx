@@ -24,7 +24,7 @@ const Chat = () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [dropdownRef]);
-    
+
     return (
         <div className="flex h-full text-gray-700">
             {/* Sidebar */}
@@ -46,7 +46,7 @@ const Chat = () => {
                     )}
                 </div>
                 {/* Sidebar List */}
-                <SidebarList setSelectedChatSection={setSelectedChatSection} setSelectedChatSectionParams={setSelectedChatSectionParams} />
+                <SidebarList chatType={selectedChatType} setSelectedChatSection={setSelectedChatSection} setSelectedChatSectionParams={setSelectedChatSectionParams} />
             </div>
 
             {/* Main Content */}

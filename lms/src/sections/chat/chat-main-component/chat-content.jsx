@@ -7,6 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
 
 const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
+    const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     const { user } = useAuth();
     const [imageSrc, setImageSrc] = useState(null);
     const [fileObj, setFileObj] = useState(null);
@@ -80,6 +81,7 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
         axios.post('https://dash.coursistant.com:8088/api/query', formData, {
         headers: {
             'Content-Type': 'multipart/form-data',
+            'X-Timezone': getBrowserTimeZone()
         },
         })
         .then(response => {
