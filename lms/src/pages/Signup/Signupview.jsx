@@ -134,6 +134,7 @@ export default function SignUpView() {
     }
 
     try {
+      setVerificationCode('')
       setLoading(true);
       const formData = new FormData();
       formData.append('email', emailid);
