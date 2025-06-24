@@ -1,11 +1,9 @@
 //AnnouncementManager for lazy loading, keeps state, shows the modals
-
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-
 import AnnouncementModal from './AnnouncementModal';
 import CreateAnnouncementModal from './CreateAnnouncementModal';
-
+import { useAuth } from '../../../contexts/AuthContext';
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 
 export default function AnnouncementManager({ selectedChatSection, setSelectedChatSection, }) {
@@ -15,6 +13,8 @@ export default function AnnouncementManager({ selectedChatSection, setSelectedCh
     const [authToken, setAuthToken] = useState(null);
     const [userLevel, setUserLevel] = useState('USER');
     const [loading, setLoading] = useState(false);
+    const VITE_ANNOUNCEMENT_API_DOMAIN_NAME = import.meta.env.VITE_ANNOUNCEMENT_API_DOMAIN_NAME; 
+    const { user } = useAuth();
 
     //lazy loading
     useEffect(() => {
@@ -26,27 +26,30 @@ export default function AnnouncementManager({ selectedChatSection, setSelectedCh
 
         (async () => {
             try {
+                // setLoading(true);
+                // let token = authToken;
+                // let level = userLevel;
+                // if (!token) {
+                //     const login = await axios.post(
+                //         'https://dash.coursistant.com:8086/api/login',
+                //         {
+                //             email: '123',
+                //             password: '123',
+                //             role: 'USER'
+                //         }
+                //     );
+                //     token = login.data?.data?.accessToken;
+                //     level = login.data?.data?.level ?? 'USER';
+                //     setAuthToken(token);
+                //     setUserLevel(level);
+                // }
                 setLoading(true);
-                let token = authToken;
-                let level = userLevel;
-                if (!token) {
-                    const login = await axios.post(
-                        'https://dash.coursistant.com:8086/api/login',
-                        {
-                            email: '123',
-                            password: '123',
-                            role: 'USER'
-                        }
-                    );
-                    token = login.data?.data?.accessToken;
-                    level = login.data?.data?.level ?? 'USER';
-                    setAuthToken(token);
-                    setUserLevel(level);
-                }
-
+                console.log("user", user);
+                setUserLevel(user.level ?? 'USER');
+                setAuthToken(user.accessToken);
                 const res = await axios.get(
-                    'https://dash.coursistant.com:8086/api/announcement/selectAll',
-                    { headers: { token, 'X-Timezone': getBrowserTimeZone() } }
+                    `${VITE_ANNOUNCEMENT_API_DOMAIN_NAME}/announcement/selectAll`,
+                    { headers: { 'token': user.accessToken, 'X-Timezone': getBrowserTimeZone() } }
                 );
                 setAnnouncements(res.data?.data ?? []);
             } catch (err) {
