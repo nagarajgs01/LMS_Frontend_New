@@ -5,9 +5,10 @@ import TypingText from "../../../utils/typing-text";
 import { renderMessageText } from '../../../utils/render-message-text';
 import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
-
+import { getToken } from '../../../utils/getToken';
 const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
+    const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const { user } = useAuth();
     const [imageSrc, setImageSrc] = useState(null);
     const [fileObj, setFileObj] = useState(null);
@@ -53,7 +54,7 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
         }
       };
 
-    const handleSend = () => {
+    const handleSend = async () => {
         if (!input.trim()) return;
 
         const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }];
@@ -77,11 +78,12 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
         } else if (tempFileObj) {
             formData.append('file', tempFileObj);
         }
-
-        axios.post('https://dash.coursistant.com:8088/api/query', formData, {
+        const token = await getToken(VITE_CHAT_API_DOMAIN, user.accessToken);
+        axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
         headers: {
             'Content-Type': 'multipart/form-data',
-            'X-Timezone': getBrowserTimeZone()
+            'X-Timezone': getBrowserTimeZone(),
+            'token': token
         },
         })
         .then(response => {

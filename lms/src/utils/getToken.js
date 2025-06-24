@@ -14,7 +14,8 @@ export async function getToken(API_BASE_URL, userToken) {
         password: '123',
         role: 'USER'
       });
-      token = loginResponse.data.accessToken;
+      console.log("loginResponse:", loginResponse);
+      token = loginResponse.data.data.accessToken;
     } else {
       token = userToken;
     }
