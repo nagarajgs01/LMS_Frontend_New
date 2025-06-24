@@ -2,6 +2,7 @@ import ChatMainComponent from '../sections/chat/chat-main-component/index';
 import PostMainComponent from '../sections/chat/post-main-component/index';
 import FriendsMainComponent from '../sections/chat/friends-main-component/index';
 import CourseGroupComponent from '../sections/chat/course-group-main-component/index';
+import DirectMessageContent from 'src/sections/chat/direct-message/index';
 
 const Empty = () => null;
 
@@ -54,6 +55,13 @@ export const CHAT_SECTION_MAP = {
     title: 'Post',
     icon: '/icons/chat/post-icon.png',
     content: PostMainComponent,
+  },
+
+  directMessage: {
+    id: 'directMessage',
+    title: 'Direct Message',
+    icon: '/icons/chat/friends/_Avatar base.png',
+    content: DirectMessageContent,
   },
   // Add more sections as needed
 };
