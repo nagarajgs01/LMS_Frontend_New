@@ -19,7 +19,7 @@ const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
 const Settings = lazy(() => import("./pages/settings"));
 const Login = lazy(() => import("./pages/login/LoginView"));
-const Signup = lazy(() => import("./pages/Signup/Signupview"));
+const Signup = lazy(() => import("./pages/signup/Signupview"));
 const LinkedinReRouteHandler = lazy(() => import("./pages/rerouteHandler/LinkedinReRouteHandler"));
 const SignupSocialmedia = lazy(() => import("./pages/Signup-socialmedia"));
 const GoogleReRouteHandler = lazy(() => import("./pages/rerouteHandler/GoogleReRouteHandler"));
