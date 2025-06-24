@@ -231,7 +231,7 @@ export default function SignUpView() {
     setSuccess('');
   
     try {
-      const response = await axios.post('${API_DOMAIN}/validateRegisterEmailVerification', null, {
+      const response = await axios.post(`${API_DOMAIN}/validateRegisterEmailVerification`, null, {
         params: {
           email: emailid,
           code: verificationCode,
