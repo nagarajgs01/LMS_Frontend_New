@@ -3,10 +3,11 @@ import axios from "axios";
 import dayjs from 'dayjs';
 import advancedFormat from 'dayjs/plugin/advancedFormat'; // ✅ this comes from the main dayjs package
 dayjs.extend(advancedFormat);
-import "./AssignmentComponent.scss"; // Import the SCSS file
-
+import "./AssignmentComponent.scss"; // Import the SCSS fileimport { getToken } from "../../utils/getToken";
+import { useAuth } from "../../contexts/AuthContext";
 const AssignmentComponent = () => {
     const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+    const { user } = useAuth();
     const assignmentItemTemplate = [
         {
             type: "Homework",
@@ -49,7 +50,11 @@ const AssignmentComponent = () => {
     useEffect(() => {
         const fetchAssignments = async () => {
             try {
-                const response = await axios.get(`${API_DOMAIN}/assignment/selectAll`);
+                const response = await axios.get(`${API_DOMAIN}/assignment/selectAll`, {
+                    headers: {
+                        'token': user.accessToken
+                    }
+                });
                 if (response.data.data) {
                     const transformedAssignments = response.data.data.map(assignment => ({
                         type: assignmentItemTemplate[0].type,

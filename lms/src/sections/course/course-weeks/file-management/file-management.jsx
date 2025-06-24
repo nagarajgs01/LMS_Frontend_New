@@ -21,6 +21,7 @@ const CourseFileManagement = () => {
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("All File");
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -175,15 +176,31 @@ const CourseFileManagement = () => {
           onChange={(e) => setSearch(e.target.value)}
         />
         <div className={styles.filterDropdown}>
-          <button className={styles.filterButton}>{filter}</button>
-          <div className={styles.filterMenu}>
-            <div onClick={() => setFilter("All File")}>All File</div>
-            {FILE_TYPES.map((type) => (
-              <div key={type.label} onClick={() => setFilter(type.label)}>
-                <span style={{ color: type.color, fontWeight: 700 }}>&#9679;</span> {type.label}
-              </div>
-            ))}
-          </div>
+          <button 
+            className={`${styles.filterButton} ${isFilterOpen ? styles.active : ''}`}
+            onClick={() => setIsFilterOpen(!isFilterOpen)}
+          >
+            {filter}
+          </button>
+          {isFilterOpen && (
+            <div className={styles.filterMenu}>
+              <div onClick={() => {
+                setFilter("All File");
+                setIsFilterOpen(false);
+              }}>All File</div>
+              {FILE_TYPES.map((type) => (
+                <div 
+                  key={type.label} 
+                  onClick={() => {
+                    setFilter(type.label);
+                    setIsFilterOpen(false);
+                  }}
+                >
+                  <span style={{ color: type.color, fontWeight: 700 }}>&#9679;</span> {type.label}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
       <table className={styles.table}>

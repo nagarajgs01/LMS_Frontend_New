@@ -34,24 +34,74 @@
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  padding: 0.5rem 1.25rem;
+  padding: 0.75rem 1.25rem;
   font-weight: 500;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+  color: #1a1a1a;
+  
+  &:hover {
+    border-color: #566fe8;
+    background: #f8fafc;
+  }
+
+  &::after {
+    content: '';
+    width: 0.8rem;
+    height: 0.8rem;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>');
+    background-size: contain;
+    background-repeat: no-repeat;
+    transition: transform 0.2s ease;
+  }
 }
+
 .filterMenu {
-  display: none;
   position: absolute;
-  top: 110%;
+  top: calc(100% + 0.5rem);
   left: 0;
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-  min-width: 180px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  min-width: 200px;
   z-index: 10;
+  padding: 0.5rem;
+  transform-origin: top;
+  animation: dropdownFade 0.2s ease;
+
+  div {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.15s ease;
+    
+    &:hover {
+      background: #f8fafc;
+      color: #566fe8;
+    }
+  }
 }
-.filterDropdown:hover .filterMenu {
-  display: block;
+
+.filterButton.active::after {
+  transform: rotate(180deg);
+}
+
+@keyframes dropdownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .downloadButton {
   background: #566fe8;

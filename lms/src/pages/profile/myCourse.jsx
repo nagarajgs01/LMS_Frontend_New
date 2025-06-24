@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import CourseComponent from "../../sections/course/course-profile-about";
 import styles from "./styles.module.scss";
 import axios from "axios";
+import { useAuth } from "../../contexts/AuthContext";
 
 const MyCourse = () => {
-    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+    const VITE_COURSE_API_DOMAIN_NAME = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const courseTemplate = {
         title: "[CS01] Computer Science",
         progress: 40,
@@ -14,14 +15,16 @@ const MyCourse = () => {
         id: 1
     }
     const [courseList, setCourseList] = useState([]);
-    // const courseList = Array(8)
-    // .fill(null)
-    // .map(() => ({ ...courseTemplate }));
+    const { user } = useAuth();
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const response = await axios.get(`${API_DOMAIN}/course/selectAll`);
+                const response = await axios.get(`${VITE_COURSE_API_DOMAIN_NAME}/course/selectByUserId/${user.id}`, {
+                    headers: {
+                        'token': user.accessToken
+                    }
+                });
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => ({
                         id: course.id,

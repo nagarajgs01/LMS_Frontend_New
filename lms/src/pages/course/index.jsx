@@ -5,6 +5,7 @@ import CourseComponent from "../../sections/course/course-page-course";
 import DropdownMenu from "./dropdown-menu";
 import axios from "axios";
 import { useAuth } from "../../contexts/AuthContext";
+import { getToken } from "../../utils/getToken";
 const Course = () => {
     const [activeTab, setActiveTab] = useState("My Course");
     const [courseList, setCourseList] = useState([]);
@@ -12,7 +13,7 @@ const Course = () => {
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const navigate = useNavigate();
     const { user } = useAuth();
-    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+    const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const options = [
         "All",
         "2025 Spring Semester",
@@ -34,13 +35,8 @@ const Course = () => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const loginResponse = await axios.post(`https://dash.coursistant.com:8086/api/login`, {
-                    email: "123",
-                    password: "123",
-                    role: "USER"
-                });
-                const token = loginResponse.data.data.accessToken;
-                const response = await axios.get(`https://dash.coursistant.com:8086/api/course/selectByUserId/${user.id}`, {
+                const token = await getToken(VITE_COURSE_API_DOMAIN, user.accessToken);
+                const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
                     headers: {
                         'token': `${token}`
                     }

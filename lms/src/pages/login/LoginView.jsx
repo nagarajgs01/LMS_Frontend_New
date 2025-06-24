@@ -43,11 +43,10 @@ export default function LoginView() {
     if (savedAccount) {
       const parsedAccount = JSON.parse(savedAccount);
       if (parsedAccount.token) {
-//        setAccount(parsedAccount); // Commented out AccountContext usage
         navigate('/');
       }
     }
-  }, [navigate]); // Removed setAccount from dependency array
+  }, [navigate]);
 
   const handleEmailChange = (e) => setEmail(e.target.value);
   const handlePasswordChange = (e) => setPassword(e.target.value);
@@ -115,7 +114,7 @@ export default function LoginView() {
         role: 'USER'
       });
       console.log(response,"res");
-      if (response.status === 200) {
+      if (response.data.data && response.data.data.accessToken) {
         console.log(response);
         setToken(response.data.data.accessToken)
         setSuccess(response.data.message);
@@ -140,9 +139,20 @@ export default function LoginView() {
 //        });
         navigate('/');
       }
+      else if (response.data.code === "6001") {
+        setFieldErrors({ password: 'Your account is locked. Please try again later.' });
+      } 
+      else if (response.data.code === "4021") {
+        setFieldErrors({ email: 'User Does Not Exist. Please Signup' });
+      }      
+      else if (response.data.code === "6003") {
+        setFieldErrors({ password: 'Please, make sure your passwords match.' });
+      } else {
+        setError('An unexpected error occurred. Please try again.');
+      }
     } catch (err) {
       console.log("Login Failed");
-      setFieldErrors({ password: 'Please, make sure your passwords match' });
+      setFieldErrors({ password: 'An unexpected error occurred. Please try again.' });
       setSuccess('');
     } finally {
       setLoading(false);
@@ -193,9 +203,14 @@ export default function LoginView() {
               value={emailid}
               onChange={handleEmailChange}
               placeholder="Enter email address"
-              className="w-full px-4 py-3 rounded-lg bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none mb-6"
+              className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none mb-6 ${
+                getFieldError('email') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'
+              }`}
               required
             />
+            {getFieldError('email') && (
+              <p className="text-red-400 text-[12px] text-right mt-[-20px]">{getFieldError('email')}</p>
+            )}
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -205,6 +220,7 @@ export default function LoginView() {
                 className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none ${getFieldError('password') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'}`}
                 required
               />
+              
               <div className="absolute inset-y-0 right-3 flex items-center">
                 <button
                   type="button"

@@ -6,7 +6,7 @@ import Assignments from "./assignments";
 import Schedule from "./schedule";
 import CourseContentModal from "./CourseContentModal";
 import { useAuth } from "../../../contexts/AuthContext";
-
+import { getToken } from "../../../utils/getToken";
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -34,7 +34,7 @@ const AddContent = () => {
     ])
     const textareaRef = useRef(null);
     const titleRef = useRef(null);
-    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+    const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
     useEffect(() => {
         if (titleRef.current) {
@@ -86,7 +86,12 @@ const AddContent = () => {
                 teacherPhone: courseInfo.teacherPhone,
                 teacherEmail: courseInfo.teacherEmail
             };
-            const response = await axios.post(`${API_DOMAIN}/course/add`, payload);
+            const token = await getToken(VITE_COURSE_API_DOMAIN, user.accessToken);
+            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/course/add`, payload, {
+                headers: {
+                    'token': token
+                }
+            });
             if(response.data.code === "200") {
                 alert(`${payload.name} published successfully`);
                 navigate("/course");
