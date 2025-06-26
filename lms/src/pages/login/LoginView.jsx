@@ -14,7 +14,6 @@ export default function LoginView() {
   const [success, setSuccess] = useState('');
   const [token, setToken] = useState(null);
   const [role, setRole] = useState('User');
-//  const { account, setAccount } = useAccount(); // Commented out AccountContext hook call
   const [fieldErrors, setFieldErrors] = useState({});
   const getFieldError = (field) => fieldErrors[field] || '';
   const [rememberMe, setRememberMe] = useState(false);
