@@ -55,7 +55,8 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
                 <CourseGroupHeader params={selectedChatSectionParams}/>
             </div>
             {/* Main Content */}
-            
+            {/* <iframe src="http://coursistant.com:4000" width="100%" height="800px"></iframe> */}
+            {/* <iframe src="http://localhost:5173" width="100%" height="800px"></iframe> */}
             <div className="h-full flex flex-col">
                 <div className="p-4">
                     <MessageList messages={messages} />
