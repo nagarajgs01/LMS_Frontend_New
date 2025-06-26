@@ -43,7 +43,6 @@ const Course = () => {
                 });
                 // later (TODO: change to backend)
                 // const response = await axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`);
-                console.log(response.data);
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => ({
                             id: course.id,
