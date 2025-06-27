@@ -126,7 +126,6 @@
     margin-top: 0.5rem;
 }
 
-
 .modalFooter {
     display: flex;
     justify-content: flex-end;
@@ -163,4 +162,39 @@
     &:hover {
         background-color: rgba(86, 111, 232, 0.8);
     }
+}
+
+.aiTypeBox {
+    // ...existing styles...
+}
+
+.aiTypeOption {
+    display: flex;
+    align-items: center;
+    padding: 6px 16px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 400;
+    color: #4A5568; // fallback if .aiTypeText is missing
+    background: transparent;
+    border: none;
+    transition: background 0.15s;
+    &:hover {
+        background: #f5f6fa;
+    }
+}
+
+.aiTypeOption svg {
+    width: 24px !important;
+    height: 24px !important;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.aiTypeText {
+    font-size: 1rem;
+    color: #6B7280; // faded grey
+    font-weight: 400;
+    margin-left: 0;
+    line-height: 1.5;
 } 
