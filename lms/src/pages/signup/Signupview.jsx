@@ -18,7 +18,8 @@ export default function SignUpView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+  const API_DOMAIN = import.meta.env.VITE_SIGNUP_API_DOMAIN_NAME;
+  const API_DOMAIN_SOCIALMEDIA = import.meta.env.VITE_API_DOMAIN_NAME;
   const [isVerificationButtonDisabled, setIsVerificationButtonDisabled] = useState(false);
   const [showOtpScreen, setShowOtpScreen] = useState(false);
   const inputRefs = useRef([]);
@@ -90,7 +91,7 @@ export default function SignUpView() {
 
   const handleGoogleSignup = async () => {
     try {
-      window.location.href = `${API_DOMAIN}/thirdParty/google`;
+      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/google`;
     } catch (err) {
       setError('Failed to initiate Google signup.');
     }
@@ -98,7 +99,7 @@ export default function SignUpView() {
 
   const handleMicrosoftSignup = async () => {
     try {
-      window.location.href = `${API_DOMAIN}/thirdParty/microsoft`;
+      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/microsoft`;
     } catch (err) {
       setError('Failed to initiate Microsoft signup.');
     }
@@ -106,7 +107,7 @@ export default function SignUpView() {
 
   const handleLinkedInSignup = async () => {
     try {
-      const response = await axios.post(`${API_DOMAIN}/thirdParty/linkedIn/loginUrl`);
+      const response = await axios.post(`${API_DOMAIN_SOCIALMEDIA}/thirdParty/linkedIn/loginUrl`);
       if (response.data.code === "200" && response.data?.data) {
         window.location.href = response.data.data;
       }
@@ -117,7 +118,7 @@ export default function SignUpView() {
 
   const handleFacebookSignup = async () => {
     try {
-      window.location.href = `${API_DOMAIN}/thirdParty/facebook`;
+      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/facebook`;
     } catch (err) {
       setError('Failed to initiate Facebook signup.');
     }
@@ -134,6 +135,7 @@ export default function SignUpView() {
     }
 
     try {
+      setVerificationCode('')
       setLoading(true);
       const formData = new FormData();
       formData.append('email', emailid);
@@ -221,10 +223,33 @@ export default function SignUpView() {
     return true;
   };
 
-  const handleContinue = () => {
-    if (validateFirstStep()) {
-      setShowOtpScreen(true);
-      setError('');
+
+
+  const handleContinue = async () => {
+    setLoading(true);
+    setError('');
+    setSuccess('');
+  
+    try {
+      const response = await axios.post(`${API_DOMAIN}/validateRegisterEmailVerification`, null, {
+        params: {
+          email: emailid,
+          code: verificationCode,
+        },
+      });
+  
+      console.log('API Response:', response.data);
+  
+      if (response.data.msg === 'Success') {
+       setShowOtpScreen(true)
+      } else {
+        setError(response.data.msg || 'Verification failed. Please try again.');
+      }
+    } catch (err) {
+      console.error('API Error:', err);
+      setError('An error occurred. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 

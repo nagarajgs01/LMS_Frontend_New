@@ -46,7 +46,7 @@ const Course = () => {
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => ({
                             id: course.id,
-                            instructor: course.instructorName,
+                            instructor: course.teacherName,
                             title: course.name,
                             units: courseTemplate.units,
                             skills: courseTemplate.skills,
