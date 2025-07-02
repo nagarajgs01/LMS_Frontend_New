@@ -2,8 +2,11 @@ import CourseGroupHeader from './header';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
 import { useState } from 'react';
+import axios from 'axios';
 
 const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
+    const API_GROUP_CHAT_DOMAIN_NAME = import.meta.env.VITE_GROUP_CHAT_API_DOMAIN_NAME;
+
     const [messages, setMessages] = useState([
         {
           id: 1,
@@ -44,9 +47,23 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
             reactions: []
         }
       ]);
+    
+    useEffect(() => {
+        axios.get(`${API_GROUP_CHAT_DOMAIN_NAME}/v1/channels.messages?roomId=GENERAL`, {
+            headers: {
+                'X-Auth-Token': 'Pt1HUfFCbr8uA_7lH6ko5nhLp9tUOvPwh0wLJSomEgp',
+                'X-User-Id': 'rXRjQQLCdHagpJeaL'
+            }
+        }).then((response) => {
+            console.log(response.data);
+        });
+    }, []);
     const handleSend = (newMessage) => {
         setMessages([...messages, newMessage]);
     };
+
+    // websocket connection
+
 
     return (
         <>
@@ -56,7 +73,9 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
             </div>
             {/* Main Content */}
             
-            <div className="h-full flex flex-col">
+            
+            {/* <iframe src="http://localhost:5173" width="100%" height="800px"></iframe> */}
+            {/* <div className="h-full flex flex-col">
                 <div className="p-4">
                     <MessageList messages={messages} />
                 </div>
@@ -64,7 +83,7 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
                 <div className="p-4">
                     <MessageInput onSend={handleSend} />
                 </div>
-            </div>
+            </div> */}
         </>
     )
 }
