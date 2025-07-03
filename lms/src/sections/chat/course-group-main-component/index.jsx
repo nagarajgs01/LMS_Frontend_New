@@ -1,7 +1,7 @@
 import CourseGroupHeader from './header';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 
 const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
