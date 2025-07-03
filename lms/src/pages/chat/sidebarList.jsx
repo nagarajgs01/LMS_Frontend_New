@@ -200,6 +200,7 @@ function ListBody({
             {DIRECT_MESSAGES.map((n, i) => (
               <Item key={`dm-${i}`} id={`dm-${i}`} type="dm"
                 icon="/icons/chat/announcement/_Avatar item.png" label={n}
+                isRoster
                 selected={selected} setSelected={setSelected}
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
@@ -345,14 +346,26 @@ function DropdownMenu({ items = [], dropdownRef, setMenuOpen }) {
 }
 
 // List Item Component with click highlighting
-function Item({ id, type, icon, label, selected, setSelected, setSelectedChatSection, setSelectedChatSectionParams, label_param = null }) {
+function Item({ id, type, icon, label, selected, setSelected, setSelectedChatSection, setSelectedChatSectionParams, label_param = null, isRoster = false }) {
   const isSelected = selected === id;
   return (
     <div
       className={`flex items-center space-x-2 px-3 py-2 rounded-lg cursor-pointer transition-colors ${isSelected ? 'bg-[rgba(226,232,240,1)]' : 'hover:bg-[rgba(226,232,240,1)]'
         }`}
-      onClick={() => { setSelected(id); setSelectedChatSection(type); setSelectedChatSectionParams({ 'label': label_param }); }}
-    >
+      onClick={() => {
+        setSelected(id);
+
+        if (isRoster) {
+          setSelectedChatSection('directMessage');
+          setSelectedChatSectionParams({
+            name: label,
+            mutual: 'placeholder', // placeholder
+          });
+          return;
+        }
+        setSelectedChatSection(type);
+        setSelectedChatSectionParams({ label: label_param });
+      }}>
       <img src={icon} className="w-4 h-4" alt="" />
       <span className="truncate">{label}</span>
     </div>

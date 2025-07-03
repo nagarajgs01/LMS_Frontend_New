@@ -6,7 +6,6 @@ import Assignments from "./assignments";
 import Schedule from "./schedule";
 import CourseContentModal from "./CourseContentModal";
 import { useAuth } from "../../../contexts/AuthContext";
-import { getToken } from "../../../utils/getToken";
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -79,17 +78,16 @@ const AddContent = () => {
                 name: courseInfo.name,
                 courseCode: courseInfo.courseCode,
                 teacherId: courseInfo.teacherId,
-                instructorName: courseInfo.instructorName,
+                // instructorName: courseInfo.instructorName,
                 school: courseInfo.school,
                 semester: courseInfo.semester,
                 teacherName: courseInfo.teacherName,
                 teacherPhone: courseInfo.teacherPhone,
                 teacherEmail: courseInfo.teacherEmail
             };
-            const token = await getToken(VITE_COURSE_API_DOMAIN, user.accessToken);
             const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/course/add`, payload, {
                 headers: {
-                    'token': token
+                    'token': user.accessToken
                 }
             });
             if(response.data.code === "200") {
