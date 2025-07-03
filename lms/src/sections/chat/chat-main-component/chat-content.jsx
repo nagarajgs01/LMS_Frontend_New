@@ -5,7 +5,7 @@ import TypingText from "../../../utils/typing-text";
 import { renderMessageText } from '../../../utils/render-message-text';
 import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
-const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
+const ChatContent = ( { isIntroTop = false, isSummary = false, isDashboard = false, isPopup = false, setIsChatbotOpen = null } ) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const { user } = useAuth();
@@ -160,6 +160,30 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
       }, []);
     
     return (  
+        <>
+        {/* Header */}
+        {(isDashboard || isPopup) && (
+            <>
+            <div className={styles.chatHeader}>
+                <img className={styles.chatMenu} src="/icons/chat/menu.png" alt="chat-menu"/>
+                <div className={styles.chatTitle}>
+                    <h1 className="text-[1.5rem] font-medium">New Chat</h1>            
+                </div>
+                <div className={styles.spacer} />
+                <button className={styles.glassButton}>
+                    <img className="w-[1.3rem]" src="/icons/chat/add_plus.png" alt="plus"/>
+                    <span className="text-[1rem]">New</span>
+                </button>
+                {isPopup && (
+                    <button className={styles.glassButton} onClick={() => {setIsChatbotOpen(false);}}>
+                        <img className="w-[1.3rem]" src="/icons/add-content/close-circle.png" alt="plus"/>
+                    </button>
+                )}
+            </div>
+            {/* Horizontal Line */}
+            <div className={styles.horizontalLine} />
+            </>
+        )}
         <div className='flex flex-col flex-1 p-2 h-full'>
         { messages.length === 0 ? (
             isSummary ? (
@@ -311,6 +335,7 @@ const ChatContent = ( { isIntroTop = false, isSummary = false } ) => {
             </div>
         </div>
     </div>
+    </>
     )
 }
 
