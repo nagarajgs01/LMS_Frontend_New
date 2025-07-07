@@ -5,7 +5,7 @@ import TypingText from "../../../utils/typing-text";
 import { renderMessageText } from '../../../utils/render-message-text';
 import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
-const ChatContent = ( { isIntroTop = false, isSummary = false, isDashboard = false, isPopup = false, setIsChatbotOpen = null } ) => {
+const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = false, isPopup = false, setIsChatbotOpen = null }) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const { user } = useAuth();
@@ -16,42 +16,59 @@ const ChatContent = ( { isIntroTop = false, isSummary = false, isDashboard = fal
     const [isWriting, setIsWriting] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
     const chatIcons = [
-        { src: "/icons/chat/cut.png", alt: "cut"},
-        { src: "/icons/chat/gallery.png", alt: "gallery"},
-        { src: "/icons/chat/document.png", alt: "document"},
-        { src: "/icons/chat/link.png", alt: "link"},
-        { src: "/icons/chat/video-square.png", alt: "video-square"}
+        { src: "/icons/chat/cut.png", alt: "cut" },
+        { src: "/icons/chat/gallery.png", alt: "gallery" },
+        { src: "/icons/chat/document.png", alt: "document" },
+        { src: "/icons/chat/link.png", alt: "link" },
+        { src: "/icons/chat/video-square.png", alt: "video-square" }
     ];
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
+
+    const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+    //dummy data
+    const recentPrompts = [
+        { id: 1, text: 'Give me simplified userflow', group: 'Today' },
+        { id: 2, text: 'Give me an example of unique sitemap for …', group: 'Yesterday' },
+        { id: 3, text: 'Give me an example of unique sitemap for …', group: 'Previous 7 Days' },
+    ];
 
     function base64ToBlob(base64, mimeType) {
         const byteString = atob(base64.split(',')[1]); // remove data:image/...;base64,
         const ab = new ArrayBuffer(byteString.length);
         const ia = new Uint8Array(ab);
-      
+
         for (let i = 0; i < byteString.length; i++) {
-          ia[i] = byteString.charCodeAt(i);
+            ia[i] = byteString.charCodeAt(i);
         }
-      
+
         return new Blob([ab], { type: mimeType });
     }
 
     const getFileIcon = (fileName) => {
         const ext = fileName.split('.').pop().toLowerCase();
         switch (ext) {
-          case 'pdf':
-            return "/icons/add-content/pdf.png";
-          case 'ppt':
-          case 'pptx':
-            return "/icons/add-content/ppt.png";
-          case 'doc':
-          case 'docx':
-            return "/icons/add-content/doc.png";
-          default:
-            return "/icons/add-content/directbox-send.png";
+            case 'pdf':
+                return "/icons/add-content/pdf.png";
+            case 'ppt':
+            case 'pptx':
+                return "/icons/add-content/ppt.png";
+            case 'doc':
+            case 'docx':
+                return "/icons/add-content/doc.png";
+            default:
+                return "/icons/add-content/directbox-send.png";
         }
-      };
+    };
+
+    const toggleDrawer = () => setIsDrawerOpen((prev) => !prev);
+
+    const handlePromptClick = (prompt) => {
+        //Need to integrate api for navigation later
+        console.log('Navigate to prompt →', prompt.text);
+        toggleDrawer();
+    };
 
     const handleSend = async () => {
         if (!input.trim()) return;
@@ -78,21 +95,21 @@ const ChatContent = ( { isIntroTop = false, isSummary = false, isDashboard = fal
             formData.append('file', tempFileObj);
         }
         axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            'X-Timezone': getBrowserTimeZone(),
-            'token': user.accessToken
-        },
+            headers: {
+                'Content-Type': 'multipart/form-data',
+                'X-Timezone': getBrowserTimeZone(),
+                'token': user.accessToken
+            },
         })
-        .then(response => {
-            console.log(response);
-            setIsLoading(false);
-            setMessages(prev => [...prev, { text: response.data.data.answer, sender: 'chatbot' }]);
-            setIsWriting(true);
-        })
-        .catch(error => {
-            console.error('Error:', error);
-        });
+            .then(response => {
+                console.log(response);
+                setIsLoading(false);
+                setMessages(prev => [...prev, { text: response.data.data.answer, sender: 'chatbot' }]);
+                setIsWriting(true);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
     };
     const handleIconClick = (icon) => {
         if (icon.alt === 'gallery') {
@@ -113,7 +130,7 @@ const ChatContent = ( { isIntroTop = false, isSummary = false, isDashboard = fal
             event.preventDefault(); // stop browser from inserting image in text input
         }
     };
-    
+
     const handleFileChange = (event) => {
         const file = event.target.files[0];
         if (file) {
@@ -132,211 +149,300 @@ const ChatContent = ( { isIntroTop = false, isSummary = false, isDashboard = fal
 
     useEffect(() => {
         const handlePaste = (event) => {
-          const items = event.clipboardData?.items;
-          if (!items) return;
-      
-          for (const item of items) {
-            if (item.type.indexOf("image") === 0) {
-                const file = item.getAsFile();
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    setImageSrc(e.target.result); // same as when uploaded via file input
-                };
-                reader.readAsDataURL(file);
-                event.preventDefault(); // stop browser from inserting image in text input
-                break;
-            } else if (item.type.indexOf("application") === 0) {
-                const file = item.getAsFile();
-                setFileObj(file);
-                event.preventDefault(); // stop browser from inserting image in text input
-                break;
-            }
+            const items = event.clipboardData?.items;
+            if (!items) return;
 
-          }
+            for (const item of items) {
+                if (item.type.indexOf("image") === 0) {
+                    const file = item.getAsFile();
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        setImageSrc(e.target.result); // same as when uploaded via file input
+                    };
+                    reader.readAsDataURL(file);
+                    event.preventDefault(); // stop browser from inserting image in text input
+                    break;
+                } else if (item.type.indexOf("application") === 0) {
+                    const file = item.getAsFile();
+                    setFileObj(file);
+                    event.preventDefault(); // stop browser from inserting image in text input
+                    break;
+                }
+
+            }
         };
-      
+
         window.addEventListener("paste", handlePaste);
         return () => window.removeEventListener("paste", handlePaste);
-      }, []);
-    
-    return (  
+    }, []);
+
+    return (
         <>
-        {/* Header */}
-        {(isDashboard || isPopup) && (
-            <>
-            <div className={styles.chatHeader}>
-                <img className={styles.chatMenu} src="/icons/chat/menu.png" alt="chat-menu"/>
-                <div className={styles.chatTitle}>
-                    <h1 className="text-[1.5rem] font-medium">New Chat</h1>            
-                </div>
-                <div className={styles.spacer} />
-                <button className={styles.glassButton}>
-                    <img className="w-[1.3rem]" src="/icons/chat/add_plus.png" alt="plus"/>
-                    <span className="text-[1rem]">New</span>
-                </button>
-                {isPopup && (
-                    <button className={styles.glassButton} onClick={() => {setIsChatbotOpen(false);}}>
-                        <img className="w-[1.3rem]" src="/icons/add-content/close-circle.png" alt="plus"/>
-                    </button>
-                )}
-            </div>
-            {/* Horizontal Line */}
-            <div className={styles.horizontalLine} />
-            </>
-        )}
-        <div className='flex flex-col flex-1 p-2 h-full'>
-        { messages.length === 0 ? (
-            isSummary ? (
-                <div className="flex-1 flex flex-col justify-start mb-8 ml-3">
-                    <div className="cursor-pointer hover:bg-[#EDF2F7] transition-all duration-300 flex items-center p-4 border border-[rgba(226,232,240,1)] rounded-xl  bg-transparent max-w-xl">
-                        <div className="flex-1">
-                            <h3 className="text-lg text-gray-900 mb-1">Summarize it for me</h3>
-                            <p className="text-sm text-[rgba(160,174,192,1)]">
-                            Ripan will summarize this material as clearly as possible.
+            {/* Back‑drop & Drawer */}
+            {isDrawerOpen && (
+                <>
+                    {/* darkened background */}
+                    <div
+                        className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
+                        onClick={toggleDrawer}
+                    />
+
+                    {/* sliding panel */}
+                    <div
+                        className="fixed z-50 top-0 left-0 h-full w-72 bg-white shadow-2xl rounded-r-2xl flex flex-col overflow-hidden animate-slideIn"
+                        style={{ animation: 'slideIn 0.25s ease-out forwards' }}
+                    >
+                        {/* header */}
+                        <div className="relative px-6 py-4 border-b border-slate-200">
+                            <h2 className="text-lg font-semibold">Recent prompt</h2>
+                            {/* close arrow */}
+                            <button
+                                onClick={toggleDrawer}
+                                className="absolute -right-3 top-1/2 -translate-y-1/2 bg-[#EDF2F7] hover:bg-[#E2E8F0] transition-colors shadow-md rounded-xl p-[6px]"
+                            >
+                                <img
+                                    src="/icons/chat/recent-prompt/receive-square.png"
+                                    alt="close drawer"
+                                    className="w-5 h-5"
+                                />
+                            </button>
+                        </div>
+
+                        {/* body */}
+                        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+                            {['Today', 'Yesterday', 'Previous 7 Days'].map((grp) => (
+                                <div key={grp} className="space-y-1">
+                                    <p className="text-xs font-medium text-slate-400 mb-1">{grp}</p>
+                                    {recentPrompts
+                                        .filter((p) => p.group === grp)
+                                        .map((p) => (
+                                            <button
+                                                key={p.id}
+                                                onClick={() => handlePromptClick(p)}
+                                                className="block text-left w-full text-sm text-slate-700 truncate hover:bg-slate-100 rounded-lg px-3 py-2"
+                                            >
+                                                {p.text}
+                                            </button>
+                                        ))}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* keyframes */}
+                    <style jsx>{`
+                @keyframes slideIn {
+                  from {
+                    transform: translateX(-100%);
+                  }
+                  to {
+                    transform: translateX(0%);
+                  }
+                }
+              `}</style>
+                </>
+            )}
+
+            {/* Header (New Chat) */}
+            {(isDashboard || isPopup) && (
+                <>
+                    <div className={styles.chatHeader}>
+                        {/* menu icon with drawer toggle */}
+                        <img
+                            className={`${styles.chatMenu} cursor-pointer`}
+                            src="/icons/chat/menu.png"
+                            alt="chat-menu"
+                            onClick={toggleDrawer}
+                        />
+                        <div className={styles.chatTitle}>
+                            <h1 className="text-[1.5rem] font-medium">New Chat</h1>
+                        </div>
+                        <div className={styles.spacer} />
+                        <button className={styles.glassButton}>
+                            <img className="w-[1.3rem]" src="/icons/chat/add_plus.png" alt="plus" />
+                            <span className="text-[1rem]">New</span>
+                        </button>
+                        {isPopup && (
+                            <button
+                                className={styles.glassButton}
+                                onClick={() => {
+                                    setIsChatbotOpen(false);
+                                }}
+                            >
+                                <img className="w-[1.3rem]" src="/icons/add-content/close-circle.png" alt="close" />
+                            </button>
+                        )}
+                    </div>
+                    <div className={styles.horizontalLine} />
+                </>
+            )}
+            {/*  Main Content */}
+            <div className="flex flex-col flex-1 p-2 h-full">
+                {messages.length === 0 ? (
+                    isSummary ? (
+                        <div className="flex-1 flex flex-col justify-start mb-8 ml-3">
+                            <div className="cursor-pointer hover:bg-[#EDF2F7] transition-all duration-300 flex items-center p-4 border border-[rgba(226,232,240,1)] rounded-xl  bg-transparent max-w-xl">
+                                <div className="flex-1">
+                                    <h3 className="text-lg text-gray-900 mb-1">Summarize it for me</h3>
+                                    <p className="text-sm text-[rgba(160,174,192,1)]">
+                                        Ripan will summarize this material as clearly as possible.
+                                    </p>
+                                </div>
+                                <div className="ml-3 mt-1">
+                                    <img src="/icons/roster/suggestion.png" alt="suggestion" />
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div
+                            className={`flex-1 flex flex-col items-start text-left mb-8 ml-3 ${isIntroTop ? 'justify-start' : 'justify-end'
+                                }`}
+                        >
+                            <h1 className="text-2xl font-bold">Welcome back, {user?.name}! 👋</h1>
+                            <p className="text-sm text-gray-500 mt-2">
+                                Every small step forward brings you closer to your big dream.
                             </p>
                         </div>
-                        <div className="ml-3 mt-1">
-                            <img src="/icons/roster/suggestion.png" alt="suggestion" />
-                        </div>
-                    </div>
-                </div>
-            ) : (
-                <div className={`flex-1 flex flex-col items-start text-left mb-8 ml-3 ${isIntroTop ? 'justify-start' : 'justify-end'}`}>
-                    <h1 className="text-2xl font-bold">Welcome back, {user?.name}! 👋</h1>
-                    <p className="text-sm text-gray-500 mt-2">Every small step forward brings you closer to your big dream.</p>
-                </div>
-            )
-        ) : (
-            <div className="flex-1 flex flex-col gap-3 overflow-y-auto p-4">
-                {messages.map((msg, index) => (
-                <div
-                    key={index}
-                    className={`max-w-[70%] px-4 py-2 rounded-xl text-base whitespace-pre-wrap break-words ${
-                    msg.sender === 'user' ? 'self-end bg-blue-100' : 'self-start bg-[rgb(203,209,241)]'
-                    }`}
-                >
-                    {msg.imageSrc && (
-                        <img
-                            src={msg.imageSrc}
-                            alt="attached"
-                            className="mb-2 max-w-full rounded"
-                        />
-                    )}
+                    )
+                ) : (
+                    <div className="flex-1 flex flex-col gap-3 overflow-y-auto p-4">
+                        {messages.map((msg, index) => (
+                            <div
+                                key={index}
+                                className={`max-w-[70%] px-4 py-2 rounded-xl text-base whitespace-pre-wrap break-words ${msg.sender === 'user' ? 'self-end bg-blue-100' : 'self-start bg-[rgb(203,209,241)]'
+                                    }`}
+                            >
+                                {/* image preview */}
+                                {msg.imageSrc && (
+                                    <img src={msg.imageSrc} alt="attached" className="mb-2 max-w-full rounded" />
+                                )}
 
-                    {msg.fileObj && (
-                        <div className="relative mb-2 mt-2 rounded-lg border border-[rgba(226,232,240,1)] w-fit">
-                            <div className="flex items-center gap-2">
-                                <img src={getFileIcon(msg.fileObj.name)} alt="file type icon"/>
-                                <span className="text-sm text-gray-800">{msg.fileObj.name}</span>
-                            </div>    
-                        </div>
-                    )}
-                    
-                    {isWriting && index === messages.length - 1 ? (
-                            <TypingText
-                            text={msg.text}
-                            speed={5} // 500ms
-                            onDone={() => setIsWriting(false)}
-                        />
-                        ) : (
-                        <div className="whitespace-pre-line text-base text-gray-900">
-                            {renderMessageText(msg.text)}
-                        </div>
-                        )
-                    } 
-                </div>
-                ))}
-                {isLoading && (
-                    <div className="max-w-[70%] px-4 py-2 rounded-xl text-base whitespace-pre-wrap break-words self-start bg-[rgb(203,209,241)]">
-                    <div className="whitespace-pre-line text-base text-gray-900">
-                        <img src="/icons/chat/msg_loading.gif" alt="loading" style={{ width: '4rem', margin: '0.4rem' }}/>
-                    </div>
-                    </div>
-                )}
-            </div>
-        )}
-        {/* Input */}
-        <div className={styles.chatInputContainer}>
-            <div className={styles.chatCourse}>
-                <img className={styles.chatCourseIcon} src="/icons/ai_course.png" alt="ai-course"/>
-                <div className={styles.chatCourseInfo}>
-                    <p>AI Course</p>
-                </div>
-            </div>
-            <div className={styles.chatInputMessage}>
-                {/* Hidden file input */}
-                <input
-                    type="file"
-                    ref={imageInputRef}
-                    style={{ display: "none" }}
-                    onChange={handleImageChange}
-                    accept="image/*"
-                />
-                <input
-                    type="file"
-                    ref={fileInputRef}
-                    style={{ display: "none" }}
-                    onChange={handleFileChange}
-                />
+                                {/* file preview */}
+                                {msg.fileObj && (
+                                    <div className="relative mb-2 mt-2 rounded-lg border border-[rgba(226,232,240,1)] w-fit">
+                                        <div className="flex items-center gap-2">
+                                            <img src={getFileIcon(msg.fileObj.name)} alt="file type icon" />
+                                            <span className="text-sm text-gray-800">{msg.fileObj.name}</span>
+                                        </div>
+                                    </div>
+                                )}
 
-                {/* Image Preview */}
-                {imageSrc && (
-                    <div className="relative w-18 h-18 mb-2 mt-2">
-                        <img
-                            src={imageSrc}
-                            alt="preview"
-                            className="w-full h-full object-cover rounded"
-                        />
-                        <button
-                            onClick={removeImage}
-                            className="cursor-pointer absolute top-[-3px] right-[-3px] bg-black border rounded-full px-[6px] text-white text-sm"
-                        >
-                            ×
-                        </button>
+                                {/* text / typing animation */}
+                                {isWriting && index === messages.length - 1 ? (
+                                    <TypingText text={msg.text} speed={5} onDone={() => setIsWriting(false)} />
+                                ) : (
+                                    <div className="whitespace-pre-line text-base text-gray-900">
+                                        {renderMessageText(msg.text)}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+
+                        {isLoading && (
+                            <div className="max-w-[70%] px-4 py-2 rounded-xl text-base whitespace-pre-wrap break-words self-start bg-[rgb(203,209,241)]">
+                                <div className="whitespace-pre-line text-base text-gray-900">
+                                    <img
+                                        src="/icons/chat/msg_loading.gif"
+                                        alt="loading"
+                                        style={{ width: '4rem', margin: '0.4rem' }}
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </div>
                 )}
-                {fileObj && (
-                    <div className="relative mb-2 mt-2 rounded-lg p-2 border border-[rgba(226,232,240,1)] w-fit">
-                        <div className="flex items-center gap-2">
-                            <img src={getFileIcon(fileObj.name)} alt="file type icon"/>
-                            <span className="text-sm text-gray-800">{fileObj.name}</span>
+
+                {/* Input area */}
+                <div className={styles.chatInputContainer}>
+                    <div className={styles.chatCourse}>
+                        <img className={styles.chatCourseIcon} src="/icons/ai_course.png" alt="ai-course" />
+                        <div className={styles.chatCourseInfo}>
+                            <p>AI Course</p>
                         </div>
-                        <button
-                            onClick={removeFile}
-                            className="cursor-pointer absolute top-[-3px] right-[-3px] bg-black border rounded-full px-[6px] text-white text-sm"
-                        >
-                            ×
-                        </button>
                     </div>
-                )}
-                <textarea
-                    className={styles.chatTextarea}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault(); // prevents newline
-                        handleSend();
-                        }
-                    }}
-                    placeholder="Ask AI anything..."
-                    rows={3}
-                />
-            </div>
-            <div className={styles.chatFooter}>
-                {chatIcons.map((icon, index) => (
-                    <img className={styles.chatFooterIcon} key={index} src={icon.src} alt={icon.alt} onClick={() => handleIconClick(icon)} />
-                ))}
-                <div className={styles.spacer} />
-                <div className={styles.chatFooterSend} onClick={handleSend}>
-                    Send
-                    <img src="/icons/chat/send-star.png" alt="send-star"/>
+
+                    <div className={styles.chatInputMessage}>
+                        {/* hidden file inputs */}
+                        <input
+                            type="file"
+                            ref={imageInputRef}
+                            style={{ display: 'none' }}
+                            onChange={handleImageChange}
+                            accept="image/*"
+                        />
+                        <input
+                            type="file"
+                            ref={fileInputRef}
+                            style={{ display: 'none' }}
+                            onChange={handleFileChange}
+                        />
+
+                        {/* Image Preview */}
+                        {imageSrc && (
+                            <div className="relative w-18 h-18 mb-2 mt-2">
+                                <img src={imageSrc} alt="preview" className="w-full h-full object-cover rounded" />
+                                <button
+                                    onClick={removeImage}
+                                    className="cursor-pointer absolute top-[-3px] right-[-3px] bg-black border rounded-full px-[6px] text-white text-sm"
+                                >
+                                    ×
+                                </button>
+                            </div>
+                        )}
+
+                        {/* File preview */}
+                        {fileObj && (
+                            <div className="relative mb-2 mt-2 rounded-lg p-2 border border-[rgba(226,232,240,1)] w-fit">
+                                <div className="flex items-center gap-2">
+                                    <img src={getFileIcon(fileObj.name)} alt="file type icon" />
+                                    <span className="text-sm text-gray-800">{fileObj.name}</span>
+                                </div>
+                                <button
+                                    onClick={removeFile}
+                                    className="cursor-pointer absolute top-[-3px] right-[-3px] bg-black border rounded-full px-[6px] text-white text-sm"
+                                >
+                                    ×
+                                </button>
+                            </div>
+                        )}
+
+                        {/* textarea */}
+                        <textarea
+                            className={styles.chatTextarea}
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    handleSend();
+                                }
+                            }}
+                            placeholder="Ask AI anything..."
+                            rows={3}
+                        />
+                    </div>
+
+                    {/* footer */}
+                    <div className={styles.chatFooter}>
+                        {chatIcons.map((icon, idx) => (
+                            <img
+                                key={idx}
+                                className={styles.chatFooterIcon}
+                                src={icon.src}
+                                alt={icon.alt}
+                                onClick={() => handleIconClick(icon)}
+                            />
+                        ))}
+                        <div className={styles.spacer} />
+                        <div className={styles.chatFooterSend} onClick={handleSend}>
+                            Send
+                            <img src="/icons/chat/send-star.png" alt="send-star" />
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-    </>
-    )
-}
+        </>
+    );
+};
 
 export default ChatContent;
