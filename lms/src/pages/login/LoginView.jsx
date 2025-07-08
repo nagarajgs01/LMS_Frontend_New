@@ -159,15 +159,16 @@ export default function LoginView() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white text-gray-900 px-4">
-      <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden ml-[-28px]">
+    // <div className="min-h-screen flex items-center justify-center bg-white text-gray-900 px-4">
+    <div className="min-h-screen flex flex-col justify-center items-center bg-white text-gray-900 px-4 overflow-auto">
+      <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl">
         {/* Left side image */}
         <div className="sp-2 flex flex-col items-center justify-center">
           <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-[95%] object-cover rounded-2xl" />
         </div>
 
         {/* Right side form */}
-        <div className="p-8 sm:p-10 ml-25 flex flex-col justify-center min-h-[600px] w-[512px]">
+        <div className="mx-auto flex flex-col justify-center min-h-[600px] w-[512px]">
           <h2 className="text-3xl sm:text-4xl mb-6 text-gray-800">Hi, Welcome back <span>👋</span></h2>
           <p className="text-sm text-[#718096] mb-12">Welcome back! Please enter your details.</p>
 
