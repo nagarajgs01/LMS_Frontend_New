@@ -61,7 +61,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         }
     };
 
-    const toggleDrawer = () => { 
+    const toggleDrawer = () => {
         setIsDrawerOpen((prev) => !prev);
         fetchRecentPrompts();
     };
@@ -78,11 +78,11 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             });
             if (response.data.code === "200" || response.data.code === 200) {
                 const filtered = response.data.data
-                .map((item) => {
-                    const group = transformDate(item.updateTime);  // assumes updateTime is present
-                    return group ? { id: item.id, text: item.summary, group } : null;
-                })
-                .filter(Boolean);  // removes nulls
+                    .map((item) => {
+                        const group = transformDate(item.updateTime);  // assumes updateTime is present
+                        return group ? { id: item.id, text: item.summary, group } : null;
+                    })
+                    .filter(Boolean);  // removes nulls
                 setRecentPrompts(filtered);
                 setIsRecentPromptsFetched(true);
             }
@@ -90,7 +90,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             console.error('Failed to fetch prompts:', err);
         }
     };
-    
+
     const handlePromptClick = async (prompt) => {
         //Need to integrate api for navigation later
         console.log('Navigate to prompt →', prompt.text, 'with id →', prompt.id);
@@ -121,28 +121,28 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 console.log('Raw chats:', rawChats);
                 const chat_messages = (
                     await Promise.all(rawChats.map(async (chat) => [
-                      {
-                        sender: 'user',
-                        text: chat.queryText,
-                        time: chat.time,
-                        imageSrc: chat.queryImage ? await getImage(chat.queryImage, user.accessToken) : null,
-                      },
-                      {
-                        sender: 'bot',
-                        text: chat.answerText,
-                        time: chat.time,
-                        imageSrc: chat.answerImage ? await getImage(chat.answerImage, user.accessToken) : null,
-                      }
+                        {
+                            sender: 'user',
+                            text: chat.queryText,
+                            time: chat.time,
+                            imageSrc: chat.queryImage ? await getImage(chat.queryImage, user.accessToken) : null,
+                        },
+                        {
+                            sender: 'bot',
+                            text: chat.answerText,
+                            time: chat.time,
+                            imageSrc: chat.answerImage ? await getImage(chat.answerImage, user.accessToken) : null,
+                        }
                     ]))
-                  ).flat();
+                ).flat();
                 console.log('Chat messages:', chat_messages);
                 setMessages(chat_messages);
                 setSelectedDialogueId(prompt.id);
-          }
+            }
         } catch (err) {
             console.error('Failed to fetch prompt:', err);
         }
-        
+
     };
 
 
@@ -181,19 +181,19 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         }
         try {
             const response = await axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
-              headers: {
-                'Content-Type': 'multipart/form-data',
-                'X-Timezone': getBrowserTimeZone(),
-                'token': user.accessToken
-              },
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'X-Timezone': getBrowserTimeZone(),
+                    'token': user.accessToken
+                },
             });
-        
+
             setIsLoading(false);
             setMessages(prev => [...prev, { text: response.data.data.answer, sender: 'chatbot' }]);
             setIsWriting(true);
-        
+
             const queryId = response.data.data.queryId;
-        
+
             if (selectedDialogueId === -1) {
                 setSelectedDialogueId(queryId);
                 // Follow-up call to fetch updated dialogue
@@ -207,16 +207,16 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 setRecentPrompts(prev => [
                     ...prev,
                     {
-                    id: promptData.id,
-                    text: promptData.summary,
-                    group: transformDate(promptData.updateTime),
+                        id: promptData.id,
+                        text: promptData.summary,
+                        group: transformDate(promptData.updateTime),
                     },
                 ]);
             };
-          } catch (error) {
+        } catch (error) {
             console.error('Error during submission:', error);
             setIsLoading(false); // fail-safe in case error happens early
-          }
+        }
     };
     const handleIconClick = (icon) => {
         if (icon.alt === 'gallery') {
@@ -296,16 +296,17 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
 
                     {/* sliding panel */}
                     <div
-                        className="fixed z-50 top-0 left-0 h-full w-72 bg-white shadow-2xl rounded-r-2xl flex flex-col overflow-hidden animate-slideIn"
+                        className="fixed z-50 inset-y-4 left-2 w-80 bg-white shadow-2xl rounded-xl overflow-visible flex flex-col animate-slideIn"
                         style={{ animation: 'slideIn 0.25s ease-out forwards' }}
                     >
                         {/* header */}
-                        <div className="relative px-6 py-4 border-b border-slate-200">
+                        <div className="relative px-6 py-4">
                             <h2 className="text-lg font-semibold">Recent prompt</h2>
+
                             {/* close arrow */}
                             <button
                                 onClick={toggleDrawer}
-                                className="absolute -right-3 top-1/2 -translate-y-1/2 bg-[#EDF2F7] hover:bg-[#E2E8F0] transition-colors shadow-md rounded-xl p-[6px]"
+                                className="absolute -right-5 top-1/2 -translate-y-1/2 bg-[#EDF2F7] hover:bg-[#E2E8F0] transition-colors shadow-md rounded-xl p-[6px] cursor-pointer"
                             >
                                 <img
                                     src="/icons/chat/recent-prompt/receive-square.png"
@@ -316,7 +317,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                         </div>
 
                         {/* body */}
-                        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+                        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6 scrollbar-hide">
                             {['Today', 'Yesterday', 'Previous 7 Days'].map((grp) => (
                                 <div key={grp} className="space-y-1">
                                     <p className="text-xs font-medium text-slate-400 mb-1">{grp}</p>
