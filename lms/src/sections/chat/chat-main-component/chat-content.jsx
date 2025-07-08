@@ -12,6 +12,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const { user } = useAuth();
     const [imageSrc, setImageSrc] = useState(null);
+    const [imageFileObj, setImageFileObj] = useState(null);
     const [fileObj, setFileObj] = useState(null);
     const imageInputRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -71,7 +72,6 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
       };
 
     const getFileIcon = (fileName) => {
-        console.log('fileName', fileName);
         if (!fileName || typeof fileName !== 'string') return null;
         const ext = fileName.split('.').pop().toLowerCase();
         switch (ext) {
@@ -120,7 +120,6 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
 
     const handlePromptClick = async (prompt) => {
         //Need to integrate api for navigation later
-        console.log('Navigate to prompt →', prompt.text, 'with id →', prompt.id);
         toggleDrawer();
         setMessages([]);
         setIsWriting(false);
@@ -133,7 +132,6 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             });
             if (response.data.code === "200" || response.data.code === 200) {
                 const rawChats = response.data.data.chats;
-                console.log('Raw chats:', rawChats);
                 const chat_messages = (
                     await Promise.all(
                       rawChats.map(async (chat) => {
@@ -157,7 +155,6 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                       })
                     )
                   ).flat();
-                console.log('Chat messages:', chat_messages);
                 setMessages(chat_messages);
                 setSelectedDialogueId(prompt.id);
             }
@@ -174,6 +171,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         setSelectedDialogueId(-1);
         setInput('');
         setImageSrc(null);
+        setImageFileObj(null);
         setFileObj(null);
     };
 
@@ -183,7 +181,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }];
         setMessages(newMessages);
         setInput('');
-        const tempImageSrc = imageSrc;
+        const tempImageFileObj = imageFileObj;
         const tempFileObj = fileObj;
         removeImage();
         removeFile();
@@ -194,10 +192,8 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         formData.append('query', input);
         formData.append('dialogueId', selectedDialogueId);
         formData.append('userId', user.id);
-        if (tempImageSrc) {
-            const mimeType = tempImageSrc.match(/^data:(.*);base64,/)[1];
-            const blob = base64ToBlob(tempImageSrc, mimeType);
-            formData.append('file', blob);
+        if (tempImageFileObj) {
+            formData.append('file', tempImageFileObj);
         } else if (tempFileObj) {
             formData.append('file', tempFileObj);
         }
@@ -260,6 +256,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
 
     const handleImageChange = (event) => {
         const file = event.target.files[0];
+        setImageFileObj(file);
         if (file) {
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -278,6 +275,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     };
     const removeImage = () => {
         setImageSrc(null);
+        setImageFileObj(null);
         imageInputRef.current.value = ""; // Clear the file input
     };
 
@@ -294,6 +292,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             for (const item of items) {
                 if (item.type.indexOf("image") === 0) {
                     const file = item.getAsFile();
+                    setImageFileObj(file);
                     const reader = new FileReader();
                     reader.onload = (e) => {
                         setImageSrc(e.target.result); // same as when uploaded via file input
