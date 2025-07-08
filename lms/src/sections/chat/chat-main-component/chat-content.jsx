@@ -7,6 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
 import transformDate from '../../../utils/transformDate';
 import getImage from '../../../utils/getImage';
+import getFile from '../../../utils/getFile';
 const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = false, isPopup = false, setIsChatbotOpen = null }) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
@@ -29,7 +30,6 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     const [selectedDialogueId, setSelectedDialogueId] = useState(-1); // -1 means new chat
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-    //dummy data
     const [recentPrompts, setRecentPrompts] = useState([]);
     const [isRecentPromptsFetched, setIsRecentPromptsFetched] = useState(false);
 
@@ -44,8 +44,36 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
 
         return new Blob([ab], { type: mimeType });
     }
+    const isImageFile = (fileName) => {
+        if (!fileName || typeof fileName !== 'string') return false;
+      
+        const ext = fileName.split('.').pop().toLowerCase();
+        const isImageExt = ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'].includes(ext);
+      
+        const endsWithBlob = fileName.toLowerCase().endsWith('blob');
+      
+        return isImageExt || endsWithBlob;
+    };
+
+    const processChatImage = async (fileName, accessToken) => {
+        if (!fileName) return { imageSrc: null, fileObj: null };
+      
+        if (isImageFile(fileName)) {
+          return {
+            imageSrc: await getImage(fileName, accessToken),
+            fileObj: null,
+          };
+        } else {
+          return {
+            imageSrc: null,
+            fileObj: { name: fileName.split('/').pop() },
+          };
+        }
+      };
 
     const getFileIcon = (fileName) => {
+        console.log('fileName', fileName);
+        if (!fileName || typeof fileName !== 'string') return null;
         const ext = fileName.split('.').pop().toLowerCase();
         switch (ext) {
             case 'pdf':
@@ -60,8 +88,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 return "/icons/add-content/directbox-send.png";
         }
     };
-
-    const toggleDrawer = () => {
+    const toggleDrawer = () => { 
         setIsDrawerOpen((prev) => !prev);
         fetchRecentPrompts();
     };
@@ -78,11 +105,11 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             });
             if (response.data.code === "200" || response.data.code === 200) {
                 const filtered = response.data.data
-                    .map((item) => {
-                        const group = transformDate(item.updateTime);  // assumes updateTime is present
-                        return group ? { id: item.id, text: item.summary, group } : null;
-                    })
-                    .filter(Boolean);  // removes nulls
+                .map((item) => {
+                    const group = transformDate(item.updateTime);  // assumes updateTime is present
+                    return group ? { id: item.id, text: item.summary, group } : null;
+                })
+                .filter(Boolean);  // removes nulls 
                 setRecentPrompts(filtered);
                 setIsRecentPromptsFetched(true);
             }
@@ -106,35 +133,23 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             });
             if (response.data.code === "200" || response.data.code === 200) {
                 const rawChats = response.data.data.chats;
-                // const chat_messages = rawChats.flatMap(chat => [
-                //     {
-                //       sender: 'user',
-                //       text: chat.queryText,
-                //       time: chat.time,
-                //     },
-                //     {
-                //       sender: 'bot',
-                //       text: chat.answerText,
-                //       time: chat.time,
-                //     }
-                //   ]);
                 console.log('Raw chats:', rawChats);
                 const chat_messages = (
-                    await Promise.all(rawChats.map(async (chat) => [
-                        {
-                            sender: 'user',
-                            text: chat.queryText,
-                            time: chat.time,
-                            imageSrc: chat.queryImage ? await getImage(chat.queryImage, user.accessToken) : null,
-                        },
-                        {
-                            sender: 'bot',
-                            text: chat.answerText,
-                            time: chat.time,
-                            imageSrc: chat.answerImage ? await getImage(chat.answerImage, user.accessToken) : null,
-                        }
+                    await Promise.all(rawChats.map(async (chat) => [ 
+                      {
+                        sender: 'user',
+                        text: chat.queryText,
+                        time: chat.time,
+                        imageSrc: chat.queryImage ? await getImage(chat.queryImage, user.accessToken) : null,
+                      },
+                      {
+                        sender: 'bot',
+                        text: chat.answerText,
+                        time: chat.time,
+                        imageSrc: chat.answerImage ? await getImage(chat.answerImage, user.accessToken) : null,
+                      }
                     ]))
-                ).flat();
+                  ).flat();
                 console.log('Chat messages:', chat_messages);
                 setMessages(chat_messages);
                 setSelectedDialogueId(prompt.id);
@@ -193,8 +208,8 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             setIsWriting(true);
 
             const queryId = response.data.data.queryId;
-
-            if (selectedDialogueId === -1) {
+        
+            if (selectedDialogueId === -1) { 
                 setSelectedDialogueId(queryId);
                 // Follow-up call to fetch updated dialogue
                 const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
@@ -205,15 +220,15 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 });
                 const promptData = followUp.data.data;
                 setRecentPrompts(prev => [
-                    ...prev,
                     {
-                        id: promptData.id,
-                        text: promptData.summary,
-                        group: transformDate(promptData.updateTime),
+                    id: promptData.id, 
+                    text: promptData.summary,
+                    group: transformDate(promptData.updateTime),
                     },
+                    ... prev
                 ]);
-            };
-        } catch (error) {
+            }; 
+          } catch (error) {
             console.error('Error during submission:', error);
             setIsLoading(false); // fail-safe in case error happens early
         }
