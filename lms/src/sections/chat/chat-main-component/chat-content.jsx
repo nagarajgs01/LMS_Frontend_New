@@ -7,7 +7,6 @@ import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
 import transformDate from '../../../utils/transformDate';
 import getImage from '../../../utils/getImage';
-import getFile from '../../../utils/getFile';
 const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = false, isPopup = false, setIsChatbotOpen = null }) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
@@ -107,9 +106,10 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 const filtered = response.data.data
                 .map((item) => {
                     const group = transformDate(item.updateTime);  // assumes updateTime is present
-                    return group ? { id: item.id, text: item.summary, group } : null;
+                    return group ? { id: item.id, text: item.summary, group, updateTime: item.updateTime } : null;
                 })
-                .filter(Boolean);  // removes nulls 
+                .filter(Boolean)  // removes nulls 
+                .sort((a, b) => new Date(b.updateTime) - new Date(a.updateTime));
                 setRecentPrompts(filtered);
                 setIsRecentPromptsFetched(true);
             }
@@ -135,20 +135,27 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 const rawChats = response.data.data.chats;
                 console.log('Raw chats:', rawChats);
                 const chat_messages = (
-                    await Promise.all(rawChats.map(async (chat) => [ 
-                      {
-                        sender: 'user',
-                        text: chat.queryText,
-                        time: chat.time,
-                        imageSrc: chat.queryImage ? await getImage(chat.queryImage, user.accessToken) : null,
-                      },
-                      {
-                        sender: 'bot',
-                        text: chat.answerText,
-                        time: chat.time,
-                        imageSrc: chat.answerImage ? await getImage(chat.answerImage, user.accessToken) : null,
-                      }
-                    ]))
+                    await Promise.all(
+                      rawChats.map(async (chat) => {
+                        const userMedia = await processChatImage(chat.queryImage, user.accessToken);
+                        const botMedia = await processChatImage(chat.answerImage, user.accessToken);
+                  
+                        return [
+                          {
+                            sender: 'user',
+                            text: chat.queryText,
+                            time: chat.time,
+                            ...userMedia
+                          },
+                          {
+                            sender: 'bot',
+                            text: chat.answerText,
+                            time: chat.time,
+                            ...botMedia
+                          }
+                        ];
+                      })
+                    )
                   ).flat();
                 console.log('Chat messages:', chat_messages);
                 setMessages(chat_messages);
@@ -208,26 +215,36 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             setIsWriting(true);
 
             const queryId = response.data.data.queryId;
-        
+            const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
+                headers: {
+                    'token': user.accessToken,
+                    'X-Timezone': getBrowserTimeZone(),
+                },
+            });
+            const promptData = followUp.data.data;
+
             if (selectedDialogueId === -1) { 
                 setSelectedDialogueId(queryId);
-                // Follow-up call to fetch updated dialogue
-                const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
-                    headers: {
-                        'token': user.accessToken,
-                        'X-Timezone': getBrowserTimeZone(),
-                    },
-                });
-                const promptData = followUp.data.data;
                 setRecentPrompts(prev => [
                     {
                     id: promptData.id, 
                     text: promptData.summary,
                     group: transformDate(promptData.updateTime),
+                    updateTime: promptData.updateTime,
                     },
                     ... prev
+            ]);
+            } else {
+                setRecentPrompts(prev => [
+                    {
+                      id: promptData.id,
+                      text: promptData.summary,
+                      group: transformDate(promptData.updateTime),
+                    },
+                    ...prev.filter(item => item.id !== promptData.id)
                 ]);
-            }; 
+            }
+
           } catch (error) {
             console.error('Error during submission:', error);
             setIsLoading(false); // fail-safe in case error happens early
