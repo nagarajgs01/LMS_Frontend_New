@@ -33,17 +33,17 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     const [recentPrompts, setRecentPrompts] = useState([]);
     const [isRecentPromptsFetched, setIsRecentPromptsFetched] = useState(false);
 
-    function base64ToBlob(base64, mimeType) {
-        const byteString = atob(base64.split(',')[1]); // remove data:image/...;base64,
-        const ab = new ArrayBuffer(byteString.length);
-        const ia = new Uint8Array(ab);
+    // function base64ToBlob(base64, mimeType) {
+    //     const byteString = atob(base64.split(',')[1]); // remove data:image/...;base64,
+    //     const ab = new ArrayBuffer(byteString.length);
+    //     const ia = new Uint8Array(ab);
 
-        for (let i = 0; i < byteString.length; i++) {
-            ia[i] = byteString.charCodeAt(i);
-        }
+    //     for (let i = 0; i < byteString.length; i++) {
+    //         ia[i] = byteString.charCodeAt(i);
+    //     }
 
-        return new Blob([ab], { type: mimeType });
-    }
+    //     return new Blob([ab], { type: mimeType });
+    // }
     const isImageFile = (fileName) => {
         if (!fileName || typeof fileName !== 'string') return false;
       
