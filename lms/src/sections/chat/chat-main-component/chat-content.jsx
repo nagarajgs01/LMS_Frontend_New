@@ -5,6 +5,8 @@ import TypingText from "../../../utils/typing-text";
 import { renderMessageText } from '../../../utils/render-message-text';
 import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
+import transformDate from '../../../utils/transformDate';
+import getImage from '../../../utils/getImage';
 const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = false, isPopup = false, setIsChatbotOpen = null }) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
@@ -24,15 +26,12 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     ];
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
-
+    const [selectedDialogueId, setSelectedDialogueId] = useState(-1); // -1 means new chat
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
     //dummy data
-    const recentPrompts = [
-        { id: 1, text: 'Give me simplified userflow', group: 'Today' },
-        { id: 2, text: 'Give me an example of unique sitemap for …', group: 'Yesterday' },
-        { id: 3, text: 'Give me an example of unique sitemap for …', group: 'Previous 7 Days' },
-    ];
+    const [recentPrompts, setRecentPrompts] = useState([]);
+    const [isRecentPromptsFetched, setIsRecentPromptsFetched] = useState(false);
 
     function base64ToBlob(base64, mimeType) {
         const byteString = atob(base64.split(',')[1]); // remove data:image/...;base64,
@@ -62,12 +61,98 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         }
     };
 
-    const toggleDrawer = () => setIsDrawerOpen((prev) => !prev);
+    const toggleDrawer = () => { 
+        setIsDrawerOpen((prev) => !prev);
+        fetchRecentPrompts();
+    };
 
-    const handlePromptClick = (prompt) => {
+    const fetchRecentPrompts = async () => {
+        if (isRecentPromptsFetched) return;
+        console.log('Fetching recent prompts...');
+        try {
+            const response = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectByUserId/${user.id}`, {
+                headers: {
+                    'token': user.accessToken,
+                    'X-Timezone': getBrowserTimeZone(),
+                },
+            });
+            if (response.data.code === "200" || response.data.code === 200) {
+                const filtered = response.data.data
+                .map((item) => {
+                    const group = transformDate(item.updateTime);  // assumes updateTime is present
+                    return group ? { id: item.id, text: item.summary, group } : null;
+                })
+                .filter(Boolean);  // removes nulls
+                setRecentPrompts(filtered);
+                setIsRecentPromptsFetched(true);
+            }
+        } catch (err) {
+            console.error('Failed to fetch prompts:', err);
+        }
+    };
+    
+    const handlePromptClick = async (prompt) => {
         //Need to integrate api for navigation later
-        console.log('Navigate to prompt →', prompt.text);
+        console.log('Navigate to prompt →', prompt.text, 'with id →', prompt.id);
         toggleDrawer();
+        setMessages([]);
+        setIsWriting(false);
+        try {
+            const response = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${prompt.id}`, {
+                headers: {
+                    'token': user.accessToken,
+                    'X-Timezone': getBrowserTimeZone(),
+                },
+            });
+            if (response.data.code === "200" || response.data.code === 200) {
+                const rawChats = response.data.data.chats;
+                // const chat_messages = rawChats.flatMap(chat => [
+                //     {
+                //       sender: 'user',
+                //       text: chat.queryText,
+                //       time: chat.time,
+                //     },
+                //     {
+                //       sender: 'bot',
+                //       text: chat.answerText,
+                //       time: chat.time,
+                //     }
+                //   ]);
+                console.log('Raw chats:', rawChats);
+                const chat_messages = (
+                    await Promise.all(rawChats.map(async (chat) => [
+                      {
+                        sender: 'user',
+                        text: chat.queryText,
+                        time: chat.time,
+                        imageSrc: chat.queryImage ? await getImage(chat.queryImage, user.accessToken) : null,
+                      },
+                      {
+                        sender: 'bot',
+                        text: chat.answerText,
+                        time: chat.time,
+                        imageSrc: chat.answerImage ? await getImage(chat.answerImage, user.accessToken) : null,
+                      }
+                    ]))
+                  ).flat();
+                console.log('Chat messages:', chat_messages);
+                setMessages(chat_messages);
+                setSelectedDialogueId(prompt.id);
+          }
+        } catch (err) {
+            console.error('Failed to fetch prompt:', err);
+        }
+        
+    };
+
+
+    const handleNewChat = async () => {
+        setMessages([]);
+        setIsWriting(false);
+        setSelectedDialogueId(-1);
+        setInput('');
+        setImageSrc(null);
+        setFileObj(null);
     };
 
     const handleSend = async () => {
@@ -85,7 +170,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         const formData = new FormData();
         formData.append('courseId', '0');
         formData.append('query', input);
-        formData.append('dialogueId', '0');
+        formData.append('dialogueId', selectedDialogueId);
         formData.append('userId', user.id);
         if (tempImageSrc) {
             const mimeType = tempImageSrc.match(/^data:(.*);base64,/)[1];
@@ -94,22 +179,44 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         } else if (tempFileObj) {
             formData.append('file', tempFileObj);
         }
-        axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
-            headers: {
+        try {
+            const response = await axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
+              headers: {
                 'Content-Type': 'multipart/form-data',
                 'X-Timezone': getBrowserTimeZone(),
                 'token': user.accessToken
-            },
-        })
-            .then(response => {
-                console.log(response);
-                setIsLoading(false);
-                setMessages(prev => [...prev, { text: response.data.data.answer, sender: 'chatbot' }]);
-                setIsWriting(true);
-            })
-            .catch(error => {
-                console.error('Error:', error);
+              },
             });
+        
+            setIsLoading(false);
+            setMessages(prev => [...prev, { text: response.data.data.answer, sender: 'chatbot' }]);
+            setIsWriting(true);
+        
+            const queryId = response.data.data.queryId;
+        
+            if (selectedDialogueId === -1) {
+                setSelectedDialogueId(queryId);
+                // Follow-up call to fetch updated dialogue
+                const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
+                    headers: {
+                        'token': user.accessToken,
+                        'X-Timezone': getBrowserTimeZone(),
+                    },
+                });
+                const promptData = followUp.data.data;
+                setRecentPrompts(prev => [
+                    ...prev,
+                    {
+                    id: promptData.id,
+                    text: promptData.summary,
+                    group: transformDate(promptData.updateTime),
+                    },
+                ]);
+            };
+          } catch (error) {
+            console.error('Error during submission:', error);
+            setIsLoading(false); // fail-safe in case error happens early
+          }
     };
     const handleIconClick = (icon) => {
         if (icon.alt === 'gallery') {
@@ -230,16 +337,16 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                     </div>
 
                     {/* keyframes */}
-                    <style jsx>{`
-                @keyframes slideIn {
-                  from {
-                    transform: translateX(-100%);
-                  }
-                  to {
-                    transform: translateX(0%);
-                  }
-                }
-              `}</style>
+                    <style>{`
+                        @keyframes slideIn {
+                            from {
+                                transform: translateX(-100%);
+                            }
+                            to {
+                                transform: translateX(0%);
+                            }
+                        }
+                    `}</style>
                 </>
             )}
 
@@ -258,7 +365,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                             <h1 className="text-[1.5rem] font-medium">New Chat</h1>
                         </div>
                         <div className={styles.spacer} />
-                        <button className={styles.glassButton}>
+                        <button className={styles.glassButton} onClick={() => { handleNewChat() }}>
                             <img className="w-[1.3rem]" src="/icons/chat/add_plus.png" alt="plus" />
                             <span className="text-[1rem]">New</span>
                         </button>
