@@ -19,7 +19,7 @@ export default function SignUpView() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const API_DOMAIN = import.meta.env.VITE_SIGNUP_API_DOMAIN_NAME;
-  const API_DOMAIN_SOCIALMEDIA = import.meta.env.VITE_API_DOMAIN_NAME;
+  const API_DOMAIN_SOCIALMEDIA = import.meta.env.VITE_THIRDPARTY_SIGNUP_API_DOMAIN_NAME
   const [isVerificationButtonDisabled, setIsVerificationButtonDisabled] = useState(false);
   const [showOtpScreen, setShowOtpScreen] = useState(false);
   const inputRefs = useRef([]);
@@ -107,7 +107,7 @@ export default function SignUpView() {
 
   const handleLinkedInSignup = async () => {
     try {
-      const response = await axios.post(`${API_DOMAIN_SOCIALMEDIA}/thirdParty/linkedIn/loginUrl`);
+      const response = await axios.post(`${API_DOMAIN_SOCIALMEDIA}/thirdParty/linkedIn`);
       if (response.data.code === "200" && response.data?.data) {
         window.location.href = response.data.data;
       }

@@ -14,7 +14,11 @@ import WidgetWrapper from "../sections/dashboard/widget-wrapper";
 import "./LMSHome.scss"
 import AddNewContent from "../sections/dashboard/new-content";
 import { useAuth } from "../contexts/AuthContext";
+//import UploadAssignmentsModal from "./uploadassignment/UploadAssignmentsModal";
+
 const LMSHome = () => {
+  // const [isModalAssignmentModalOpen, setIsAssignmentModalOpen] = useState(false);
+
   const cols = 12;
   const rowHeight = 30;
   const marginX = 10;
@@ -475,6 +479,11 @@ const LMSHome = () => {
           </GridLayout>
         </div>
       </div>
+      {/*
+      <UploadAssignmentsModal 
+        isOpen={isModalAssignmentModalOpen} 
+        onClose={() => setIsAssignmentModalOpen(false)} 
+      />*/}
     </div>
   );
 };
