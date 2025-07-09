@@ -102,7 +102,7 @@ const LMSHome = () => {
             'token': user.accessToken
           }
         });
-        console.log(response.data.data);
+
         if(response.data.data) {
           const transformedCourses = response.data.data.map(course => ({
             id: course.id,
@@ -114,7 +114,7 @@ const LMSHome = () => {
           setCourseList(transformedCourses.slice(0, 2));
         }
       } catch (error) {
-        console.error("Error fetching course data:", error);
+        // Handle error silently or use a proper error handling mechanism
       }
     };
     fetchData();
@@ -315,20 +315,7 @@ const LMSHome = () => {
     const skillGraphHeight = 7.5;
     
     // Log all widget heights for debugging
-    console.group('Widget Heights');
-    console.log('Container height:', containerHeight, 'px');
-    console.log('Row height:', rowHeight, 'px');
-    console.log('Total rows:', totalRows, `(${actualHeight}px)`);
-    console.log('---');
-    console.log('Chat:', chatHeight, 'rows', `(${chatHeight * rowHeight}px)`);
-    console.log('Assignments:', assignmentsHeight, 'rows', `(${assignmentsHeight * rowHeight}px)`);
-    console.log('Course:', courseHeight, 'rows', `(${courseHeight * rowHeight}px)`);
-    console.log('Learning Schedule:', learningScheduleHeight, 'rows', `(${learningScheduleHeight * rowHeight}px)`);
-    console.log('Posts:', postsHeight, 'rows', `(${postsHeight * rowHeight}px)`);
-    if (showSkillGraph) {
-      console.log('Skill Graph:', skillGraphHeight, 'rows', `(${skillGraphHeight * rowHeight}px)`);
-    }
-    console.groupEnd();
+
 
     return [
       { 

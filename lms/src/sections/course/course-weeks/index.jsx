@@ -1,5 +1,6 @@
 import styles from "./styles.module.scss";
 import { useState, useEffect } from "react";
+import { useAuth } from "../../../contexts/AuthContext";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import ChatComponent from "../../dashboard/new-content/create-content/chatbot";
@@ -10,89 +11,167 @@ const CourseUnits = () => {
     const navigate = useNavigate();
     const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     const [courseName, setCourseName] = useState("");
+    const { user } = useAuth();
     const [isChatbotOpen, setIsChatbotOpen] = useState(false);
+    const [CourseDetails, setCourseDetails] = useState([]);
+    const [dynamicCourseContents, setDynamicCourseContents] = useState({});
     useEffect(() => {
         const fetchCourseName = async () => {
+            if (!user?.accessToken) return;
             try {
-                const response = await axios.get(`${API_DOMAIN}/course/selectById/${courseId}`);
-                setCourseName(response.data.data.name);
+                const course_name = await axios.get(`${API_DOMAIN}/course/selectById/${courseId}`, {
+                    headers: {
+                        'token': `${user?.accessToken}`
+                    }
+                });
+                // console.log(course_name);
+                // api link below needs to be changed later for production
+                const response = await axios.get(`https://dev.xlearnedu.com:8088/api/courseContent/selectAll?courseId=${courseId}`, {
+                    headers: {
+                        'token': `${user?.accessToken}`
+                    }
+                });
+                // console.log(response);
+
+                // Transform the response data into required format
+                const transformedContent = response.data.data.map(item => ({
+                    unit: item.name,
+                    title: item.description,
+                    icon: "notStarted", // You might want to add logic to determine the icon
+                    image: "/icons/course/notstarted.png", // You might want to add logic for different images
+                    courseId: courseId,
+                    folder_id: item.id
+                }));
+                setCourseName(course_name.data.data.name);
+                setCourseDetails(transformedContent);
+
+                // console.log(transformedContent);
+
+
+                // Fetch course contents for each folder
+                const contentsMap = {};
+                for (const item of transformedContent) {
+                    try {
+                        const folderId = item.folder_id;
+                        // api link below needs to be changed later for production
+                        const contents = await axios.get(`https://dev.xlearnedu.com:8088/api/courseContentItem/selectAll?folderId=${folderId}`, {
+                            headers: {
+                                'token': `${user?.accessToken}`
+                            }
+                        });
+                        // console.log(contents);
+                        contentsMap[item.folder_id] = contents.data.data.map(material => ({
+                            title: material.title,
+                            type: material.type || 'Reading',  // You might want to adjust this mapping
+                            duration: '5 min',  // This might need to come from the API
+                            imgSrc: material.type === 'video' ? '/icons/course/video_content.png' : 
+                                   material.type === 'reading' ? '/icons/course/book_content.png' : 
+                                   '/icons/course/text_content.png',
+                            alt: `${material.type}-icon`,
+                            materialId: material.id
+                        }));
+                    } catch (error) {
+                        console.error(`Error fetching contents for folder ${item.folder_id}:`, error);
+                        contentsMap[item.folder_id] = [];
+                    }
+                }
+                // console.log(contentsMap);
+                setDynamicCourseContents(contentsMap);
             } catch (error) {
                 console.error("Error fetching course name:", error);
             }
         }
         fetchCourseName();
-    }, [courseId]);
-    const courseDetails = [
-        {
-            unit: "WEEK 1",
-            title: "Intro to JS: Drawing & Animation",
-            icon: "completed",
-            image: "/icons/course/complete.png",
-            courseId: "1"
-        },
-        {
-            unit: "WEEK 2",
-            title: "Intro to HTML/CSS: Making webpages",
-            icon: "notStarted",
-            image: "/icons/course/notstarted.png",
-            courseId: "1"
-        },
-        {
-            unit: "WEEK 3",
-            title: "Intro to SQL: Querying and managing data",
-            icon: "notStarted",
-            image: "/icons/course/notstarted.png",
-            courseId: "1"
-        },
-        {   
-            unit: "WEEK 4",
-            title: "Advanced JS: Games & Visualizations",
-            icon: "notStarted",
-            image: "/icons/course/notstarted.png",
-            courseId: "1"
-        },  
-        {
-            unit: "WEEK 5",
-            title: "Advanced JS: Natural Simulations",
-            icon: "notStarted",
-            image: "/icons/course/notstarted.png",
-            courseId: "1"
-        },  
-        {
-            unit: "WEEK 6",
-            title: "HTML/JS: Making webpages interactive",
-            icon: "notStarted",
-            image: "/icons/course/notstarted.png",
-            courseId: "1"
-        }
-    ]
+    }, [courseId, user]);
+
+
+    // const courseDetails = [
+    //     {
+    //         unit: "WEEK 1",
+    //         title: "Intro to JS: Drawing & Animation",
+    //         icon: "completed",
+    //         image: "/icons/course/complete.png",
+    //         courseId: "1"
+    //     },
+    //     {
+    //         unit: "WEEK 2",
+    //         title: "Intro to HTML/CSS: Making webpages",
+    //         icon: "notStarted",
+    //         image: "/icons/course/notstarted.png",
+    //         courseId: "1"
+    //     },
+    //     {
+    //         unit: "WEEK 3",
+    //         title: "Intro to SQL: Querying and managing data",
+    //         icon: "notStarted",
+    //         image: "/icons/course/notstarted.png",
+    //         courseId: "1"
+    //     },
+    //     {   
+    //         unit: "WEEK 4",
+    //         title: "Advanced JS: Games & Visualizations",
+    //         icon: "notStarted",
+    //         image: "/icons/course/notstarted.png",
+    //         courseId: "1"
+    //     },  
+    //     {
+    //         unit: "WEEK 5",
+    //         title: "Advanced JS: Natural Simulations",
+    //         icon: "notStarted",
+    //         image: "/icons/course/notstarted.png",
+    //         courseId: "1"
+    //     },  
+    //     {
+    //         unit: "WEEK 6",
+    //         title: "HTML/JS: Making webpages interactive",
+    //         icon: "notStarted",
+    //         image: "/icons/course/notstarted.png",
+    //         courseId: "1"
+    //     }
+    // ]
+    // console.log(courseDetails)
+
     const [showCourseContents, setShowCourseContents] = useState(true);
-    const courseContents = [
-        {
-            title: "What is Programming?",
-            type: "Videos",
-            duration: "5 min",
-            imgSrc: "/icons/course/video_content.png",
-            alt: "video-icon",
-            materialId: "1"
-          },
-          {
-            title: "Learning programming on Khan Academy",
-            type: "Reading",
-            duration: "5 min",
-            imgSrc: "/icons/course/book_content.png",
-            alt: "book-icon",
-            materialId: "2"
-          },
-          {
-            title: "Using variables",
-            type: "Practice",
-            duration: "5 min",
-            imgSrc: "/icons/course/text_content.png",
-            alt: "text-icon",
-            materialId: "3"
-          }
-    ]
+
+
+    // const courseContents = [
+    //     {
+    //         title: "What is Programming?",
+    //         type: "Videos",
+    //         duration: "5 min",
+    //         imgSrc: "/icons/course/video_content.png",
+    //         alt: "video-icon",
+    //         materialId: "1"
+    //       },
+    //       {
+    //         title: "Learning programming on Khan Academy",
+    //         type: "Reading",
+    //         duration: "5 min",
+    //         imgSrc: "/icons/course/book_content.png",
+    //         alt: "book-icon",
+    //         materialId: "2"
+    //       },
+    //       {
+    //         title: "Using variables",
+    //         type: "Practice",
+    //         duration: "5 min",
+    //         imgSrc: "/icons/course/text_content.png",
+    //         alt: "text-icon",
+    //         materialId: "3"
+    //       }
+    // ]
+
+
+    // Get course contents for the active unit
+    const getCurrentFolderContents = () => {
+        if (!CourseDetails[activeUnit]) return [];
+        const folderId = CourseDetails[activeUnit].folder_id;
+        return dynamicCourseContents[folderId] || [];
+    };
+
+    const courseContents = getCurrentFolderContents();
+
+
     return (
         <div className={styles.courseUnitsContainer}>
             <div className={styles.courseUnitsContent}>
@@ -121,7 +200,8 @@ const CourseUnits = () => {
                     </button>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer}>
-                        {courseDetails.map((detail, index) => (
+                        {/* line below is dynamic. Old courseDetails is static called "courseDetails" */}
+                        {CourseDetails.map((detail, index) => (
                             <div key={index} className={`${styles.courseUnitsItem} ${activeUnit === index ? styles.active : ""}`} onClick={() => setActiveUnit(index)}>
                                 <div className={styles.courseUnitsItemHeader}>
                                     <p className={styles.unit}>{detail.unit}</p>
@@ -145,7 +225,11 @@ const CourseUnits = () => {
                 <div className={styles.courseUnitsDescription}>
                     <div className={styles.courseUnitsDescriptionHeader}>
                         <img className={styles.arrowDownIcon} src="/icons/course/arrow-down_v2.png" alt="arrow-down" />
-                        <p>{courseDetails[activeUnit].unit}: {courseDetails[activeUnit].title}</p>
+                        <p>
+                            {CourseDetails[activeUnit] ? 
+                                `${CourseDetails[activeUnit].unit}: ${CourseDetails[activeUnit].title}` : 
+                                'Loading...'}
+                        </p>
                     </div>
                     <div className={styles.courseUnitsDescriptionInfoContainer}>
                         <div className={styles.courseUnitsDescriptionInfo}>
@@ -183,7 +267,7 @@ const CourseUnits = () => {
                                 <div className={styles.horizontalDivider}></div>
                                 <div className={styles.courseUnitsTitleList}>
                                     {courseContents.map((content, index) => (
-                                        <div className={styles.courseUnitsTitleItem} key={index} onClick={() => navigate(`/course/${courseDetails[activeUnit].courseId}/${content.materialId}`)}>
+                                        <div className={styles.courseUnitsTitleItem} key={index} onClick={() => navigate(`/course/${CourseDetails[activeUnit].courseId}/${content.materialId}`)}>
                                             <img src={content.imgSrc} alt={content.alt} />
                                             <div className={styles.courseUnitsTitleItemContent}>
                                                 <p>{content.title}</p>
