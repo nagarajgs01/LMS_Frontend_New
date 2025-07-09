@@ -9,8 +9,6 @@ import { useAuth } from "../../../contexts/AuthContext";
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
-    const fileInputRef = useRef(null);
-    const [thumbnailUrl, setThumbnailUrl] = useState(null);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [courseInfo, setCourseInfo] = useState({
@@ -116,7 +114,7 @@ const AddContent = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className="text-[1.5rem] font-[550] text-[rgba(45,55,72,1)]">[CS01]Computer programming - JavaScript and the web</span>
+                    <span className="text-[1.5rem] font-[550] text-[rgba(45,55,72,1)]">{courseInfo.name}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
@@ -126,8 +124,7 @@ const AddContent = () => {
                         className="cursor-pointer hover:bg-[rgba(243,244,246,1)] text-sm px-3 py-2 rounded-xl border border-[rgba(160,174,192,1)] transition flex items-center gap-1 transition-all duration-300"
                         onClick={() => handlePublish()}
                     >
-                        <img src="/icons/course/publish-icon.png" alt="publish-draft" />
-                        <span className="font-[550] text-[rgba(160,174,192,1)]">Publish</span>
+                        <span className="font-[550] text-[rgba(rgba(45,55,72,1))]">Save as draft</span>
                     </button>
                     <button 
                         className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
@@ -203,9 +200,8 @@ const AddContent = () => {
                 </div>
                 {/* Right Column */}
                 <div className={styles.rightColumn}>
-                    <div className={styles.topRow}>
-                        {/* Course Content */}
-                        <div className={styles.courseContentContainer} onClick={() => setIsModalOpen(true)}>
+                    {/* Course Content */}
+                    <div className={styles.courseContentContainer} onClick={() => setIsModalOpen(true)}>
                             <h3 className={styles.courseContentTitle}>Course Content</h3>
                             <input
                                 type="text"
@@ -239,12 +235,10 @@ const AddContent = () => {
                                 <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" />
                                 <span>Start writing with AI..</span>
                             </div>
-                        </div>
-
-                        {/* Assignments */}
-                        <Assignments />
                     </div>
-
+                    
+                    {/* Assignments */}
+                    <Assignments />
                     {/* Schedule */}
                     <Schedule />
                 </div>
