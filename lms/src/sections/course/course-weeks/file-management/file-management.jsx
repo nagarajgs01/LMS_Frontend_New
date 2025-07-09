@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import styles from "./file-management.module.scss";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../../contexts/AuthContext";
 
 const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
 
@@ -27,7 +28,7 @@ const CourseFileManagement = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selected, setSelected] = useState([]);
   const [selectAll, setSelectAll] = useState(false);
-
+  const { user } = useAuth();
   // Fetch files from API
   useEffect(() => {
     setLoading(true);
@@ -35,8 +36,12 @@ const CourseFileManagement = () => {
       // Fetch files for a specific course
       axios
         // .get(`${API_DOMAIN}/diskFiles/selectById/${courseId}`)
-        .get(`${API_DOMAIN}/diskFiles/selectAll`)
+        .get(`${API_DOMAIN}/diskFiles/selectAll`, { headers: {
+          'token': `${user.accessToken}`
+        }})
         .then((res) => {
+
+          console.log("result", res);
           // API returns a single file object or null, so wrap in array if needed
           // const fileData = res.data.data ? [res.data.data] : [];
           const fileData = res.data.data ? res.data.data : [];
@@ -53,7 +58,9 @@ const CourseFileManagement = () => {
       if (filter !== "All File") params.category = filter;
       if (search) params.name = search;
       axios
-        .get(`${API_DOMAIN}/diskFiles/selectAll`, { params })
+        .get(`${API_DOMAIN}/diskFiles/selectAll`, { params, headers: {
+          'token': `${user.accessToken}`
+        }})
         .then((res) => {
           const fileArray = Array.isArray(res.data.data) ? res.data.data : [];
           setFiles(fileArray);
