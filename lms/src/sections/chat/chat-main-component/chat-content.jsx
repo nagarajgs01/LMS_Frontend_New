@@ -12,6 +12,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const { user } = useAuth();
     const [imageSrc, setImageSrc] = useState(null);
+    const [imageFileObj, setImageFileObj] = useState(null);
     const [fileObj, setFileObj] = useState(null);
     const imageInputRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -29,23 +30,49 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     const [selectedDialogueId, setSelectedDialogueId] = useState(-1); // -1 means new chat
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-    //dummy data
     const [recentPrompts, setRecentPrompts] = useState([]);
     const [isRecentPromptsFetched, setIsRecentPromptsFetched] = useState(false);
 
-    function base64ToBlob(base64, mimeType) {
-        const byteString = atob(base64.split(',')[1]); // remove data:image/...;base64,
-        const ab = new ArrayBuffer(byteString.length);
-        const ia = new Uint8Array(ab);
+    // function base64ToBlob(base64, mimeType) {
+    //     const byteString = atob(base64.split(',')[1]); // remove data:image/...;base64,
+    //     const ab = new ArrayBuffer(byteString.length);
+    //     const ia = new Uint8Array(ab);
 
-        for (let i = 0; i < byteString.length; i++) {
-            ia[i] = byteString.charCodeAt(i);
+    //     for (let i = 0; i < byteString.length; i++) {
+    //         ia[i] = byteString.charCodeAt(i);
+    //     }
+
+    //     return new Blob([ab], { type: mimeType });
+    // }
+    const isImageFile = (fileName) => {
+        if (!fileName || typeof fileName !== 'string') return false;
+      
+        const ext = fileName.split('.').pop().toLowerCase();
+        const isImageExt = ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'].includes(ext);
+      
+        const endsWithBlob = fileName.toLowerCase().endsWith('blob');
+      
+        return isImageExt || endsWithBlob;
+    };
+
+    const processChatImage = async (fileName, accessToken) => {
+        if (!fileName) return { imageSrc: null, fileObj: null };
+      
+        if (isImageFile(fileName)) {
+          return {
+            imageSrc: await getImage(fileName, accessToken),
+            fileObj: null,
+          };
+        } else {
+          return {
+            imageSrc: null,
+            fileObj: { name: fileName.split('/').pop() },
+          };
         }
-
-        return new Blob([ab], { type: mimeType });
-    }
+      };
 
     const getFileIcon = (fileName) => {
+        if (!fileName || typeof fileName !== 'string') return null;
         const ext = fileName.split('.').pop().toLowerCase();
         switch (ext) {
             case 'pdf':
@@ -60,7 +87,6 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 return "/icons/add-content/directbox-send.png";
         }
     };
-
     const toggleDrawer = () => { 
         setIsDrawerOpen((prev) => !prev);
         fetchRecentPrompts();
@@ -80,9 +106,10 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 const filtered = response.data.data
                 .map((item) => {
                     const group = transformDate(item.updateTime);  // assumes updateTime is present
-                    return group ? { id: item.id, text: item.summary, group } : null;
+                    return group ? { id: item.id, text: item.summary, group, updateTime: item.updateTime } : null;
                 })
-                .filter(Boolean);  // removes nulls
+                .filter(Boolean)  // removes nulls 
+                .sort((a, b) => new Date(b.updateTime) - new Date(a.updateTime));
                 setRecentPrompts(filtered);
                 setIsRecentPromptsFetched(true);
             }
@@ -90,10 +117,9 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             console.error('Failed to fetch prompts:', err);
         }
     };
-    
+
     const handlePromptClick = async (prompt) => {
         //Need to integrate api for navigation later
-        console.log('Navigate to prompt →', prompt.text, 'with id →', prompt.id);
         toggleDrawer();
         setMessages([]);
         setIsWriting(false);
@@ -106,43 +132,36 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             });
             if (response.data.code === "200" || response.data.code === 200) {
                 const rawChats = response.data.data.chats;
-                // const chat_messages = rawChats.flatMap(chat => [
-                //     {
-                //       sender: 'user',
-                //       text: chat.queryText,
-                //       time: chat.time,
-                //     },
-                //     {
-                //       sender: 'bot',
-                //       text: chat.answerText,
-                //       time: chat.time,
-                //     }
-                //   ]);
-                console.log('Raw chats:', rawChats);
                 const chat_messages = (
-                    await Promise.all(rawChats.map(async (chat) => [
-                      {
-                        sender: 'user',
-                        text: chat.queryText,
-                        time: chat.time,
-                        imageSrc: chat.queryImage ? await getImage(chat.queryImage, user.accessToken) : null,
-                      },
-                      {
-                        sender: 'bot',
-                        text: chat.answerText,
-                        time: chat.time,
-                        imageSrc: chat.answerImage ? await getImage(chat.answerImage, user.accessToken) : null,
-                      }
-                    ]))
+                    await Promise.all(
+                      rawChats.map(async (chat) => {
+                        const userMedia = await processChatImage(chat.queryImage, user.accessToken);
+                        const botMedia = await processChatImage(chat.answerImage, user.accessToken);
+                  
+                        return [
+                          {
+                            sender: 'user',
+                            text: chat.queryText,
+                            time: chat.time,
+                            ...userMedia
+                          },
+                          {
+                            sender: 'bot',
+                            text: chat.answerText,
+                            time: chat.time,
+                            ...botMedia
+                          }
+                        ];
+                      })
+                    )
                   ).flat();
-                console.log('Chat messages:', chat_messages);
                 setMessages(chat_messages);
                 setSelectedDialogueId(prompt.id);
-          }
+            }
         } catch (err) {
             console.error('Failed to fetch prompt:', err);
         }
-        
+
     };
 
 
@@ -152,6 +171,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         setSelectedDialogueId(-1);
         setInput('');
         setImageSrc(null);
+        setImageFileObj(null);
         setFileObj(null);
     };
 
@@ -161,7 +181,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }];
         setMessages(newMessages);
         setInput('');
-        const tempImageSrc = imageSrc;
+        const tempImageFileObj = imageFileObj;
         const tempFileObj = fileObj;
         removeImage();
         removeFile();
@@ -172,51 +192,59 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         formData.append('query', input);
         formData.append('dialogueId', selectedDialogueId);
         formData.append('userId', user.id);
-        if (tempImageSrc) {
-            const mimeType = tempImageSrc.match(/^data:(.*);base64,/)[1];
-            const blob = base64ToBlob(tempImageSrc, mimeType);
-            formData.append('file', blob);
+        if (tempImageFileObj) {
+            formData.append('file', tempImageFileObj);
         } else if (tempFileObj) {
             formData.append('file', tempFileObj);
         }
         try {
             const response = await axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
-              headers: {
-                'Content-Type': 'multipart/form-data',
-                'X-Timezone': getBrowserTimeZone(),
-                'token': user.accessToken
-              },
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'X-Timezone': getBrowserTimeZone(),
+                    'token': user.accessToken
+                },
             });
-        
+
             setIsLoading(false);
             setMessages(prev => [...prev, { text: response.data.data.answer, sender: 'chatbot' }]);
             setIsWriting(true);
-        
+
             const queryId = response.data.data.queryId;
-        
-            if (selectedDialogueId === -1) {
+            const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
+                headers: {
+                    'token': user.accessToken,
+                    'X-Timezone': getBrowserTimeZone(),
+                },
+            });
+            const promptData = followUp.data.data;
+
+            if (selectedDialogueId === -1) { 
                 setSelectedDialogueId(queryId);
-                // Follow-up call to fetch updated dialogue
-                const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
-                    headers: {
-                        'token': user.accessToken,
-                        'X-Timezone': getBrowserTimeZone(),
-                    },
-                });
-                const promptData = followUp.data.data;
                 setRecentPrompts(prev => [
-                    ...prev,
                     {
-                    id: promptData.id,
+                    id: promptData.id, 
                     text: promptData.summary,
                     group: transformDate(promptData.updateTime),
+                    updateTime: promptData.updateTime,
                     },
+                    ... prev
+            ]);
+            } else {
+                setRecentPrompts(prev => [
+                    {
+                      id: promptData.id,
+                      text: promptData.summary,
+                      group: transformDate(promptData.updateTime),
+                    },
+                    ...prev.filter(item => item.id !== promptData.id)
                 ]);
-            };
+            }
+
           } catch (error) {
             console.error('Error during submission:', error);
             setIsLoading(false); // fail-safe in case error happens early
-          }
+        }
     };
     const handleIconClick = (icon) => {
         if (icon.alt === 'gallery') {
@@ -228,6 +256,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
 
     const handleImageChange = (event) => {
         const file = event.target.files[0];
+        setImageFileObj(file);
         if (file) {
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -246,6 +275,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     };
     const removeImage = () => {
         setImageSrc(null);
+        setImageFileObj(null);
         imageInputRef.current.value = ""; // Clear the file input
     };
 
@@ -262,6 +292,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             for (const item of items) {
                 if (item.type.indexOf("image") === 0) {
                     const file = item.getAsFile();
+                    setImageFileObj(file);
                     const reader = new FileReader();
                     reader.onload = (e) => {
                         setImageSrc(e.target.result); // same as when uploaded via file input
@@ -296,16 +327,17 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
 
                     {/* sliding panel */}
                     <div
-                        className="fixed z-50 top-0 left-0 h-full w-72 bg-white shadow-2xl rounded-r-2xl flex flex-col overflow-hidden animate-slideIn"
+                        className="fixed z-50 inset-y-4 left-2 w-80 bg-white shadow-2xl rounded-xl overflow-visible flex flex-col animate-slideIn"
                         style={{ animation: 'slideIn 0.25s ease-out forwards' }}
                     >
                         {/* header */}
-                        <div className="relative px-6 py-4 border-b border-slate-200">
+                        <div className="relative px-6 py-4">
                             <h2 className="text-lg font-semibold">Recent prompt</h2>
+
                             {/* close arrow */}
                             <button
                                 onClick={toggleDrawer}
-                                className="absolute -right-3 top-1/2 -translate-y-1/2 bg-[#EDF2F7] hover:bg-[#E2E8F0] transition-colors shadow-md rounded-xl p-[6px]"
+                                className="absolute -right-5 top-1/2 -translate-y-1/2 bg-[#EDF2F7] hover:bg-[#E2E8F0] transition-colors shadow-md rounded-xl p-[6px] cursor-pointer"
                             >
                                 <img
                                     src="/icons/chat/recent-prompt/receive-square.png"
@@ -316,7 +348,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                         </div>
 
                         {/* body */}
-                        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+                        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6 scrollbar-hide">
                             {['Today', 'Yesterday', 'Previous 7 Days'].map((grp) => (
                                 <div key={grp} className="space-y-1">
                                     <p className="text-xs font-medium text-slate-400 mb-1">{grp}</p>

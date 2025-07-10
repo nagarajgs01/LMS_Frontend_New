@@ -14,11 +14,9 @@ export default async function getProfileImageUrl(filePath, token) {
     // const decoder = new TextDecoder('utf-8'); // or 'iso-8859-1', etc. depending on encoding
     // const text = decoder.decode(response.data);
     // console.log(text);
-    console.log('Response:', response);
     const mimeType = "image/png";
     const blob = new Blob([response.data], { type: mimeType });
     const fileURL = URL.createObjectURL(blob);
-    console.log('File URL:', fileURL);
     return fileURL;
   } catch (e) {
     console.error(`Error fetching profile image ${filePath}:`, e);
