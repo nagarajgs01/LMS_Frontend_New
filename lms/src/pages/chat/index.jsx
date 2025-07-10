@@ -26,7 +26,7 @@ const Chat = () => {
     }, [dropdownRef]);
 
     return (
-        <div className="flex h-full text-gray-700">
+        <div className="flex h-[calc(100vh-105px)] text-gray-700">
             {/* Sidebar */}
             <div className="w-72 border border border-[rgba(203,213,224,1)] rounded-l-xl space-y-6">
                 {/* Message Dropdown */}
@@ -50,7 +50,7 @@ const Chat = () => {
             </div>
 
             {/* Main Content */}
-            <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl">
+            <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl overflow-y-auto">
                 {ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />}
             </div>
             {/* Announcement */}

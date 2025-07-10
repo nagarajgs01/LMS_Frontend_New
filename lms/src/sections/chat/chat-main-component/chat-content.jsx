@@ -416,7 +416,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 </>
             )}
             {/*  Main Content */}
-            <div className="flex flex-col flex-1 p-2 h-full">
+            <div className={`flex flex-col p-2 ${isDashboard ? 'h-[90%]' : isSummary ? 'h-[87%]' : 'h-[95%]'}`}>
                 {messages.length === 0 ? (
                     isSummary ? (
                         <div className="flex-1 flex flex-col justify-start mb-8 ml-3">
@@ -444,6 +444,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                         </div>
                     )
                 ) : (
+                    // {/* Chat messages area (scrollable) */}
                     <div className="flex-1 flex flex-col gap-3 overflow-y-auto p-4">
                         {messages.map((msg, index) => (
                             <div
@@ -490,7 +491,6 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                         )}
                     </div>
                 )}
-
                 {/* Input area */}
                 <div className={styles.chatInputContainer}>
                     <div className={styles.chatCourse}>
