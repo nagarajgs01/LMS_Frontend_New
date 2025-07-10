@@ -41,8 +41,7 @@ const Course = () => {
                         'token': `${token}`
                     }
                 });
-                // later (TODO: change to backend)
-                // const response = await axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`);
+                console.log("level", user.level);
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => ({
                             id: course.id,
@@ -85,12 +84,15 @@ const Course = () => {
                 </div>
                 <div className="flex-1"/>
                 <DropdownMenu options={options} />
-                <button className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
+                {user.level !== "STUDENT" && (
+                <button
+                    className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
                     onClick={() => navigate("/course/add-content")}
                 >
                     <span className="font-light text-[1.6rem]">+</span>
                     <span className="text-[1rem] mt-[0.1rem]">New Content</span>
-                </button>          
+                </button>
+                )}     
             </div>
             <div className={styles.courseListContainer}>
                 {paginatedCourses.map((course, index) => (
