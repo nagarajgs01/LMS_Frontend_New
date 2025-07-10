@@ -10,7 +10,7 @@ export default function SignupSocialmedia() {
   const inputRefs = useRef([]);
   const apiResponse = location.state?.apiResponse;
   const navigate = useNavigate();
-  const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+  const API_DOMAIN = import.meta.env.VITE_THIRDPARTY_SIGNUP_API_DOMAIN_NAME;
 
   const [nickname, setNickname] = useState('');
   const [invitationCode, setInvitationCode] = useState('');
