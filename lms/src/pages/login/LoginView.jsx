@@ -71,7 +71,7 @@ export default function LoginView() {
 
   const handleLinkedInLogin = async () => {
     try {
-      const response = await axios.post(`${API_DOMAIN}/thirdParty/linkedin`);
+      window.location.href = `${API_DOMAIN}/thirdParty/linkedin`;
       console.log("linkedinapi",response)
       if (response.data.code === "200" && response.data?.data) {
         window.location.href = response.data.data;
