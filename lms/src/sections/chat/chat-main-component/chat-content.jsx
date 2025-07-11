@@ -10,6 +10,9 @@ import getImage from '../../../utils/getImage';
 const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = false, isPopup = false, setIsChatbotOpen = null }) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
+    const bottomRef = useRef(null);
+    const containerRef = useRef(null);
+    const [isUserScrolled, setIsUserScrolled] = useState(false);
     const { user } = useAuth();
     const [imageSrc, setImageSrc] = useState(null);
     const [imageFileObj, setImageFileObj] = useState(null);
@@ -33,17 +36,33 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     const [recentPrompts, setRecentPrompts] = useState([]);
     const [isRecentPromptsFetched, setIsRecentPromptsFetched] = useState(false);
 
-    // function base64ToBlob(base64, mimeType) {
-    //     const byteString = atob(base64.split(',')[1]); // remove data:image/...;base64,
-    //     const ab = new ArrayBuffer(byteString.length);
-    //     const ia = new Uint8Array(ab);
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }, [messages]);
+    
 
-    //     for (let i = 0; i < byteString.length; i++) {
-    //         ia[i] = byteString.charCodeAt(i);
-    //     }
+    // Auto scroll to bottom when user is not scrolling
+    useEffect(() => {
+        if (messages.length === 0) return;
+        if (!isWriting) return;
+        if (isUserScrolled) return;
 
-    //     return new Blob([ab], { type: mimeType });
-    // }
+        const container = containerRef.current;
+        if (!container) return;
+    
+        const checkScrollPosition = () => {
+        const { scrollTop, scrollHeight, clientHeight } = container;
+        const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+        if (isNearBottom) {
+            bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }
+        };
+    
+        const interval = setInterval(checkScrollPosition, 100); // Adjust as needed
+    
+        return () => clearInterval(interval);
+    }, [isWriting, isUserScrolled, messages]);
+
     const isImageFile = (fileName) => {
         if (!fileName || typeof fileName !== 'string') return false;
       
@@ -54,7 +73,6 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
       
         return isImageExt || endsWithBlob;
     };
-
     const processChatImage = async (fileName, accessToken) => {
         if (!fileName) return { imageSrc: null, fileObj: null };
       
@@ -416,7 +434,8 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                 </>
             )}
             {/*  Main Content */}
-            <div className="flex flex-col flex-1 p-2 h-full">
+            <div className={`flex flex-col p-2 ${isDashboard ? 'h-[90%]' : isSummary ? 'h-[87%]' : 'h-[95%]'}`} >
+                <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4" ref={containerRef}>
                 {messages.length === 0 ? (
                     isSummary ? (
                         <div className="flex-1 flex flex-col justify-start mb-8 ml-3">
@@ -444,7 +463,8 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                         </div>
                     )
                 ) : (
-                    <div className="flex-1 flex flex-col gap-3 overflow-y-auto p-4">
+                    // {/* Chat messages area (scrollable) */}
+                    <>
                         {messages.map((msg, index) => (
                             <div
                                 key={index}
@@ -488,9 +508,11 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
                                 </div>
                             </div>
                         )}
-                    </div>
+                        <div ref={bottomRef} />
+                    </>
                 )}
-
+                </div>
+                
                 {/* Input area */}
                 <div className={styles.chatInputContainer}>
                     <div className={styles.chatCourse}>
