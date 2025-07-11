@@ -26,7 +26,7 @@ const Chat = () => {
     }, [dropdownRef]);
 
     return (
-        <div className="flex h-[calc(100vh-105px)] text-gray-700">
+        <div className="flex h-[calc(100vh-110px)] text-gray-700">
             {/* Sidebar */}
             <div className="w-72 border border border-[rgba(203,213,224,1)] rounded-l-xl space-y-6">
                 {/* Message Dropdown */}
