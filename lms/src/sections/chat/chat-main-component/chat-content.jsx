@@ -53,12 +53,13 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         const checkScrollPosition = () => {
         const { scrollTop, scrollHeight, clientHeight } = container;
         const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+        console.log(isNearBottom);
         if (isNearBottom) {
             bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
         }
         };
     
-        const interval = setInterval(checkScrollPosition, 100); // Adjust as needed
+        const interval = setInterval(checkScrollPosition, 250); // Adjust as needed
     
         return () => clearInterval(interval);
     }, [isWriting, isUserScrolled, messages]);
