@@ -435,7 +435,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             )}
             {/*  Main Content */}
             <div className={`flex flex-col p-2 ${isDashboard ? 'h-[90%]' : isSummary ? 'h-[87%]' : 'h-[95%]'}`} >
-                <div className="flex flex-col gap-3 overflow-y-auto p-4 h-[90%] " ref={containerRef}>
+                <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-4" ref={containerRef}>
                 {messages.length === 0 ? (
                     isSummary ? (
                         <div className="flex-1 flex flex-col justify-start mb-8 ml-3">
