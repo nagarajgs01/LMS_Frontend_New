@@ -107,7 +107,7 @@ export default function SignUpView() {
 
   const handleLinkedInSignup = async () => {
     try {
-      const response = await axios.post(`${API_DOMAIN_SOCIALMEDIA}/thirdParty/linkedIn`);
+      const response = await axios.post(`${API_DOMAIN_SOCIALMEDIA}/thirdParty/linkedin`);
       if (response.data.code === "200" && response.data?.data) {
         window.location.href = response.data.data;
       }
