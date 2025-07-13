@@ -2,62 +2,72 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import styles from "./styles.module.scss";
 const CourseWeekDetail = () => {
-    const { courseId, weekId } = useParams();
+    const { courseId, folderId, materialId } = useParams();
     const [materialName, setMaterialName] = useState("");
     const [activeMaterial, setActiveMaterial] = useState(0);
     const [materialType, setMaterialType] = useState("");
+    const [courseName, setCourseName] = useState("");
+    const [courseMaterials, setCourseMaterials] = useState([]);
     const navigate = useNavigate();
+
     useEffect(() => {
-        if (weekId === "1") {
-            setMaterialName("What is Programming?");
-            setActiveMaterial(0);
-            setMaterialType("video");
-        } else if (weekId === "2") {
-            setMaterialName("Learning programming on Khan Academy");
-            setActiveMaterial(1);
-            setMaterialType("reading");
-        } else if (weekId === "3") {
-            setMaterialName("Using variables");
-            setActiveMaterial(2);
-            setMaterialType("reading");
+        // Load data from localStorage
+        const cachedData = localStorage.getItem(`course-${courseId}`);
+        
+        if (cachedData) {
+            const { courseName: cachedCourseName, contentsMap } = JSON.parse(cachedData);
+        
+            setCourseName(cachedCourseName);
+            // Get materials for the specific folder    
+            const folderContents = contentsMap[folderId] || [];
+            const materials = folderContents.map(content => ({
+                type: content.type.charAt(0).toUpperCase() + content.type.slice(1),
+                typeImg: content.imgSrc,
+                title: content.title,
+                icon: "notStarted",
+                image: "/icons/course/notstarted.png",
+                materialId: content.materialId,
+                folderId: content.folderId
+            }));
+
+            setCourseMaterials(materials);
+
+            // Find the active material
+            const activeIndex = materials.findIndex(content => content.materialId === materialId);
+            if (activeIndex !== -1) {
+                setActiveMaterial(activeIndex);
+                setMaterialName(materials[activeIndex].title);
+                setMaterialType(materials[activeIndex].type.toLowerCase());
+            }
         }
-    }, []);
+    }, [courseId, folderId, materialId]);
+
     useEffect(() => {
-        if (activeMaterial === 0) {
-            setMaterialName("What is Programming?");
-            setMaterialType("video");
-        } else if (activeMaterial === 1) {
-            setMaterialName("Learning programming on Khan Academy");
-            setMaterialType("reading");
-        } else if (activeMaterial === 2) {
-            setMaterialName("Using variables");
-            setMaterialType("reading");
+        if (courseMaterials.length > 0 && activeMaterial >= 0) {
+            const material = courseMaterials[activeMaterial];
+            setMaterialName(material.title);
+            setMaterialType(material.type.toLowerCase());
+            // Update URL when switching materials, maintain the same folder
+            navigate(`/course/${courseId}/${folderId}/${material.materialId}`, { replace: true });
         }
-    }, [activeMaterial]);
-    const courseMaterials = [
-        {
-            type: "Video",
-            typeImg: "/icons/course/video_content.png",
-            title: "What is Programming?",
-            icon: "completed",
-            image: "/icons/course/complete.png",
-        },
-        {
-            type: "Reading",
-            typeImg: "/icons/course/book_content.png",
-            title: "Learning programming on Khan Academy",
-            icon: "notStarted",
-            image: "/icons/course/notstarted.png",
-        },
-        {
-            type: "Practice",
-            typeImg: "/icons/course/text_content.png",
-            title: "Using variables",
-            icon: "notStarted",
-            image: "/icons/course/notstarted.png",
-        },
-    ]
-    
+    }, [activeMaterial, courseMaterials, courseId, folderId, navigate]);
+
+    if (courseMaterials.length === 0) {
+        return <div>Loading...</div>;
+    }
+
+    const handleNext = () => {
+        if (activeMaterial < courseMaterials.length - 1) {
+            setActiveMaterial(activeMaterial + 1);
+        }
+    };
+
+    const handlePrevious = () => {
+        if (activeMaterial > 0) {
+            setActiveMaterial(activeMaterial - 1);
+        }
+    };
+
     return (
         <div className={styles.courseWeekDetailContainer}>
             {/* Header */}
@@ -116,7 +126,7 @@ const CourseWeekDetail = () => {
                             <img src="/icons/course/video_sample.png" alt="video" />
                         </div>
                         <div className={styles.courseWeekDetailDescriptionHeader}>
-                            <p>What is Programming?</p>
+                            <p>{materialName}</p>
                             <div className={styles.courseWeekDetailFooterActions}>
                                 <p>summary</p>
                                 <img src="/icons/course/summary.png" alt="summary" />  
@@ -142,7 +152,7 @@ const CourseWeekDetail = () => {
                         <>
                             <div className={styles.courseWeekDetailReading}>
                                 <div className={styles.courseWeekDetailReadingContent}>
-                                    <h3>What is Programming?</h3>
+                                    <h3>{materialName}</h3>
                                     <p>In this course, we'll be teaching the concepts of the JavaScript programming language and the cool functions you can use with it in the ProcessingJS library. Before you dig in, here's a brief tour of how we teach programming here on Khan Academy, and how we think you can learn the most. <br></br>
                                     Normally, we teach on Khan Academy using videos, but here in programming land, we teach with something we call "talk-throughs". A talk-through is like a video, but it's actually interactive- you can pause at any time if you want to play with the code yourself, and you can spin-off if you want to make your own version of what we made. Here's an animated GIF of a talk-through (there will be sound in the actual talk-throughs!):</p>
                                     <img className={styles.sampleReading} src="/icons/course/sample_reading.png" alt="sample-reading" />

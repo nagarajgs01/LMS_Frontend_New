@@ -18,40 +18,52 @@ const CourseUnits = () => {
     useEffect(() => {
         const fetchCourseName = async () => {
             if (!user?.accessToken) return;
+
+            // Check localStorage cache first
+            const cachedData = localStorage.getItem(`course-${courseId}`);
+            const cacheExpiry = localStorage.getItem(`course-${courseId}-expiry`);
+            
+            if (cachedData && cacheExpiry && Date.now() < parseInt(cacheExpiry)) {
+                const { courseName: cachedCourseName, transformedContent, contentsMap } = JSON.parse(cachedData);
+                setCourseName(cachedCourseName);
+                setCourseDetails(transformedContent);
+                setDynamicCourseContents(contentsMap);
+                return;
+            }
+
             try {
                 const course_name = await axios.get(`${API_DOMAIN}/course/selectById/${courseId}`, {
                     headers: {
                         'token': `${user?.accessToken}`
                     }
                 });
-                // console.log(course_name);
-                // api link below needs to be changed later for production
+
                 const response = await axios.get(`https://dev.xlearnedu.com:8088/api/courseContent/selectAll?courseId=${courseId}`, {
                     headers: {
                         'token': `${user?.accessToken}`
                     }
                 });
-                // console.log(response);
 
                 // Transform the response data into required format
                 const transformedContent = response.data.data.map(item => ({
                     unit: item.name,
                     title: item.description,
-                    icon: "notStarted", // You might want to add logic to determine the icon
-                    image: "/icons/course/notstarted.png", // You might want to add logic for different images
+                    icon: "notStarted",
+                    image: "/icons/course/notstarted.png",
                     courseId: courseId,
                     folder_id: item.id
                 }));
                 setCourseName(course_name.data.data.name);
                 setCourseDetails(transformedContent);
 
-                // console.log(transformedContent);
-
 
                 // Fetch course contents for each folder
                 const contentsMap = {};
                 for (const item of transformedContent) {
                     try {
+                        // Store in localStorage with 1-hour expiry
+                        const expiryTime = Date.now() + (60 * 60 * 1000); // 1 hour from now
+                        localStorage.setItem(`course-${courseId}-expiry`, expiryTime.toString());
                         const folderId = item.folder_id;
                         // api link below needs to be changed later for production
                         const contents = await axios.get(`https://dev.xlearnedu.com:8088/api/courseContentItem/selectAll?folderId=${folderId}`, {
@@ -60,23 +72,28 @@ const CourseUnits = () => {
                             }
                         });
                         // console.log(contents);
-                        contentsMap[item.folder_id] = contents.data.data.map(material => ({
+                        contentsMap[folderId] = contents.data.data.map(material => ({
                             title: material.title,
-                            type: material.type || 'Reading',  // You might want to adjust this mapping
-                            duration: '5 min',  // This might need to come from the API
-                            imgSrc: material.type === 'video' ? '/icons/course/video_content.png' : 
-                                   material.type === 'reading' ? '/icons/course/book_content.png' : 
-                                   '/icons/course/text_content.png',
+                            type: material.type || 'Reading',
+                            duration: '5 min',
+                            imgSrc: material.type === 'video' ? '/icons/course/video_content.png' : material.type === 'reading' ? '/icons/course/book_content.png' : '/icons/course/text_content.png',
                             alt: `${material.type}-icon`,
-                            materialId: material.id
+                            materialId: material.id,
+                            folderId: item.folder_id
                         }));
                     } catch (error) {
-                        console.error(`Error fetching contents for folder ${item.folder_id}:`, error);
+                        console.error("Error fetching course contents:", error);
                         contentsMap[item.folder_id] = [];
                     }
                 }
-                // console.log(contentsMap);
                 setDynamicCourseContents(contentsMap);
+                
+                // Save to localStorage
+                localStorage.setItem(`course-${courseId}`, JSON.stringify({
+                    courseName: course_name.data.data.name,
+                    transformedContent,
+                    contentsMap
+                }));
             } catch (error) {
                 console.error("Error fetching course name:", error);
             }
@@ -266,8 +283,8 @@ const CourseUnits = () => {
                             <>
                                 <div className={styles.horizontalDivider}></div>
                                 <div className={styles.courseUnitsTitleList}>
-                                    {courseContents.map((content, index) => (
-                                        <div className={styles.courseUnitsTitleItem} key={index} onClick={() => navigate(`/course/${CourseDetails[activeUnit].courseId}/${content.materialId}`)}>
+                                    {dynamicCourseContents[CourseDetails[activeUnit]?.folder_id]?.map((content, index) => (
+                                        <div className={styles.courseUnitsTitleItem} key={index} onClick={() => navigate(`/course/${CourseDetails[activeUnit].courseId}/${content.folderId}/${content.materialId}`)}>
                                             <img src={content.imgSrc} alt={content.alt} />
                                             <div className={styles.courseUnitsTitleItemContent}>
                                                 <p>{content.title}</p>
