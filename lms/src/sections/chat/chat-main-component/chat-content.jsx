@@ -181,7 +181,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }];
         setMessages(newMessages);
         setInput('');
-        const tempImageFileObj = imageFileObj;
+        const tempImageSrc = imageSrc;
         const tempFileObj = fileObj;
         removeImage();
         removeFile();
@@ -190,61 +190,39 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         const formData = new FormData();
         formData.append('courseId', '0');
         formData.append('query', input);
-        formData.append('dialogueId', selectedDialogueId);
+        formData.append('dialogueId', '0');
         formData.append('userId', user.id);
-        if (tempImageFileObj) {
-            formData.append('file', tempImageFileObj);
+        if (tempImageSrc) {
+            const mimeType = tempImageSrc.match(/^data:(.*);base64,/)[1];
+            const blob = base64ToBlob(tempImageSrc, mimeType);
+            formData.append('file', blob);
         } else if (tempFileObj) {
             formData.append('file', tempFileObj);
         }
-        try {
-            const response = await axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                    'X-Timezone': getBrowserTimeZone(),
-                    'token': user.accessToken
-                },
-            });
-
+        axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+            'X-Timezone': getBrowserTimeZone(),
+            'token': user.accessToken
+        },
+        })
+        .then(response => {
+            console.log(response);
             setIsLoading(false);
-            setMessages(prev => [...prev, { text: response.data.data.answer, sender: 'chatbot' }]);
+            
+            // Create message object with both text and image if available
+            const newMessage = {
+                text: response.data.data.answer,
+                sender: 'chatbot',
+                imageSrc: response.data.data.imageBase64 ? `data:image/png;base64,${response.data.data.imageBase64}` : null
+            };
+            
+            setMessages(prev => [...prev, newMessage]);
             setIsWriting(true);
-
-            const queryId = response.data.data.queryId;
-            const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
-                headers: {
-                    'token': user.accessToken,
-                    'X-Timezone': getBrowserTimeZone(),
-                },
-            });
-            const promptData = followUp.data.data;
-
-            if (selectedDialogueId === -1) { 
-                setSelectedDialogueId(queryId);
-                setRecentPrompts(prev => [
-                    {
-                    id: promptData.id, 
-                    text: promptData.summary,
-                    group: transformDate(promptData.updateTime),
-                    updateTime: promptData.updateTime,
-                    },
-                    ... prev
-            ]);
-            } else {
-                setRecentPrompts(prev => [
-                    {
-                      id: promptData.id,
-                      text: promptData.summary,
-                      group: transformDate(promptData.updateTime),
-                    },
-                    ...prev.filter(item => item.id !== promptData.id)
-                ]);
-            }
-
-          } catch (error) {
-            console.error('Error during submission:', error);
-            setIsLoading(false); // fail-safe in case error happens early
-        }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
     };
     const handleIconClick = (icon) => {
         if (icon.alt === 'gallery') {
