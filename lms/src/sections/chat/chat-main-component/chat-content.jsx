@@ -226,10 +226,11 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             });
 
             setIsLoading(false);
+            console.log(response.data.data);
             const newMessage = {
                 text: response.data.data.answer,
                 sender: 'chatbot',
-                imageSrc: response.data.data.imageBase64 ? `data:image/png;base64,${response.data.data.imageBase64}` : null
+                imageSrc: response.data.data.imageBase64 ? response.data.data.imageBase64 === "null" ? null : `data:image/png;base64,${response.data.data.imageBase64}` : null
             };
             setMessages(prev => [...prev, newMessage]);
             setIsWriting(true);
