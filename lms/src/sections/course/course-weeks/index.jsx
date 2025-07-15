@@ -79,7 +79,8 @@ const CourseUnits = () => {
                             imgSrc: material.type === 'video' ? '/icons/course/video_content.png' : material.type === 'reading' ? '/icons/course/book_content.png' : '/icons/course/text_content.png',
                             alt: `${material.type}-icon`,
                             materialId: material.id,
-                            folderId: item.folder_id
+                            folderId: item.folder_id,
+                            content: material.content
                         }));
                     } catch (error) {
                         console.error("Error fetching course contents:", error);

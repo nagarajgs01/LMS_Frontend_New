@@ -20,20 +20,21 @@ const CourseWeekDetail = () => {
             setCourseName(cachedCourseName);
             // Get materials for the specific folder    
             const folderContents = contentsMap[folderId] || [];
-            const materials = folderContents.map(content => ({
-                type: content.type.charAt(0).toUpperCase() + content.type.slice(1),
-                typeImg: content.imgSrc,
-                title: content.title,
+            const materials = folderContents.map(material => ({
+                type: material.type.charAt(0).toUpperCase() + material.type.slice(1),
+                typeImg: material.imgSrc,
+                title: material.title,
                 icon: "notStarted",
                 image: "/icons/course/notstarted.png",
-                materialId: content.materialId,
-                folderId: content.folderId
+                materialId: material.materialId,
+                folderId: material.folderId,
+                content: material.content
             }));
 
             setCourseMaterials(materials);
-
+            // console.log(courseMaterials)
             // Find the active material
-            const activeIndex = materials.findIndex(content => content.materialId === materialId);
+            const activeIndex = materials.findIndex(material => material.materialId === materialId);
             if (activeIndex !== -1) {
                 setActiveMaterial(activeIndex);
                 setMaterialName(materials[activeIndex].title);
@@ -153,8 +154,9 @@ const CourseWeekDetail = () => {
                             <div className={styles.courseWeekDetailReading}>
                                 <div className={styles.courseWeekDetailReadingContent}>
                                     <h3>{materialName}</h3>
-                                    <p>In this course, we'll be teaching the concepts of the JavaScript programming language and the cool functions you can use with it in the ProcessingJS library. Before you dig in, here's a brief tour of how we teach programming here on Khan Academy, and how we think you can learn the most. <br></br>
-                                    Normally, we teach on Khan Academy using videos, but here in programming land, we teach with something we call "talk-throughs". A talk-through is like a video, but it's actually interactive- you can pause at any time if you want to play with the code yourself, and you can spin-off if you want to make your own version of what we made. Here's an animated GIF of a talk-through (there will be sound in the actual talk-throughs!):</p>
+                                    {/* <p>In this course, we'll be teaching the concepts of the JavaScript programming language and the cool functions you can use with it in the ProcessingJS library. Before you dig in, here's a brief tour of how we teach programming here on Khan Academy, and how we think you can learn the most. <br></br>
+                                    Normally, we teach on Khan Academy using videos, but here in programming land, we teach with something we call "talk-throughs". A talk-through is like a video, but it's actually interactive- you can pause at any time if you want to play with the code yourself, and you can spin-off if you want to make your own version of what we made. Here's an animated GIF of a talk-through (there will be sound in the actual talk-throughs!):</p> */}
+                                    <p>{courseMaterials[activeMaterial].content}</p>
                                     <img className={styles.sampleReading} src="/icons/course/sample_reading.png" alt="sample-reading" />
                                     <div className={styles.courseWeekDetailDescriptionTranscriptTap}>
                                         <p>Questions</p>
