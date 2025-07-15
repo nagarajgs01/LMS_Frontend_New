@@ -326,8 +326,8 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
                         className={styles.titleInput}
                     />
                     {/* Description Input */}
-                    <div className="flex items-start">
-                        <div className="flex items-center gap-1 ml-[-2.5rem] mt-1">
+                    <div className="flex flex-col items-start relative">
+                        <div className="flex items-center gap-1 ml-[-2.5rem] ">
                             <img className="cursor-pointer" src="/icons/course/add.png" alt="add" />
                             <img className="cursor-pointer mr-2" src="/icons/course/more2.png" onClick={() => setShowFloatingToolbar(true)} alt="more" />
                             {showFloatingToolbar && (
@@ -494,130 +494,49 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
                                 </div>
                             )}
                         </div>
-                        <div className="flex items-start w-full">
+                        {/* Description Textarea */}
+                        <div className="flex items-start w-full mt-[-1.2rem]">
                             {details.description === "" && (
                                     <img className="w-5 h-5 mr-2" src="/icons/course/edit-3.png" alt="edit-icon"/>
                             )}
                             <textarea
                                     ref={textareaRef}
-                                    className={styles.descriptionTextarea}
                                     placeholder="Write Course Description..."
-                                    style={{
-                                        minHeight: '100px',
-                                        outline: 'none',
-                                        background: 'white',
-                                        border: 'none',
-                                        cursor: 'text',
-                                    }}
+                                    className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
                                     onChange={(e) => handleChange('description', e.target.value)}
                                     value={details.description}
                             />
                         </div>
-                    </div>
-                    {/* Description Textarea */}
-                    <div className={styles.descriptionContainer}>
-                        <div className={styles.descriptionWrapper} style={{ position: 'relative', display: 'flex', flexDirection: 'column', width: '100%' }}>
-                            {/* Row above the text box: pencil/paper icon and Actions button, with relative parent for dropdown */}
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, position: 'relative' }}>
-                                <img className="w-5 h-5" src="/icons/course/edit-3.png" alt="edit-icon" />
-                                <button
-                                    style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: 8, padding: '6px 14px', fontWeight: 500, color: '#4A5568', cursor: 'pointer' }}
-                                    onClick={() => setShowActionsDropdown(v => !v)}
-                                >
-                                    <img src="/icons/chat/announcement-icon.png" alt="Actions" style={{ width: 18, height: 18 }} />
-                                    Actions
-                                </button>
-                                {showActionsDropdown && (
-                                    <div
-                                        ref={actionsDropdownRef}
-                                        style={{
-                                            position: 'absolute',
-                                            top: '100%',
-                                            left: 36, // aligns with Actions button (adjust if needed)
-                                            background: '#fff',
-                                            borderRadius: 12,
-                                            boxShadow: '0 4px 24px rgba(0,0,0,0.10)',
-                                            minWidth: 180,
-                                            zIndex: 3000,
-                                            padding: '8px 0',
-                                            border: '1px solid #E2E8F0',
-                                            marginTop: 8,
-                                        }}
-                                    >
-                                        <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/ai-helper.png" alt="Ask AI" style={{ width: 18, height: 18 }} /> Ask AI</div>
-                                        <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/chat/hashtag-icon.png" alt="Mention" style={{ width: 18, height: 18 }} /> Mention</div>
-                                        <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/chat/cut.png" alt="Duplicate" style={{ width: 18, height: 18 }} /> Duplicate</div>
-                                        <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/chat/group-icon.png" alt="Turn into" style={{ width: 18, height: 18 }} /> Turn into</div>
-                                        <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/chat/document.png" alt="Delete" style={{ width: 18, height: 18 }} /> Delete</div>
-                                        <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/add-content/text-bold.png" alt="Color" style={{ width: 18, height: 18 }} /> Color</div>
-                                    </div>
-                                )}
+                        {/* AI Writer */}
+                        {details.description === "" && (
+                            <div className="text-base text-gray-400 w-full cursor-pointer flex items-center hover:bg-[rgba(226,232,240,1)] rounded-md p-2" onClick={() => setShowAITypeBox(true)}>
+                                <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" />
+                                <span>Write an article about</span>
                             </div>
-                            <textarea
-                                className={styles.descriptionTextarea}
-                                placeholder="Write something here..."
-                                style={{
-                                    minHeight: '100px',
-                                    outline: 'none',
-                                    background: 'white',
-                                    borderRadius: 8,
-                                    padding: 8,
-                                    border: '1px solid #E2E8F0',
-                                    cursor: 'text',
-                                    marginBottom: 12,
-                                }}
-                                onChange={(e) => handleChange('description', e.target.value)}
-                                value={details.description}
-                            />
-                            <div style={{ width: '100%' }}>
-                                <div
-                                    className={styles.aiWriter}
-                                    onClick={() => setShowAITypeBox(true)}
-                                    style={{ cursor: 'pointer', background: 'none', display: 'flex', alignItems: 'center', color: '#566FE8', fontWeight: 500 }}
-                                >
-                                    <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" style={{ width: 20, height: 20, marginRight: 8 }} />
-                                    <span>Start Writing with AI..</span>
+                        )}
+                        {showAITypeBox && (
+                            <div ref={aiTypeBoxRef} className="absolute left-0 top-full bg-white rounded-[12px] shadow-[0_4px_24px_rgba(0,0,0,0.10)] min-w-[220px] z-[100] py-2">
+                                <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
+                                    <Document size="24" color="#23272E" style={{ marginRight: 12 }} />
+                                    <span className={styles.aiTypeText}>Essay</span>
                                 </div>
-                                {showAITypeBox && (
-                                    <div
-                                        ref={aiTypeBoxRef}
-                                        className={styles.aiTypeBox}
-                                        style={{
-                                            position: 'absolute',
-                                            left: 0,
-                                            top: '100%',
-                                            marginTop: 8,
-                                            background: '#fff',
-                                            borderRadius: 12,
-                                            boxShadow: '0 4px 24px rgba(0,0,0,0.10)',
-                                            minWidth: 220,
-                                            zIndex: 100,
-                                            padding: '8px 0',
-                                        }}
-                                    >
-                                        <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
-                                            <Document size="24" color="#23272E" style={{ marginRight: 12 }} />
-                                            <span className={styles.aiTypeText}>Essay</span>
-                                        </div>
-                                        <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
-                                            <Task size="24" color="#23272E" style={{ marginRight: 12 }} />
-                                            <span className={styles.aiTypeText}>Outline</span>
-                                        </div>
-                                        <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
-                                            <Book size="24" color="#23272E" style={{ marginRight: 12 }} />
-                                            <span className={styles.aiTypeText}>Case Study</span>
-                                        </div>
-                                        <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
-                                            <DocumentText size="24" color="#23272E" style={{ marginRight: 12 }} />
-                                            <span className={styles.aiTypeText}>Article</span>
-                                        </div>
-                                    </div>
-                                )}
+                                <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
+                                    <Task size="24" color="#23272E" style={{ marginRight: 12 }} />
+                                    <span className={styles.aiTypeText}>Outline</span>
+                                </div>
+                                <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
+                                    <Book size="24" color="#23272E" style={{ marginRight: 12 }} />
+                                    <span className={styles.aiTypeText}>Case Study</span>
+                                </div>
+                                <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
+                                    <DocumentText size="24" color="#23272E" style={{ marginRight: 12 }} />
+                                    <span className={styles.aiTypeText}>Article</span>
+                                </div>
                             </div>
-                            {/* {showFloatingToolbar && ( */}
-                        </div>
+                        )}
                     </div>
                     {/* File Upload */}
+                    <div className="mt-20"/>
                     <FileUpload />
                 </div>
                 {/* Publish Button */}
@@ -726,3 +645,114 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
 };
 
 export default CourseContentModal;
+
+
+
+
+
+/*
+
+// Description Textarea 
+<div className={styles.descriptionContainer}>
+<div className={styles.descriptionWrapper} style={{ position: 'relative', display: 'flex', flexDirection: 'column', width: '100%' }}>
+    // Row above the text box: pencil/paper icon and Actions button, with relative parent for dropdown 
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, position: 'relative' }}>
+        <img className="w-5 h-5" src="/icons/course/edit-3.png" alt="edit-icon" />
+        <button
+            style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#F7F8FA', border: '1px solid #E2E8F0', borderRadius: 8, padding: '6px 14px', fontWeight: 500, color: '#4A5568', cursor: 'pointer' }}
+            onClick={() => setShowActionsDropdown(v => !v)}
+        >
+            <img src="/icons/chat/announcement-icon.png" alt="Actions" style={{ width: 18, height: 18 }} />
+            Actions
+        </button>
+        {showActionsDropdown && (
+            <div
+                ref={actionsDropdownRef}
+                style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 36, // aligns with Actions button (adjust if needed)
+                    background: '#fff',
+                    borderRadius: 12,
+                    boxShadow: '0 4px 24px rgba(0,0,0,0.10)',
+                    minWidth: 180,
+                    zIndex: 3000,
+                    padding: '8px 0',
+                    border: '1px solid #E2E8F0',
+                    marginTop: 8,
+                }}
+            >
+                <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/ai-helper.png" alt="Ask AI" style={{ width: 18, height: 18 }} /> Ask AI</div>
+                <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/chat/hashtag-icon.png" alt="Mention" style={{ width: 18, height: 18 }} /> Mention</div>
+                <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/chat/cut.png" alt="Duplicate" style={{ width: 18, height: 18 }} /> Duplicate</div>
+                <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/chat/group-icon.png" alt="Turn into" style={{ width: 18, height: 18 }} /> Turn into</div>
+                <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/chat/document.png" alt="Delete" style={{ width: 18, height: 18 }} /> Delete</div>
+                <div style={{ padding: '10px 20px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }} onClick={() => setShowActionsDropdown(false)}><img src="/icons/add-content/text-bold.png" alt="Color" style={{ width: 18, height: 18 }} /> Color</div>
+            </div>
+        )}
+    </div>
+    <textarea
+        className={styles.descriptionTextarea}
+        placeholder="Write something here..."
+        style={{
+            minHeight: '100px',
+            outline: 'none',
+            background: 'white',
+            borderRadius: 8,
+            padding: 8,
+            border: '1px solid #E2E8F0',
+            cursor: 'text',
+            marginBottom: 12,
+        }}
+        onChange={(e) => handleChange('description', e.target.value)}
+        value={details.description}
+    />
+    <div style={{ width: '100%' }}>
+        <div
+            className={styles.aiWriter}
+            onClick={() => setShowAITypeBox(true)}
+            style={{ cursor: 'pointer', background: 'none', display: 'flex', alignItems: 'center', color: '#566FE8', fontWeight: 500 }}
+        >
+            <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" style={{ width: 20, height: 20, marginRight: 8 }} />
+            <span>Start Writing with AI..</span>
+        </div>
+        {showAITypeBox && (
+            <div
+                ref={aiTypeBoxRef}
+                className={styles.aiTypeBox}
+                style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: '100%',
+                    marginTop: 8,
+                    background: '#fff',
+                    borderRadius: 12,
+                    boxShadow: '0 4px 24px rgba(0,0,0,0.10)',
+                    minWidth: 220,
+                    zIndex: 100,
+                    padding: '8px 0',
+                }}
+            >
+                <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
+                    <Document size="24" color="#23272E" style={{ marginRight: 12 }} />
+                    <span className={styles.aiTypeText}>Essay</span>
+                </div>
+                <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
+                    <Task size="24" color="#23272E" style={{ marginRight: 12 }} />
+                    <span className={styles.aiTypeText}>Outline</span>
+                </div>
+                <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
+                    <Book size="24" color="#23272E" style={{ marginRight: 12 }} />
+                    <span className={styles.aiTypeText}>Case Study</span>
+                </div>
+                <div className={styles.aiTypeOption} onClick={() => setShowAITypeBox(false)}>
+                    <DocumentText size="24" color="#23272E" style={{ marginRight: 12 }} />
+                    <span className={styles.aiTypeText}>Article</span>
+                </div>
+            </div>
+        )}
+    </div>
+    // {showFloatingToolbar && ( 
+</div>
+</div>
+*/

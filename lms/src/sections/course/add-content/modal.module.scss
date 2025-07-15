@@ -107,27 +107,6 @@
     flex-grow: 1;
 }
 
-.descriptionTextarea {
-    width: 100%;
-    height: 100%;
-    resize: none;
-    border: none;
-    background-color: transparent;
-    min-height: 100px;
-
-    &:focus {
-        outline: none;
-    }
-}
-
-.aiWriter {
-    font-size: 1rem;
-    color: #A0AEC0;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    margin-top: 0.5rem;
-}
 
 .modalFooter {
     display: flex;
@@ -165,10 +144,6 @@
     &:hover {
         background-color: rgba(86, 111, 232, 0.8);
     }
-}
-
-.aiTypeBox {
-    // ...existing styles...
 }
 
 .aiTypeOption {
