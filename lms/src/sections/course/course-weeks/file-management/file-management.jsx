@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import styles from "./file-management.module.scss";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../../contexts/AuthContext";
 
 const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
 
@@ -27,44 +28,44 @@ const CourseFileManagement = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selected, setSelected] = useState([]);
   const [selectAll, setSelectAll] = useState(false);
+  const { user } = useAuth();
+  const [expandedRowId, setExpandedRowId] = useState(null);
+  const [expandedGrade, setExpandedGrade] = useState(null);
+  const [expandedLoading, setExpandedLoading] = useState(false);
+  const [expandedError, setExpandedError] = useState("");
+  const [assignments, setAssignments] = useState([]);
 
-  // Fetch files from API
+  // Fetch assignments for the course
+  useEffect(() => {
+    if (!courseId) return;
+    console.log('API_DOMAIN:', API_DOMAIN);
+    console.log('Full URL:', `${API_DOMAIN}/assignment/selectByCourseId/${courseId}`);
+    axios
+      .get(`${API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
+        headers: { 
+          token: `${user.accessToken}`,
+          'X-Timezone': 'America/Los_Angeles'
+        }
+      })
+      .then((res) => {
+        console.log('Success:', res.data);
+        setAssignments(Array.isArray(res.data.data) ? res.data.data : []);
+      })
+      .catch((error) => {
+        console.error('Error:', error);
+        setAssignments([]);
+      });
+  }, [courseId, user.accessToken]);
+
+  // Use assignments as the data source for the table
   useEffect(() => {
     setLoading(true);
-    if (courseId) {
-      // Fetch files for a specific course
-      axios
-        // .get(`${API_DOMAIN}/diskFiles/selectById/${courseId}`)
-        .get(`${API_DOMAIN}/diskFiles/selectAll`)
-        .then((res) => {
-          // API returns a single file object or null, so wrap in array if needed
-          // const fileData = res.data.data ? [res.data.data] : [];
-          const fileData = res.data.data ? res.data.data : [];
-          setFiles(fileData);
-          setLoading(false);
-        })
-        .catch(() => {
-          setFiles([]);
-          setLoading(false);
-        });
-    } else {
-      // Fallback: fetch all files (with filter/search)
-      const params = {};
-      if (filter !== "All File") params.category = filter;
-      if (search) params.name = search;
-      axios
-        .get(`${API_DOMAIN}/diskFiles/selectAll`, { params })
-        .then((res) => {
-          const fileArray = Array.isArray(res.data.data) ? res.data.data : [];
-          setFiles(fileArray);
-          setLoading(false);
-        })
-        .catch(() => {
-          setFiles([]);
-          setLoading(false);
-        });
-    }
-  }, [courseId, filter, search]);
+    let filtered = assignments;
+    if (filter !== "All File") filtered = filtered.filter(a => a.category === filter);
+    if (search) filtered = filtered.filter(a => a.title.toLowerCase().includes(search.toLowerCase()));
+    setFiles(filtered);
+    setLoading(false);
+  }, [assignments, filter, search]);
 
 
   // pagination
@@ -148,6 +149,41 @@ const CourseFileManagement = () => {
     downloadFiles(selected);
   };
 
+  const handleRowClick = async (file) => {
+    if (expandedRowId === file.id) {
+      setExpandedRowId(null);
+      return;
+    }
+    setExpandedRowId(file.id);
+    setExpandedGrade(null);
+    setExpandedError("");
+    setExpandedLoading(true);
+    try {
+      // Find assignment for this file (by name or id, adjust as needed)
+      const assignment = assignments.find(a => a.title === file.name || a.id === file.assignmentId);
+      if (!assignment) {
+        setExpandedGrade("No assignment info");
+        setExpandedLoading(false);
+        return;
+      }
+      if (!assignment.gradePublish) {
+        setExpandedGrade("Grade not posted");
+        setExpandedLoading(false);
+        return;
+      }
+      // Use file.id as the submission id for selectById
+      const res = await axios.get(`${API_DOMAIN}/assignmentSubmission/selectById/${file.id}`, {
+        headers: { token: `${user.accessToken}` }
+      });
+      const data = res.data.data;
+      setExpandedGrade(data?.grade ?? "No grade found");
+    } catch (e) {
+      setExpandedError("Failed to fetch grade");
+    } finally {
+      setExpandedLoading(false);
+    }
+  };
+
   // Table rendering
   return (
     <>
@@ -227,38 +263,50 @@ const CourseFileManagement = () => {
           ) : files.length === 0 ? (
             <tr><td colSpan={7}>No files found.</td></tr>
           ) : (
-            paginatedFiles.map((file) => (
+            paginatedFiles.flatMap((file) => [
               <tr key={file.id}>
                 <td>
                   <input
                     type="checkbox"
                     checked={selected.some(item => item.id === file.id)}
-                    onChange={() => handleSelect(file.id, file.path)}
+                    onChange={() => handleSelect(file.id, file.filePath)} // filePath may not exist, adapt if needed
                   />
                 </td>
-                {/* <td className={styles.fileNameCell}>
-                  {file.name.length > 40 ? (
-                    <>
-                      {file.name.slice(0, 40)}-
-                      <br />
-                      {file.name.slice(40)}
-                    </>
-                  ) : (
-                    file.name
-                  )}
-                </td> */}
-                <td>{file.name}</td>
+                <td
+                  style={{ cursor: "pointer", color: "#222", fontWeight: 500 }}
+                  onClick={() => handleRowClick(file)}
+                >
+                  {file.title}
+                </td>
                 <td>
                   <span style={{ color: FILE_TYPES.find(t => t.label === file.category)?.color || '#64748B', fontWeight: 700 }}>
                     &#9679;
                   </span> {file.category}
                 </td>
-                <td>{file.courseName}</td>
-                <td>{file.createTime ? new Date(file.createTime).toLocaleDateString() : ''}</td>
-                <td>{file.size ? Math.round(file.size) : '--'}</td>
+                <td>{file.courseName || ''}</td>
+                <td>{file.start ? new Date(file.start).toLocaleDateString() : (file.due ? new Date(file.due).toLocaleDateString() : '')}</td>
+                <td>--</td>
                 <td>...</td>
-              </tr>
-            ))
+              </tr>,
+              expandedRowId === file.id && (
+                <tr key={file.id + "-expanded"}>
+                  <td colSpan={7} style={{ background: "#F5F6FA", color: "#222", padding: 0 }}>
+                    <div style={{ padding: "18px 28px", borderRadius: "0 0 10px 10px", minHeight: 40 }}>
+                      <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6, color: '#444' }}>Score Details</div>
+                      {expandedLoading ? (
+                        <p style={{ fontSize: 14, margin: 0 }}>Loading...</p>
+                      ) : expandedError ? (
+                        <p style={{ color: '#f55', fontSize: 16, fontWeight: 500, margin: 0 }}>{expandedError}</p>
+                      ) : (
+                        <div style={{ fontSize: 18, fontWeight: 500, margin: 0, color: '#222' }}>
+                          {expandedGrade}
+                        </div>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )
+            ])
           )}
         </tbody>
       </table>
@@ -301,15 +349,6 @@ const CourseFileManagement = () => {
                     </select>
                 </div>
             </div>
-      {/* <div className={styles.pagination}>
-        <span>Showing {files.length} of 1,473</span>
-        <div className={styles.paginationControls}>
-          <button disabled={page === 1} onClick={() => setPage(page - 1)}>&lt;</button>
-          <span>{page}</span>
-          <button onClick={() => setPage(page + 1)}>&gt;</button>
-        </div>
-        <span>Lines per page: 7/12</span>
-      </div> */}
     </div>
     </>
   );
