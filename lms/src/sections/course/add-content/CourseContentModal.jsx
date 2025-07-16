@@ -3,7 +3,7 @@ import styles from './modal.module.scss';
 import { DocumentText, Document, Video, Clock, ArrowDown2, Task, Book, Link2, More } from 'iconsax-react';
 import FileUpload from '../../dashboard/new-content/create-content/file-upload';
 
-const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
+const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, currentCourseId }) => {
     const [details, setDetails] = useState(initialDetails);
     const textareaRef = useRef(null);
     const [showAIBox, setShowAIBox] = useState(false);
@@ -541,7 +541,7 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
                 </div>
                 {/* Publish Button */}
                 <div className={styles.modalFooter}>
-                    <button className={styles.publishButtonDraft} onClick={handleSave}>Publish</button>
+                    <button className={styles.publishButtonDraft} onClick={handleSave}>Save as draft</button>
                     <button className={styles.publishButton} onClick={handleSave}>Publish</button>
                 </div>
             </div>

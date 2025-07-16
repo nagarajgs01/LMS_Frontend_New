@@ -11,6 +11,7 @@ const AddContent = () => {
     const { user } = useAuth();
     const [activeIndex, setActiveIndex] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [currentCourseId, setCurrentCourseId] = useState(null);
     // course info
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
@@ -96,11 +97,21 @@ const AddContent = () => {
                 teacherEmail: courseInfo.teacherEmail,
                 description: courseInfo.description
             };
-            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/course/add`, payload, {
-                headers: {
-                    'token': user.accessToken
-                }
-            });
+            if (currentCourseId) {
+                payload.id = currentCourseId;
+                let response;
+                response = await axios.put(`${VITE_COURSE_API_DOMAIN}/course/update`, payload, {
+                    headers: {
+                        'token': user.accessToken
+                    }
+                });
+            } else {
+                response = await axios.post(`${VITE_COURSE_API_DOMAIN}/course/add`, payload, {
+                    headers: {
+                        'token': user.accessToken
+                    }
+                });
+            }
             if(response.data.code === "200") {
                 alert(`${payload.name} published successfully`);
                 navigate("/course");
@@ -276,6 +287,7 @@ const AddContent = () => {
                 initialDetails={activeIndex !== null ? courseDetails[activeIndex] : courseInfo}
                 onSave={handleSaveModal}
                 ref={courseContentModealRef}
+                currentCourseId={currentCourseId}
             />
         </div>
     )
