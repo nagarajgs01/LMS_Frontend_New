@@ -5,6 +5,17 @@ import FileUpload from '../../dashboard/new-content/create-content/file-upload';
 
 const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
     const [details, setDetails] = useState(initialDetails);
+    const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
+    const description = hasContents ? details.contents[0].description : details.description;
+    const title = hasContents ? details.description : details.title; 
+    const handleChangeContentFn = hasContents
+    ? (e) => handleChangeContent(0, 'description', e.target.value)
+    : (e) => handleChange('description', e.target.value);
+
+    const handleChangeFn = hasContents
+    ? (e) => handleChange('description', e.target.value)
+    : (e) => handleChange('title', e.target.value);
+    
     const textareaRef = useRef(null);
     const [showAIBox, setShowAIBox] = useState(false);
     const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -28,7 +39,6 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
     const [showBasicBlocks, setShowBasicBlocks] = useState(false);
     const [basicBlocksPos, setBasicBlocksPos] = useState({ x: 0, y: 0 });
     const basicBlocksRef = useRef(null);
-
     const textColors = [
         '#000000', '#616161', '#A3A4A7', '#4F39C7', '#5143DE', '#26847C',
         '#16AD7F', '#D4309C', '#F270C0', '#E55228', '#FCA603', '#2B9FDA',
@@ -69,6 +79,10 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
 
     const handleChange = (field, value) => {
         setDetails(prev => ({ ...prev, [field]: value }));
+    };
+
+    const handleChangeContent = (index, field, value) => {
+        setDetails(prev => ({ ...prev, contents: [...prev.contents.slice(0, index), { [field]: value }, ...prev.contents.slice(index + 1)] }));
     };
 
     const handleSave = () => {
@@ -320,8 +334,8 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
                     {/* Title Input */}
                     <input
                         type="text"
-                        value={details.title}
-                        onChange={(e) => handleChange('title', e.target.value)}
+                        value={title}
+                        onChange={handleChangeFn}
                         placeholder="Enter a course title"
                         className={styles.titleInput}
                     />
@@ -496,23 +510,23 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
                         </div>
                         {/* Description Textarea */}
                         <div className="flex items-start w-full mt-[-1.2rem]">
-                            {details.description === "" && (
-                                    <img className="w-5 h-5 mr-2" src="/icons/course/edit-3.png" alt="edit-icon"/>
+                            {description === "" && (
+                                <img className="w-5 h-5 mr-2" src="/icons/course/edit-3.png" alt="edit-icon"/>
                             )}
                             <textarea
                                     ref={textareaRef}
                                     placeholder="Write Course Description..."
                                     className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
-                                    onChange={(e) => handleChange('description', e.target.value)}
-                                    value={details.description}
+                                    onChange={handleChangeContentFn}
+                                    value={description}
                             />
                         </div>
                         {/* AI Writer */}
-                        {details.description === "" && (
-                            <div className="text-base text-gray-400 w-full cursor-pointer flex items-center hover:bg-[rgba(226,232,240,1)] rounded-md p-2" onClick={() => setShowAITypeBox(true)}>
+                        {description === "" && (
+                        <div className="text-base text-gray-400 w-full cursor-pointer flex items-center hover:bg-[rgba(226,232,240,1)] rounded-md p-2" onClick={() => setShowAITypeBox(true)}>
                                 <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" />
                                 <span>Write an article about</span>
-                            </div>
+                        </div>
                         )}
                         {showAITypeBox && (
                             <div ref={aiTypeBoxRef} className="absolute left-0 top-full bg-white rounded-[12px] shadow-[0_4px_24px_rgba(0,0,0,0.10)] min-w-[220px] z-[100] py-2">

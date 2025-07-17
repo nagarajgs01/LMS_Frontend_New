@@ -28,9 +28,9 @@ const AddContent = () => {
     // course details info (weeks)
     const [courseDetails, setCourseDetails] = useState([
         {
-            unit: "UNT 1",
-            title: "",
-            description: ""
+            name: "UNT 1",
+            description: "",
+            contents: [{description: "", file: null}]
         }
     ])
     const textareaRef = useRef(null); // for course content
@@ -78,6 +78,11 @@ const AddContent = () => {
         newDetails[index][field] = value;
         setCourseDetails(newDetails);
     };
+    const updateCourseDetailContent = (index, field, value) => {
+        const newDetails = [...courseDetails];
+        newDetails[index].contents[0][field] = value;
+        setCourseDetails(newDetails);
+    }
     const updateCourseInfo = (field, value) => {
         const newInfo = {...courseInfo};
         newInfo[field] = value;
@@ -88,6 +93,18 @@ const AddContent = () => {
         try {
             const response = await handleCourseAdd();
             if(response.data.code === "200") {
+                console.log(response);
+                const courseId = response.data.data.courseId;
+
+                for(let i = 0; i < courseDetails.length; i++) {
+                    const courseContentResponse = await handleContentAdd(courseId, courseDetails[i].description, courseDetails[i].name);
+                    if(courseContentResponse.data.code === "200") {
+                        console.log(courseContentResponse);
+                        const courseContentId = courseContentResponse.data.data.courseContentId;
+                        handleContentItemAdd(courseContentId, courseDetails[i].contents[0].description, courseDetails[i].description);
+                    }
+                }
+                
                 alert(`${courseInfo.title} published successfully`);
                 navigate("/course");
             } else {
@@ -121,14 +138,16 @@ const AddContent = () => {
         } catch (error) {
             console.error("Error publishing a course:", error);
         }
+    
     }
-    const handleContentAdd = async () => {
+    const handleContentAdd = async ( courseId, description, title ) => {
         try {
             const payload = {
-                name: courseInfo.title,
-                courseCode: courseInfo.courseCode,
+                courseId: courseId,
+                description: description,
+                name: title
             }
-            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/course/add-content`, payload, {
+            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContent/add`, payload, {
                 headers: {
                     'token': user.accessToken
                 }
@@ -136,6 +155,43 @@ const AddContent = () => {
             return response;
         } catch (error) {
             console.error("Error adding a course content:", error);
+        }
+    }
+    const handleContentItemAdd = async (courseContentId, description, title) => {
+        try {
+            const payload = {
+                content: description,
+                folderId: courseContentId,
+                title: title,
+                type: "link"
+            }
+            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContentItem/add`, payload, {
+                headers: {
+                    'token': user.accessToken
+                }
+            });
+            return response;
+        } catch (error) {
+            console.error("Error adding a course content item:", error);
+        }
+    }
+
+    const handleContentItemAddWithFile = async (courseId, description, title, file) => {
+        try {
+            const payload = {
+                courseId: courseId,
+                description: description,
+                name: title,
+                file: file
+            }
+            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContentItem/add`, payload, {
+                headers: {
+                    'token': user.accessToken
+                }
+            });
+            return response;
+        } catch (error) {
+            console.error("Error adding a course content item with file:", error);
         }
     }
     // handle update a course with details (title, description, etc)
@@ -166,9 +222,11 @@ const AddContent = () => {
 
     const handleSaveModal = (updatedDetails) => {
         if (activeIndex !== null) {
+            console.log(updatedDetails);
             const newDetails = [...courseDetails];
             newDetails[activeIndex] = updatedDetails;
             setCourseDetails(newDetails);
+            console.log(newDetails);
         } else {
             setCourseInfo(updatedDetails);
         }
@@ -236,22 +294,22 @@ const AddContent = () => {
                                 <div className={styles.courseUnitsItemHeader}>
                                     <input
                                         type="text"
-                                        value={detail.unit}
-                                        onChange={(e) => updateCourseDetail(index, 'unit', e.target.value)}
-                                        className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.unit === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"}`}
+                                        value={detail.name}
+                                        onChange={(e) => updateCourseDetail(index, 'name', e.target.value)}
+                                        className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"}`}
                                         placeholder="Unit"
                                     />
                                     <input
                                         type="text"
-                                        value={detail.title}
-                                        onChange={(e) => updateCourseDetail(index, 'title', e.target.value)}
-                                        className={`bg-transparent border-none focus:outline-none ${detail.title === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
+                                        value={detail.description}
+                                        onChange={(e) => updateCourseDetail(index, 'description', e.target.value)}
+                                        className={`bg-transparent border-none focus:outline-none ${detail.description === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
                                         placeholder="Add new UNT"
                                     />
                                 </div>
                                 {true ? ( // TODO: change to check if the unit is published
                                     <button className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-[#F1F4F9] cursor-pointer transition-colors duration-200 "bg-[rgba(226,232,240,1)]"`}
-                                            onClick={() => setCourseDetails([...courseDetails, {unit: "UNT " + (courseDetails.length + 1), title: "", description: ""}])}
+                                            onClick={() => setCourseDetails([...courseDetails, {name: "UNT " + (courseDetails.length + 1), description: "", contents: [{description: "", file: null}]}])}
                                     >
                                         <span className="text-2xl">+</span>
                                     </button>
@@ -273,11 +331,11 @@ const AddContent = () => {
                             <h3 className={styles.courseContentTitle}>Course Content</h3>
                             <input
                                 type="text"
-                                value={activeIndex !== null ? courseDetails[activeIndex].title : courseInfo.title}
+                                value={activeIndex !== null ? courseDetails[activeIndex].description : courseInfo.title}
                                 onChange={(e) =>
                                     {
                                         if (activeIndex !== null) {
-                                            updateCourseDetail(activeIndex, 'title', e.target.value)
+                                            updateCourseDetail(activeIndex, 'description', e.target.value)
                                         } else {
                                             updateCourseInfo('title', e.target.value)
                                         }
@@ -287,7 +345,7 @@ const AddContent = () => {
                                 className={styles.untitledPageInput}
                             />
                             <div className={styles.descriptionWrapper}>
-                                {(activeIndex !== null ? courseDetails[activeIndex].description === "" : courseInfo.description === "") && (
+                                {(activeIndex !== null ? courseDetails[activeIndex].contents[0].description === "" : courseInfo.description === "") && (
                                     <img
                                         className="w-5 h-5 flex-start"
                                         src="/icons/course/edit-3.png"
@@ -296,10 +354,10 @@ const AddContent = () => {
                                 )}
                                 <textarea
                                     ref={textareaRef}
-                                    value={activeIndex !== null ? courseDetails[activeIndex].description : courseInfo.description}
+                                    value={activeIndex !== null ? courseDetails[activeIndex].contents[0].description : courseInfo.description}
                                     onChange={(e) => {   
                                         if (activeIndex !== null) {
-                                            updateCourseDetail(activeIndex, 'description', e.target.value)
+                                            updateCourseDetailContent(activeIndex, 'description', e.target.value)
                                             resize()
                                         } else {
                                             updateCourseInfo('description', e.target.value)
@@ -309,7 +367,7 @@ const AddContent = () => {
                                     placeholder="Write something here.."
                                 />
                             </div>
-                            { (activeIndex !== null ? courseDetails[activeIndex].description === "" : courseInfo.description === "") && (
+                            { (activeIndex !== null ? courseDetails[activeIndex].contents[0].description === "" : courseInfo.description === "") && (
                                 <div className="text-base text-gray-400 cursor-pointer flex items-center mb-5">
                                     <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" />
                                     <span>Start writing with AI..</span>
