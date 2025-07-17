@@ -11,7 +11,7 @@ const AddContent = () => {
     const { user } = useAuth();
     const [activeIndex, setActiveIndex] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [currentCourseId, setCurrentCourseId] = useState(null);
+    // const [currentCourseId, setCurrentCourseId] = useState(null);
     // course info
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
@@ -83,7 +83,22 @@ const AddContent = () => {
         newInfo[field] = value;
         setCourseInfo(newInfo);
     };
+    // handle publish a general course
     const handlePublish = async () => {
+        try {
+            const response = await handleCourseAdd();
+            if(response.data.code === "200") {
+                alert(`${courseInfo.title} published successfully`);
+                navigate("/course");
+            } else {
+                alert("Error publishing course");
+            }
+        } catch (error) {
+            console.error("Error publishing course:", error);
+        }
+    }
+    // handle add a course with details (title, description, etc)
+    const handleCourseAdd = async () => {
         try {
             const payload = {
                 name: courseInfo.title,
@@ -97,31 +112,58 @@ const AddContent = () => {
                 teacherEmail: courseInfo.teacherEmail,
                 description: courseInfo.description
             };
-            if (currentCourseId) {
-                payload.id = currentCourseId;
-                let response;
-                response = await axios.put(`${VITE_COURSE_API_DOMAIN}/course/update`, payload, {
-                    headers: {
-                        'token': user.accessToken
-                    }
-                });
-            } else {
-                response = await axios.post(`${VITE_COURSE_API_DOMAIN}/course/add`, payload, {
-                    headers: {
-                        'token': user.accessToken
-                    }
-                });
-            }
-            if(response.data.code === "200") {
-                alert(`${payload.name} published successfully`);
-                navigate("/course");
-            } else {
-                alert("Error publishing course");
-            }
+            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/course/add`, payload, {
+                headers: {
+                    'token': user.accessToken
+                }
+            });
+            return response;
         } catch (error) {
-            console.error("Error publishing course:", error);
+            console.error("Error publishing a course:", error);
         }
     }
+    const handleContentAdd = async () => {
+        try {
+            const payload = {
+                name: courseInfo.title,
+                courseCode: courseInfo.courseCode,
+            }
+            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/course/add-content`, payload, {
+                headers: {
+                    'token': user.accessToken
+                }
+            });
+            return response;
+        } catch (error) {
+            console.error("Error adding a course content:", error);
+        }
+    }
+    // handle update a course with details (title, description, etc)
+    // const handleCourseUpdate = async () => {
+    //     try {
+    //         const payload = {
+    //             name: courseInfo.title,
+    //             courseCode: courseInfo.courseCode,
+    //             teacherId: courseInfo.teacherId,
+    //             // instructorName: courseInfo.instructorName,
+    //             school: courseInfo.school,
+    //             semester: courseInfo.semester,
+    //             teacherName: courseInfo.teacherName,
+    //             teacherPhone: courseInfo.teacherPhone,
+    //             teacherEmail: courseInfo.teacherEmail,
+    //             description: courseInfo.description
+    //         };
+    //         const response = await axios.put(`${VITE_COURSE_API_DOMAIN}/course/update`, payload, {
+    //             headers: {
+    //                 'token': user.accessToken
+    //             }
+    //         });
+    //         return response;
+    //     } catch (error) {
+    //         console.error("Error updating a course:", error);
+    //     }
+    // }   
+
     const handleSaveModal = (updatedDetails) => {
         if (activeIndex !== null) {
             const newDetails = [...courseDetails];
