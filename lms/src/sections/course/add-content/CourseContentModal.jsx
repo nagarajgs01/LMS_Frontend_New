@@ -3,7 +3,7 @@ import styles from './modal.module.scss';
 import { DocumentText, Document, Video, Clock, ArrowDown2, Task, Book, Link2, More } from 'iconsax-react';
 import FileUpload from '../../dashboard/new-content/create-content/file-upload';
 
-const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, currentCourseId }) => {
+const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
     const [details, setDetails] = useState(initialDetails);
     const textareaRef = useRef(null);
     const [showAIBox, setShowAIBox] = useState(false);

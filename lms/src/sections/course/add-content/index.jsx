@@ -329,7 +329,6 @@ const AddContent = () => {
                 initialDetails={activeIndex !== null ? courseDetails[activeIndex] : courseInfo}
                 onSave={handleSaveModal}
                 ref={courseContentModealRef}
-                currentCourseId={currentCourseId}
             />
         </div>
     )
