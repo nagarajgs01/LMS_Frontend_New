@@ -92,27 +92,74 @@ const AddContent = () => {
     const handlePublish = async () => {
         try {
             const response = await handleCourseAdd();
-            if(response.data.code === "200") {
-                console.log(response);
-                const courseId = response.data.data.courseId;
-
-                for(let i = 0; i < courseDetails.length; i++) {
-                    const courseContentResponse = await handleContentAdd(courseId, courseDetails[i].description, courseDetails[i].name);
-                    if(courseContentResponse.data.code === "200") {
-                        console.log(courseContentResponse);
-                        const courseContentId = courseContentResponse.data.data.courseContentId;
-                        handleContentItemAdd(courseContentId, courseDetails[i].contents[0].description, courseDetails[i].description);
+          
+            if (response.data.code !== "200") {
+              alert("Error publishing course");
+              return;
+            }
+          
+            const courseId = response.data.data.courseId;
+          
+            for (let i = 0; i < courseDetails.length; i++) {
+              const { name, description, contents } = courseDetails[i];
+          
+              try {
+                const contentRes = await handleContentAdd(courseId, description, name);
+          
+                if (contentRes.data.code !== "200") {
+                  alert(`Failed to add content for section ${i + 1}`);
+                  continue;
+                }
+          
+                const courseContentId = contentRes.data.data.courseContentId;
+                const content = contents[0];
+          
+                if (content.file) {
+                    try {
+                        const courseContentItemResponse = await handleContentItemAddWithFile(
+                            courseId,
+                            courseContentId,
+                            content.description,
+                            description,
+                            content.file.file
+                        );
+                        if(courseContentItemResponse.data.code !== "200") {
+                            alert(`Failed to add content item for section ${i + 1}: ` + courseContentItemResponse.data.msg);
+                            continue;
+                        }
+                    } catch (err) {
+                        console.error(`Error handling course content item with file section ${i + 1}:`, err);
+                        alert(`An error occurred while publishing section ${i + 1}`);
+                    }
+                } else {
+                    try {
+                        const courseContentItemResponse = await handleContentItemAdd(
+                            courseContentId,
+                            content.description,
+                            description
+                        );
+                        if(courseContentItemResponse.data.code !== "200") {
+                            alert(`Failed to add content item for section ${i + 1}: ` + courseContentItemResponse.data.msg);
+                            continue;
+                        }
+                    } catch (err) {
+                        console.error(`Error handling course content item section ${i + 1}:`, err);
+                        alert(`An error occurred while publishing section ${i + 1}`);
                     }
                 }
-                
-                alert(`${courseInfo.title} published successfully`);
-                navigate("/course");
-            } else {
-                alert("Error publishing course");
+              } catch (err) {
+                console.error(`Error handling section ${i + 1}:`, err);
+                alert(`An error occurred while publishing section ${i + 1}`);
+              }
             }
-        } catch (error) {
+          
+            alert(`${courseInfo.title} published successfully`);
+            navigate("/course");
+          
+          } catch (error) {
             console.error("Error publishing course:", error);
-        }
+            alert("Failed to publish course due to a server error");
+          }
     }
     // handle add a course with details (title, description, etc)
     const handleCourseAdd = async () => {
@@ -176,24 +223,32 @@ const AddContent = () => {
         }
     }
 
-    const handleContentItemAddWithFile = async (courseId, description, title, file) => {
+    const handleContentItemAddWithFile = async (courseId, courseContentId, description, title, file) => {
         try {
-            const payload = {
-                courseId: courseId,
-                description: description,
-                name: title,
-                file: file
-            }
-            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContentItem/add`, payload, {
-                headers: {
-                    'token': user.accessToken
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("courseId", courseId);
+            formData.append("folderId", courseContentId);
+            formData.append("title", title);
+            formData.append("userId", user.id);
+            formData.append("analysis", 0); // you may convert to string if backend expects it
+            formData.append("category", "file");
+            // formData.append("description", description); // don't forget description
+            
+            const response = await axios.post(
+                `${VITE_COURSE_API_DOMAIN}/courseContentItem/addWithFile`,
+                formData,
+                {
+                    headers: {
+                        'token': user.accessToken
+                    }
                 }
-            });
+            );
             return response;
         } catch (error) {
             console.error("Error adding a course content item with file:", error);
         }
-    }
+    };
     // handle update a course with details (title, description, etc)
     // const handleCourseUpdate = async () => {
     //     try {
@@ -222,11 +277,9 @@ const AddContent = () => {
 
     const handleSaveModal = (updatedDetails) => {
         if (activeIndex !== null) {
-            console.log(updatedDetails);
             const newDetails = [...courseDetails];
             newDetails[activeIndex] = updatedDetails;
             setCourseDetails(newDetails);
-            console.log(newDetails);
         } else {
             setCourseInfo(updatedDetails);
         }

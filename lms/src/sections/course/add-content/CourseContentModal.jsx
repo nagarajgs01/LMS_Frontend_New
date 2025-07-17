@@ -8,6 +8,12 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
     const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
     const description = hasContents ? details.contents[0].description : details.description;
     const title = hasContents ? details.description : details.title; 
+    const [file, setFile] = useState(null);
+    useEffect(() => {
+        const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
+        const initialFile = hasContents ? details.contents[0].file : null;
+        setFile(initialFile);
+      }, [details]);
     const handleChangeContentFn = hasContents
     ? (e) => handleChangeContent(0, 'description', e.target.value)
     : (e) => handleChange('description', e.target.value);
@@ -86,6 +92,9 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
     };
 
     const handleSave = () => {
+        if (file && hasContents) {
+            details.contents[0].file = file;
+        }
         onSave(details);
         onClose();
     };
@@ -551,7 +560,7 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
                     </div>
                     {/* File Upload */}
                     <div className="mt-20"/>
-                    <FileUpload />
+                    <FileUpload file={file} setFile={setFile}/>
                 </div>
                 {/* Publish Button */}
                 <div className={styles.modalFooter}>
