@@ -16,6 +16,9 @@ const FILE_TYPES = [
   { label: "Others", color: "#F27316" },
 ];
 
+
+const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
+
 const CourseFileManagement = () => {
   const navigate = useNavigate();
   const { courseId } = useParams();
@@ -171,7 +174,8 @@ const CourseFileManagement = () => {
 
     try {
       // Find assignment for this file (by name or id, adjust as needed)
-      const assignment = assignments.find(a => a.title === file.title || a.id === file.assignmentId);
+      const assignment = file;
+      // const assignment = assignments.find(a => a.title === file.title || a.id === file.assignmentId);
       if (!assignment) {
         setExpandedGrade("No assignment info");
         setExpandedLoading(false);
@@ -190,17 +194,15 @@ const CourseFileManagement = () => {
         low: assignment.lowestGrade
       };
 
-      // Get user's own grade by filtering assignment submissions
+      // Get user's own grade using the direct URL query approach
       let userGrade = null;
       try {
-        const submissionRes = await axios.get(`${API_DOMAIN}/assignmentSubmission/selectAll`, {
-          headers: { token: `${user.accessToken}` },
-          params: {
-            studentId: user.id,
-            assignmentId: assignment.id
-          }
+        console.log(user.id, assignment.id);
+        const submissionRes = await axios.get(`${API_DOMAIN}/assignmentSubmission/selectAll?studentId=${user.id}&assignmentId=${assignment.id}`, {
+          headers: { token: `${user.accessToken}`, 
+          'X-Timezone': getBrowserTimeZone(), }
         });
-
+        console.log('submissionRes:', submissionRes);
         if (submissionRes.data.data && submissionRes.data.data.length > 0) {
           // Get the most recent submission or the one with the highest grade
           const submissions = submissionRes.data.data;
