@@ -1,8 +1,8 @@
 import { useRef, useState, useEffect } from "react";
 
-export default function FileUploadBox({setIsHavingContent}) {
+export default function FileUploadBox({setIsHavingContent, file, setFile}) {
   const fileInputRef = useRef(null);
-  const [uploads, setUploads] = useState([]);
+  const [uploads, setUploads] = useState(() => file ? [file] : []);
   const [isDragging, setIsDragging] = useState(false);
   // Drag event handlers
   const handleDragOver = (e) => {
@@ -28,6 +28,7 @@ export default function FileUploadBox({setIsHavingContent}) {
 
   const handleFiles = (files) => {
     const fileList = Array.from(files).map((file) => ({
+      file: file,
       name: file.name,
       size: `${(file.size / 1024 / 1024).toFixed(1)} MB`,
       type: file.name.split(".").pop().toLowerCase(),
@@ -36,7 +37,13 @@ export default function FileUploadBox({setIsHavingContent}) {
 
     const newUploads = [...uploads, ...fileList];
     setUploads(newUploads);
-    setIsHavingContent(newUploads.length > 0);
+    if (setIsHavingContent) {
+      setIsHavingContent(newUploads.length > 0);
+    }
+    if (setFile && fileList.length > 0) {
+      const lastFile = { ...fileList[fileList.length - 1], progress: 100 };
+      setFile(lastFile);
+  }
   };
 
   // Simulate upload progress

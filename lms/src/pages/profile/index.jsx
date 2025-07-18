@@ -15,7 +15,6 @@ import EditProfileModal from './editProfileModal';
 const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
     const { user } = useAuth();
-    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     const VITE_PROFILE_API_DOMAIN = import.meta.env.VITE_PROFILE_API_DOMAIN_NAME;
     const [isCropModalOpen, setCropModalOpen] = useState(false);
     const [imageSrc, setImageSrc] = useState(null);
@@ -27,9 +26,6 @@ const Profile = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-      console.log("Fetching avatar for user:", user?.id, "PROFILE_API_DOMAIN:", VITE_PROFILE_API_DOMAIN);
-      // comment this out if the image doesnt work and uncomment the line below, this was the old api domain
-      // axios.get(`https://dash.coursistant.com:8087/api/profile/avatar/${user.id}`)
       axios.get(`${VITE_PROFILE_API_DOMAIN}/profile/avatar/${user.id}`, { headers: { 'token': user.accessToken } })
         .then((res) => {
           console.log("Avatar GET response:", res);
