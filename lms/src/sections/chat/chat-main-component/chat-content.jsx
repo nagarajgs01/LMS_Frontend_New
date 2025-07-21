@@ -153,9 +153,11 @@ const ChatContent = forwardRef(
         }
     };
 
-    const handlePromptClick = async (prompt) => {
+    const handlePromptClick = async (prompt, isToggleDrawer = true) => {
         //Need to integrate api for navigation later
-        toggleDrawer();
+        if (isToggleDrawer) {
+            toggleDrawer();
+        }
         setMessages([]);
         setIsWriting(false);
         try {
@@ -309,7 +311,7 @@ const ChatContent = forwardRef(
         const dialogueId = localStorage.getItem('dialogueId');
         console.log("dialogueId", dialogueId);
         if (dialogueId !== null && dialogueId !== "-1") {
-            handlePromptClick({id: dialogueId});
+            handlePromptClick({id: dialogueId}, false);
         }
     }, []);
 
