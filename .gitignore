@@ -2,6 +2,10 @@
 lms/.DS_Store
 lms/node_modules
 
+lms_chat_history/
+lms_course/
+lms_signup/
+
 # Logs
 lms/logs
 lms/*.log

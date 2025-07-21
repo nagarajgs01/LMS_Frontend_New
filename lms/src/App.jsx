@@ -75,7 +75,7 @@ const App = () => {
               <Route path="course" element={<Course />} />
               <Route path="course/:courseId" element={<CourseUnits />} />
               <Route path="course/:courseId/file-management" element={<CourseFileManagement />} />
-              <Route path="course/:courseId/:weekId" element={<CourseWeekDetail />} />
+              <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail />} />
               <Route path="post" element={<Post />} />
               <Route path="post/:postId" element={<PostDetail />} />
               <Route path="roster" element={<Roster />} />

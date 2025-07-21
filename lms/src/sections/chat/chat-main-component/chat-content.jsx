@@ -221,7 +221,7 @@ const ChatContent = forwardRef(
         const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }];
         setMessages(newMessages);
         setInput('');
-        const tempImageFileObj = imageFileObj;
+        const tempImageSrc = imageSrc;
         const tempFileObj = fileObj;
         removeImage();
         removeFile();
@@ -232,20 +232,22 @@ const ChatContent = forwardRef(
         formData.append('query', input);
         formData.append('dialogueId', selectedDialogueId); 
         formData.append('userId', user.id);
-        if (tempImageFileObj) {
-            formData.append('file', tempImageFileObj);
+        if (tempImageSrc) {
+            const mimeType = tempImageSrc.match(/^data:(.*);base64,/)[1];
+            const blob = base64ToBlob(tempImageSrc, mimeType);
+            formData.append('file', blob);
         } else if (tempFileObj) {
             formData.append('file', tempFileObj);
         }
-        try {
-            const response = await axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                    'X-Timezone': getBrowserTimeZone(),
-                    'token': user.accessToken
-                },
-            });
-
+        axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+            'X-Timezone': getBrowserTimeZone(),
+            'token': user.accessToken
+        },
+        })
+        .then(response => {
+            console.log(response);
             setIsLoading(false);
             console.log(response.data.data);
             const newMessage = {

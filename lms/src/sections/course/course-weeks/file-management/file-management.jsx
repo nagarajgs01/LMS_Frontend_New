@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import styles from "./file-management.module.scss";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../../contexts/AuthContext";
 
 const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
 
@@ -15,6 +16,9 @@ const FILE_TYPES = [
   { label: "Others", color: "#F27316" },
 ];
 
+
+const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
+
 const CourseFileManagement = () => {
   const navigate = useNavigate();
   const { courseId } = useParams();
@@ -27,44 +31,52 @@ const CourseFileManagement = () => {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selected, setSelected] = useState([]);
   const [selectAll, setSelectAll] = useState(false);
+  const { user } = useAuth();
+  const [expandedRowId, setExpandedRowId] = useState(null);
+  const [expandedGrade, setExpandedGrade] = useState(null);
+  const [expandedLoading, setExpandedLoading] = useState(false);
+  const [expandedError, setExpandedError] = useState("");
+  const [assignments, setAssignments] = useState([]);
 
-  // Fetch files from API
+  // New state variables for score details
+  const [scoreDetails, setScoreDetails] = useState({
+    mean: null,
+    high: null,
+    low: null,
+    yourGrade: null
+  });
+
+  // Fetch assignments for the course
+  useEffect(() => {
+    if (!courseId) return;
+    console.log('API_DOMAIN:', API_DOMAIN);
+    console.log('Full URL:', `${API_DOMAIN}/assignment/selectByCourseId/${courseId}`);
+    axios
+      .get(`${API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
+        headers: { 
+          token: `${user.accessToken}`,
+          'X-Timezone': 'America/Los_Angeles'
+        }
+      })
+      .then((res) => {
+        console.log('Success:', res.data);
+        setAssignments(Array.isArray(res.data.data) ? res.data.data : []);
+      })
+      .catch((error) => {
+        console.error('Error:', error);
+        setAssignments([]);
+      });
+  }, [courseId, user.accessToken]);
+
+  // Use assignments as the data source for the table
   useEffect(() => {
     setLoading(true);
-    if (courseId) {
-      // Fetch files for a specific course
-      axios
-        // .get(`${API_DOMAIN}/diskFiles/selectById/${courseId}`)
-        .get(`${API_DOMAIN}/diskFiles/selectAll`)
-        .then((res) => {
-          // API returns a single file object or null, so wrap in array if needed
-          // const fileData = res.data.data ? [res.data.data] : [];
-          const fileData = res.data.data ? res.data.data : [];
-          setFiles(fileData);
-          setLoading(false);
-        })
-        .catch(() => {
-          setFiles([]);
-          setLoading(false);
-        });
-    } else {
-      // Fallback: fetch all files (with filter/search)
-      const params = {};
-      if (filter !== "All File") params.category = filter;
-      if (search) params.name = search;
-      axios
-        .get(`${API_DOMAIN}/diskFiles/selectAll`, { params })
-        .then((res) => {
-          const fileArray = Array.isArray(res.data.data) ? res.data.data : [];
-          setFiles(fileArray);
-          setLoading(false);
-        })
-        .catch(() => {
-          setFiles([]);
-          setLoading(false);
-        });
-    }
-  }, [courseId, filter, search]);
+    let filtered = assignments;
+    if (filter !== "All File") filtered = filtered.filter(a => a.category === filter);
+    if (search) filtered = filtered.filter(a => a.title.toLowerCase().includes(search.toLowerCase()));
+    setFiles(filtered);
+    setLoading(false);
+  }, [assignments, filter, search]);
 
 
   // pagination
@@ -104,7 +116,7 @@ const CourseFileManagement = () => {
         params: { filePath },
         responseType: "arraybuffer"
       });
-  
+
       const fileExtension = filePath.split(".").pop().toLowerCase();
       const mimeType =
         fileExtension === "pdf"
@@ -112,10 +124,10 @@ const CourseFileManagement = () => {
           : fileExtension === "png"
           ? "image/png"
           : "application/octet-stream";
-  
+
       const blob = new Blob([response.data], { type: mimeType });
       const fileURL = URL.createObjectURL(blob);
-  
+
       const a = document.createElement("a");
       a.href = fileURL;
       a.download = filePath.split("/").pop(); // Filename
@@ -127,14 +139,14 @@ const CourseFileManagement = () => {
       console.error(`Error downloading file ${filePath}:`, e);
     }
   };
-  
+
   // file can be:
   // - null
   // - a single object: { id, filePath }
   // - an array of such objects
   const downloadFiles = async (file = null) => {
     if (!file) return;
-  
+
     if (Array.isArray(file)) {
       for (const f of file) {
         await downloadFileFunction(f.filePath);
@@ -146,6 +158,77 @@ const CourseFileManagement = () => {
 
   const handleDownload = () => {
     downloadFiles(selected);
+  };
+
+  const handleRowClick = async (file) => {
+    if (expandedRowId === file.id) {
+      setExpandedRowId(null);
+      setScoreDetails({ mean: null, high: null, low: null, yourGrade: null });
+      return;
+    }
+    setExpandedRowId(file.id);
+    setExpandedGrade(null);
+    setExpandedError("");
+    setExpandedLoading(true);
+    setScoreDetails({ mean: null, high: null, low: null, yourGrade: null });
+
+    try {
+      // Find assignment for this file (by name or id, adjust as needed)
+      const assignment = file;
+      // const assignment = assignments.find(a => a.title === file.title || a.id === file.assignmentId);
+      if (!assignment) {
+        setExpandedGrade("No assignment info");
+        setExpandedLoading(false);
+        return;
+      }
+      if (!assignment.gradePublish) {
+        setExpandedGrade("Grade not posted");
+        setExpandedLoading(false);
+        return;
+      }
+
+      // Get assignment statistics (mean, high, low) from the assignment data
+      const assignmentStats = {
+        mean: assignment.averageGrade,
+        high: assignment.highestGrade,
+        low: assignment.lowestGrade
+      };
+
+      // Get user's own grade using the direct URL query approach
+      let userGrade = null;
+      try {
+        console.log(user.id, assignment.id);
+        const submissionRes = await axios.get(`${API_DOMAIN}/assignmentSubmission/selectAll?studentId=${user.id}&assignmentId=${assignment.id}`, {
+          headers: { token: `${user.accessToken}`, 
+          'X-Timezone': getBrowserTimeZone(), }
+        });
+        console.log('submissionRes:', submissionRes);
+        if (submissionRes.data.data && submissionRes.data.data.length > 0) {
+          // Get the most recent submission or the one with the highest grade
+          const submissions = submissionRes.data.data;
+          const latestSubmission = submissions[submissions.length - 1];
+          userGrade = latestSubmission.grade;
+        }
+      } catch (submissionError) {
+        console.error("Error fetching user grade:", submissionError);
+      }
+
+      // Update score details
+      setScoreDetails({
+        mean: assignmentStats.mean,
+        high: assignmentStats.high,
+        low: assignmentStats.low,
+        yourGrade: userGrade
+      });
+
+      // Set expanded grade for backward compatibility
+      setExpandedGrade(userGrade !== null ? userGrade.toString() : "No grade found");
+
+    } catch (e) {
+      setExpandedError("Failed to fetch grade");
+    } finally {
+      setExpandedLoading(false);
+    }
   };
 
   // Table rendering
@@ -227,38 +310,78 @@ const CourseFileManagement = () => {
           ) : files.length === 0 ? (
             <tr><td colSpan={7}>No files found.</td></tr>
           ) : (
-            paginatedFiles.map((file) => (
+            paginatedFiles.flatMap((file) => [
               <tr key={file.id}>
                 <td>
                   <input
                     type="checkbox"
                     checked={selected.some(item => item.id === file.id)}
-                    onChange={() => handleSelect(file.id, file.path)}
+                    onChange={() => handleSelect(file.id, file.filePath)} // filePath may not exist, adapt if needed
                   />
                 </td>
-                {/* <td className={styles.fileNameCell}>
-                  {file.name.length > 40 ? (
-                    <>
-                      {file.name.slice(0, 40)}-
-                      <br />
-                      {file.name.slice(40)}
-                    </>
-                  ) : (
-                    file.name
-                  )}
-                </td> */}
-                <td>{file.name}</td>
+                <td
+                  style={{ cursor: "pointer", color: "#222", fontWeight: 500 }}
+                  onClick={() => handleRowClick(file)}
+                >
+                  {file.title}
+                </td>
                 <td>
                   <span style={{ color: FILE_TYPES.find(t => t.label === file.category)?.color || '#64748B', fontWeight: 700 }}>
                     &#9679;
                   </span> {file.category}
                 </td>
-                <td>{file.courseName}</td>
-                <td>{file.createTime ? new Date(file.createTime).toLocaleDateString() : ''}</td>
-                <td>{file.size ? Math.round(file.size) : '--'}</td>
+                <td>{file.courseName || ''}</td>
+                <td>{file.start ? new Date(file.start).toLocaleDateString() : (file.due ? new Date(file.due).toLocaleDateString() : '')}</td>
+                <td>--</td>
                 <td>...</td>
-              </tr>
-            ))
+              </tr>,
+              expandedRowId === file.id && (
+                <tr key={file.id + "-expanded"}>
+                  <td colSpan={7} style={{ background: "#F5F6FA", color: "#222", padding: 0 }}>
+                    <div style={{ padding: "18px 28px", borderRadius: "0 0 10px 10px", minHeight: 40 }}>
+                      <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 12, color: '#444' }}>Score Details</div>
+                      {expandedLoading ? (
+                        <p style={{ fontSize: 14, margin: 0 }}>Loading...</p>
+                      ) : expandedError ? (
+                        <p style={{ color: '#f55', fontSize: 16, fontWeight: 500, margin: 0 }}>{expandedError}</p>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {scoreDetails.mean !== null && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+                              <span style={{ color: '#666' }}>Mean:</span>
+                              <span style={{ fontWeight: 500 }}>{scoreDetails.mean?.toFixed(2) || 'N/A'}</span>
+                            </div>
+                          )}
+                          {scoreDetails.high !== null && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+                              <span style={{ color: '#666' }}>High:</span>
+                              <span style={{ fontWeight: 500 }}>{scoreDetails.high?.toFixed(2) || 'N/A'}</span>
+                            </div>
+                          )}
+                          {scoreDetails.low !== null && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+                              <span style={{ color: '#666' }}>Low:</span>
+                              <span style={{ fontWeight: 500 }}>{scoreDetails.low?.toFixed(2) || 'N/A'}</span>
+                            </div>
+                          )}
+                          {scoreDetails.yourGrade !== null && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginTop: '4px', paddingTop: '8px', borderTop: '1px solid #E5E7EB' }}>
+                              <span style={{ color: '#666', fontWeight: 600 }}>Your Grade:</span>
+                              <span style={{ fontWeight: 600 }}>{scoreDetails.yourGrade?.toFixed(2) || 'N/A'}</span>
+                            </div>
+                          )}
+                          {scoreDetails.mean === null && scoreDetails.high === null && scoreDetails.low === null && scoreDetails.yourGrade === null && (
+                            <div style={{ fontSize: 14, color: '#666', fontStyle: 'italic' }}>
+                              No grade information available
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )
+            ])
           )}
         </tbody>
       </table>
@@ -301,18 +424,9 @@ const CourseFileManagement = () => {
                     </select>
                 </div>
             </div>
-      {/* <div className={styles.pagination}>
-        <span>Showing {files.length} of 1,473</span>
-        <div className={styles.paginationControls}>
-          <button disabled={page === 1} onClick={() => setPage(page - 1)}>&lt;</button>
-          <span>{page}</span>
-          <button onClick={() => setPage(page + 1)}>&gt;</button>
-        </div>
-        <span>Lines per page: 7/12</span>
-      </div> */}
     </div>
     </>
   );
 };
 
-export default CourseFileManagement; 
+export default CourseFileManagement;
