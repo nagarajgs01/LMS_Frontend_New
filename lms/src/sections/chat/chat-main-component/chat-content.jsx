@@ -1,13 +1,24 @@
 
+// import React, { forwardRef, useImperativeHandle } from "react";
 import styles from './styles.module.scss';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import TypingText from "../../../utils/typing-text";
 import { renderMessageText } from '../../../utils/render-message-text';
 import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
 import transformDate from '../../../utils/transformDate';
 import getImage from '../../../utils/getImage';
-const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = false, isPopup = false, setIsChatbotOpen = null }) => {
+const ChatContent = forwardRef(
+    (
+      {
+        isIntroTop = false,
+        isSummary = false,
+        isDashboard = false,
+        isPopup = false,
+        setIsChatbotOpen = null,
+      },
+      ref
+    ) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const bottomRef = useRef(null);
@@ -30,7 +41,12 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
     ];
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
-    const [selectedDialogueId, setSelectedDialogueId] = useState(-1); // -1 means new chat
+
+    const [selectedDialogueId, setSelectedDialogueId] = useState(() => {
+        const storedId = localStorage.getItem("dialogueId");
+        return storedId !== null && storedId !== "-1" ? storedId : -1;
+    }); // -1 means new chat
+
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
     const [recentPrompts, setRecentPrompts] = useState([]);
@@ -194,13 +210,18 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         setFileObj(null);
     };
 
+    // expose the method to parent
+    useImperativeHandle(ref, () => ({
+        handleNewChat
+    }));
+
     const handleSend = async () => {
         if (!input.trim()) return;
 
         const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }];
         setMessages(newMessages);
         setInput('');
-        const tempImageSrc = imageSrc;
+        const tempImageFileObj = imageFileObj;
         const tempFileObj = fileObj;
         removeImage();
         removeFile();
@@ -209,24 +230,22 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
         const formData = new FormData();
         formData.append('courseId', '0');
         formData.append('query', input);
-        formData.append('dialogueId', '0');
+        formData.append('dialogueId', selectedDialogueId); 
         formData.append('userId', user.id);
-        if (tempImageSrc) {
-            const mimeType = tempImageSrc.match(/^data:(.*);base64,/)[1];
-            const blob = base64ToBlob(tempImageSrc, mimeType);
-            formData.append('file', blob);
+        if (tempImageFileObj) {
+            formData.append('file', tempImageFileObj);
         } else if (tempFileObj) {
             formData.append('file', tempFileObj);
         }
-        axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            'X-Timezone': getBrowserTimeZone(),
-            'token': user.accessToken
-        },
-        })
-        .then(response => {
-            console.log(response);
+        try {
+            const response = await axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'X-Timezone': getBrowserTimeZone(),
+                    'token': user.accessToken
+                },
+            });
+
             setIsLoading(false);
             console.log(response.data.data);
             const newMessage = {
@@ -236,11 +255,64 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             };
             setMessages(prev => [...prev, newMessage]);
             setIsWriting(true);
-        })
-        .catch(error => {
-            console.error('Error:', error);
-        });
+
+            const queryId = response.data.data.queryId;
+            const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
+                headers: {
+                    'token': user.accessToken,
+                    'X-Timezone': getBrowserTimeZone(),
+                },
+            });
+            const promptData = followUp.data.data;
+
+            if (selectedDialogueId === -1) { 
+                setSelectedDialogueId(queryId); 
+                setRecentPrompts(prev => [
+                    {
+                    id: promptData.id, 
+                    text: promptData.summary,
+                    group: transformDate(promptData.updateTime),
+                    updateTime: promptData.updateTime,
+                    },
+                    ... prev
+            ]);
+            } else {
+                setRecentPrompts(prev => [
+                    {
+                      id: promptData.id,
+                      text: promptData.summary,
+                      group: transformDate(promptData.updateTime),
+                    },
+                    ...prev.filter(item => item.id !== promptData.id)
+                ]);
+            }
+
+          } catch (error) {
+            console.error('Error during submission:', error);
+            setIsLoading(false); // fail-safe in case error happens early
+        }
     };
+
+    // useEffect to save dialogueId on local storage
+    useEffect(() => {
+        // console.log("selectedDialogueId", selectedDialogueId);
+        localStorage.setItem('dialogueId', selectedDialogueId);
+        // console.log("localStorage.getItem('dialogueId')", localStorage.getItem('dialogueId'));
+    }, [selectedDialogueId]);
+
+    useEffect(() => {
+        console.log("localStorage.getItem('dialogueId')", localStorage.getItem('dialogueId'));
+    }, [localStorage.getItem('dialogueId')]);
+
+    // whenwever we refresh or switch tabs, we need to get the dialogueId from local storage
+    useEffect(() => {
+        const dialogueId = localStorage.getItem('dialogueId');
+        console.log("dialogueId", dialogueId);
+        if (dialogueId !== null && dialogueId !== "-1") {
+            handlePromptClick({id: dialogueId});
+        }
+    }, []);
+
     const handleIconClick = (icon) => {
         if (icon.alt === 'gallery') {
             imageInputRef.current.click(); // Trigger file input
@@ -581,6 +653,7 @@ const ChatContent = ({ isIntroTop = false, isSummary = false, isDashboard = fals
             </div>
         </>
     );
-};
+});
 
 export default ChatContent;
+
