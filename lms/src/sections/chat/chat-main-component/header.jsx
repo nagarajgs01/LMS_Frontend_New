@@ -1,4 +1,4 @@
-const ChatHeader = ({params}) => {
+const ChatHeader = ({params, onAddNew}) => {
     return (
         <div className='flex flex-row justify-between flex-1'>
             {/* Left: Icon + Title */}
@@ -15,7 +15,8 @@ const ChatHeader = ({params}) => {
                 </button>
 
                 {/* Plus Button */}
-                <button className="w-8 h-8 cursor-pointer bg-[rgba(86,111,232,1)] hover:bg-[rgba(75,89,177,1)] rounded-lg flex items-center justify-center transition-all duration-300">
+                <button className="w-8 h-8 cursor-pointer bg-[rgba(86,111,232,1)] hover:bg-[rgba(75,89,177,1)] rounded-lg flex items-center justify-center transition-all duration-300" 
+                    onClick={() => { onAddNew(); }}>
                 <span className="text-white text-xl">+</span>
                 </button>
 
