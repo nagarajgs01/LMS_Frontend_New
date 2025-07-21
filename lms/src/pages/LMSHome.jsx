@@ -14,6 +14,7 @@ import WidgetWrapper from "../sections/dashboard/widget-wrapper";
 import "./LMSHome.scss"
 import AddNewContent from "../sections/dashboard/new-content";
 import { useAuth } from "../contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 //import UploadAssignmentsModal from "./uploadassignment/UploadAssignmentsModal";
 
 const LMSHome = () => {
@@ -57,6 +58,7 @@ const LMSHome = () => {
   const skillGraphRef = useRef(null);
   const COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const refs = [
@@ -434,7 +436,10 @@ const LMSHome = () => {
 
         <div className="flex gap-4">
           {/* Upload Button */}
-          <button className="cursor-pointer flex items-center gap-2 px-4 py-2 rounded-lg border border-[rgba(203,213,224,1)] text-gray-800 shadow-sm hover:bg-gray-50">
+          <button
+            className="cursor-pointer flex items-center gap-2 px-4 py-2 rounded-lg border border-[rgba(203,213,224,1)] text-gray-800 shadow-sm hover:bg-gray-50"
+            onClick={() => navigate('/create/content')}
+          >
             <img src="/icons/upload.png" alt="upload" className="w-4 h-4" />
             Upload
           </button>
