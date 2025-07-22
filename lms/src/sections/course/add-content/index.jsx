@@ -4,7 +4,7 @@ import axios from "axios";
 import { useState, useRef, useEffect } from "react";
 import AssignmentGroups from "./assignment-groups";
 import AssignmentsList from "./assignments-list";
-import CourseContentModal from "./CourseContentModal";
+import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 const AddContent = () => {
     const navigate = useNavigate();
