@@ -1,16 +1,25 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useImperativeHandle, forwardRef, useState, useRef, useEffect } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
 import SelectionToolbar from './commandMenu/selectionToolbar';
 
-function BlockEditor() {
+const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
-  const [blocks, setBlocks] = useState([
-    { id: uuidv4(), type: 'text', content: '<div><br></div>' }
-  ]);
+  const [blocks, setBlocks] = useState(() =>
+    initialBlocks ?? [{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]
+  );
+  console.log("🧾 initialBlocks", initialBlocks, blocks);
+  
+  // to read  and manage blocks from parent component
+  useImperativeHandle(ref, () => ({
+    getBlocks: () => blocks,
+    setBlocks: (newBlocks) => setBlocks(newBlocks),
+    clearBlocks: () => setBlocks([{ id: uuidv4(), type: 'text', content: '<div><br></div>' }])
+  }));
+
 
   const isPlaceholderVisible = (block) => {
     if (block === undefined) return true;
@@ -422,6 +431,6 @@ function BlockEditor() {
       ))}
     </div>
   );
-}
+}); 
 
 export default BlockEditor;

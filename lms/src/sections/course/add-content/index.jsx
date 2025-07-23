@@ -11,6 +11,7 @@ const AddContent = () => {
     const { user } = useAuth();
     const [activeIndex, setActiveIndex] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isCourseContent, setIsCourseContent] = useState(true);
     // const [currentCourseId, setCurrentCourseId] = useState(null);
     // course info
     const [courseInfo, setCourseInfo] = useState({
@@ -22,8 +23,9 @@ const AddContent = () => {
         teacherName: user.name,
         teacherPhone: user.phone ? user.phone : "",
         teacherEmail: user.email,
-        description: "",
-        title: ""
+        name: "",
+        title: "",
+        contents: []
     })
     // course details info (weeks)
     const [courseDetails, setCourseDetails] = useState([
@@ -34,18 +36,22 @@ const AddContent = () => {
         }
     ])
     const textareaRef = useRef(null); // for course content
-    const titleRef = useRef(null); // for course name
+    const courseTitleRef = useRef(null); // for course title
+    const courseNameRef = useRef(null); // for course name
     const courseUnitsRef = useRef(null); // for course untis
     const courseContentRef = useRef(null); // for course content (right column)
     const courseContentModealRef = useRef(null); // for course content modal
 
     const [assignmentGroups, setAssignmentGroups] = useState([]);
     const [assignmentsList, setAssignmentsList] = useState([]);
+
+    // handle click outside
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (courseUnitsRef.current && !courseUnitsRef.current.contains(event.target)
                 && courseContentRef.current && !courseContentRef.current.contains(event.target) && !isModalOpen) {
                 setActiveIndex(null);
+                setIsCourseContent(true);
             }
         };
 
@@ -56,11 +62,11 @@ const AddContent = () => {
     }, [isModalOpen]);
     const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     useEffect(() => {
-        if (titleRef.current) {
-            titleRef.current.style.height = 'auto'; // Reset height
-            titleRef.current.style.height = `${titleRef.current.scrollHeight}px`; // Set to scrollHeight
+        if (courseNameRef.current) {
+            courseNameRef.current.style.height = 'auto'; // Reset height
+            courseNameRef.current.style.height = `${courseNameRef.current.scrollHeight}px`; // Set to scrollHeight
         }
-    }, [courseInfo.title]);
+    }, [courseInfo.name]);
 
     const resize = () => {
         const el = textareaRef.current;
@@ -279,7 +285,7 @@ const AddContent = () => {
     // }   
 
     const handleSaveModal = (updatedDetails) => {
-        if (activeIndex !== null) {
+        if (!isCourseContent) {
             const newDetails = [...courseDetails];
             newDetails[activeIndex] = updatedDetails;
             setCourseDetails(newDetails);
@@ -298,7 +304,7 @@ const AddContent = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className={`text-[1.5rem] font-[550] ${courseInfo.title ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`}>{courseInfo.title || "[CS01] Computer Programming - JavaScript and the web"}</span>
+                    <span className={`text-[1.5rem] font-[550] ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
@@ -325,9 +331,9 @@ const AddContent = () => {
                 <div className={styles.courseUnitsCategory}>
                     <div className="relative w-full max-w-full">
                         <textarea
-                            ref={titleRef}
-                            value={courseInfo.title}
-                            onChange={(e) => updateCourseInfo('title', e.target.value)}
+                            ref={courseNameRef}
+                            value={courseInfo.name}
+                            onChange={(e) => updateCourseInfo('name', e.target.value)}
                             placeholder="[CS01]Computer programming - JavaScript and the web"
                             className="w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
                             rows={1} // dynamically grow height if needed
@@ -346,7 +352,10 @@ const AddContent = () => {
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
                         {courseDetails.map((detail, index) => (
-                            <div key={index} className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`} onClick={() => setActiveIndex(index)}>
+                            <div key={index} className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`} onClick={() => {
+                                setActiveIndex(index);
+                                setIsCourseContent(false);
+                            }}>
                                 <div className={styles.courseUnitsItemHeader}>
                                     <input
                                         type="text"
@@ -360,7 +369,7 @@ const AddContent = () => {
                                         value={detail.description}
                                         onChange={(e) => updateCourseDetail(index, 'description', e.target.value)}
                                         className={`bg-transparent border-none focus:outline-none ${detail.description === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
-                                        placeholder="Add new UNT"
+                                        placeholder="Add new content"
                                     />
                                 </div>
                                 {true ? ( // TODO: change to check if the unit is published
@@ -387,31 +396,27 @@ const AddContent = () => {
                         <h3 className={styles.courseContentTitle}>Course Content</h3>
                         <input
                             type="text"
-                            value={activeIndex !== null ? courseDetails[activeIndex].description : courseInfo.title}
+                            value={!isCourseContent ? courseDetails[activeIndex].description : courseInfo.title}
                             onChange={(e) => {
-                                if (activeIndex !== null) {
+                                if (!isCourseContent) {
                                     updateCourseDetail(activeIndex, 'description', e.target.value)
                                 } else {
                                     updateCourseInfo('title', e.target.value)
                                 }
                             }
                             }
-                            placeholder="Untitled Page"
+                            placeholder={!isCourseContent ? "Untitled Page" : "Name your course"}
                             className={styles.untitledPageInput}
                         />
                         <div className={styles.descriptionWrapper}>
-                            {(activeIndex !== null ? courseDetails[activeIndex].contents[0].description === "" : courseInfo.description === "") && (
-                                <img
-                                    className="w-5 h-5 flex-start"
-                                    src="/icons/course/edit-3.png"
-                                    alt="edit-icon"
-                                />
+                            {(!isCourseContent ? courseDetails[activeIndex].contents[0].description === "" : courseInfo.contents.length === 0) && (
+                                <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
                             )}
                             <textarea
                                 ref={textareaRef}
-                                value={activeIndex !== null ? courseDetails[activeIndex].contents[0].description : courseInfo.description}
+                                value={!isCourseContent ? courseDetails[activeIndex].contents[0].description : courseInfo.contents.length === 0 ? "" : courseInfo.contents[0].content}
                                 onChange={(e) => {
-                                    if (activeIndex !== null) {
+                                    if (!isCourseContent) {
                                         updateCourseDetailContent(activeIndex, 'description', e.target.value)
                                         resize()
                                     } else {
@@ -419,15 +424,15 @@ const AddContent = () => {
                                     }
                                 }}
                                 className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
-                                placeholder="Write something here.."
+                                placeholder="Write, press 'space' for AI, / for commands."
                             />
                         </div>
-                        {(activeIndex !== null ? courseDetails[activeIndex].contents[0].description === "" : courseInfo.description === "") && (
+                        {/* {(activeIndex !== null ? courseDetails[activeIndex].contents[0].description === "" : courseInfo.description === "") && (
                             <div className="text-base text-gray-400 cursor-pointer flex items-center mb-5">
                                 <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" />
-                                <span>Start writing with AI..</span>
+                                <span>Write, press 'space' for AI, / for commands.</span>
                             </div>
-                        )}
+                        )} */}
                     </div>
 
                     {/* Weighting Groups */}
@@ -451,6 +456,7 @@ const AddContent = () => {
                 onClose={() => setIsModalOpen(false)}
                 initialDetails={activeIndex !== null ? courseDetails[activeIndex] : courseInfo}
                 onSave={handleSaveModal}
+                isCourseInfo={isCourseContent}
                 ref={courseContentModealRef}
             />
         </div>

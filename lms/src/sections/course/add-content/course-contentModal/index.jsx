@@ -5,12 +5,15 @@ import BlockEditor from './BlockEditor';
 
 
 
-const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
+const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, ref }) => {
     const [details, setDetails] = useState(initialDetails);
+    const isCourseContent = isCourseInfo; // true if it is course info, false if it is course unit's content
     const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
     const description = hasContents ? details.contents[0].description : details.description;
     const title = hasContents ? details.description : details.title; 
     const [file, setFile] = useState(null);
+    const blockEditorRef = useRef(null);
+    const [savedBlocks, setSavedBlocks] = useState(null);
     useEffect(() => {
         const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
         const initialFile = hasContents ? details.contents[0].file : null;
@@ -24,26 +27,25 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
     ? (e) => handleChange('description', e.target.value)
     : (e) => handleChange('title', e.target.value);
     
-    const textareaRef = useRef(null);
     const modalContentRef = useRef(null);
 
     useEffect(() => {
         setDetails(initialDetails);
     }, [initialDetails]);
 
-    const resize = () => {
-        const el = textareaRef.current;
-        if (el) {
-            el.style.height = "auto";
-            el.style.height = `${el.scrollHeight}px`;
-        }
-    };
+    // const resize = () => {
+    //     const el = blockEditorRef.current;
+    //     if (el) {
+    //         el.style.height = "auto";
+    //         el.style.height = `${el.scrollHeight}px`;
+    //     }
+    // };
 
-    useEffect(() => {
-        if (isOpen) {
-            resize();
-        }
-    }, [isOpen, details?.description]);
+    // useEffect(() => {
+    //     if (isOpen) {
+    //         resize();
+    //     }
+    // }, [isOpen, details?.description]);
 
     const handleChange = (field, value) => {
         setDetails(prev => ({ ...prev, [field]: value }));
@@ -54,9 +56,13 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
     };
 
     const handleSave = () => {
-        if (file && hasContents) {
-            details.contents[0].file = file;
-        }
+        // if (file && hasContents) {
+        //     details.contents[0].file = file;
+        // }
+        const blocks = blockEditorRef.current.getBlocks();
+        setSavedBlocks(blocks);
+        console.log("Current Blocks:", blocks);
+        details.contents = blocks;
         onSave(details);
         onClose();
     };
@@ -86,18 +92,18 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave }) => {
                         type="text"
                         value={title}
                         onChange={handleChangeFn}
-                        placeholder="Enter a course title"
+                        placeholder={isCourseContent ? "Name your course" : "Untitled Page"}
                         className={styles.titleInput}
                     />
                     {/* Description Input */}
                     <div className="flex flex-col items-start relative">
                         {/* Description Textarea */}
-                        <div className="flex items-start w-full mt-[-1.2rem]">
-                            <BlockEditor ref={textareaRef} />
+                        <div className="flex items-start w-full mt-[-1.2rem] min-h-[20rem]">
+                            <BlockEditor ref={blockEditorRef} initialBlocks={savedBlocks} />
                         </div>
                     </div>
                     {/* File Upload */}
-                    <div className="mt-20"/>
+                    {/* <div className="mt-20"/> */}
                     {/* <FileUpload file={file} setFile={setFile}/> */}
                 </div>
                 {/* Publish Button */}
