@@ -10,6 +10,16 @@ const CreateContent = () => {
     const [isSubmitted, setIsSubmitted] = useState(true)
     const [isHavingContent, setIsHavingContent] = useState(false)
     const [isChatbotOpen, setIsChatbotOpen] = useState(false);
+    // Dropdown state
+    const [dropdownOpen, setDropdownOpen] = useState(false);
+    const [selectedCourse, setSelectedCourse] = useState("All File");
+    // Example course list (replace with real data if available)
+    const courseOptions = [
+      "[CS01]Computer Science",
+      "[CS01]Computer Science",
+      "[CS01]Computer Science",
+      "[CS01]Computer Science"
+    ];
     return (
         
         <div className="w-full">
@@ -52,9 +62,32 @@ const CreateContent = () => {
                 {/* Sidebar */}
                 <div className="w-1/3">
                     {/* File Filter */}
-                    <div className="flex items-center space-x-2 mb-4">
-                        <span className="text-lg text-[rgba(45,55,72,1)]">All File</span>
-                        <img src="/icons/add-content/arrow-down.png" alt="arrow-down" />
+                    <div className="flex items-center space-x-2 mb-4 relative">
+                        <div className="relative">
+                          <button
+                            className="flex cursor-pointer items-center text-lg text-[rgba(45,55,72,1)] focus:outline-none"
+                            onClick={() => setDropdownOpen((open) => !open)}
+                          >
+                            <span>{selectedCourse}</span>
+                            <img src="/icons/add-content/arrow-down.png" alt="arrow-down" className="ml-2" />
+                          </button>
+                          {dropdownOpen && (
+                            <div className="absolute left-0 mt-2 w-56 bg-white rounded-xl shadow-lg z-10 py-2 border border-gray-200">
+                              {courseOptions.map((option, idx) => (
+                                <div
+                                  key={idx}
+                                  className="px-4 py-2 text-[rgba(45,55,72,1)] hover:bg-gray-100 cursor-pointer text-base font-light"
+                                  onClick={() => {
+                                    setSelectedCourse(option);
+                                    setDropdownOpen(false);
+                                  }}
+                                >
+                                  {option}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                         <div className="flex-1"/>
                         <div className={styles.correctedBox}>
                             <p className={`${styles.submitted} ${!isSubmitted ? styles.active : ""}`} onClick={() => {setIsSubmitted(false)}}>Submitted</p>
