@@ -1,7 +1,7 @@
 import styles from "./styles.module.scss";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState } from "react";
-import FileUploadBox from "./file-upload";
+import FileUploadBox from "./file-upload_ver2";
 import RichTextEditor from "./rich-textarea";
 import ChatComponent from "./chatbot";
 const CreateContent = () => {
