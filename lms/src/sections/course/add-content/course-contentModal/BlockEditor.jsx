@@ -11,8 +11,6 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
   const [blocks, setBlocks] = useState(() =>
     initialBlocks ?? [{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]
   );
-  console.log("🧾 initialBlocks", initialBlocks, blocks);
-  
   // to read  and manage blocks from parent component
   useImperativeHandle(ref, () => ({
     getBlocks: () => blocks,
@@ -20,17 +18,8 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
     clearBlocks: () => setBlocks([{ id: uuidv4(), type: 'text', content: '<div><br></div>' }])
   }));
 
-
   const isPlaceholderVisible = (block) => {
-    if (block === undefined) return true;
-    const el = blockRefs.current[block.id];
-    if (!el) return true;
-    const html = el.innerHTML.trim();
-    // if it is empty, placeholder is true
-    const isEmptyHTML = html === "" || html === "<br>" || html === "<div><br></div>";
-    // if it is image, placeholder is always false
-    if (block.type === "image") return false;
-    return isEmptyHTML;
+    return block.content === "" || block.content === "<div><br></div>";
   };
 
   const blockRefs = useRef({});
@@ -43,16 +32,33 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
     }
   };
 
+  // useEffect(() => {
+  //   blocks.forEach((block) => {
+  //     const el = blockRefs.current[block.id];
+  //     if (el && el.innerHTML.trim() === "") {
+  //       el.innerHTML = block.content;
+  //     }
+  //   });
+  // }, []);
+
   const renderBlock = (block, index) => {
     const commonProps = {
       contentEditable: true,
       suppressContentEditableWarning: true,
-      ref: (el) => (blockRefs.current[block.id] = el),
+      ref: (el) => {
+        blockRefs.current[block.id] = el;
+
+        // if the block is empty, set the content
+        if (el && el.innerHTML.trim() === '') {
+          el.innerHTML = block.content;
+        }
+      },
       className: "w-full min-h-[1.5rem] rounded p-2 focus:outline-none overflow-hidden",
       onInput: (e) => handleChangeBlock(index, e.currentTarget.innerHTML),
       onKeyDown: (e) => handleKeyDown(e, index),
       onMouseUp: (e) => handleTextSelection(e, index),
       'data-placeholder': "Write, press 'space' for AI, / for commands.",
+      // dangerouslySetInnerHTML: { __html: block.content }
     };
     switch (block.type) {
       case "h1":
@@ -71,7 +77,7 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
             <img
               src={block.src}
               alt="Uploaded"
-              className="max-w-full rounded-md border"
+              className="max-w-full rounded-md outline-none"
             />
           </div>
         );
@@ -85,8 +91,9 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
 
     const base = {
       ...updated[index],
+      content: '',
     };
-  
+
     switch (action) {
       case 'h1':
       case 'h2':
@@ -100,7 +107,6 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
           const el = blockRefs.current[updated[index].id];
           if (el) {
             el.focus();
-
             // move cursor to the end
             const range = document.createRange();
             const sel = window.getSelection();
@@ -140,7 +146,7 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
           id: uuidv4(),
           type: "image",
           src: reader.result,
-          content: 'image',
+          content: file,
         };
 
         const nextTextBlock = {
@@ -343,22 +349,22 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
   //   blocks.forEach((block) => adjustHeight(block.id));
   // }, []);
 
-  useEffect(() => {
-    const serialized = blocks.map((block) => {
-      const el = blockRefs.current[block.id];
+  // useEffect(() => {
+  //   const serialized = blocks.map((block) => {
+  //     const el = blockRefs.current[block.id];
   
-      return {
-        id: block.id,
-        type: block.type,
-        content: block.type === 'image'
-          ? undefined
-          : el?.innerHTML || '',   // ✅ changed from innerText to innerHTML
-        src: block.type === 'image' ? block.src : undefined,
-      };
-    });
+  //     return {
+  //       id: block.id,
+  //       type: block.type,
+  //       content: block.type === 'image'
+  //         ? undefined
+  //         : el?.innerHTML || '',   // ✅ changed from innerText to innerHTML
+  //       src: block.type === 'image' ? block.src : undefined,
+  //     };
+  //   });
   
-    console.log("🧾 Structured Blocks", serialized);
-  }, [blocks]);
+  //   console.log("🧾 Structured Blocks", serialized);
+  // }, [blocks]);
 
   return (
     <div className="p-4 w-full">

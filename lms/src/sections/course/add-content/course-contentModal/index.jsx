@@ -6,32 +6,37 @@ import BlockEditor from './BlockEditor';
 
 
 const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, ref }) => {
-    const [details, setDetails] = useState(initialDetails);
-    const isCourseContent = isCourseInfo; // true if it is course info, false if it is course unit's content
-    const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
-    const description = hasContents ? details.contents[0].description : details.description;
-    const title = hasContents ? details.description : details.title; 
-    const [file, setFile] = useState(null);
-    const blockEditorRef = useRef(null);
-    const [savedBlocks, setSavedBlocks] = useState(null);
+    const [details, setDetails] = useState(null);
+    const [savedBlocks, setSavedBlocks] = useState(
+        initialDetails.contents.length > 0 ? initialDetails.contents : null
+    );
     useEffect(() => {
-        const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
-        const initialFile = hasContents ? details.contents[0].file : null;
-        setFile(initialFile);
-      }, [details]);
-    const handleChangeContentFn = hasContents
-    ? (e) => handleChangeContent(0, 'description', e.target.value)
-    : (e) => handleChange('description', e.target.value);
+        setDetails(initialDetails);
+        setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
+    }, [initialDetails]);
+    const isCourseContent = isCourseInfo; // true if it is course info, false if it is course unit's content
+    // const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
+    // const description = hasContents ? details.contents[0].description : details.description;
+    // const [file, setFile] = useState(null);
+    const blockEditorRef = useRef(null);
+    // useEffect(() => {
+    //     const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
+    //     const initialFile = hasContents ? details.contents[0].file : null;
+    //     setFile(initialFile);
+    //   }, [details]);
+    // const handleChangeContentFn = hasContents
+    // ? (e) => handleChangeContent(0, 'description', e.target.value)
+    // : (e) => handleChange('description', e.target.value);
 
-    const handleChangeFn = hasContents
-    ? (e) => handleChange('description', e.target.value)
-    : (e) => handleChange('title', e.target.value);
+    // const handleChangeFn = hasContents
+    // ? (e) => handleChange('description', e.target.value)
+    // : (e) => handleChange('title', e.target.value);
     
     const modalContentRef = useRef(null);
 
-    useEffect(() => {
-        setDetails(initialDetails);
-    }, [initialDetails]);
+    // useEffect(() => {
+    //     setDetails(initialDetails);
+    // }, [initialDetails]);
 
     // const resize = () => {
     //     const el = blockEditorRef.current;
@@ -56,14 +61,15 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
     };
 
     const handleSave = () => {
-        // if (file && hasContents) {
-        //     details.contents[0].file = file;
-        // }
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
-        console.log("Current Blocks:", blocks);
-        details.contents = blocks;
-        onSave(details);
+      
+        const updatedDetails = {
+          ...details,
+          contents: blocks
+        };
+      
+        onSave(updatedDetails);
         onClose();
     };
     
@@ -90,8 +96,8 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                     {/* Title Input */}
                     <input
                         type="text"
-                        value={title}
-                        onChange={handleChangeFn}
+                        value={details.title}
+                        onChange={(e) => handleChange('title', e.target.value)}
                         placeholder={isCourseContent ? "Name your course" : "Untitled Page"}
                         className={styles.titleInput}
                     />

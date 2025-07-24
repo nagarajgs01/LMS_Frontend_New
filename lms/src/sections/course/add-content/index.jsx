@@ -12,8 +12,6 @@ const AddContent = () => {
     const [activeIndex, setActiveIndex] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
-    // const [currentCourseId, setCurrentCourseId] = useState(null);
-    // course info
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
         teacherId: user.id,
@@ -32,11 +30,28 @@ const AddContent = () => {
         {
             name: "UNT 1",
             description: "",
-            contents: [{ description: "", file: null }]
+            title: "",
+            contents: []
         }
     ])
-    const textareaRef = useRef(null); // for course content
-    const courseTitleRef = useRef(null); // for course title
+    let content = "";
+    let block = null;
+    if (!isCourseContent) {
+        if (courseDetails[activeIndex].contents.length > 0 && courseDetails[activeIndex].contents[0].content !== "<div><br></div>") {
+            content = courseDetails[activeIndex].contents[0].content;
+            block = courseDetails[activeIndex].contents[0];
+        }
+    } else {
+        if (courseInfo.contents.length > 0 && courseInfo.contents[0].content !== "<div><br></div>") {
+            content = courseInfo.contents[0].content;
+            block = courseInfo.contents[0];
+        }
+    }
+    const isPlaceholderVisible = (content) => {
+        return content === "" || content === "<div><br></div>";
+    };
+    // const textareaRef = useRef(null); // for course content
+    // const courseTitleRef = useRef(null); // for course title
     const courseNameRef = useRef(null); // for course name
     const courseUnitsRef = useRef(null); // for course untis
     const courseContentRef = useRef(null); // for course content (right column)
@@ -61,6 +76,7 @@ const AddContent = () => {
         };
     }, [isModalOpen]);
     const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+    
     useEffect(() => {
         if (courseNameRef.current) {
             courseNameRef.current.style.height = 'auto'; // Reset height
@@ -68,19 +84,29 @@ const AddContent = () => {
         }
     }, [courseInfo.name]);
 
-    const resize = () => {
-        const el = textareaRef.current;
-        if (el && el.value !== "") {
-            el.style.height = "auto";       // Reset height
-            el.style.height = `${el.scrollHeight}px`; // Adjust to content
-        } else {
-            el.style.height = "30px";
-        }
-    };
+    // const resize = () => {
+    //     const el = textareaRef.current;
+    //     if (el && el.value !== "") {
+    //         el.style.height = "auto";       // Reset height
+    //         el.style.height = `${el.scrollHeight}px`; // Adjust to content
+    //     } else {
+    //         el.style.height = "30px";
+    //     }
+    // };
 
     // useEffect(() => {
     // if (currentDescription) resize();
     // }, [currentDescription]);
+
+    const renderBlock = (block) => {
+        if (block) {
+            if (block.type === "image") {
+                return `<img class="max-w-full w-auto h-auto max-h-[10rem]" style="max-width: 100%; height: auto;" src="${block.src}" alt="${block.alt || ''}" />`;
+            }
+            return block.content;
+        }
+        return "";
+    }
 
     const updateCourseDetail = (index, field, value) => {
         const newDetails = [...courseDetails];
@@ -109,11 +135,13 @@ const AddContent = () => {
 
             const courseId = response.data.data.courseId;
 
+            await handleCourseContentUpload(courseId, courseInfo.contents);
+            
             for (let i = 0; i < courseDetails.length; i++) {
                 const { name, description, contents } = courseDetails[i];
 
                 try {
-                    const contentRes = await handleContentAdd(courseId, description, name);
+                    const contentRes = await handleContentAdd(courseId, description, name, i);
 
                     if (contentRes.data.code !== "200") {
                         alert(`Failed to add content for section ${i + 1}`);
@@ -121,41 +149,42 @@ const AddContent = () => {
                     }
 
                     const courseContentId = contentRes.data.data.courseContentId;
-                    const content = contents[0];
 
-                    if (content.file) {
-                        try {
-                            const courseContentItemResponse = await handleContentItemAddWithFile(
-                                courseId,
-                                courseContentId,
-                                content.description,
-                                description,
-                                content.file.file
-                            );
-                            if (courseContentItemResponse.data.code !== "200") {
-                                alert(`Failed to add content item for section ${i + 1}: ` + courseContentItemResponse.data.msg);
-                                continue;
-                            }
-                        } catch (err) {
-                            console.error(`Error handling course content item with file section ${i + 1}:`, err);
-                            alert(`An error occurred while publishing section ${i + 1}`);
-                        }
-                    } else {
-                        try {
-                            const courseContentItemResponse = await handleContentItemAdd(
-                                courseContentId,
-                                content.description,
-                                description
-                            );
-                            if (courseContentItemResponse.data.code !== "200") {
-                                alert(`Failed to add content item for section ${i + 1}: ` + courseContentItemResponse.data.msg);
-                                continue;
-                            }
-                        } catch (err) {
-                            console.error(`Error handling course content item section ${i + 1}:`, err);
-                            alert(`An error occurred while publishing section ${i + 1}`);
-                        }
-                    }
+                    handleCourseDetailsContentUpload(courseId, courseContentId, contents);
+
+                    // if (content.file) {
+                    //     try {
+                    //         const courseContentItemResponse = await handleContentItemAddWithFile(
+                    //             courseId,
+                    //             courseContentId,
+                    //             content.description,
+                    //             description,
+                    //             content.file.file
+                    //         );
+                    //         if (courseContentItemResponse.data.code !== "200") {
+                    //             alert(`Failed to add content item for section ${i + 1}: ` + courseContentItemResponse.data.msg);
+                    //             continue;
+                    //         }
+                    //     } catch (err) {
+                    //         console.error(`Error handling course content item with file section ${i + 1}:`, err);
+                    //         alert(`An error occurred while publishing section ${i + 1}`);
+                    //     }
+                    // } else {
+                    //     try {
+                    //         const courseContentItemResponse = await handleContentItemAdd(
+                    //             courseContentId,
+                    //             content.description,
+                    //             description
+                    //         );
+                    //         if (courseContentItemResponse.data.code !== "200") {
+                    //             alert(`Failed to add content item for section ${i + 1}: ` + courseContentItemResponse.data.msg);
+                    //             continue;
+                    //         }
+                    //     } catch (err) {
+                    //         console.error(`Error handling course content item section ${i + 1}:`, err);
+                    //         alert(`An error occurred while publishing section ${i + 1}`);
+                    //     }
+                    // }
                 } catch (err) {
                     console.error(`Error handling section ${i + 1}:`, err);
                     alert(`An error occurred while publishing section ${i + 1}`);
@@ -174,16 +203,15 @@ const AddContent = () => {
     const handleCourseAdd = async () => {
         try {
             const payload = {
-                name: courseInfo.title,
+                name: courseInfo.name,
                 courseCode: courseInfo.courseCode,
                 teacherId: courseInfo.teacherId,
-                // instructorName: courseInfo.instructorName,
                 school: courseInfo.school,
                 semester: courseInfo.semester,
                 teacherName: courseInfo.teacherName,
                 teacherPhone: courseInfo.teacherPhone,
                 teacherEmail: courseInfo.teacherEmail,
-                description: courseInfo.description
+                title: courseInfo.title
             };
             const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/course/add`, payload, {
                 headers: {
@@ -196,12 +224,73 @@ const AddContent = () => {
         }
 
     }
-    const handleContentAdd = async (courseId, description, title) => {
+    const handleCourseContentUpload = async (courseId, contents) => {
+        contents.forEach(async (block, index) => {
+          if (["image", "video", "file"].includes(block.type)) {
+            // file upload 
+            const formData = new FormData();
+            formData.append("file", block.content);
+            formData.append("folderId", null);
+            formData.append("category", block.type);
+            formData.append("courseId", courseId);
+            formData.append("userId", user.id);
+            formData.append("isCourseInfo", 1);
+            formData.append("analysis", 0);
+            formData.append("orderIndex", index);
+      
+            try {
+              await axios.post(
+                `${VITE_COURSE_API_DOMAIN}/courseContentItem/addWithFile`,
+                formData,
+                {
+                  headers: {
+                    "Content-Type": "multipart/form-data",
+                    token: user.accessToken,
+                  },
+                }
+              );
+              console.log(`✅ Uploaded file content: ${block.type}`);
+            } catch (error) {
+              console.error("❌ Error uploading file content:", error);
+            }
+          } else {
+            // text upload
+            const payload = {
+              courseId: courseId,
+              folderId: null,
+              type: block.type,
+              fileId: null,
+              content: block.content,
+              uploadedBy: user.id,
+              isCourseInfo: 1,
+              orderIndex: index,
+            };
+      
+            try {
+              await axios.post(
+                `${VITE_COURSE_API_DOMAIN}/courseContentItem/add`,
+                payload,
+                {
+                  headers: {
+                    token: user.accessToken,
+                  },
+                }
+              );
+              console.log(`✅ Uploaded text content: ${block.type}`);
+            } catch (error) {
+              console.error("❌ Error uploading text content:", error);
+            }
+          }
+        });
+    };
+
+    const handleContentAdd = async (courseId, description, name, orderIndex) => {
         try {
             const payload = {
                 courseId: courseId,
                 description: description,
-                name: title
+                name: name,
+                orderIndex: orderIndex
             }
             const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContent/add`, payload, {
                 headers: {
@@ -213,51 +302,113 @@ const AddContent = () => {
             console.error("Error adding a course content:", error);
         }
     }
-    const handleContentItemAdd = async (courseContentId, description, title) => {
-        try {
-            const payload = {
-                content: description,
-                folderId: courseContentId,
-                title: title,
-                type: "link"
-            }
-            const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContentItem/add`, payload, {
-                headers: {
-                    'token': user.accessToken
-                }
-            });
-            return response;
-        } catch (error) {
-            console.error("Error adding a course content item:", error);
-        }
-    }
 
-    const handleContentItemAddWithFile = async (courseId, courseContentId, description, title, file) => {
-        try {
+    const handleCourseDetailsContentUpload = async (courseId, courseContentId, contents) => {
+        contents.forEach(async (block, index) => {
+          if (["image", "video", "file"].includes(block.type)) {
+            // file upload 
             const formData = new FormData();
-            formData.append("file", file);
-            formData.append("courseId", courseId);
+            formData.append("file", block.content);
             formData.append("folderId", courseContentId);
-            formData.append("title", title);
+            formData.append("category", block.type);
+            formData.append("courseId", courseId);
             formData.append("userId", user.id);
-            formData.append("analysis", 0); // you may convert to string if backend expects it
-            formData.append("category", "file");
-            // formData.append("description", description); // don't forget description
-
-            const response = await axios.post(
+            formData.append("isCourseInfo", 0);
+            formData.append("analysis", 0);
+            formData.append("orderIndex", index);
+      
+            try {
+              await axios.post(
                 `${VITE_COURSE_API_DOMAIN}/courseContentItem/addWithFile`,
                 formData,
                 {
-                    headers: {
-                        'token': user.accessToken
-                    }
+                  headers: {
+                    "Content-Type": "multipart/form-data",
+                    token: user.accessToken,
+                  },
                 }
-            );
-            return response;
-        } catch (error) {
-            console.error("Error adding a course content item with file:", error);
-        }
+              );
+              console.log(`✅ Uploaded file content: ${block.type}`);
+            } catch (error) {
+              console.error("❌ Error uploading file content:", error);
+            }
+          } else {
+            // text upload
+            const payload = {
+              courseId: courseId,
+              folderId: courseContentId,
+              type: block.type,
+              fileId: null,
+              content: block.content,
+              uploadedBy: user.id,
+              isCourseInfo: 0,
+              orderIndex: index,
+            };
+      
+            try {
+              await axios.post(
+                `${VITE_COURSE_API_DOMAIN}/courseContentItem/add`,
+                payload,
+                {
+                  headers: {
+                    token: user.accessToken,
+                  },
+                }
+              );
+              console.log(`✅ Uploaded text content: ${block.type}`);
+            } catch (error) {
+              console.error("❌ Error uploading text content:", error);
+            }
+          }
+        });
     };
+
+
+    // const handleContentItemAdd = async (courseContentId, description, title) => {
+    //     try {
+    //         const payload = {
+    //             content: description,
+    //             folderId: courseContentId,
+    //             title: title,
+    //             type: "link"
+    //         }
+    //         const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContentItem/add`, payload, {
+    //             headers: {
+    //                 'token': user.accessToken
+    //             }
+    //         });
+    //         return response;
+    //     } catch (error) {
+    //         console.error("Error adding a course content item:", error);
+    //     }
+    // }
+
+    // const handleContentItemAddWithFile = async (courseId, courseContentId, description, title, file) => {
+    //     try {
+    //         const formData = new FormData();
+    //         formData.append("file", file);
+    //         formData.append("courseId", courseId);
+    //         formData.append("folderId", courseContentId);
+    //         formData.append("title", title);
+    //         formData.append("userId", user.id);
+    //         formData.append("analysis", 0); // you may convert to string if backend expects it
+    //         formData.append("category", "file");
+    //         // formData.append("description", description); // don't forget description
+
+    //         const response = await axios.post(
+    //             `${VITE_COURSE_API_DOMAIN}/courseContentItem/addWithFile`,
+    //             formData,
+    //             {
+    //                 headers: {
+    //                     'token': user.accessToken
+    //                 }
+    //             }
+    //         );
+    //         return response;
+    //     } catch (error) {
+    //         console.error("Error adding a course content item with file:", error);
+    //     }
+    // };
     // handle update a course with details (title, description, etc)
     // const handleCourseUpdate = async () => {
     //     try {
@@ -285,6 +436,8 @@ const AddContent = () => {
     // }   
 
     const handleSaveModal = (updatedDetails) => {
+        console.log(isCourseContent);
+        console.log("🧾 updatedDetails", updatedDetails);
         if (!isCourseContent) {
             const newDetails = [...courseDetails];
             newDetails[activeIndex] = updatedDetails;
@@ -374,7 +527,7 @@ const AddContent = () => {
                                 </div>
                                 {true ? ( // TODO: change to check if the unit is published
                                     <button className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-[#F1F4F9] cursor-pointer transition-colors duration-200 "bg-[rgba(226,232,240,1)]"`}
-                                        onClick={() => setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", contents: [{ description: "", file: null }] }])}
+                                        onClick={() => setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", title: "", contents: [] }])}
                                     >
                                         <span className="text-2xl">+</span>
                                     </button>
@@ -396,10 +549,10 @@ const AddContent = () => {
                         <h3 className={styles.courseContentTitle}>Course Content</h3>
                         <input
                             type="text"
-                            value={!isCourseContent ? courseDetails[activeIndex].description : courseInfo.title}
+                            value={!isCourseContent ? courseDetails[activeIndex].title : courseInfo.title}
                             onChange={(e) => {
                                 if (!isCourseContent) {
-                                    updateCourseDetail(activeIndex, 'description', e.target.value)
+                                    updateCourseDetail(activeIndex, 'title', e.target.value)
                                 } else {
                                     updateCourseInfo('title', e.target.value)
                                 }
@@ -409,30 +562,19 @@ const AddContent = () => {
                             className={styles.untitledPageInput}
                         />
                         <div className={styles.descriptionWrapper}>
-                            {(!isCourseContent ? courseDetails[activeIndex].contents[0].description === "" : courseInfo.contents.length === 0) && (
+                            {isPlaceholderVisible(content) && (
+                                <>
                                 <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
+                                <div className="w-full h-full resize-none border-none bg-transparent text-gray-400">
+                                    Write, press 'space' for AI, / for commands.
+                              </div>
+                              </>
                             )}
-                            <textarea
-                                ref={textareaRef}
-                                value={!isCourseContent ? courseDetails[activeIndex].contents[0].description : courseInfo.contents.length === 0 ? "" : courseInfo.contents[0].content}
-                                onChange={(e) => {
-                                    if (!isCourseContent) {
-                                        updateCourseDetailContent(activeIndex, 'description', e.target.value)
-                                        resize()
-                                    } else {
-                                        updateCourseInfo('description', e.target.value)
-                                    }
-                                }}
+                            <div
                                 className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
-                                placeholder="Write, press 'space' for AI, / for commands."
+                                dangerouslySetInnerHTML={{ __html: renderBlock(block) }}
                             />
                         </div>
-                        {/* {(activeIndex !== null ? courseDetails[activeIndex].contents[0].description === "" : courseInfo.description === "") && (
-                            <div className="text-base text-gray-400 cursor-pointer flex items-center mb-5">
-                                <img className="inline-flex mr-2" src="/icons/course/ai-start.png" alt="ai-start" />
-                                <span>Write, press 'space' for AI, / for commands.</span>
-                            </div>
-                        )} */}
                     </div>
 
                     {/* Weighting Groups */}
@@ -454,7 +596,11 @@ const AddContent = () => {
             <CourseContentModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                initialDetails={activeIndex !== null ? courseDetails[activeIndex] : courseInfo}
+                initialDetails={
+                    !isCourseContent
+                      ? courseDetails[activeIndex]
+                      : courseInfo
+                }
                 onSave={handleSaveModal}
                 isCourseInfo={isCourseContent}
                 ref={courseContentModealRef}
