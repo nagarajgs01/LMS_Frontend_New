@@ -224,13 +224,13 @@ const AddContent = () => {
         }
 
     }
+    // handle upload course content
     const handleCourseContentUpload = async (courseId, contents) => {
         contents.forEach(async (block, index) => {
           if (["image", "video", "file"].includes(block.type)) {
             // file upload 
             const formData = new FormData();
             formData.append("file", block.content);
-            formData.append("folderId", null);
             formData.append("category", block.type);
             formData.append("courseId", courseId);
             formData.append("userId", user.id);
@@ -239,7 +239,7 @@ const AddContent = () => {
             formData.append("orderIndex", index);
       
             try {
-              await axios.post(
+              const response = await axios.post(
                 `${VITE_COURSE_API_DOMAIN}/courseContentItem/addWithFile`,
                 formData,
                 {
@@ -249,6 +249,12 @@ const AddContent = () => {
                   },
                 }
               );
+              if (response.data.code !== "200") {
+                alert("Error uploading file content");
+                console.log("🧾 block", block);
+                console.log("🧾 response", response);
+                return;
+              }
               console.log(`✅ Uploaded file content: ${block.type}`);
             } catch (error) {
               console.error("❌ Error uploading file content:", error);
@@ -267,7 +273,7 @@ const AddContent = () => {
             };
       
             try {
-              await axios.post(
+              const response = await axios.post(
                 `${VITE_COURSE_API_DOMAIN}/courseContentItem/add`,
                 payload,
                 {
@@ -276,6 +282,12 @@ const AddContent = () => {
                   },
                 }
               );
+              if (response.data.code !== "200") {
+                alert("Error uploading text content");
+                console.log("🧾 block", block);
+                console.log("🧾 response", response);
+                return;
+              }
               console.log(`✅ Uploaded text content: ${block.type}`);
             } catch (error) {
               console.error("❌ Error uploading text content:", error);
@@ -283,7 +295,7 @@ const AddContent = () => {
           }
         });
     };
-
+    // handle add a course details (title, name, description, etc)
     const handleContentAdd = async (courseId, description, name, orderIndex) => {
         try {
             const payload = {
@@ -302,7 +314,7 @@ const AddContent = () => {
             console.error("Error adding a course content:", error);
         }
     }
-
+    // handle upload course details content
     const handleCourseDetailsContentUpload = async (courseId, courseContentId, contents) => {
         contents.forEach(async (block, index) => {
           if (["image", "video", "file"].includes(block.type)) {
@@ -318,7 +330,7 @@ const AddContent = () => {
             formData.append("orderIndex", index);
       
             try {
-              await axios.post(
+              const response = await axios.post(
                 `${VITE_COURSE_API_DOMAIN}/courseContentItem/addWithFile`,
                 formData,
                 {
@@ -328,6 +340,12 @@ const AddContent = () => {
                   },
                 }
               );
+              if (response.data.code !== "200") {
+                alert("Error uploading file content");
+                console.log("🧾 block", block);
+                console.log("🧾 response", response);
+                return;
+              }
               console.log(`✅ Uploaded file content: ${block.type}`);
             } catch (error) {
               console.error("❌ Error uploading file content:", error);
@@ -340,13 +358,13 @@ const AddContent = () => {
               type: block.type,
               fileId: null,
               content: block.content,
-              uploadedBy: user.id,
+              uploadedBy: 10,
               isCourseInfo: 0,
               orderIndex: index,
             };
       
             try {
-              await axios.post(
+              const response = await axios.post(
                 `${VITE_COURSE_API_DOMAIN}/courseContentItem/add`,
                 payload,
                 {
@@ -355,6 +373,12 @@ const AddContent = () => {
                   },
                 }
               );
+              if (response.data.code !== "200") {
+                alert("Error uploading text content");
+                console.log("🧾 block", block);
+                console.log("🧾 response", response);
+                return;
+              }
               console.log(`✅ Uploaded text content: ${block.type}`);
             } catch (error) {
               console.error("❌ Error uploading text content:", error);

@@ -11,6 +11,12 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
   const [blocks, setBlocks] = useState(() =>
     initialBlocks ?? [{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]
   );
+  const [files, setFiles] = useState([]);
+
+  useEffect(() => {
+    const fileBlocks = blocks.filter((block) => block.type === 'file');
+    setFiles(fileBlocks);
+  }, [blocks]);
   // to read  and manage blocks from parent component
   useImperativeHandle(ref, () => ({
     getBlocks: () => blocks,
@@ -42,6 +48,9 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
   // }, []);
 
   const renderBlock = (block, index) => {
+    if (block.type === 'file') {
+      return null; // rendering X → render separately at the bottom
+    }
     const commonProps = {
       contentEditable: true,
       suppressContentEditableWarning: true,
@@ -81,9 +90,27 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
             />
           </div>
         );
+      case "file":
+        return null; // rendering X → render separately at the bottom
       default:
         return <div key={block.id} {...commonProps} />;
     }
+  };
+
+  const renderFileBlock = (fileBlock, idx) => {
+    const ext = fileBlock.name.split('.').pop().toUpperCase();
+    return (
+      <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white">
+        <div className="w-10 h-10 flex items-center justify-center bg-orange-100 text-orange-600 font-bold rounded">
+          .{ext}
+        </div>
+        <div className="flex flex-col">
+          <span className="font-medium text-sm truncate">{fileBlock.name}</span>
+          <span className="text-xs text-gray-500">{fileBlock.size}</span>
+        </div>
+        <div className="ml-auto text-xs text-blue-600 px-2 py-1 bg-blue-100 rounded">File Type</div>
+      </div>
+    );
   };
 
   const handleSelectAction = (action, index) => {
@@ -121,6 +148,10 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
         handleImageUpload(index);
         setBlocks(updated);
         break;
+      case 'file':
+          handleFileUpload(index);
+          setBlocks(updated);
+          break;
       case 'text':
         updated[index] = { ...base, type: 'text' };
         setBlocks(updated);
@@ -170,6 +201,48 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
         }, 0);
       };
       reader.readAsDataURL(file);
+    };
+  
+    input.click();
+  };
+
+  const handleFileUpload = (index) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "*/*"; // allow all file types
+  
+    input.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+  
+      const fileBlock = {
+        id: uuidv4(),
+        type: "file",
+        content: file,
+        name: file.name,
+        size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
+        mime: file.type
+      };
+  
+      const nextTextBlock = {
+        id: uuidv4(),
+        type: "text",
+        content: "",
+      };
+  
+      const updated = [...blocks];
+      updated.splice(index, 1, fileBlock);         // replace the existing block with the file block
+      updated.splice(index + 1, 0, nextTextBlock); // add a text block after the file block
+      setBlocks(updated);
+  
+      setTimeout(() => {
+        const nextId = nextTextBlock.id;
+        const el = blockRefs.current[nextId];
+        if (el) {
+          el.focus();
+          adjustHeight(el);
+        }
+      }, 0);
     };
   
     input.click();
@@ -435,6 +508,12 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
           </div>
         </div>
       ))}
+      {/* bottom fixed file list */}
+      {files.length > 0 && (
+        <div className="mt-4 pt-4">
+          {files.map((fileBlock) => renderFileBlock(fileBlock))}
+        </div>
+      )}
     </div>
   );
 }); 
