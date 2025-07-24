@@ -41,7 +41,7 @@ const Sidebar = () => {
         }}
       >
         <img className="p-1 align-middle" src="/icons/coursistant_icon_ver2.png" alt="Logo" />
-        <span className="text-sm text-center mt-2">X - LEARN</span>
+        {/* <span className="text-sm text-center mt-2">X - LEARN</span> */}
       </Link>
       <nav>
         <ul>
