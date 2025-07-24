@@ -33,8 +33,15 @@ const Sidebar = () => {
 
   return (
     <div className="sidebar">
-      <Link to="/" className="logo" onClick={() => {setSelectedItem(itemList[0]);}}>
-        <img src="/icons/coursistant_icon.png" alt="Logo" />
+      <Link
+        to="/"
+        className="logo flex flex-col items-center justify-center"
+        onClick={() => {
+          setSelectedItem(itemList[0]);
+        }}
+      >
+        <img className="p-1 align-middle" src="/icons/coursistant_icon_ver2.png" alt="Logo" />
+        {/* <span className="text-sm text-center mt-2">X - LEARN</span> */}
       </Link>
       <nav>
         <ul>
