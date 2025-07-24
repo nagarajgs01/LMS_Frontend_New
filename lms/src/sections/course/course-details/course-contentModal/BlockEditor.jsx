@@ -63,7 +63,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
           el.innerHTML = block.content;
         }
       },
-      className: `w-full min-h-[1.5rem] rounded p-2 focus:outline-none overflow-hidden ${isReadOnly ? "mt-5" : ""}`,
+      className: `w-full min-h-[1.5rem] rounded p-2 focus:outline-none overflow-hidden`,
       onInput: (e) => handleChangeBlock(index, e.currentTarget.innerHTML),
       onKeyDown: (e) => handleKeyDown(e, index),
       onMouseUp: (e) => handleTextSelection(e, index),
@@ -444,8 +444,8 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
     <div className="p-4 w-full">
       {blocks.map((block, index) => (
         <div key={block.id}>
+          {!isReadOnly && (
           <div className="flex items-center gap-1 ml-[-3.5rem] mb-[-1.7rem]">
-            {!isReadOnly && (
               <>
                 <img className="cursor-pointer" src="/icons/course/add.png" alt="add" 
                 onClick={() => {
@@ -458,8 +458,8 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
             />
             <img className="cursor-pointer mr-2" src="/icons/course/more2.png" alt="more" />
               </>
-            )}
           </div>
+          )}
           <div className="flex items-center ml-[-1rem] relative">
             {/* if content is empty, show ai-start icon */}
             {isPlaceholderVisible(block) && !isReadOnly && (
