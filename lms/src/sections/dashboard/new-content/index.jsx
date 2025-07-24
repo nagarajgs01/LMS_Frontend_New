@@ -9,6 +9,7 @@ const AddNewContent = ({ setShowModal }) => {
     ]
     const [selectedContent, setSelectedContent] = useState(contentTypes[0]);
     const navigate = useNavigate();
+    
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-[4px]">
             <div className="bg-white rounded-2xl p-6 w-[700px] max-w-full shadow-xl relative">

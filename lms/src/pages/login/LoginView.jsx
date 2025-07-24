@@ -20,7 +20,7 @@ export default function LoginView() {
   const [trigger, setTrigger] = useState(false);
   const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
   const { user, login, logout } = useAuth();
-
+  const API_DOMAIN_SOCIALMEDIA = import.meta.env.VITE_THIRDPARTY_SIGNUP_API_DOMAIN_NAME
 
   const navigate = useNavigate();
 
@@ -62,7 +62,7 @@ export default function LoginView() {
 
   const handleMicrosoftLogin = async () => {
     try {
-      window.location.href = `${API_DOMAIN}/thirdParty/microsoft`;
+      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/microsoft`;
     } catch (err) {
       console.error("Error getting Micorsoft login URL:", error);
       setError("Failed to initiate Microsoft login.");
@@ -71,7 +71,7 @@ export default function LoginView() {
 
   const handleLinkedInLogin = async () => {
     try {
-      const response = await axios.post(`${API_DOMAIN}/thirdParty/linkedIn/loginUrl`);
+      window.location.href = `${API_DOMAIN}/thirdParty/linkedin`;
       console.log("linkedinapi",response)
       if (response.data.code === "200" && response.data?.data) {
         window.location.href = response.data.data;
@@ -84,7 +84,7 @@ export default function LoginView() {
 
   const handleGoogleLogin = async () => {
     try {
-      window.location.href = `${API_DOMAIN}/thirdParty/google`;
+      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/google`;
     } catch (err) {
       console.error("Error getting Google login URL:", error);
       setError("Failed to initiate Google login.");
@@ -93,7 +93,7 @@ export default function LoginView() {
 
   const handleFacebookLogin = async () => {
     try {
-      window.location.href = `${API_DOMAIN}/thirdParty/facebook`;
+      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/facebook`;
     } catch (err) {
       console.error("Error getting Google login URL:", error);
       setError("Failed to initiate Google login.");

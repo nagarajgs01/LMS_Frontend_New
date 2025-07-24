@@ -16,6 +16,9 @@ const FILE_TYPES = [
   { label: "Others", color: "#F27316" },
 ];
 
+
+const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
+
 const CourseFileManagement = () => {
   const navigate = useNavigate();
   const { courseId } = useParams();
@@ -34,6 +37,14 @@ const CourseFileManagement = () => {
   const [expandedLoading, setExpandedLoading] = useState(false);
   const [expandedError, setExpandedError] = useState("");
   const [assignments, setAssignments] = useState([]);
+
+  // New state variables for score details
+  const [scoreDetails, setScoreDetails] = useState({
+    mean: null,
+    high: null,
+    low: null,
+    yourGrade: null
+  });
 
   // Fetch assignments for the course
   useEffect(() => {
@@ -105,7 +116,7 @@ const CourseFileManagement = () => {
         params: { filePath },
         responseType: "arraybuffer"
       });
-  
+
       const fileExtension = filePath.split(".").pop().toLowerCase();
       const mimeType =
         fileExtension === "pdf"
@@ -113,10 +124,10 @@ const CourseFileManagement = () => {
           : fileExtension === "png"
           ? "image/png"
           : "application/octet-stream";
-  
+
       const blob = new Blob([response.data], { type: mimeType });
       const fileURL = URL.createObjectURL(blob);
-  
+
       const a = document.createElement("a");
       a.href = fileURL;
       a.download = filePath.split("/").pop(); // Filename
@@ -128,14 +139,14 @@ const CourseFileManagement = () => {
       console.error(`Error downloading file ${filePath}:`, e);
     }
   };
-  
+
   // file can be:
   // - null
   // - a single object: { id, filePath }
   // - an array of such objects
   const downloadFiles = async (file = null) => {
     if (!file) return;
-  
+
     if (Array.isArray(file)) {
       for (const f of file) {
         await downloadFileFunction(f.filePath);
@@ -152,15 +163,19 @@ const CourseFileManagement = () => {
   const handleRowClick = async (file) => {
     if (expandedRowId === file.id) {
       setExpandedRowId(null);
+      setScoreDetails({ mean: null, high: null, low: null, yourGrade: null });
       return;
     }
     setExpandedRowId(file.id);
     setExpandedGrade(null);
     setExpandedError("");
     setExpandedLoading(true);
+    setScoreDetails({ mean: null, high: null, low: null, yourGrade: null });
+
     try {
       // Find assignment for this file (by name or id, adjust as needed)
-      const assignment = assignments.find(a => a.title === file.name || a.id === file.assignmentId);
+      const assignment = file;
+      // const assignment = assignments.find(a => a.title === file.title || a.id === file.assignmentId);
       if (!assignment) {
         setExpandedGrade("No assignment info");
         setExpandedLoading(false);
@@ -171,12 +186,44 @@ const CourseFileManagement = () => {
         setExpandedLoading(false);
         return;
       }
-      // Use file.id as the submission id for selectById
-      const res = await axios.get(`${API_DOMAIN}/assignmentSubmission/selectById/${file.id}`, {
-        headers: { token: `${user.accessToken}` }
+
+      // Get assignment statistics (mean, high, low) from the assignment data
+      const assignmentStats = {
+        mean: assignment.averageGrade,
+        high: assignment.highestGrade,
+        low: assignment.lowestGrade
+      };
+
+      // Get user's own grade using the direct URL query approach
+      let userGrade = null;
+      try {
+        console.log(user.id, assignment.id);
+        const submissionRes = await axios.get(`${API_DOMAIN}/assignmentSubmission/selectAll?studentId=${user.id}&assignmentId=${assignment.id}`, {
+          headers: { token: `${user.accessToken}`, 
+          'X-Timezone': getBrowserTimeZone(), }
+        });
+        console.log('submissionRes:', submissionRes);
+        if (submissionRes.data.data && submissionRes.data.data.length > 0) {
+          // Get the most recent submission or the one with the highest grade
+          const submissions = submissionRes.data.data;
+          const latestSubmission = submissions[submissions.length - 1];
+          userGrade = latestSubmission.grade;
+        }
+      } catch (submissionError) {
+        console.error("Error fetching user grade:", submissionError);
+      }
+
+      // Update score details
+      setScoreDetails({
+        mean: assignmentStats.mean,
+        high: assignmentStats.high,
+        low: assignmentStats.low,
+        yourGrade: userGrade
       });
-      const data = res.data.data;
-      setExpandedGrade(data?.grade ?? "No grade found");
+
+      // Set expanded grade for backward compatibility
+      setExpandedGrade(userGrade !== null ? userGrade.toString() : "No grade found");
+
     } catch (e) {
       setExpandedError("Failed to fetch grade");
     } finally {
@@ -292,14 +339,42 @@ const CourseFileManagement = () => {
                 <tr key={file.id + "-expanded"}>
                   <td colSpan={7} style={{ background: "#F5F6FA", color: "#222", padding: 0 }}>
                     <div style={{ padding: "18px 28px", borderRadius: "0 0 10px 10px", minHeight: 40 }}>
-                      <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 6, color: '#444' }}>Score Details</div>
+                      <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 12, color: '#444' }}>Score Details</div>
                       {expandedLoading ? (
                         <p style={{ fontSize: 14, margin: 0 }}>Loading...</p>
                       ) : expandedError ? (
                         <p style={{ color: '#f55', fontSize: 16, fontWeight: 500, margin: 0 }}>{expandedError}</p>
                       ) : (
-                        <div style={{ fontSize: 18, fontWeight: 500, margin: 0, color: '#222' }}>
-                          {expandedGrade}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {scoreDetails.mean !== null && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+                              <span style={{ color: '#666' }}>Mean:</span>
+                              <span style={{ fontWeight: 500 }}>{scoreDetails.mean?.toFixed(2) || 'N/A'}</span>
+                            </div>
+                          )}
+                          {scoreDetails.high !== null && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+                              <span style={{ color: '#666' }}>High:</span>
+                              <span style={{ fontWeight: 500 }}>{scoreDetails.high?.toFixed(2) || 'N/A'}</span>
+                            </div>
+                          )}
+                          {scoreDetails.low !== null && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
+                              <span style={{ color: '#666' }}>Low:</span>
+                              <span style={{ fontWeight: 500 }}>{scoreDetails.low?.toFixed(2) || 'N/A'}</span>
+                            </div>
+                          )}
+                          {scoreDetails.yourGrade !== null && (
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginTop: '4px', paddingTop: '8px', borderTop: '1px solid #E5E7EB' }}>
+                              <span style={{ color: '#666', fontWeight: 600 }}>Your Grade:</span>
+                              <span style={{ fontWeight: 600 }}>{scoreDetails.yourGrade?.toFixed(2) || 'N/A'}</span>
+                            </div>
+                          )}
+                          {scoreDetails.mean === null && scoreDetails.high === null && scoreDetails.low === null && scoreDetails.yourGrade === null && (
+                            <div style={{ fontSize: 14, color: '#666', fontStyle: 'italic' }}>
+                              No grade information available
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -354,4 +429,4 @@ const CourseFileManagement = () => {
   );
 };
 
-export default CourseFileManagement; 
+export default CourseFileManagement;
