@@ -81,7 +81,7 @@ const App = () => {
               <Route path="roster" element={<Roster />} />
               <Route path="grading" element={<Grading />} />
               <Route path="profile" element={<Profile />} />
-              <Route path="course/add-content" element={<AddContent />} />
+              <Route path="course/add-content/:courseId?" element={<AddContent />} /> 
               <Route path="create/:contentType" element={<CreateContent />} />
               <Route path="roster/create" element={<CreateGroup />} />
               <Route path="chat" element={<Chat />} />

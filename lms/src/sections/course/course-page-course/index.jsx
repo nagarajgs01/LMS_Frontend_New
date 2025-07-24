@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./styles.module.scss";
+import axios from "axios";
+import { useAuth } from "../../../contexts/AuthContext";
 
 const CourseComponent = ({
     instructor = "Instructor Name",
@@ -12,8 +14,41 @@ const CourseComponent = ({
     Favorite = false,
     id = 1
   }) => {
+    const { user } = useAuth();
     const [isFavorite, setIsFavorite] = useState(Favorite);
+    const [showMenu, setShowMenu] = useState(false);
+    const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const navigate = useNavigate();
+    const menuRef = useRef(null);
+    const handleDelete = async () => {
+      setShowMenu(false);
+      if (window.confirm(`Do you want to delete "${title}"?`)) {
+        const response = await axios.delete(`${VITE_COURSE_API_DOMAIN}/course/delete/${id}`, {
+          headers: {
+            'token': user.accessToken
+          }
+        });
+        console.log(response);
+        if (response.data.code !== "200") {
+          alert("Failed to delete course.");
+        } else {
+          alert("Course deleted successfully.");
+          window.location.href = "/course";
+        }
+      }
+    };
+    useEffect(() => {
+      const handleClickOutside = (event) => {
+        if (menuRef.current && !menuRef.current.contains(event.target)) {
+          setShowMenu(false);
+        }
+      };
+    
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => {
+        document.removeEventListener("mousedown", handleClickOutside);
+      };
+    }, []);
     return (
       <div className={styles.courseContainer}>
         <div className={styles.courseHeader}>
@@ -51,7 +86,19 @@ const CourseComponent = ({
                 View Details
                 <img src="icons/course/arrow-right.png" alt="arrow-right" />
             </div>
-            <img className={styles.shareIcon} src="icons/course/share.png" alt="share-icon" />
+            <div className="relative inline-block">
+              <img className={styles.moreIcon} src="icons/course/more.png" alt="more-icon" onClick={() => setShowMenu((prev) => !prev)}/>
+              {showMenu && (
+                <div ref={menuRef} className="absolute top-full min-w-35 right-0 mt-2 bg-white border border-[rgba(226,232,240,1)] rounded shadow-lg rounded-lg z-10">
+                  <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer" onClick={() => navigate(`/course/add-content/${id}`)}>
+                    Edit Course
+                  </div>
+                  <div className="px-4 py-2 hover:bg-red-50 cursor-pointer text-red-500" onClick={handleDelete} >
+                    Delete Course
+                  </div>
+                </div>
+              )}
+            </div>
         </div>
       </div>
     );
