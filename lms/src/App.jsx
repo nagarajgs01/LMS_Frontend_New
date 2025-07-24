@@ -6,7 +6,8 @@ const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LMSHome"));
 const Course = lazy(() => import("./pages/course"));
 const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
-const CourseUnits = lazy(() => import("./sections/course/course-weeks"));
+// const CourseUnits = lazy(() => import("./sections/course/course-weeks"));
+const CourseDetailsPage = lazy(() => import("./sections/course/course-details"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
 const PostDetail = lazy(() => import("./sections/posts/post-detail"));
@@ -73,7 +74,7 @@ const App = () => {
             <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
               <Route index element={<LMSHome />} />
               <Route path="course" element={<Course />} />
-              <Route path="course/:courseId" element={<CourseUnits />} />
+              <Route path="course/:courseId" element={<CourseDetailsPage />} />
               <Route path="course/:courseId/file-management" element={<CourseFileManagement />} />
               <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail />} />
               <Route path="post" element={<Post />} />

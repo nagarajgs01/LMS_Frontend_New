@@ -8,7 +8,7 @@ import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
 import { getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, 
-         handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, handleCourseContentEdit, getCourseDetails, normalizeCourseContentItems } from "./course_CRUD_utils";
+         handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems } from "./course_CRUD_utils";
 import Assignments from "./assignments";
 const AddContent = () => {
     const navigate = useNavigate();
@@ -76,12 +76,22 @@ const AddContent = () => {
 
     const setInitialCourseDetails = async (courseId) => {
         const courseDetails = await getCourseDetails(courseId, user.accessToken);
+        setCourseDetails(
+            courseDetails.map(detail => ({
+                name: detail.name ? detail.name : "",
+                title: detail.title ? detail.title : "",
+                description: detail.description ? detail.description : "",
+                contents: []
+            }))
+          );
+        console.log("🧾 courseDetails", courseDetails);
         // normalize all items in parallel
         const normalizedContentsArray = await Promise.all(
         courseDetails.map(detail =>
             normalizeCourseContentItems(detail.items ?? [], user.accessToken)
         )
         );
+        console.log("🧾 normalizedContentsArray", normalizedContentsArray);
         setCourseDetails(prev =>
         prev.map((detail, index) => ({
             ...detail,
@@ -175,10 +185,10 @@ const AddContent = () => {
             await handleCourseContentUpload(courseId, courseInfo.contents, user.id, user.accessToken);
             
             for (let i = 0; i < courseDetails.length; i++) {
-                const { name, description, contents } = courseDetails[i];
+                const { name, title, description, contents } = courseDetails[i];
 
                 try {
-                    const contentRes = await handleContentAdd(courseId, description, name, i, user.accessToken);
+                    const contentRes = await handleContentAdd(courseId, description, name, title, i, user.accessToken);
 
                     if (contentRes.data.code !== "200") {
                         alert(`Failed to add content for section ${i + 1}`);
@@ -213,6 +223,8 @@ const AddContent = () => {
             }
 
             // await handleCourseContentEdit(courseId, courseInfo.contents, initialCourseInfoContents, user.id, user.accessToken);
+
+            // const courseDetailRes = 
 
             alert(`${courseInfo.name} edited successfully`);
             navigate("/course");

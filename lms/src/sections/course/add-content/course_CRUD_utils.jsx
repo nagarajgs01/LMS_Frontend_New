@@ -143,6 +143,61 @@ export const handleCourseAdd = async (courseInfo, token) => {
 
 }
 
+export const handleCourseEdit = async (courseId, courseInfo, token) => {
+  try {
+      const payload = {
+          name: courseInfo.name,
+          courseCode: courseInfo.courseCode,
+          teacherId: courseInfo.teacherId,
+          school: courseInfo.school,
+          semester: courseInfo.semester,
+          teacherName: courseInfo.teacherName,
+          teacherPhone: courseInfo.teacherPhone,
+          teacherEmail: courseInfo.teacherEmail,
+          title: courseInfo.title,
+          id: courseId
+      }
+      const response = await axios.put(`${VITE_COURSE_API_DOMAIN}/course/update`, payload, {
+          headers: {
+              'token': token
+          }
+      });
+      console.log(response);
+      if (response.data.code !== "200") {
+          alert("Error editing course");
+          return;
+      }
+      return response;
+  } catch (error) {
+      console.error("Error editing course:", error);
+  }
+}
+
+// handle add a course details (title, name, description, etc)
+export const handleContentAdd = async (courseId, description, name, title, orderIndex, token) => {
+  try {
+      const payload = {
+          courseId: courseId,
+          description: description,
+          name: name,
+          title: title,
+          orderIndex: orderIndex
+      }
+      const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContent/add`, payload, {
+          headers: {
+              'token': token
+          }
+      });
+      return response;
+  } catch (error) {
+      console.error("Error adding a course content:", error);
+  }
+}
+
+// export const handleCourseContentEdit = async (courseId, courseContentId, contents, userId, token) => {
+  
+// }
+
 export const handleCourseContentUpload = async (courseId, contents, userId, token) => {
     contents.forEach(async (block, index) => {
       if (["image", "video", "file"].includes(block.type)) {
@@ -213,25 +268,7 @@ export const handleCourseContentUpload = async (courseId, contents, userId, toke
       }
     });
 };
-// handle add a course details (title, name, description, etc)
-export const handleContentAdd = async (courseId, description, name, orderIndex, token) => {
-    try {
-        const payload = {
-            courseId: courseId,
-            description: description,
-            name: name,
-            orderIndex: orderIndex
-        }
-        const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContent/add`, payload, {
-            headers: {
-                'token': token
-            }
-        });
-        return response;
-    } catch (error) {
-        console.error("Error adding a course content:", error);
-    }
-}
+
 // handle upload course details content
 export const handleCourseDetailsContentUpload = async (courseId, courseContentId, contents, userId, token) => {
     contents.forEach(async (block, index) => {
@@ -305,79 +342,50 @@ export const handleCourseDetailsContentUpload = async (courseId, courseContentId
     });
 };
 
-export const handleCourseEdit = async (courseId, courseInfo, token) => {
-    try {
-        const payload = {
-            name: courseInfo.name,
-            courseCode: courseInfo.courseCode,
-            teacherId: courseInfo.teacherId,
-            school: courseInfo.school,
-            semester: courseInfo.semester,
-            teacherName: courseInfo.teacherName,
-            teacherPhone: courseInfo.teacherPhone,
-            teacherEmail: courseInfo.teacherEmail,
-            title: courseInfo.title,
-            id: courseId
-        }
-        const response = await axios.put(`${VITE_COURSE_API_DOMAIN}/course/update`, payload, {
-            headers: {
-                'token': token
-            }
-        });
-        console.log(response);
-        if (response.data.code !== "200") {
-            alert("Error editing course");
-            return;
-        }
-        return response;
-    } catch (error) {
-        console.error("Error editing course:", error);
-    }
-}
 
-export const handleCourseContentEdit = async (courseId, current, original, userId, token) => {
-    const toUpdate = current.filter(c => c.id && original.some(o => o.id === c.id));
-    const toCreate = current.filter(c => !c.id);
-    const toDelete = original.filter(o => !current.some(c => c.id === o.id));
+// export const handleCourseContentEdit = async (courseId, current, original, userId, token) => {
+//     const toUpdate = current.filter(c => c.id && original.some(o => o.id === c.id));
+//     const toCreate = current.filter(c => !c.id);
+//     const toDelete = original.filter(o => !current.some(c => c.id === o.id));
   
-    try {
-      // 1. request to update the course content
-      for (let content of toUpdate) {
-        const formData = new FormData();
-        formData.append("id", content.id);
-        formData.append("courseId", courseId);
-        formData.append("type", content.type);
-        formData.append("content", content.type === "file" ? content.content : content.content); // File or string
-        formData.append("uploadedBy", 10);
-        formData.append("isCourseInfo", 1);
+//     try {
+//       // 1. request to update the course content
+//       for (let content of toUpdate) {
+//         const formData = new FormData();
+//         formData.append("id", content.id);
+//         formData.append("courseId", courseId);
+//         formData.append("type", content.type);
+//         formData.append("content", content.type === "file" ? content.content : content.content); // File or string
+//         formData.append("uploadedBy", 10);
+//         formData.append("isCourseInfo", 1);
   
-        await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContentItem/update`, formData, {
-          headers: { token },
-        });
-      }
+//         await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContentItem/update`, formData, {
+//           headers: { token },
+//         });
+//       }
   
-      // 2. request to create the new course content
-      for (let [index, content] of toCreate.entries()) {
-        const formData = new FormData();
-        formData.append("courseId", courseId);
-        formData.append("type", content.type);
-        formData.append("content", content.type === "file" ? content.content : content.content);
-        formData.append("orderIndex", index);
-        formData.append("uploadedBy", 10);
-        formData.append("isCourseInfo", 1);
+//       // 2. request to create the new course content
+//       for (let [index, content] of toCreate.entries()) {
+//         const formData = new FormData();
+//         formData.append("courseId", courseId);
+//         formData.append("type", content.type);
+//         formData.append("content", content.type === "file" ? content.content : content.content);
+//         formData.append("orderIndex", index);
+//         formData.append("uploadedBy", 10);
+//         formData.append("isCourseInfo", 1);
   
-        await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContentItem/add`, formData, {
-          headers: { token },
-        });
-      }
+//         await axios.post(`${VITE_COURSE_API_DOMAIN}/courseContentItem/add`, formData, {
+//           headers: { token },
+//         });
+//       }
   
-      return true;
+//       return true;
   
-    } catch (err) {
-      console.error("Error editing course contents:", err);
-      return false;
-    }
-  };
+//     } catch (err) {
+//       console.error("Error editing course contents:", err);
+//       return false;
+//     }
+//   };
 
 export const blobToBase64 = (blob) => {
     return new Promise((resolve, reject) => {

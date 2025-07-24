@@ -90,8 +90,9 @@ const CourseComponent = ({
               <img className={styles.moreIcon} src="icons/course/more.png" alt="more-icon" onClick={() => setShowMenu((prev) => !prev)}/>
               {showMenu && (
                 <div ref={menuRef} className="absolute top-full min-w-35 right-0 mt-2 bg-white border border-[rgba(226,232,240,1)] rounded shadow-lg rounded-lg z-10">
-                  <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer" onClick={() => navigate(`/course/add-content/${id}`)}>
-                    Edit Course
+                  {/* <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer" onClick={() => navigate(`/course/add-content/${id}`)}> */}
+                  <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer" onClick={() => setShowMenu(false)}>
+                    Share Course
                   </div>
                   <div className="px-4 py-2 hover:bg-red-50 cursor-pointer text-red-500" onClick={handleDelete} >
                     Delete Course
