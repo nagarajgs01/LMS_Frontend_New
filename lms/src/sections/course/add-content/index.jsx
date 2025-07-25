@@ -11,7 +11,7 @@ import {
     getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload,
     handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems
 } from "./course_CRUD_utils";
-import Assignments from "./assignments";
+/*import Assignments from "./assignments";*/
 import Schedule from "./schedule2";
 const AddContent = () => {
     const navigate = useNavigate();
