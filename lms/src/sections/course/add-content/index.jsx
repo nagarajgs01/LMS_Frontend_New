@@ -7,8 +7,12 @@ import AssignmentsList from "./assignment/assignments-list";
 import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
-import { getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, 
-         handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems } from "./course_CRUD_utils";
+import {
+    getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload,
+    handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems
+} from "./course_CRUD_utils";
+import Assignments from "./assignments";
+import Schedule from "./schedule2";
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -42,7 +46,21 @@ const AddContent = () => {
     ])
     const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
     const [initialCourseDetails, setInitialCourseDetailsContents] = useState([]);
+    const [scheduleEvents, setScheduleEvents] = useState([]);
+    const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+    const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
 
+    const handleAddEvent = ({ dayIdx, slotIdx }) => {
+        const newEvt = {
+            id: Date.now(),
+            dayIdx,
+            slotIdx,
+            duration: 1,          // 1 hour for now
+            title: 'Room #200',
+            type: 'I‑A',
+        };
+        setScheduleEvents(prev => [...prev, newEvt]);
+    };
     useEffect(() => {
         if (courseId) {
             setInitialCourseInfo(courseId);
@@ -82,25 +100,25 @@ const AddContent = () => {
                 description: detail.description ? detail.description : "",
                 contents: []
             }))
-          );
+        );
         console.log("🧾 courseDetails", courseDetails);
         // normalize all items in parallel
         const normalizedContentsArray = await Promise.all(
-        courseDetails.map(detail =>
-            normalizeCourseContentItems(detail.items ?? [], user.accessToken)
-        )
+            courseDetails.map(detail =>
+                normalizeCourseContentItems(detail.items ?? [], user.accessToken)
+            )
         );
         console.log("🧾 normalizedContentsArray", normalizedContentsArray);
         setCourseDetails(prev =>
-        prev.map((detail, index) => ({
-            ...detail,
-            contents: normalizedContentsArray[index] ?? detail.contents
-        }))
+            prev.map((detail, index) => ({
+                ...detail,
+                contents: normalizedContentsArray[index] ?? detail.contents
+            }))
         );
         setInitialCourseDetailsContents(normalizedContentsArray);
     }
 
-    
+
     let content = "";
     let block = null;
     if (!isCourseContent) {
@@ -142,7 +160,7 @@ const AddContent = () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, [isModalOpen]);
-    
+
     useEffect(() => {
         if (courseNameRef.current) {
             courseNameRef.current.style.height = 'auto'; // Reset height
@@ -182,7 +200,7 @@ const AddContent = () => {
             const courseId = response.data.data.courseId;
 
             await handleCourseContentUpload(courseId, courseInfo.contents, user.id, user.accessToken);
-            
+
             for (let i = 0; i < courseDetails.length; i++) {
                 const { name, title, description, contents } = courseDetails[i];
 
@@ -233,7 +251,7 @@ const AddContent = () => {
             alert("Failed to publish course due to a server error");
         }
     }
-    
+
     const handleSaveModal = (updatedDetails) => {
         console.log(isCourseContent);
         console.log("🧾 updatedDetails", updatedDetails);
@@ -363,11 +381,11 @@ const AddContent = () => {
                         <div className={styles.descriptionWrapper}>
                             {isPlaceholderVisible(content) && (
                                 <>
-                                <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
-                                <div className="w-full h-full resize-none border-none bg-transparent text-gray-400">
-                                    Write, press 'space' for AI, / for commands.
-                              </div>
-                              </>
+                                    <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
+                                    <div className="w-full h-full resize-none border-none bg-transparent text-gray-400">
+                                        Write, press 'space' for AI, / for commands.
+                                    </div>
+                                </>
                             )}
                             <div
                                 className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
@@ -380,17 +398,21 @@ const AddContent = () => {
                     {/* <AssignmentGroups
                         value={assignmentGroups}
                         onChange={setAssignmentGroups}
-                    /> */}
-                    {/* Assignments List  Jacob */ } 
+                    />
+                    {/* Assignments List  Jacob */}
                     <AssignmentsList
                         groups={assignmentGroups}
                         value={assignmentsList}
                         onChange={setAssignmentsList}
                     />
-                    {/* <Assignments /> */} 
-                    {/* Schedule temporarily hidden */}
-                    {/* <Schedule />  Sandeep  */ } 
-                    
+                    {/* <Assignments /> */}
+                    <Schedule
+                        days={days}
+                        slots={timeSlots}
+                        events={scheduleEvents}
+                        onAdd={handleAddEvent}
+                    />
+
                 </div>
             </div>
             <CourseContentModal
@@ -398,8 +420,8 @@ const AddContent = () => {
                 onClose={() => setIsModalOpen(false)}
                 initialDetails={
                     !isCourseContent
-                      ? courseDetails[activeIndex]
-                      : courseInfo
+                        ? courseDetails[activeIndex]
+                        : courseInfo
                 }
                 onSave={handleSaveModal}
                 isCourseInfo={isCourseContent}
