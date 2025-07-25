@@ -2,19 +2,20 @@ import styles from "./styles.module.scss";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useState, useRef, useEffect } from "react";
-import AssignmentGroups from "./assignment-groups";
-import AssignmentsList from "./assignments-list";
+import AssignmentsList from "./assignment/assignments-list";
 import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
 import { getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, 
          handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems } from "../add-content/course_CRUD_utils";
-import Assignments from "./assignments";
+import { getAssignmentInfo } from "../add-content/assignment/assignment_CRUD_utils";
 const CourseDetailsPage = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
     const { courseId } = useParams();
     const [activeIndex, setActiveIndex] = useState(null);
+    // const [activeCourseContentMenuIndex, setActiveCourseContentMenuIndex] = useState(null);
+    // const [editingCourseContentIndex, setEditingCourseContentIndex] = useState(null); // if it is null, it means the course content is not being edited
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
     const isViewMode = true;
@@ -40,11 +41,13 @@ const CourseDetailsPage = () => {
             contents: []
         }
     ])
+    const [assignmentsList, setAssignmentsList] = useState([]);
 
     useEffect(() => {
         if (courseId) {
             setInitialCourseInfo(courseId);
             setInitialCourseDetails(courseId);
+            setInitialAssignmentsList(courseId);
         }
     }, [courseId]);
 
@@ -80,14 +83,12 @@ const CourseDetailsPage = () => {
                 contents: []
             }))
           );
-        console.log("🧾 courseDetails", courseDetails);
         // normalize all items in parallel
         const normalizedContentsArray = await Promise.all(
         courseDetails.map(detail =>
             normalizeCourseContentItems(detail.items ?? [], user.accessToken)
         )
         );
-        console.log("🧾 normalizedContentsArray", normalizedContentsArray);
         setCourseDetails(prev =>
         prev.map((detail, index) => ({
             ...detail,
@@ -96,6 +97,17 @@ const CourseDetailsPage = () => {
         );
     }
 
+    const setInitialAssignmentsList = async (courseId) => {
+        const assignmentsListDetails = await getAssignmentInfo(courseId, user.accessToken);
+        console.log("🧾 assignmentsListDetails", assignmentsListDetails);
+        setAssignmentsList(assignmentsListDetails.map(assignment => ({
+            id: assignment.id,
+            title: assignment.title ?? "",
+            contents: [{ content: assignment.description ?? "", type: "text", id: assignment.id }],
+            dueTime: assignment.due ?? "", // or format if needed
+            type: assignment.criteria ?? "assignment"
+        })));
+    }
     
     let content = "";
     let block = null;
@@ -120,8 +132,7 @@ const CourseDetailsPage = () => {
     const courseContentRef = useRef(null); // for course content (right column)
     const courseContentModealRef = useRef(null); // for course content modal
 
-    const [assignmentGroups, setAssignmentGroups] = useState([]);
-    const [assignmentsList, setAssignmentsList] = useState([]);
+    // const [assignmentGroups, setAssignmentGroups] = useState([]);
 
     // handle click outside
     useEffect(() => {
@@ -323,20 +334,11 @@ const CourseDetailsPage = () => {
                                         placeholder="Add new content"
                                     />
                                 </div>
-                                {true ? ( // TODO: change to check if the unit is published
-                                    // <button className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-[#F1F4F9] cursor-pointer transition-colors duration-200 "bg-[rgba(226,232,240,1)]"`}
-                                    //     onClick={() => setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", title: "", contents: [] }])}
-                                    // >
-                                    //     <span className="text-2xl">+</span>
-                                    // </button>
-                                    <img src="/icons/course/more.png" alt="edit-icon" />
-                                ) :
-                                    (
-                                        <button className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 cursor-pointer transition-colors duration-200`}
-                                        >
-                                            <img src="/icons/course/notstarted.png" alt="not-started" />
-                                        </button>
-                                    )}
+                                <img src="/icons/course/more.png" alt="edit-icon"  
+                                     onClick={(e) => {
+                                        
+                                        
+                                      }}/>
                             </div>
                         ))}
                     </div>
@@ -382,11 +384,11 @@ const CourseDetailsPage = () => {
                         onChange={setAssignmentGroups}
                     /> */}
                     {/* Assignments List  Jacob */ } 
-                    {/* <AssignmentsList
-                        groups={assignmentGroups}
+                    <AssignmentsList
                         value={assignmentsList}
                         onChange={setAssignmentsList}
-                    /> */}
+                        isViewMode={isViewMode}
+                    />
                     {/* <Assignments /> */} 
                     {/* Schedule temporarily hidden */}
                     {/* <Schedule />  Sandeep  */ } 

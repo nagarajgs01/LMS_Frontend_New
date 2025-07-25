@@ -5,6 +5,7 @@ import advancedFormat from 'dayjs/plugin/advancedFormat'; // ✅ this comes from
 dayjs.extend(advancedFormat);
 import "./AssignmentComponent.scss"; // Import the SCSS fileimport { getToken } from "../../utils/getToken";
 import { useAuth } from "../../contexts/AuthContext";
+const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 const AssignmentComponent = () => {
     const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     const { user } = useAuth();
@@ -50,13 +51,25 @@ const AssignmentComponent = () => {
     useEffect(() => {
         const fetchAssignments = async () => {
             try {
-                const response = await axios.get(`${API_DOMAIN}/assignment/selectAll`, {
+                const courseInfo = await axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
                     headers: {
-                        'token': user.accessToken
+                        'token': user.accessToken,
+                        'X-Timezone': getBrowserTimeZone(),
+
                     }
                 });
-                if (response.data.data) {
-                    const transformedAssignments = response.data.data.map(assignment => ({
+                console.log("🧾 courseInfo", courseInfo);
+                if (courseInfo.data.data.length > 0) {
+                    const response = await axios.get(`${API_DOMAIN}/assignment/selectByCourseId/${courseInfo.data.data[0].id}`, {
+                        headers: {
+                            'token': user.accessToken,
+                            'X-Timezone': getBrowserTimeZone(),
+
+                        }
+                    });
+                    console.log("🧾 response", response);
+                    if (response.data.data) {
+                        const transformedAssignments = response.data.data.map(assignment => ({
                         type: assignmentItemTemplate[0].type,
                         course: assignment.title,
                         // dueDate: assignmentItemTemplate[0].dueDate,
@@ -70,6 +83,10 @@ const AssignmentComponent = () => {
                         actionIcon: assignmentItemTemplate[0].actionIcon,
                     }));
                     setAssignmentItems(transformedAssignments.slice(0, 3));
+                } else {
+                    setAssignmentItems([]);
+                }
+                    
                 }
             } catch (error) {
                 console.error("Error fetching assignments:", error);
@@ -155,9 +172,10 @@ const AssignmentComponent = () => {
         </div>
         <div className="horizontal-line" />
         <div className="assignment-body">
-        {assignmentItems.map((item, index) => (
-            <div className="assignment-body-item" key={index}>
-            <div className="assignment-body-item-course">
+            {assignmentItems.length > 0 ? (
+                assignmentItems.map((item, index) => (
+                    <div className="assignment-body-item" key={index}>
+                        <div className="assignment-body-item-course">
                 <div className="assignment-body-item-course-header">
                     <img src="icons/assignments/ellipse_blue.png" alt="ellipse_blue" />
                     <p>{item.type}</p>
@@ -192,7 +210,12 @@ const AssignmentComponent = () => {
                 <img src={item.actionIcon} alt={item.actionText.toLowerCase()} />
             </div>
             </div>
-        ))}
+        ))
+        ) : (
+            <div className="assignment-body-item">
+                <p>No assignments found</p>
+            </div>
+        )}
         </div>
     </div>
   );
