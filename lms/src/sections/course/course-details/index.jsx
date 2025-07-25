@@ -15,6 +15,8 @@ const CourseDetailsPage = () => {
     const { user } = useAuth();
     const { courseId } = useParams();
     const [activeIndex, setActiveIndex] = useState(null);
+    // const [activeCourseContentMenuIndex, setActiveCourseContentMenuIndex] = useState(null);
+    // const [editingCourseContentIndex, setEditingCourseContentIndex] = useState(null); // if it is null, it means the course content is not being edited
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
     const isViewMode = true;
@@ -323,7 +325,12 @@ const CourseDetailsPage = () => {
                                         placeholder="Add new content"
                                     />
                                 </div>
-                                {true ? ( // TODO: change to check if the unit is published
+                                <img src="/icons/course/more.png" alt="edit-icon"  
+                                     onClick={(e) => {
+                                        e.stopPropagation();
+                                        setEditingCourseContentIndex(index === activeMenuIndex ? null : index); 
+                                      }}/>
+                                {/* {true ? ( // TODO: change to check if the unit is published
                                     // <button className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-[#F1F4F9] cursor-pointer transition-colors duration-200 "bg-[rgba(226,232,240,1)]"`}
                                     //     onClick={() => setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", title: "", contents: [] }])}
                                     // >
@@ -336,7 +343,7 @@ const CourseDetailsPage = () => {
                                         >
                                             <img src="/icons/course/notstarted.png" alt="not-started" />
                                         </button>
-                                    )}
+                                    )} */}
                             </div>
                         ))}
                     </div>

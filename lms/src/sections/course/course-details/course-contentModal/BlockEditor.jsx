@@ -100,8 +100,22 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
 
   const renderFileBlock = (fileBlock, idx) => {
     const ext = fileBlock.name.split('.').pop().toUpperCase();
+    const handleDownload = () => {
+      const blob = fileBlock.content;
+      const url = URL.createObjectURL(blob);
+  
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileBlock.name;
+      a.click();
+  
+      // prevent memory leak
+      URL.revokeObjectURL(url);
+    };
     return (
-      <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white">
+      <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white cursor-pointer"
+           onClick={handleDownload}
+      >
         <div className="w-10 h-10 flex items-center justify-center bg-orange-100 text-orange-600 font-bold rounded">
           .{ext}
         </div>
