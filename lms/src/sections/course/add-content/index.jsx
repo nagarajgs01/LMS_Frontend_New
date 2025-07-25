@@ -11,6 +11,7 @@ import {
     getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload,
     handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems
 } from "./course_CRUD_utils";
+import { handleAssignmentAdd } from "./assignment/assignment_CRUD_utils";
 /*import Assignments from "./assignments";*/
 import Schedule from "./schedule2";
 const AddContent = () => {
@@ -21,6 +22,7 @@ const AddContent = () => {
     const [activeIndex, setActiveIndex] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
+    const [assignmentsList, setAssignmentsList] = useState([]);
     // const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
@@ -68,7 +70,6 @@ const AddContent = () => {
         }
     }, [courseId]);
 
-
     const setInitialCourseInfo = async (courseId) => {
         const courseInfo = await getCourseInfo(courseId, user.accessToken);
         setCourseInfo(prev => ({
@@ -101,14 +102,12 @@ const AddContent = () => {
                 contents: []
             }))
         );
-        console.log("🧾 courseDetails", courseDetails);
         // normalize all items in parallel
         const normalizedContentsArray = await Promise.all(
             courseDetails.map(detail =>
                 normalizeCourseContentItems(detail.items ?? [], user.accessToken)
             )
         );
-        console.log("🧾 normalizedContentsArray", normalizedContentsArray);
         setCourseDetails(prev =>
             prev.map((detail, index) => ({
                 ...detail,
@@ -142,8 +141,7 @@ const AddContent = () => {
     const courseContentRef = useRef(null); // for course content (right column)
     const courseContentModealRef = useRef(null); // for course content modal
 
-    const [assignmentGroups, setAssignmentGroups] = useState([]);
-    const [assignmentsList, setAssignmentsList] = useState([]);
+    // const [assignmentGroups, setAssignmentGroups] = useState([]);
 
     // handle click outside
     useEffect(() => {
@@ -222,6 +220,18 @@ const AddContent = () => {
                 }
             }
 
+            // handleAssignmentsAdd
+            for (let i = 0; i < assignmentsList.length; i++) {
+                const { title, dueTime, type, contents} = assignmentsList[i];
+                const description = contents[0] && contents[0].type === "text" ? contents[0].content : "";
+                try {
+                    handleAssignmentAdd(courseId, description, dueTime, type, title, user.id, user.accessToken);
+                } catch (err) {
+                    console.error(`Error handling assignment ${i + 1}:`, err);
+                    alert(`An error occurred while publishing assignment ${i + 1}`);
+                }
+            }
+
             alert(`${courseInfo.name} published successfully`);
             navigate("/course");
 
@@ -253,8 +263,6 @@ const AddContent = () => {
     }
 
     const handleSaveModal = (updatedDetails) => {
-        console.log(isCourseContent);
-        console.log("🧾 updatedDetails", updatedDetails);
         if (!isCourseContent) {
             const newDetails = [...courseDetails];
             newDetails[activeIndex] = updatedDetails;
@@ -401,7 +409,6 @@ const AddContent = () => {
                     />
                     {/* Assignments List  Jacob */}
                     <AssignmentsList
-                        groups={assignmentGroups}
                         value={assignmentsList}
                         onChange={setAssignmentsList}
                     />

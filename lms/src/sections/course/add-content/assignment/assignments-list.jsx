@@ -129,15 +129,10 @@ import AssignmentModal from './assignmentModule';
 //     );
 // };
 
-const AssignmentsList = ({ groups = [], value = [], onChange }) => {
+const AssignmentsList = ({ value = [], onChange }) => {
     const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
-
-    // const initialDetails = activeIndex !== null
-    // ? assignments[activeIndex]
-    // : { title: '', dueTime: '', type: 'assignment', contents: [] };
-
     const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: 'assignment', contents: [] });
 
     useEffect(() => {
@@ -178,10 +173,6 @@ const AssignmentsList = ({ groups = [], value = [], onChange }) => {
         setActiveIndex(null);
       };
 
-    // const removeAssignment = (id) => {
-    //     update(assignments.filter(a => a.id !== id));
-    // };
-
     const getBadgeColor = (type) => {
         switch (type) {
           case 'Assignments':
@@ -211,7 +202,7 @@ const AssignmentsList = ({ groups = [], value = [], onChange }) => {
                     onClick={() => {
                         handleAddNewAssignment();
                     }}
-                    title={groups.length === 0 ? 'Create a group first' : 'Add assignment'}
+                    title='Add assignment'
                 >
                     Add new
                 </button>
