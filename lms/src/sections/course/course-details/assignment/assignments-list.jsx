@@ -129,17 +129,23 @@ import AssignmentModal from './assignmentModule';
 //     );
 // };
 
-const AssignmentsList = ({ value = [], onChange }) => {
-    const [assignments, setAssignments] = useState(value.length ? value : []);
+const AssignmentsList = ({ value = [], onChange, isViewMode }) => {
+    const [assignments, setAssignments] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
     const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: 'assignment', contents: [] });
+
+    useEffect(() => {
+        console.log("🧾 value", value);
+        setAssignments(value);
+    }, [value]);
 
     useEffect(() => {
         setInitialDetails(activeIndex !== null
             ? assignments[activeIndex]
             : { title: '', dueTime: '', type: 'assignment', contents: [] });
     }, [activeIndex]);
+
 
     const update = (next) => {
         setAssignments(next);
@@ -197,6 +203,7 @@ const AssignmentsList = ({ value = [], onChange }) => {
             <div className={styles.sectionHeaderRow}>
                 <h3>Assignments</h3>
                 <button
+                    disabled={isViewMode}
                     type="button"
                     className={styles.lightActionBtn}
                     onClick={() => {
@@ -239,7 +246,7 @@ const AssignmentsList = ({ value = [], onChange }) => {
                 </div>
                 ))}
             </div>
-            <AssignmentModal isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={false} />
+            <AssignmentModal isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={false} isViewMode={isViewMode} />
         </div>
     );
 };

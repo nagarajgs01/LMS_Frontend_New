@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import styles from './modal.module.scss';
 import BlockEditor from '../course-contentModal/BlockEditor';
 
-const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, ref }) => {
+const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode }) => {
     const [details, setDetails] = useState(null);
     const [savedBlocks, setSavedBlocks] = useState(
         initialDetails.contents.length > 0 ? initialDetails.contents : null
@@ -83,6 +83,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                 <div className={styles.modalBody}>
                     {/* Title Input */}
                     <input
+                        disabled={isViewMode}
                         type="text"
                         value={details.title}
                         onChange={(e) => handleChange('title', e.target.value)}
@@ -98,6 +99,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                             </div>
                             <div>
                             <input
+                                disabled={isViewMode}
                                 type="datetime-local"
                                 value={details.dueTime}
                                 onChange={(e) => handleChange('dueTime', e.target.value)}
@@ -123,7 +125,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                     <div className="flex flex-col items-start relative">
                         {/* Description Textarea */}
                         <div className="flex items-start w-full mt-[-1.2rem] min-h-[20rem]">
-                            <BlockEditor ref={blockEditorRef} initialBlocks={savedBlocks} />
+                            <BlockEditor ref={blockEditorRef} initialBlocks={savedBlocks} readOnly={isViewMode} />
                         </div>
                     </div>
                     {/* File Upload */}

@@ -8,9 +8,12 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
-  const [blocks, setBlocks] = useState(() =>
-    initialBlocks ?? [{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]
-  );
+  const [blocks, setBlocks] = useState([{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]);
+  useEffect(() => {
+    if (initialBlocks && Array.isArray(initialBlocks)) {
+      setBlocks(initialBlocks);
+    }
+  }, [initialBlocks]);
   const [isReadOnly, setIsReadOnly] = useState(readOnly);
   const [files, setFiles] = useState([]);
 

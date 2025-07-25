@@ -413,12 +413,12 @@ const AddContent = () => {
                         onChange={setAssignmentsList}
                     />
                     {/* <Assignments /> */}
-                    <Schedule
+                    {/* <Schedule
                         days={days}
                         slots={timeSlots}
                         events={scheduleEvents}
                         onAdd={handleAddEvent}
-                    />
+                    /> */}
 
                 </div>
             </div>
