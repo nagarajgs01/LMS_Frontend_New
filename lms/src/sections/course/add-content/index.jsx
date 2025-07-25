@@ -2,14 +2,13 @@ import styles from "./styles.module.scss";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useState, useRef, useEffect } from "react";
-import AssignmentGroups from "./assignment-groups";
-import AssignmentsList from "./assignments-list";
+import AssignmentGroups from "./assignment/assignment-groups";
+import AssignmentsList from "./assignment/assignments-list";
 import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
 import { getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, 
          handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems } from "./course_CRUD_utils";
-import Assignments from "./assignments";
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -378,10 +377,10 @@ const AddContent = () => {
                     </div>
 
                     {/* Weighting Groups */}
-                    <AssignmentGroups
+                    {/* <AssignmentGroups
                         value={assignmentGroups}
                         onChange={setAssignmentGroups}
-                    />
+                    /> */}
                     {/* Assignments List  Jacob */ } 
                     <AssignmentsList
                         groups={assignmentGroups}
