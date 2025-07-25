@@ -49,6 +49,7 @@ const AssignmentComponent = () => {
     const [assignmentItems, setAssignmentItems] = useState([]);
     useEffect(() => {
         const fetchAssignments = async () => {
+            console.log("🧾 user", user);
             try {
                 const response = await axios.get(`${API_DOMAIN}/assignment/selectAll`, {
                     headers: {

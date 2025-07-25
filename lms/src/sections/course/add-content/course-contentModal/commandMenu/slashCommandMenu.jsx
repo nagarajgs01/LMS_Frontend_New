@@ -21,7 +21,7 @@ const SlashCommandMenu = ({ onSelect, onClose }) => {
   ];
 
   return (
-    <div ref={ref} className="absolute z-10 w-64 bg-white rounded-xl shadow-md p-2 text-sm mt-[28rem]">
+    <div ref={ref} className="absolute z-10 w-64 bg-white rounded-xl shadow-md p-2 text-sm mt-[23rem]">
       <div className="text-xs text-gray-400 px-2 py-1">Media</div>
       {mediaOptions.map((item) => (
         <div
