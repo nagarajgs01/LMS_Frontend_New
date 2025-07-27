@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 // import axios from "axios";
 import { useState, useRef, useEffect } from "react";
 import AssignmentsList from "./assignment/assignments-list";
+import AssignmentDownloads from "./assignment/assignmentDownloads";
 import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
@@ -446,6 +447,7 @@ const CourseDetailsPage = () => {
                           }}
                         isCourseContent={isCourseContent}
                     />
+                    <AssignmentDownloads courseDetails={courseDetails}/>
                     {/* <Assignments /> */} 
                     {/* Schedule temporarily hidden */}
                     {/* <Schedule />  Sandeep  */ } 
@@ -465,6 +467,7 @@ const CourseDetailsPage = () => {
                 isCourseInfo={isCourseContent}
                 ref={courseContentModealRef}
             />
+
         </div>
     )
 }
