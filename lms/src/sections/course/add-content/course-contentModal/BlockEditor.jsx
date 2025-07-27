@@ -4,7 +4,7 @@ import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
 import SelectionToolbar from './commandMenu/selectionToolbar';
 
-const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
+const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
@@ -57,7 +57,7 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
       return null; // rendering X → render separately at the bottom
     }
     const commonProps = {
-      contentEditable: true,
+      contentEditable: !disabled,
       suppressContentEditableWarning: true,
       ref: (el) => {
         blockRefs.current[block.id] = el;
@@ -497,7 +497,7 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
                 />
               </div>
             )}
-            {selectionToolbar.show && (
+            {/* {selectionToolbar.show && (
               <div className="relative">
                   <SelectionToolbar
                     onAction={(action) => {
@@ -506,7 +506,7 @@ const BlockEditor = forwardRef(({ initialBlocks }, ref) => {
                     }}
                   />
               </div>
-            )}
+            )} */}
             {renderBlock(block, index)}
             {/* <div
               contentEditable

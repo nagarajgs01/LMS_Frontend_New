@@ -31,6 +31,22 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
     const handleChange = (field, value) => {
         setDetails(prev => ({ ...prev, [field]: value }));
     };
+    const getBadgeColor = (type) => {
+        switch (type.toLowerCase()) {
+          case 'assignment':
+            return 'bg-sky-400';
+          case 'course slides':
+            return 'bg-indigo-500';
+          case 'textbook':
+            return 'bg-green-500';
+          case 'course notes':
+            return 'bg-yellow-500';
+          case 'others':
+            return 'bg-gray-400';
+          default:
+            return 'bg-gray-300';
+        }
+      };
 
     const formatDate = (dateStr) => {
         if (!dateStr) return 'No due time';
@@ -115,7 +131,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                             <span>Type</span>
                             </div>
                             <div>
-                            <span className="px-3 py-1 text-xs rounded-full bg-sky-400 text-white font-medium">
+                            <span className={`px-3 py-1 text-xs rounded-full ${getBadgeColor(details.type)} text-white font-medium`}>
                                 {details.type}
                             </span>
                             </div>
