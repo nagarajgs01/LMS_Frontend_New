@@ -44,15 +44,16 @@ const AssignmentDownloads = ({ courseDetails }) => {
     URL.revokeObjectURL(url);
   };
   const handleOpenInNewTab = (fileContent) => {
-    // Check MIME type
-    const isPdf = fileContent.type === "application/pdf";
+    console.log("🧾 fileContent", fileContent);
+  
+    const fileName = fileContent.name?.toLowerCase() ?? "";
+    const isPdf = fileName.endsWith(".pdf");
   
     if (!isPdf) {
       alert("Only PDF files can be opened in a new tab.");
       return;
     }
   
-    // Create Blob explicitly as PDF to avoid MIME misinterpretation
     const blob = new Blob([fileContent], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
   
