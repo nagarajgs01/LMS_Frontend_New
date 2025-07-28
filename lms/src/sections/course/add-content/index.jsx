@@ -1,19 +1,19 @@
 import styles from "./styles.module.scss";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import { useState, useRef, useEffect } from "react";
-import AssignmentGroups from "./assignment/assignment-groups";
+// import axios from "axios";
+import { useState, useRef, useEffect, useMemo } from "react";
+// import AssignmentGroups from "./assignment/assignment-groups";
 import AssignmentsList from "./assignment/assignments-list";
 import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
 import {
-    getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload,
-    handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems
+    getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, handleCourseContentDelete, handleCourseInfoContentDelete,
+    handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems, handleAssignmentDelete
 } from "./course_CRUD_utils";
-import { handleAssignmentAdd } from "./assignment/assignment_CRUD_utils";
+import { getAssignmentListByCourseId, getAssignmentContents, handleAssignmentsDelete, handleAssignmentsPerWeekAdd } from "./assignment/assignment_CRUD_utils";
 /*import Assignments from "./assignments";*/
-import Schedule from "./schedule2";
+// import Schedule from "./schedule2";
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -22,7 +22,7 @@ const AddContent = () => {
     const [activeIndex, setActiveIndex] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
-    const [assignmentsList, setAssignmentsList] = useState([]);
+    const [isLoading, setIsLoading] = useState(false);
     // const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
@@ -43,26 +43,51 @@ const AddContent = () => {
             name: "UNT 1",
             description: "",
             title: "",
-            contents: []
+            contents: [],
+            assignments: []
         }
     ])
-    const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
-    const [initialCourseDetails, setInitialCourseDetailsContents] = useState([]);
-    const [scheduleEvents, setScheduleEvents] = useState([]);
-    const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
-    const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
+    const [assignmentsList, setAssignmentsList] = useState([]);
 
-    const handleAddEvent = ({ dayIdx, slotIdx }) => {
-        const newEvt = {
-            id: Date.now(),
-            dayIdx,
-            slotIdx,
-            duration: 1,          // 1 hour for now
-            title: 'Room #200',
-            type: 'I‑A',
-        };
-        setScheduleEvents(prev => [...prev, newEvt]);
-    };
+    useEffect(() => {
+        if (courseDetails.length > 0) {
+          const combinedAssignments = courseDetails.flatMap((unit, index) =>
+            (unit.assignments || []).map((assignment) => ({
+              ...assignment,
+              unitIndex: index,        // index
+            }))
+          );
+          setAssignmentsList(combinedAssignments);
+        }
+      }, [courseDetails]);
+
+    const memoizedValue = useMemo(() => {
+        return !isCourseContent
+          ? courseDetails[activeIndex]?.assignments ?? []
+          : assignmentsList;
+      }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
+    
+
+
+    const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
+    const [initialCourseContents, setInitialCourseContents] = useState([]);
+    // const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
+    // const [initialCourseDetails, setInitialCourseDetailsContents] = useState([]);
+    // const [scheduleEvents, setScheduleEvents] = useState([]);
+    // const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+    // const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
+
+    // const handleAddEvent = ({ dayIdx, slotIdx }) => {
+    //     const newEvt = {
+    //         id: Date.now(),
+    //         dayIdx,
+    //         slotIdx,
+    //         duration: 1,          // 1 hour for now
+    //         title: 'Room #200',
+    //         type: 'I‑A',
+    //     };
+    //     setScheduleEvents(prev => [...prev, newEvt]);
+    // };
     useEffect(() => {
         if (courseId) {
             setInitialCourseInfo(courseId);
@@ -93,35 +118,67 @@ const AddContent = () => {
     }
 
     const setInitialCourseDetails = async (courseId) => {
-        const courseDetails = await getCourseDetails(courseId, user.accessToken);
-        setCourseDetails(
-            courseDetails.map(detail => ({
-                name: detail.name ? detail.name : "",
-                title: detail.title ? detail.title : "",
-                description: detail.description ? detail.description : "",
-                contents: []
-            }))
-        );
-        // normalize all items in parallel
+        // 1. default course details
+        const rawCourseDetails = await getCourseDetails(courseId, user.accessToken);
+      
+        const initialized = rawCourseDetails.map(detail => ({
+          id: detail.id,
+          name: detail.name ?? "",
+          title: detail.title ?? "",
+          description: detail.description ?? "",
+          contents: [],
+          assignments: []
+        }));
+      
+        // 2. initialize course details
+        setCourseDetails(initialized);
+      
+        // 3. normalize course contents
         const normalizedContentsArray = await Promise.all(
-            courseDetails.map(detail =>
-                normalizeCourseContentItems(detail.items ?? [], user.accessToken)
-            )
+          rawCourseDetails.map(detail =>
+            normalizeCourseContentItems(detail.items ?? [], user.accessToken)
+          )
         );
-        setCourseDetails(prev =>
-            prev.map((detail, index) => ({
-                ...detail,
-                contents: normalizedContentsArray[index] ?? detail.contents
-            }))
-        );
-        setInitialCourseDetailsContents(normalizedContentsArray);
-    }
+      
+        // 4. apply normalized contents
+        let updatedCourseDetails = initialized.map((detail, index) => ({
+          ...detail,
+          contents: normalizedContentsArray[index] ?? []
+        }));
+        // 5. get assignments list and apply to course details
+        const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
+        // 4. normalize assignment contents
+        for (const { courseContentId, assignments } of assignmentsListResponse) {
+            const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
+            if (courseDetailIndex === -1) continue;
+
+            const assignmentsWithNormalizedContents = await Promise.all(
+            assignments.map(async (assignment) => {
+                const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
+                const normalized = await normalizeCourseContentItems(rawContents, user.accessToken);
+                return {
+                id: assignment.id,
+                title: assignment.title,
+                type: assignment.criteria,        // rename
+                dueTime: assignment.due,
+                contents: normalized ?? []
+                };
+            })
+            );
+            updatedCourseDetails[courseDetailIndex].assignments = assignmentsWithNormalizedContents;
+        }
+
+        // 5. final update
+        setCourseDetails(updatedCourseDetails);
+        setInitialCourseContents(updatedCourseDetails);
+      };
+
 
 
     let content = "";
     let block = null;
     if (!isCourseContent) {
-        if (courseDetails[activeIndex].contents.length > 0 && courseDetails[activeIndex].contents[0].content !== "<div><br></div>") {
+        if ( courseDetails[activeIndex].contents.length > 0 && courseDetails[activeIndex].contents[0].content !== "<div><br></div>") {
             content = courseDetails[activeIndex].contents[0].content;
             block = courseDetails[activeIndex].contents[0];
         }
@@ -140,6 +197,7 @@ const AddContent = () => {
     const courseUnitsRef = useRef(null); // for course untis
     const courseContentRef = useRef(null); // for course content (right column)
     const courseContentModealRef = useRef(null); // for course content modal
+    const assignmentsListRef = useRef(null); // for assignments list
 
     // const [assignmentGroups, setAssignmentGroups] = useState([]);
 
@@ -147,7 +205,8 @@ const AddContent = () => {
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (courseUnitsRef.current && !courseUnitsRef.current.contains(event.target)
-                && courseContentRef.current && !courseContentRef.current.contains(event.target) && !isModalOpen) {
+                && courseContentRef.current && !courseContentRef.current.contains(event.target) && !isModalOpen
+                && assignmentsListRef.current && !assignmentsListRef.current.contains(event.target)) {
                 setActiveIndex(null);
                 setIsCourseContent(true);
             }
@@ -158,6 +217,7 @@ const AddContent = () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, [isModalOpen]);
+    
 
     useEffect(() => {
         if (courseNameRef.current) {
@@ -188,6 +248,7 @@ const AddContent = () => {
     };
     // handle publish a general course
     const handlePublish = async () => {
+        setIsLoading(true);
         try {
             const response = await handleCourseAdd(courseInfo, user.accessToken);
             if (response.data.code !== "200") {
@@ -214,21 +275,11 @@ const AddContent = () => {
 
                     handleCourseDetailsContentUpload(courseId, courseContentId, contents, user.id, user.accessToken);
 
+                    handleAssignmentsPerWeekAdd(courseId, courseContentId, courseDetails[i].assignments, user.id, user.accessToken);
+
                 } catch (err) {
                     console.error(`Error handling section ${i + 1}:`, err);
                     alert(`An error occurred while publishing section ${i + 1}`);
-                }
-            }
-
-            // handleAssignmentsAdd
-            for (let i = 0; i < assignmentsList.length; i++) {
-                const { title, dueTime, type, contents} = assignmentsList[i];
-                const description = contents[0] && contents[0].type === "text" ? contents[0].content : "";
-                try {
-                    handleAssignmentAdd(courseId, description, dueTime, type, title, user.id, user.accessToken);
-                } catch (err) {
-                    console.error(`Error handling assignment ${i + 1}:`, err);
-                    alert(`An error occurred while publishing assignment ${i + 1}`);
                 }
             }
 
@@ -238,10 +289,13 @@ const AddContent = () => {
         } catch (error) {
             console.error("Error publishing course:", error);
             alert("Failed to publish course due to a server error");
+        } finally {
+            setIsLoading(false);
         }
     }
 
     const handleEdit = async () => {
+        setIsLoading(true);
         try {
             const response = await handleCourseEdit(courseId, courseInfo, user.accessToken);
             if (response.data.code !== "200") {
@@ -249,9 +303,37 @@ const AddContent = () => {
                 return;
             }
 
-            // await handleCourseContentEdit(courseId, courseInfo.contents, initialCourseInfoContents, user.id, user.accessToken);
+            await handleCourseInfoContentDelete(initialCourseInfoContents, user.accessToken);
 
-            // const courseDetailRes = 
+            await handleCourseContentUpload(courseId, courseInfo.contents, user.id, user.accessToken);
+
+            await handleCourseContentDelete(initialCourseContents, user.accessToken);
+
+            await handleAssignmentsDelete(initialCourseContents, user.accessToken);
+            
+            for (let i = 0; i < courseDetails.length; i++) {
+                const { name, title, description, contents } = courseDetails[i];
+
+                try {
+                    const contentRes = await handleContentAdd(courseId, description, name, title, i, user.accessToken);
+
+                    if (contentRes.data.code !== "200") {
+                        alert(`Failed to add content for section ${i + 1}`);
+                        continue;
+                    }
+
+                    const courseContentId = contentRes.data.data.courseContentId;
+
+                    handleCourseDetailsContentUpload(courseId, courseContentId, contents, user.id, user.accessToken);
+
+                    handleAssignmentsPerWeekAdd(courseId, courseContentId, courseDetails[i].assignments, user.id, user.accessToken);
+
+                } catch (err) {
+                    console.error(`Error handling section ${i + 1}:`, err);
+                    alert(`An error occurred while publishing section ${i + 1}`);
+                }
+            }
+            // handleAssignmentsAdd
 
             alert(`${courseInfo.name} edited successfully`);
             navigate("/course");
@@ -259,6 +341,8 @@ const AddContent = () => {
         } catch (error) {
             console.error("Error publishing course:", error);
             alert("Failed to publish course due to a server error");
+        } finally {
+            setIsLoading(false);
         }
     }
 
@@ -350,19 +434,26 @@ const AddContent = () => {
                                         placeholder="Add new content"
                                     />
                                 </div>
-                                {true ? ( // TODO: change to check if the unit is published
-                                    <button className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-[#F1F4F9] cursor-pointer transition-colors duration-200 "bg-[rgba(226,232,240,1)]"`}
+                                {courseDetails.length > 1 && (
+                                    <button
+                                        className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-red-400 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setCourseDetails(prev =>
+                                            prev.filter((_, i) => i !== index) 
+                                            );
+                                            setActiveIndex(null);
+                                            setIsCourseContent(true);
+                                        }}
+                                        >
+                                        <span className="text-2xl">−</span>
+                                    </button>
+                                )}
+                                <button className={"w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-green-300 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"}
                                         onClick={() => setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", title: "", contents: [] }])}
                                     >
                                         <span className="text-2xl">+</span>
-                                    </button>
-                                ) :
-                                    (
-                                        <button className={`w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 cursor-pointer transition-colors duration-200`}
-                                        >
-                                            <img src="/icons/course/notstarted.png" alt="not-started" />
-                                        </button>
-                                    )}
+                                </button>
                             </div>
                         ))}
                     </div>
@@ -409,8 +500,25 @@ const AddContent = () => {
                     />
                     {/* Assignments List  Jacob */}
                     <AssignmentsList
-                        value={assignmentsList}
-                        onChange={setAssignmentsList}
+                        ref={assignmentsListRef}
+                        value={memoizedValue}
+                        onChange={(updatedAssignments) => {
+                            if (!isCourseContent) {
+                              const updated = [...courseDetails];
+                              updated[activeIndex] = {
+                                ...updated[activeIndex],
+                                assignments: updatedAssignments,
+                              };
+                              setCourseDetails(updated);
+                            } else {
+                                const grouped = updatedAssignments.map((assignment, idx) => ({
+                                    ...unit,
+                                    assignments: courseDetails.filter((a, index) => index === assignment.unit),
+                                  }));
+                                setCourseDetails(grouped);
+                            }
+                          }}
+                        isCourseContent={isCourseContent}
                     />
                     {/* <Assignments /> */}
                     {/* <Schedule
@@ -434,6 +542,11 @@ const AddContent = () => {
                 isCourseInfo={isCourseContent}
                 ref={courseContentModealRef}
             />
+            {isLoading && (
+            <div className="fixed inset-0 z-50 bg-opacity-30 backdrop-blur-sm flex items-center justify-center pointer-events-auto">
+                <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+)}
         </div>
     )
 }

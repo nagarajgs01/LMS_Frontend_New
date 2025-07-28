@@ -87,7 +87,7 @@ const CourseComponent = ({
                 <img src="icons/course/arrow-right.png" alt="arrow-right" />
             </div>
             <div className="relative inline-block">
-              <img className={styles.moreIcon} src="icons/course/more.png" alt="more-icon" onClick={() => setShowMenu((prev) => !prev)}/>
+            {user.level !== "STUDENT" && ( <img className={styles.moreIcon} src="icons/course/more.png" alt="more-icon" onClick={() => setShowMenu((prev) => !prev)}/>)}
               {showMenu && (
                 <div ref={menuRef} className="absolute top-full min-w-35 right-0 mt-2 bg-white border border-[rgba(226,232,240,1)] rounded shadow-lg rounded-lg z-10">
                   {/* <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer" onClick={() => navigate(`/course/add-content/${id}`)}> */}

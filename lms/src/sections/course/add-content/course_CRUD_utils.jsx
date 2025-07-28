@@ -173,6 +173,81 @@ export const handleCourseEdit = async (courseId, courseInfo, token) => {
   }
 }
 
+export const handleCourseContentDelete = async (initialCourseContents, token) => {
+  console.log("🧾 initialCourseContents", initialCourseContents);
+  const deletePromises = initialCourseContents
+    .filter(content => content.id)
+    .map(async (content) => {
+      try {
+        const response = await axios.delete(`${VITE_COURSE_API_DOMAIN}/courseContent/delete/${content.id}`, {
+          headers: {
+            'token': token,
+          },
+        });
+
+        if (response.data.code !== "200") {
+          console.error(`❌ Failed to delete content with id ${content.id}`);
+        } else {
+          console.log(`✅ Successfully deleted content with id ${content.id}`);
+        }
+      } catch (error) {
+        console.error(`⚠️ Error deleting content with id ${content.id}:`, error);
+      }
+    });
+
+  await Promise.all(deletePromises);
+};
+
+export const handleCourseInfoContentDelete = async (contents, token) => {
+  const deletePromises = contents
+    .filter(content => content.id)
+    .map(async (content) => {
+      try {
+        const response = await axios.delete(`${VITE_COURSE_API_DOMAIN}/courseContentItem/delete/${content.id}`, {
+          headers: {
+            'token': token
+          }
+        });
+
+        if (response.data.code !== "200") {
+          console.error(`❌ Failed to delete content with id ${content.id}`);
+        } else {
+          console.log(`✅ Successfully deleted content with id ${content.id}`);
+        }
+      } catch (error) {
+        console.error(`⚠️ Error deleting content with id ${content.id}:`, error);
+      }
+    });
+
+  await Promise.all(deletePromises);
+}
+
+export const handleAssignmentDelete = async (initialAssignmentsList, token) => {
+  console.log("🧾 initialAssignmentsList", initialAssignmentsList);
+  const deletePromises = initialAssignmentsList
+    .filter(assignment => assignment.id)
+    .map(async (assignment) => {
+      try {
+        const response = await axios.delete(`${VITE_COURSE_API_DOMAIN}/assignment/delete/${assignment.id}`, {
+          headers: {
+            'token': token
+          }
+        });
+        console.log("🧾 response", response);
+        if (response.data.code !== "200") {
+          console.error(`❌ Failed to delete assignment with id ${assignment.id}`);
+        } else {
+          console.log(`✅ Successfully deleted assignment with id ${assignment.id}`);
+        }
+      } catch (error) {
+        console.error(`⚠️ Error deleting assignment with id ${assignment.id}:`, error);
+      }
+    });
+
+  await Promise.all(deletePromises);
+}
+  
+
 // handle add a course details (title, name, description, etc)
 export const handleContentAdd = async (courseId, description, name, title, orderIndex, token) => {
   try {

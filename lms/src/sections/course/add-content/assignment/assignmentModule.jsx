@@ -5,14 +5,26 @@ import BlockEditor from '../course-contentModal/BlockEditor';
 
 
 const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, ref }) => {
-    const [details, setDetails] = useState(null);
+    const [details, setDetails] = useState(initialDetails);
     const [savedBlocks, setSavedBlocks] = useState(
         initialDetails.contents.length > 0 ? initialDetails.contents : null
     );
+    // console.log("🧾 initialDetails", initialDetails);
+   
     useEffect(() => {
         setDetails(initialDetails);
         setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
     }, [initialDetails]);
+
+    const DOCUMENT_CATEGORIES = [
+        "assignment",
+        "course slides",
+        "textbook",
+        "course notes",
+        "others"
+    ];
+    const [selectedType, setSelectedType] = useState(DOCUMENT_CATEGORIES[0]); // or initialize with 'assignment'
+
     const [fields, setFields] = useState({
         title: '',
         dueTime: '',
@@ -26,7 +38,6 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         submitted: false,
         description: false,
     });
-    const isCourseContent = isCourseInfo; // true if it is course info, false if it is course unit's content
     const blockEditorRef = useRef(null);
     const modalContentRef = useRef(null);
 
@@ -57,6 +68,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
       
         const updatedDetails = {
           ...details,
+          type: selectedType,
           contents: blocks
         };
         onSave(updatedDetails);
@@ -90,6 +102,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                         onChange={(e) => handleChange('title', e.target.value)}
                         placeholder="Enter an assignment name"
                         className={styles.titleInput}
+                        disabled={isCourseInfo}
                     />
                     <div className="space-y-4">
                         {/* Due time */}
@@ -104,28 +117,47 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                                 value={details.dueTime}
                                 onChange={(e) => handleChange('dueTime', e.target.value)}
                                 className="text-sm border border-gray-300 rounded px-2 py-1 text-gray-800 outline-none"
+                                disabled={isCourseInfo}
                             />
                             </div>
                         </div>
 
                         {/* Type */}
-                        <div className="flex items-center gap-4 border-b border-gray-300 pb-5 mb-8">
+                        {/* <div className="flex items-center gap-4 border-b border-gray-300 pb-5 mb-8">
                             <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm ">
+                                <img src="/icons/assignments/document-text.png" className="w-4 h-4" />
+                                <span>Type</span>
+                            </div>
+                            <div>
+                                <span className="px-3 py-1 text-xs rounded-full bg-sky-400 text-white font-medium">
+                                    {selectedType}
+                                </span>
+                            </div>
+                        </div> */}
+                        <div className="flex items-center gap-4 border-b border-gray-300 pb-5 mb-8">
+                            <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
                             <img src="/icons/assignments/document-text.png" className="w-4 h-4" />
                             <span>Type</span>
                             </div>
-                            <div>
-                            <span className="px-3 py-1 text-xs rounded-full bg-sky-400 text-white font-medium">
-                                {details.type}
-                            </span>
-                            </div>
+                            <select
+                            value={selectedType}
+                            onChange={(e) => setSelectedType(e.target.value)}
+                            className="px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                            disabled={isCourseInfo}
+                            >
+                            {DOCUMENT_CATEGORIES.map((type) => (
+                                <option key={type} value={type}>
+                                {type.charAt(0).toUpperCase() + type.slice(1)}
+                                </option>
+                            ))}
+                            </select>
                         </div>
                     </div>
                     {/* Description Input */}
                     <div className="flex flex-col items-start relative">
                         {/* Description Textarea */}
                         <div className="flex items-start w-full mt-[-1.2rem] min-h-[20rem]">
-                            <BlockEditor ref={blockEditorRef} initialBlocks={savedBlocks} />
+                            <BlockEditor ref={blockEditorRef} initialBlocks={savedBlocks} disabled={isCourseInfo} />
                         </div>
                     </div>
                     {/* File Upload */}
@@ -134,8 +166,8 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                 </div>
                 {/* Publish Button */}
                 <div className={styles.modalFooter}>
-                    <button className={styles.publishButtonDraft} onClick={handleClose}>Cancle</button> 
-                    <button className={styles.publishButton} onClick={handleSave}>Verify</button>
+                    {!isCourseInfo && <button className={styles.publishButtonDraft} onClick={handleClose}>Cancle</button> }
+                    {!isCourseInfo && <button className={styles.publishButton} onClick={handleSave}>Verify</button> }
                 </div>
             </div>
         </div>
