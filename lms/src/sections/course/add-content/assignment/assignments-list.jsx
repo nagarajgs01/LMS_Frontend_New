@@ -80,7 +80,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
     return (
         <div className={`${styles.card} ${assignments.length === 0 ? 'hover:bg-gray-50' : ''}`} ref={ref}>
             <div className={styles.sectionHeaderRow}>
-                <h3>Assignments</h3>
+                <h3>{isCourseContent ? "All Assignments" : "Weekly Assignments"}</h3>
                 {!isCourseContent && (
                     <button
                         type="button"

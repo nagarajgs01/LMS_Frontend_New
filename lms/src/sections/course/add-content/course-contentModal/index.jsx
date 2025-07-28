@@ -89,7 +89,7 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                 onClick={e => e.stopPropagation()}
             >
                  <div className={styles.modalHeader}>
-                    <h2>Course Content</h2>
+                    <h2>{isCourseContent ? "Course Summary" : "Weekly Summary"}</h2>
                     <button onClick={handleClose} className={styles.closeButton}>×</button>
                 </div>
                 <div className={styles.modalBody}>

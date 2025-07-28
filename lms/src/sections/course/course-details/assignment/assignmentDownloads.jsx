@@ -8,9 +8,10 @@ const typeColorMap = {
   // Add more mappings as needed
 };
 
-const AssignmentDownloads = ({ courseDetails }) => {
+const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
   // Flatten all assignments from courseDetails
-  const allAssignments = courseDetails.flatMap(detail => detail.assignments ?? []);
+  const allAssignments =
+  isCourseContent ? courseDetails.flatMap(detail => detail.assignments ?? []) : courseDetails.assignments ?? [];
 
   // Filter assignments that have at least one file-type content
   const fileAssignments = allAssignments.filter(assignment =>
@@ -44,7 +45,6 @@ const AssignmentDownloads = ({ courseDetails }) => {
     URL.revokeObjectURL(url);
   };
   const handleOpenInNewTab = (fileContent) => {
-    console.log("🧾 fileContent", fileContent);
   
     const fileName = fileContent.name?.toLowerCase() ?? "";
     const isPdf = fileName.endsWith(".pdf");
@@ -68,7 +68,7 @@ const AssignmentDownloads = ({ courseDetails }) => {
   return (
     <div className={`${styles.card}`}>
       <div className={styles.sectionHeaderRow}>
-        <h3>Assignments Download</h3>
+        <h3>{isCourseContent ? "All Assignments Download" : "Weekly Assignments Download"}</h3>
         {/* <a href="#" className="text-blue-500 text-sm">See all</a> */}
       </div>
       <div className="space-y-3 max-h-[300px] overflow-y-auto">

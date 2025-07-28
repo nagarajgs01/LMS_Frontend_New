@@ -310,10 +310,10 @@ const CourseDetailsPage = () => {
                     {user.level !== "STUDENT" && (
                     <button
                         // disabled={true}
-                        className="disabled:cursor-not-allowed cursor-pointer hover:bg-[rgba(243,244,246,1)] text-sm px-3 py-2 rounded-xl border border-[rgba(160,174,192,1)] transition flex items-center gap-1 transition-all duration-300"
+                         className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
                         onClick={() => navigate(`/course/add-content/${courseId}`)}
                     >
-                        <span className="font-[550] text-[rgba(45,55,72,1)]">Edit course</span>
+                        <span className="font-[550] text-white">Edit course</span>
                     </button>
                     )}
                     {/* <button
@@ -389,7 +389,7 @@ const CourseDetailsPage = () => {
                 <div className={styles.rightColumn}>
                     {/* Course Content */}
                     <div className={`${styles.courseContentCard}`} onClick={() => setIsModalOpen(true)} ref={courseContentRef}>
-                        <h3 className={styles.courseContentTitle}>Course Content</h3>
+                        <h3 className={styles.courseContentTitle}>{!isCourseContent ? "Weekly Summary" : "Course Summary"}</h3>
                         <input
                             type="text"
                             value={!isCourseContent ? courseDetails[activeIndex].title : courseInfo.title}
@@ -425,7 +425,7 @@ const CourseDetailsPage = () => {
                         value={assignmentGroups}
                         onChange={setAssignmentGroups}
                     /> */}
-                    {/* Assignments List  Jacob */ } 
+                    {/* Assignments List */ } 
                     <AssignmentsList
                         ref={assignmentsListRef}
                         value={memoizedValue}
@@ -445,9 +445,10 @@ const CourseDetailsPage = () => {
                                 setCourseDetails(grouped);
                             }
                           }}
+                        isViewMode={isViewMode}
                         isCourseContent={isCourseContent}
                     />
-                    <AssignmentDownloads courseDetails={courseDetails}/>
+                    <AssignmentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/>
                     {/* <Assignments /> */} 
                     {/* Schedule temporarily hidden */}
                     {/* <Schedule />  Sandeep  */ } 
