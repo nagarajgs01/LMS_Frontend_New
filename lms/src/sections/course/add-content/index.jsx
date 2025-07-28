@@ -372,17 +372,23 @@ const AddContent = () => {
 
                 {/* Publish Button */}
                 <div className="flex items-center gap-3">
-                    <button
+                    {/* <button
                         className="cursor-pointer hover:bg-[rgba(243,244,246,1)] text-sm px-3 py-2 rounded-xl border border-[rgba(160,174,192,1)] transition flex items-center gap-1 transition-all duration-300"
                         onClick={() => isEdit ? handleEdit() : handlePublish()}
                     >
                         <span className="font-[550] text-[rgba(rgba(45,55,72,1))]">Save as draft</span>
+                    </button> */}
+                    <button
+                        className="cursor-pointer hover:bg-[rgba(243,244,246,1)] text-sm px-3 py-2 rounded-xl border border-[rgba(160,174,192,1)] transition flex items-center gap-1 transition-all duration-300"
+                        onClick={() => navigate("/course")}
+                    >
+                        <span className="font-[550] text-[rgba(rgba(45,55,72,1))]">Cancle</span>
                     </button>
                     <button
                         className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
                         onClick={() => isEdit ? handleEdit() : handlePublish()}
                     >
-                        <span className=" font-[550] text-white"> {isEdit ? "Edit" : "Publish"}</span>
+                        <span className=" font-[550] text-white"> {isEdit ? "Save" : "Publish"}</span>
                     </button>
                 </div>
             </div>
@@ -451,7 +457,7 @@ const AddContent = () => {
                                 )}
                                 <button className={"w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-green-300 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"}
                                         onClick={() => setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", title: "", contents: [] }])}
-                                    >
+                                >
                                         <span className="text-2xl">+</span>
                                 </button>
                             </div>
@@ -462,7 +468,7 @@ const AddContent = () => {
                 <div className={styles.rightColumn}>
                     {/* Course Content */}
                     <div className={`${styles.courseContentCard}`} onClick={() => setIsModalOpen(true)} ref={courseContentRef}>
-                        <h3 className={styles.courseContentTitle}>Course Content</h3>
+                        <h3 className={styles.courseContentTitle}>{!isCourseContent ? "Weekly Summary" : "Course Summary"}</h3>
                         <input
                             type="text"
                             value={!isCourseContent ? courseDetails[activeIndex].title : courseInfo.title}
@@ -498,7 +504,7 @@ const AddContent = () => {
                         value={assignmentGroups}
                         onChange={setAssignmentGroups}
                     />
-                    {/* Assignments List  Jacob */}
+                    {/* Assignments List */}
                     <AssignmentsList
                         ref={assignmentsListRef}
                         value={memoizedValue}

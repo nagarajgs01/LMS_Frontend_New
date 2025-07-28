@@ -3,7 +3,7 @@ import styles from './styles.module.scss';
 import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
 
-const AssignmentsList = ({ ref, value = [], onChange, isViewMode }) => {
+const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseContent }) => {
     const [assignments, setAssignments] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
@@ -81,7 +81,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode }) => {
     return (
         <div className={`${styles.card} ${assignments.length === 0 ? 'hover:bg-gray-50' : ''}`} ref={ref}>
             <div className={styles.sectionHeaderRow}>
-                <h3>Assignments</h3>
+            <h3>{isCourseContent ? "All Assignments" : "Weekly Assignments"}</h3>
                 {/* <button
                     disabled={isViewMode}
                     type="button"
@@ -126,7 +126,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode }) => {
                 </div>
                 ))}
             </div>
-            <AssignmentModal isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={false} isViewMode={isViewMode} />
+            <AssignmentModal isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} isViewMode={isViewMode} />
         </div>
     );
 };

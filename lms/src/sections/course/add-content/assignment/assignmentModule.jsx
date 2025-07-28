@@ -91,7 +91,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                 onClick={e => e.stopPropagation()}
             >
                  <div className={styles.modalHeader}>
-                    <h2>Assignments</h2>
+                    <h2>{isCourseInfo ? "All Assignments (should be changed weekly)" : "Weekly Assignments"}</h2>
                     <button onClick={handleClose} className={styles.closeButton}>×</button>
                 </div>
                 <div className={styles.modalBody}>
