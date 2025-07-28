@@ -319,9 +319,9 @@ const Grading = () => {
                                 <div className="action-box">
                                     <img className="cursor-pointer" src="/icons/grading/edit.png" alt="edit" />
                                     <img className="cursor-pointer" src="/icons/grading/archive.png" alt="archive" />
-                                    <div className="star-box">
+                                    {/* <div className="star-box">
                                         <img src="/icons/grading/star.png" alt="star" />
-                                    </div>
+                                    </div> */}
                                 </div>
                             </div>
                             <div className="horizontal-divider"></div>
@@ -343,50 +343,29 @@ const Grading = () => {
                         </div>
                     </div>
                 </div>
-                <div className="grading-ai-assistant">
-                    <div className="grading-ai-assistant-header">
-                        <img src="/icons/course/AI_blue.png" alt="AI-icon" />
-                        <p>AI Course</p>
-                        <div className="spacer" />
-                        <img className="cursor-pointer" src="/icons/course/rotate-right.png" alt="arrow-right" />
-                        <img className="cursor-pointer" src="/icons/course/setting-4.png" alt="setting" />
-                    </div>
-                    <div className="grading-ai-assistant-suggestions">
-                        <div className="suggestion-box">
-                            <p>Rating suggestions</p>
-                            <img src="/icons/roster/suggestion.png" alt="suggestion" />
-                        </div>
-                        <div className="suggestion-box">
-                            <p>Error Detection</p>
-                            <img src="/icons/roster/suggestion.png" alt="suggestion" />
-                        </div>
-                        <div className="suggestion-box">
-                            <p>Job Statistics</p>
-                            <img src="/icons/roster/suggestion.png" alt="suggestion" />
-                        </div>
-                    </div>
-                    <div className="spacer" />
-                    <div className="grading-ai-assistant-footer">
-                        <div className="continue-box">
-                            <p>Continue chatting</p>
-                            <img src="/icons/course/summary.png" alt="summarize" />
-                        </div>
-                        <div className="spacer" />
-                        <img className="cursor-pointer" src="/icons/course/archive-add.png" alt="archive-add" />
-                        <img className="cursor-pointer" src="/icons/course/copy.png" alt="copy" />
-                    </div>
-                </div>
             </div>
             <div className="grading-footer-container">
                 <div className="grading-footer">
-                    <img className="footer-icon" src="/icons/grading/footer1.png" alt="footer1" />
-                    <img className="footer-icon" src="/icons/grading/footer2.png" alt="footer2" />
-                    <img className="footer-icon" src="/icons/grading/footer3.png" alt="footer3" />
-                    <img className="footer-icon" src="/icons/grading/footer4.png" alt="footer4" />
-                    <img src="/icons/grading/horizontal_line.png" alt="footer5" />
+                    <div className="footer-item">
+                        <img className="footer-icon" src="/icons/grading/footer1.png" alt="notify" />
+                        <span>Notify</span>
+                    </div>
+                    <div className="footer-item">
+                        <img className="footer-icon" src="/icons/grading/footer4.png" alt="scoring" />
+                        <span>Scoring</span>
+                    </div>
+                    <div className="footer-item">
+                        <img className="footer-icon" src="/icons/grading/footer2.png" alt="download" />
+                        <span>Download</span>
+                    </div>
+                    <div className="footer-item">
+                        <img className="footer-icon" src="/icons/grading/footer3.png" alt="comment" />
+                        <span>Comment</span>
+                    </div>
+                    <img src="/icons/grading/horizontal_line.png" alt="divider" />
                     <div className="grading-footer-actions" onClick={() => setIsGradingPopupOpen(true)}>
-                        <img src="/icons/grading/edit_v2.png" alt="edit" />
-                        <p>Grading</p>
+                        <img src="/icons/ai-helper-white.png" alt="ai-course" />
+                        <p>Ai Course</p>
                     </div>
                     <GradingPopup
                         isOpen={isGradingPopupOpen}
