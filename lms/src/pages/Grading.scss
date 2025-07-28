@@ -1,13 +1,14 @@
-
 @mixin homework-header {
     display: flex;
     flex-direction: row;
-    align-items: center; 
+    align-items: center;
     gap: 0.5rem;
+
     h1 {
         font-size: 1.2rem;
 
     }
+
     p {
         font-size: 0.8rem;
         letter-spacing: 0.05em;
@@ -17,21 +18,25 @@
         background-color: #48BB78;
         margin-bottom: 0.2rem;
     }
+
     .spacer {
         flex: 1;
     }
 }
+
 @mixin profile-info {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-start;
     margin-left: 0.5rem;
+
     h1 {
         font-size: 1rem;
         letter-spacing: 0.03em;
         color: #2D3748;
     }
+
     p {
         color: #718096;
         font-size: 0.9rem;
@@ -43,13 +48,13 @@
     flex-direction: column;
     width: 98%;
     height: 90vh;
-    
+
     .grading-main-content {
         display: flex;
         flex-direction: row;
         height: 80vh;
     }
-    
+
     .grading-content {
         width: 100%;
         height: 100%;
@@ -68,18 +73,22 @@
             padding: 1rem;
             border-bottom: 1px solid #CBD5E0;
             height: 10%;
+
             h1 {
                 font-size: 24px;
                 font-weight: 550;
                 letter-spacing: 0.05em;
             }
+
             .courses-dropdown-icon {
                 cursor: pointer;
                 margin-left: 0.5rem;
             }
+
             .spacer {
                 flex: 1;
             }
+
             .roster-header-search {
                 display: flex;
                 flex-direction: row;
@@ -89,23 +98,27 @@
                 width: 30%;
                 max-width: 300px;
                 min-width: 150px;
+
                 img {
                     cursor: pointer;
                 }
+
                 input {
                     border: none;
                     outline: none;
                     font-size: 14px;
                 }
-                
+
             }
         }
+
         .grading-body {
             display: flex;
             flex-direction: row;
             width: 100%;
             flex: 1;
             height: 90%;
+
             .grading-body-list {
                 width: 60%;
                 max-width: 1000px;
@@ -114,23 +127,28 @@
                 border-right: 1px solid #CBD5E0;
                 padding: 1rem;
                 overflow-y: auto;
+
                 .grading-body-list-header {
                     display: flex;
                     flex-direction: row;
                     justify-content: flex-start;
                     align-items: center;
                     margin-top: 1rem;
+
                     h1 {
                         font-weight: 550;
                         letter-spacing: 0.05em;
                     }
+
                     img {
                         cursor: pointer;
                         margin-left: 0.5rem;
                     }
+
                     .spacer {
                         flex: 1;
                     }
+
                     .corrected-box {
                         display: flex;
                         flex-direction: row;
@@ -139,63 +157,76 @@
                         border: 1px solid #CBD5E0;
                         border-radius: 0.5rem;
                         padding: 0.1rem 0.1rem;
+
                         p {
                             font-size: 0.9rem;
                             letter-spacing: 0.05em;
                             color: #A0AEC0;
-                            cursor: pointer; 
+                            cursor: pointer;
                             border-radius: 0.5rem;
                             padding: 0.1rem 0.5rem;
                             transition: background-color 0.3s ease;
+
                             &:hover {
                                 color: white;
                                 background-color: #566FE8;
                             }
+
                             &.active {
                                 color: white;
                                 background-color: #566FE8;
                             }
                         }
                     }
-                        
+
                 }
+
                 .horizontal-divider {
                     margin: 1rem 0 0.7rem 0;
                     width: 100%;
                     border: 1px dashed #E2E8F0;
                 }
+
                 .homework-header {
                     @include homework-header;
                 }
+
                 .grading-body-list-items {
                     display: flex;
                     flex-direction: column;
                     gap: 0.1rem;
                     margin-top: 1rem;
+
                     .grading-body-list-item {
                         display: flex;
                         flex-direction: column;
                         border-radius: 30px;
                         padding: 0.6rem 1rem;
                         cursor: pointer;
+
                         &.active {
                             background-color: #E2E8F0;
                         }
+
                         &:hover {
                             background-color: #E2E8F0;
                         }
+
                         .grading-body-list-item-header {
                             display: flex;
                             flex-direction: row;
                             align-items: center;
                             justify-content: space-between;
                             width: 100%;
+
                             .profile-info {
                                 @include profile-info;
                             }
+
                             .spacer {
                                 flex: 1;
                             }
+
                             p {
                                 font-size: 0.8rem;
                                 color: white;
@@ -208,6 +239,7 @@
                         }
                     }
                 }
+
                 .homework-analysis-uncorrected {
                     display: flex;
                     flex-direction: row;
@@ -215,16 +247,19 @@
                     justify-content: flex-start;
                     gap: 2rem;
                     margin-bottom: 1.5rem;
+
                     .uncorrected-counts {
                         display: flex;
                         flex-direction: column;
                         align-items: flex-start;
                         margin-top: 1rem;
+
                         h1 {
                             font-size: 1.2rem;
                             letter-spacing: 0.05em;
                             color: #A0AEC0;
                         }
+
                         p {
                             font-size: 1.2rem;
                             letter-spacing: 0.05em;
@@ -233,6 +268,7 @@
                     }
                 }
             }
+
             .grading-body-content {
                 width: 100%;
                 height: 100%;
@@ -241,35 +277,43 @@
                 flex-direction: column;
                 justify-content: space-between;
                 overflow-y: auto;
+
                 .grading-body-content-header {
                     display: flex;
                     flex-direction: row;
                     justify-content: space-between;
                     align-items: center;
+
                     .profile-info {
                         @include profile-info;
                     }
+
                     .task-tab {
                         display: flex;
                         flex-direction: column;
                         align-items: flex-start;
                         justify-content: flex-start;
                         margin-left: 2rem;
+
                         h1 {
                             font-size: 0.85rem;
                         }
+
                         p {
                             font-size: 0.9rem;
                         }
                     }
+
                     .spacer {
                         flex: 1;
                     }
+
                     .action-box {
                         display: flex;
                         flex-direction: row;
                         align-items: center;
                         gap: 1.5rem;
+
                         .star-box {
                             padding: 0.5rem;
                             border-radius: 0.5rem;
@@ -277,37 +321,44 @@
 
                             box-shadow: 0 2.5px 0 #C3DAFE;
                             cursor: pointer;
-                        }   
+                        }
                     }
                 }
+
                 .horizontal-divider {
                     margin: 1rem 0 0.7rem 0;
                     width: 100%;
                     border: 1px dashed #E2E8F0;
                 }
+
                 .grading-student-submission-content {
                     display: flex;
                     flex-direction: column;
                     align-items: flex-start;
                     justify-content: flex-start;
+
                     h1 {
                         font-size: 1.5rem;
                         letter-spacing: 0.05em;
                         margin-bottom: 0.7rem;
                         margin-top: 0.5rem;
                     }
+
                     p {
                         font-size: 1rem;
                         margin-bottom: 0.8rem;
                     }
+
                     .image-box {
                         border-radius: 10px;
                         overflow: hidden; // ensures image stays inside rounded box
                     }
                 }
+
                 .spacer {
                     flex: 1;
                 }
+
                 .next-page-area {
                     display: flex;
                     flex-direction: row;
@@ -316,16 +367,18 @@
                     gap: 0.5rem;
                     margin-bottom: 1.5rem;
                     cursor: pointer;
+
                     p {
                         font-size: 1rem;
                         color: #A0AEC0;
                         font-weight: 500;
                     }
-                    
+
                 }
             }
         }
     }
+
     .grading-ai-assistant {
         width: 40%;
         max-width: 600px;
@@ -337,86 +390,102 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+
         @media (max-width: 1500px) {
             display: none;
         }
-            .grading-ai-assistant-header {
-                display: flex;
-                flex-direction: row;
-                align-items: center;
-                justify-content: space-between;
-                gap: 0.7rem;
-                .spacer {
-                    flex: 1;
-                }
-            }
-            .grading-ai-assistant-suggestions {
-                display: flex;
-                flex-direction: column;
-                gap: 0.7rem;
-                margin-top: 3rem;
-                h1 {
-                    font-size: 1rem;
-                    letter-spacing: 0.05em;
-                }
-                .suggestion-box {
-                    display: flex;
-                    flex-direction: row;
-                    align-items: center;
-                    justify-content: space-between;
-                    gap: 0.7rem;
-                    border-radius: 0.8rem;
-                    padding: 0.5rem 1rem;
-                    background-color: white;
-                    cursor: pointer;
-                    &:hover {
-                        background-color: #EDF2F7;
-                    }
-                    p {
-                        color: #718096;
-                    }
-                }
-            }
+
+        .grading-ai-assistant-header {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.7rem;
+
             .spacer {
                 flex: 1;
             }
-            .grading-ai-assistant-footer {
+        }
+
+        .grading-ai-assistant-suggestions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+            margin-top: 3rem;
+
+            h1 {
+                font-size: 1rem;
+                letter-spacing: 0.05em;
+            }
+
+            .suggestion-box {
                 display: flex;
                 flex-direction: row;
                 align-items: center;
-                gap: 0.7rem;
-                margin-bottom: 1.1rem;
                 justify-content: space-between;
-                .continue-box {
-                    display: flex;
-                    flex-direction: row;
-                    align-items: center;
-                    width: 10.2rem;
-                    background-color: #566FE8;
-                    padding: 0.5rem 0.8rem;
-                    border-radius: 0.5rem;
-                    font-size: 0.9rem;
-                    transition: background-color 0.3s ease;
-                    cursor: pointer;
-                    &:hover {
-                        background-color: #4983FF;
-                    }
-                    p {
-                        color: white;
-                        font-size: 0.9rem;
-                        margin-right: 0.2rem;
-                    }
-                    img {
-                        margin-left: 0.2rem;
-                    }
-                    
-                }   
-                .spacer {
-                    flex: 1;
+                gap: 0.7rem;
+                border-radius: 0.8rem;
+                padding: 0.5rem 1rem;
+                background-color: white;
+                cursor: pointer;
+
+                &:hover {
+                    background-color: #EDF2F7;
+                }
+
+                p {
+                    color: #718096;
                 }
             }
-        
+        }
+
+        .spacer {
+            flex: 1;
+        }
+
+        .grading-ai-assistant-footer {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 0.7rem;
+            margin-bottom: 1.1rem;
+            justify-content: space-between;
+
+            .continue-box {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                width: 10.2rem;
+                background-color: #566FE8;
+                padding: 0.5rem 0.8rem;
+                border-radius: 0.5rem;
+                font-size: 0.9rem;
+                transition: background-color 0.3s ease;
+                cursor: pointer;
+
+                &:hover {
+                    background-color: #4983FF;
+                }
+
+                p {
+                    color: white;
+                    font-size: 0.9rem;
+                    margin-right: 0.2rem;
+                }
+
+                img {
+                    margin-left: 0.2rem;
+                }
+
+            }
+
+            .spacer {
+                flex: 1;
+            }
+        }
+
     }
+
     .grading-footer-container {
         height: 10vh;
         width: 100%;
@@ -424,6 +493,7 @@
         justify-content: center;
         align-items: center;
         pointer-events: none;
+
         .grading-footer {
             margin: 0 auto;
             display: flex;
@@ -434,15 +504,19 @@
             padding: 0.5rem 0.5rem 0.5rem 1rem;
             border: 2px solid transparent;
             box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
-            background-image: 
-                linear-gradient(white, white),  /* inside */
-                linear-gradient(45deg, #2D0FB4, #4983FF, #3EF8C3); /* border */
+            background-image:
+                linear-gradient(white, white),
+                /* inside */
+                linear-gradient(45deg, #2D0FB4, #4983FF, #3EF8C3);
+            /* border */
             background-origin: border-box;
             background-clip: padding-box, border-box;
+
             p {
                 color: #A0AEC0;
                 margin-left: 0.3rem;
             }
+
             .grading-footer-actions {
                 display: flex;
                 align-items: center;
@@ -453,15 +527,18 @@
                 font-size: 0.9rem;
                 transition: background-color 0.3s ease;
                 pointer-events: auto;
+
                 &:hover {
                     background-color: #4983FF;
                 }
+
                 p {
                     color: white;
                     font-size: 0.8rem;
                     margin-right: 0.2rem;
                 }
             }
+
             .footer-icon {
                 cursor: pointer;
                 pointer-events: auto;
@@ -471,3 +548,35 @@
     }
 }
 
+.dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 160px;
+    background: #fff;
+    border: 1px solid #4f535a4d;
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(97, 95, 95, 0.06);
+    list-style: none;
+    padding: 6px 0;
+    z-index: 999;
+
+    li {
+        padding: 8px 14px;
+        cursor: pointer;
+        user-select: none;
+
+        &:hover {
+            background: #fff;
+        }
+    }
+}
+
+.dropdown-menu li {
+    color: #718096;
+    font-weight: 500;
+}
+
+.dropdown-menu li:hover {
+    color: #2D3748;
+}
