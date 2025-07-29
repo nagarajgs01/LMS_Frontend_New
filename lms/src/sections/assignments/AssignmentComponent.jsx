@@ -3,12 +3,15 @@ import axios from "axios";
 import dayjs from 'dayjs';
 import advancedFormat from 'dayjs/plugin/advancedFormat'; // ✅ this comes from the main dayjs package
 dayjs.extend(advancedFormat);
+import { useNavigate } from "react-router-dom";
 import "./AssignmentComponent.scss"; // Import the SCSS fileimport { getToken } from "../../utils/getToken";
 import { useAuth } from "../../contexts/AuthContext";
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 const AssignmentComponent = () => {
     const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     const { user } = useAuth();
+    const [courseId, setCourseId] = useState(null);
+    const navigate = useNavigate();
     const assignmentItemTemplate = [
         {
             type: "Homework",
@@ -58,16 +61,18 @@ const AssignmentComponent = () => {
 
                     }
                 });
-                console.log("🧾 courseInfo", courseInfo);
+                // console.log("🧾 courseInfo", courseInfo);
+                const courseId = courseInfo.data.data[0].id;
+                setCourseId(courseId);
                 if (courseInfo.data.data.length > 0) {
-                    const response = await axios.get(`${API_DOMAIN}/assignment/selectByCourseId/${courseInfo.data.data[0].id}`, {
+                    const response = await axios.get(`${API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
                         headers: {
                             'token': user.accessToken,
                             'X-Timezone': getBrowserTimeZone(),
 
                         }
                     });
-                    console.log("🧾 response", response);
+                    // console.log("🧾 response", response);
                     if (response.data.data) {
                         const transformedAssignments = response.data.data.map(assignment => ({
                         type: assignmentItemTemplate[0].type,
@@ -165,7 +170,7 @@ const AssignmentComponent = () => {
                 <img src="icons/assignments/ellipse_orange.png" alt="ellipse_orange" />
                 <p>1</p>
             </div>
-            <div className="assignment-header-see-all">
+            <div className="assignment-header-see-all" onClick={() => navigate(`/course/${courseId}`)}>
                 <p>See all</p>
                 <img src="icons/assignments/arrow-right.png" alt="Resources" />
             </div>
