@@ -296,7 +296,7 @@ const CourseDetailsPage = () => {
             {/* Header */}
             <div className="w-full flex items-center justify-between px-6 py-3 mb-2">
                 {/* Back Button */}
-                <button className="cursor-pointer hover:opacity-70 transition-opacity duration-300" onClick={() => navigate(-1)}>
+                <button className="cursor-pointer hover:opacity-70 transition-opacity duration-300" onClick={() => navigate(`/course`)}>
                     <img src="/icons/course/arrow-left-v2.png" alt="arrow-left" />
                 </button>
                 {/* Title */}

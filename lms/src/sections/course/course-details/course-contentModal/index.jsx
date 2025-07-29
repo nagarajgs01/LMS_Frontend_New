@@ -115,10 +115,10 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                     {/* <FileUpload file={file} setFile={setFile}/> */}
                 </div>
                 {/* Publish Button */}
-                <div className={styles.modalFooter}>
+                {/* <div className={styles.modalFooter}>
                     <button className={styles.publishButtonDraft} onClick={handleClose}>Cancle</button> 
                     <button className={styles.publishButton} onClick={handleSave}>Verify</button>
-                </div>
+                </div> */}
             </div>
         </div>
     );
