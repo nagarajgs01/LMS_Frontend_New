@@ -55,20 +55,18 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
 
       const getBadgeColor = (type) => {
         switch (type.toLowerCase()) {
-          case 'assignment':
+          case 'homework':
             return 'bg-sky-400';
-          case 'course slides':
+          case 'lab manual':
             return 'bg-indigo-500';
-          case 'textbook':
+          case 'team project':
             return 'bg-green-500';
-          case 'course notes':
-            return 'bg-yellow-500';
           case 'others':
             return 'bg-gray-400';
           default:
             return 'bg-gray-300';
         }
-      };
+    };
 
     const handleAddNewAssignment = () => {
         setActiveIndex(null);

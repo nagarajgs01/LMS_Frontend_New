@@ -6,24 +6,26 @@ import BlockEditor from '../course-contentModal/BlockEditor';
 
 const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, ref }) => {
     const [details, setDetails] = useState(initialDetails);
+    const [titleError, setTitleError] = useState("");
     const [savedBlocks, setSavedBlocks] = useState(
         initialDetails.contents.length > 0 ? initialDetails.contents : null
     );
     // console.log("🧾 initialDetails", initialDetails);
    
     useEffect(() => {
-        setDetails(initialDetails);
-        setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
-    }, [initialDetails]);
+        if (isOpen) {
+            setDetails(initialDetails);
+            setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
+        }
+    }, [isOpen, initialDetails]);
 
     const DOCUMENT_CATEGORIES = [
-        "assignment",
-        "course slides",
-        "textbook",
-        "course notes",
-        "others"
+        "Homework",
+        "Lab Manual",
+        "Team Project",
+        "Others"
     ];
-    const [selectedType, setSelectedType] = useState(DOCUMENT_CATEGORIES[0]); // or initialize with 'assignment'
+    const [selectedType, setSelectedType] = useState(details.type); // or initialize with 'assignment'
 
     const [fields, setFields] = useState({
         title: '',
@@ -63,6 +65,13 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
     };
 
     const handleSave = () => {
+        if (!details.title || details.title.trim() === '') {
+            setTitleError("Title is required.");
+            return;
+        }
+
+        setTitleError("");
+
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
       
@@ -98,12 +107,18 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                     {/* Title Input */}
                     <input
                         type="text"
-                        value={details.title}
-                        onChange={(e) => handleChange('title', e.target.value)}
+                        value={details ? details.title : ""}
+                        onChange={(e) => {
+                            handleChange('title', e.target.value);
+                            if (titleError) setTitleError(""); // clear error while typing
+                        }}
                         placeholder="Enter an assignment name"
                         className={styles.titleInput}
                         disabled={isCourseInfo}
                     />
+                    {titleError && (
+                        <p className="text-red-500 text-sm mt-[-1.2rem] mb-[1.2rem]">{titleError}</p>
+                    )}
                     <div className="space-y-4">
                         {/* Due time */}
                         <div className="flex items-center gap-4">
@@ -166,8 +181,8 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                 </div>
                 {/* Publish Button */}
                 <div className={styles.modalFooter}>
-                    {!isCourseInfo && <button className={styles.publishButtonDraft} onClick={handleClose}>Cancle</button> }
-                    {!isCourseInfo && <button className={styles.publishButton} onClick={handleSave}>Verify</button> }
+                    {!isCourseInfo && <button className={styles.publishButtonDraft} onClick={handleClose}>Cancel</button> }
+                    {!isCourseInfo && <button className={styles.publishButton} onClick={handleSave}>Save</button> }
                 </div>
             </div>
         </div>

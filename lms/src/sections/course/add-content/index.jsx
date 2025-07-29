@@ -66,11 +66,10 @@ const AddContent = () => {
           ? courseDetails[activeIndex]?.assignments ?? []
           : assignmentsList;
       }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
-    
-
 
     const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
     const [initialCourseContents, setInitialCourseContents] = useState([]);
+
     // const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
     // const [initialCourseDetails, setInitialCourseDetailsContents] = useState([]);
     // const [scheduleEvents, setScheduleEvents] = useState([]);
@@ -188,6 +187,7 @@ const AddContent = () => {
             block = courseInfo.contents[0];
         }
     }
+
     const isPlaceholderVisible = (content) => {
         return content === "" || content === "<div><br></div>";
     };
@@ -249,6 +249,11 @@ const AddContent = () => {
     // handle publish a general course
     const handlePublish = async () => {
         setIsLoading(true);
+        if (courseInfo.name === "") {
+            alert("Course name is required");
+            setIsLoading(false);
+            return;
+        }
         try {
             const response = await handleCourseAdd(courseInfo, user.accessToken);
             if (response.data.code !== "200") {
@@ -284,7 +289,7 @@ const AddContent = () => {
             }
 
             alert(`${courseInfo.name} published successfully`);
-            navigate("/course");
+            navigate(`/course/${courseId}`);
 
         } catch (error) {
             console.error("Error publishing course:", error);
@@ -296,6 +301,12 @@ const AddContent = () => {
 
     const handleEdit = async () => {
         setIsLoading(true);
+
+        if (courseInfo.name === "") {
+            alert("Course name is required");
+            setIsLoading(false);
+            return;
+        }
         try {
             const response = await handleCourseEdit(courseId, courseInfo, user.accessToken);
             if (response.data.code !== "200") {
@@ -336,7 +347,7 @@ const AddContent = () => {
             // handleAssignmentsAdd
 
             alert(`${courseInfo.name} edited successfully`);
-            navigate("/course");
+            navigate(`/course/${courseId}`);
 
         } catch (error) {
             console.error("Error publishing course:", error);
@@ -355,6 +366,18 @@ const AddContent = () => {
             setCourseInfo(updatedDetails);
         }
     };
+
+    const handleDeleteUnit = (e, index) => {
+        e.stopPropagation();
+        const confirm = window.confirm("Are you sure you want to delete this unit?");
+        if (confirm) {
+            setActiveIndex(null);
+            setIsCourseContent(true);
+            setCourseDetails(prev =>
+                prev.filter((_, i) => i !== index) 
+            );
+        }
+    }
     return (
 
         <div className="w-full">
@@ -382,7 +405,7 @@ const AddContent = () => {
                         className="cursor-pointer hover:bg-[rgba(243,244,246,1)] text-sm px-3 py-2 rounded-xl border border-[rgba(160,174,192,1)] transition flex items-center gap-1 transition-all duration-300"
                         onClick={() => navigate("/course")}
                     >
-                        <span className="font-[550] text-[rgba(rgba(45,55,72,1))]">Cancle</span>
+                        <span className="font-[550] text-[rgba(rgba(45,55,72,1))]">Cancel</span>
                     </button>
                     <button
                         className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
@@ -443,16 +466,9 @@ const AddContent = () => {
                                 {courseDetails.length > 1 && (
                                     <button
                                         className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-red-400 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setCourseDetails(prev =>
-                                            prev.filter((_, i) => i !== index) 
-                                            );
-                                            setActiveIndex(null);
-                                            setIsCourseContent(true);
-                                        }}
+                                        onClick={(e) => handleDeleteUnit(e, index)}
                                         >
-                                        <span className="text-2xl">−</span>
+                                        <img src="/icons/trash.png" alt="delete-unit" />
                                     </button>
                                 )}
                                 <button className={"w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-green-300 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"}

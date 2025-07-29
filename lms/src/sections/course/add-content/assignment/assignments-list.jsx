@@ -54,27 +54,35 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
 
       const getBadgeColor = (type) => {
         switch (type.toLowerCase()) {
-          case 'assignment':
+          case 'homework':
             return 'bg-sky-400';
-          case 'course slides':
+          case 'lab manual':
             return 'bg-indigo-500';
-          case 'textbook':
+          case 'team project':
             return 'bg-green-500';
-          case 'course notes':
-            return 'bg-yellow-500';
           case 'others':
             return 'bg-gray-400';
           default:
             return 'bg-gray-300';
         }
-      };
+    };
 
     const handleAddNewAssignment = () => {
         setActiveIndex(null);
-        setInitialDetails({ title: '', dueTime: '', type: 'assignment', contents: [] });
+        setInitialDetails({ title: '', dueTime: '', type: 'Homework', contents: [] });
         setTimeout(() => {
             openModal();
         }, 0);
+    };
+
+    const handleDeleteAssignment = (e, index) => {
+        e.stopPropagation();
+        const confirm = window.confirm("Are you sure you want to delete this assignment?");
+        if (confirm) {
+            const updatedAssignments = assignments.filter((_, i) => i !== index);
+            update(updatedAssignments);
+        }
+ 
     };
 
     return (
@@ -128,12 +136,10 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
                     <button
                         className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-red-400 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"
                         onClick={(e) => {
-                            e.stopPropagation();
-                            const updatedAssignments = assignments.filter((_, i) => i !== index);
-                            update(updatedAssignments);
+                            handleDeleteAssignment(e, index);
                         }}
                         >
-                        <span className="text-2xl">−</span>
+                        <img src="/icons/trash.png" alt="delete-unit" />
                     </button>
                     )}
                     {/* <button className="text-gray-400 hover:text-gray-600">
