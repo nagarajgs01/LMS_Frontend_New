@@ -435,7 +435,7 @@ const LMSHome = () => {
                     onClick={() => setShowModal(true)}
           >
             <span className="font-light text-[1.6rem]">+</span>
-            <span className="text-[1rem] mt-[0.1rem]">New Content</span>
+            <span className="text-[1rem] mt-[0.1rem]">Add Widget</span>
           </button>  
         </div>
         {showModal && <AddNewContent setShowModal={setShowModal} />}
