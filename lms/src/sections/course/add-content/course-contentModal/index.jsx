@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './modal.module.scss';
+import { v4 as uuidv4 } from 'uuid';
 import FileUpload from '../../../dashboard/new-content/create-content/file-upload';
 import BlockEditor from './BlockEditor';
 
@@ -9,12 +10,12 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
     const [details, setDetails] = useState(null);
     const [titleError, setTitleError] = useState("");
     const [savedBlocks, setSavedBlocks] = useState(
-        initialDetails.contents.length > 0 ? initialDetails.contents : null
+        initialDetails.contents.length > 0 ? initialDetails.contents : [{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]
     );
     useEffect(() => {
         if (isOpen) {
             setDetails(initialDetails);
-            setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
+            setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : [{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]);
         }
     }, [isOpen, initialDetails]);
     const isCourseContent = isCourseInfo; // true if it is course info, false if it is course unit's content

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './modal.module.scss';
 import BlockEditor from '../course-contentModal/BlockEditor';
+import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 
 const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode }) => {
     const [details, setDetails] = useState(null);
@@ -31,20 +32,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
     const handleChange = (field, value) => {
         setDetails(prev => ({ ...prev, [field]: value }));
     };
-    const getBadgeColor = (type) => {
-        switch (type.toLowerCase()) {
-          case 'homework':
-            return 'bg-sky-400';
-          case 'lab manual':
-            return 'bg-indigo-500';
-          case 'team project':
-            return 'bg-green-500';
-          case 'others':
-            return 'bg-gray-400';
-          default:
-            return 'bg-gray-300';
-        }
-    };
+    
 
     const formatDate = (dateStr) => {
         if (!dateStr) return 'No due time';

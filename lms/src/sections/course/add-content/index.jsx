@@ -109,6 +109,7 @@ const AddContent = () => {
             title: courseInfo.title ?? "",
         }));
         const contents = await getCourseContentInfo(courseId, user.accessToken);
+        console.log(contents);
         setCourseInfo(prev => ({
             ...prev,
             contents: contents

@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import styles from './styles.module.scss';
 import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
-
+import { getBadgeColor } from './assignment_CRUD_utils';
 
 const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
     const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
-    const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: 'assignment', contents: [] });
+    const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: 'Homework', contents: [] });
 
     useEffect(() => {
         setAssignments(value);
@@ -17,7 +17,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
     useEffect(() => {
         setInitialDetails(activeIndex !== null
             ? assignments[activeIndex]
-            : { title: '', dueTime: '', type: 'assignment', contents: [] });
+            : { title: '', dueTime: '', type: 'Homework', contents: [] });
     }, [activeIndex]);
 
     const update = (next) => {
@@ -34,7 +34,6 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
     };
 
     const handleModalSave = (assignment) => {
-        // console.log(assignment); 
         if (!assignment) return;
         if (activeIndex === null) {
           // add new assignment
@@ -51,21 +50,6 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
         // reset index after saving
         setActiveIndex(null);
       };
-
-      const getBadgeColor = (type) => {
-        switch (type.toLowerCase()) {
-          case 'homework':
-            return 'bg-sky-400';
-          case 'lab manual':
-            return 'bg-indigo-500';
-          case 'team project':
-            return 'bg-green-500';
-          case 'others':
-            return 'bg-gray-400';
-          default:
-            return 'bg-gray-300';
-        }
-    };
 
     const handleAddNewAssignment = () => {
         setActiveIndex(null);
@@ -104,7 +88,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
             </div>
             {assignments.length === 0 && !isCourseContent && (
                 <div className={styles.dashedPlaceholder} onClick={() => {
-                        setInitialDetails({ title: '', dueTime: '', type: 'assignment', contents: [] });
+                        setInitialDetails({ title: '', dueTime: '', type: 'Homework', contents: [] });
                         openModal();
                     }}>
                     <div className={styles.placeholderInner}>
@@ -125,9 +109,11 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
                     }}
                 >
                     <div className="flex items-center gap-2">
-                    <span className={`px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(a.type)}`}>
-                        {a.type}
-                    </span>
+                    <div className="flex items-center gap-2 w-[110px]">
+                            <span className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(a.type)}`}>
+                                {a.type}
+                            </span>
+                        </div>
                     <span className="text-sm text-gray-800">
                         {a.weekLabel ? `(${a.weekLabel}) ` : ''}{a.title}
                     </span>
