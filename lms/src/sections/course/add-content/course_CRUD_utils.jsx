@@ -176,6 +176,7 @@ export const handleCourseEdit = async (courseId, courseInfo, token) => {
 }
 
 export const handleCourseContentDelete = async (initialCourseContents, token) => {
+  console.log("🧾 initialCourseContents", initialCourseContents);
   const deletePromises = initialCourseContents
     .filter(content => content.id)
     .map(async (content) => {
@@ -189,20 +190,50 @@ export const handleCourseContentDelete = async (initialCourseContents, token) =>
         if (response.data.code !== "200") {
           console.error(`❌ Failed to delete content with id ${content.id}`);
         }
-        if (content.fileId) {
-          const fileRes = await axios.delete(
-            `${VITE_COURSE_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
+        const contents = content.contents ?? [];
+        for (const c of contents) {
+          if (!c.id) continue;
+
+          // delete course content
+          const contentRes = await axios.delete(
+            `${VITE_COURSE_API_DOMAIN}/courseContentItem/delete/${c.id}`,
             {
-              headers: {
-                'token': token
-              }
+              headers: { token },
             }
           );
 
-          if (fileRes.data.code !== "200") {
-            console.error(`❌ Failed to delete file with id ${content.fileId}`);
+          if (contentRes.data.code !== "200") {
+            console.error(`❌ Failed to delete content with id ${content.id}`);
+          }
+          // delete file if exists
+          if (c.fileId) {
+            const fileRes = await axios.delete(
+              `${VITE_COURSE_API_DOMAIN}/diskFiles/delete/${c.fileId}`,
+              {
+                headers: { token },
+              }
+            );
+
+            if (fileRes.data.code !== "200") {
+              console.error(`❌ Failed to delete file with id ${c.fileId}`);
+            }
           }
         }
+        // if (content.fileId) {
+        //   console.log("🧾 content.fileId", content.fileId);
+        //   const fileRes = await axios.delete(
+        //     `${VITE_COURSE_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
+        //     {
+        //       headers: {
+        //         'token': token
+        //       }
+        //     }
+        //   );
+
+        //   if (fileRes.data.code !== "200") {
+        //     console.error(`❌ Failed to delete file with id ${content.fileId}`);
+        //   }
+        // }
       } catch (error) {
         console.error(`⚠️ Error deleting content with id ${content.id}:`, error);
       }
