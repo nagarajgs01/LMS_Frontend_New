@@ -16,6 +16,21 @@ const formatToDateTimeString = (input) => {
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   };
 
+  export const getBadgeColor = (type) => {
+    switch (type.toLowerCase()) {
+      case 'homework':
+        return 'bg-sky-400';
+      case 'lab manual':
+        return 'bg-indigo-500';
+      case 'team project':
+        return 'bg-green-500';
+      case 'others':
+        return 'bg-gray-400';
+      default:
+        return 'bg-gray-300';
+    }
+};
+
   export const getAssignmentInfo = async (courseId, token) => {
     try {
         const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
@@ -25,7 +40,7 @@ const formatToDateTimeString = (input) => {
             }
         });
         if (response.data.code !== "200") {
-            alert("Error fetching assignment info");
+            // alert("Error fetching assignment info");
             return;
         }
         const responseData = response.data.data;
@@ -44,7 +59,7 @@ const formatToDateTimeString = (input) => {
             }
         });
         if (response.data.code !== "200") {
-            alert("Error fetching assignment contents");
+            // alert("Error fetching assignment contents");
             return;
         }
         const responseData = response.data.data;
@@ -63,7 +78,7 @@ const formatToDateTimeString = (input) => {
             }
         });
         if (response.data.code !== "200") {
-            alert("Error fetching assignment list");
+            // alert("Error fetching assignment list");
             return;
         }
         const responseData = response.data.data;
@@ -75,7 +90,6 @@ const formatToDateTimeString = (input) => {
   export const handleAssignmentsPerWeekAdd = async (courseId, courseContentId, assignments, userId, token) => {
     
       for (const assignment of assignments) {
-        console.log(assignment);
         const { dueTime, type, title, contents } = assignment;
 
         try {
@@ -117,7 +131,6 @@ const formatToDateTimeString = (input) => {
             continue; // 다음 assignment로 넘어감
         }
         const assignmentId = response.data.data.assignmentId;
-        console.log(`✅ Added assignment: ${title}, ID: ${assignmentId}`);
 
         // assignment.contents 와 handleAssignmentContentUpload 호출
         await handleAssignmentContentUpload(courseId, assignmentId, contents, userId, token);
@@ -160,7 +173,6 @@ export const handleAssignmentContentUpload = async (courseId, assignmentId, cont
             console.log("🧾 response", response);
             return;
           }
-          console.log(`✅ Uploaded file content: ${block.type}`);
         } catch (error) {
           console.error("❌ Error uploading file content:", error);
         }
@@ -190,7 +202,6 @@ export const handleAssignmentContentUpload = async (courseId, assignmentId, cont
             console.log("🧾 response", response);
             return;
           }
-          console.log(`✅ Uploaded text content: ${block.type}`);
         } catch (error) {
           console.error("❌ Error uploading text content:", error);
         }
@@ -199,66 +210,97 @@ export const handleAssignmentContentUpload = async (courseId, assignmentId, cont
 };
 
 export const handleAssignmentsDelete = async (initialCourseDetails, token) => {
-    console.log("🧾 initialCourseDetails", initialCourseDetails);
-    const assignmentIds = initialCourseDetails
-      .flatMap(detail => detail.assignments ?? [])
-      .map(assignment => assignment.id);
-  
-    const deletePromises = assignmentIds.map(async (id) => {
+  const deletePromises = initialCourseDetails
+    .flatMap(detail => detail.assignments ?? [])
+    .map(async (assignment) => {
       try {
-        const response = await axios.delete(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${id}`, {
-          headers: {
-            token,
-            'X-Timezone': getBrowserTimeZone(),
+        // Step 1: delete contents under this assignment
+        const contents = assignment.contents ?? [];
+
+        for (const content of contents) {
+          if (!content.id) continue;
+
+          // delete course content
+          const contentRes = await axios.delete(
+            `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${content.id}`,
+            {
+              headers: { token },
+            }
+          );
+
+          if (contentRes.data.code !== "200") {
+            console.error(`❌ Failed to delete content with id ${content.id}`);
           }
-        });
-        console.log("🧾 response", response);
-        const isSuccess = response.data.code === "200";
-  
-        if (isSuccess) {
-          console.log(`✅ Deleted assignment ${id}`, response.data);
-        } else {
-          console.error(`❌ Failed to delete assignment ${id}:`, response.data);
+          // delete file if exists
+          if (content.fileId) {
+            const fileRes = await axios.delete(
+              `${VITE_ASSIGNMENT_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
+              {
+                headers: { token },
+              }
+            );
+
+            if (fileRes.data.code !== "200") {
+              console.error(`❌ Failed to delete file with id ${content.fileId}`);
+            }
+          }
         }
-  
-        return { id, success: isSuccess, data: response.data };
+
+        // Step 2: delete the assignment itself
+        const assignmentRes = await axios.delete(
+          `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${assignment.id}`,
+          {
+            headers: {
+              token,
+              'X-Timezone': getBrowserTimeZone(),
+            },
+          }
+        );
+
+        const isSuccess = assignmentRes.data.code === "200";
+        if (!isSuccess) {
+          console.error(`❌ Failed to delete assignment ${assignment.id}:`, assignmentRes.data);
+        } 
+
+        return { id: assignment.id, success: isSuccess, data: assignmentRes.data };
       } catch (error) {
-        console.error(`⚠️ Error deleting assignment ${id}:`, error);
-        return { id, success: false, error };
+        console.error(`⚠️ Error deleting assignment ${assignment.id}:`, error);
+        return { id: assignment.id, success: false, error };
       }
     });
-  
-    const results = await Promise.all(deletePromises);
-    console.log("📦 Assignment delete summary:", results);
-  
-    return results; // 필요 시 호출한 쪽에서 활용 가능
-  };
+
+  const results = await Promise.all(deletePromises);
+  return results;
+};
+
 // export const handleAssignmentsDelete = async (initialCourseDetails, token) => {
 //     const assignmentIds = initialCourseDetails
-//     .flatMap(detail => detail.assignments ?? [])
-//     .map(assignment => assignment.id);
-
-//     try {
-//         // 2. 병렬 삭제 요청
-//         await Promise.all(
-//         assignmentIds.map(id =>
-//             axios.delete(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${id}`, {
-//             headers: {
-//                 token,
-//                 'X-Timezone': getBrowserTimeZone(),
-//             } 
-//             }).catch(err => {
-//             console.error(`❌ Failed to delete assignment ${id}:`, err);
-//             })
-//         )
-//         );
-//         console.log("✅ All assignments deleted and course details reloaded.");
-
-//     } catch (error) {
-//         console.error("❌ Error during bulk assignment deletion:", error);
-//     }
-// };
-
-
-
-
+//       .flatMap(detail => detail.assignments ?? [])
+//       .map(assignment => assignment.id);
+  
+//     const deletePromises = assignmentIds.map(async (id) => {
+//       try {
+//         const response = await axios.delete(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${id}`, {
+//           headers: {
+//             token,
+//             'X-Timezone': getBrowserTimeZone(),
+//           }
+//         });
+//         const isSuccess = response.data.code === "200";
+  
+//         if (isSuccess) {
+//         } else {
+//           console.error(`❌ Failed to delete assignment ${id}:`, response.data);
+//         }
+  
+//         return { id, success: isSuccess, data: response.data };
+//       } catch (error) {
+//         console.error(`⚠️ Error deleting assignment ${id}:`, error);
+//         return { id, success: false, error };
+//       }
+//     });
+  
+//     const results = await Promise.all(deletePromises);
+  
+//     return results; // 필요 시 호출한 쪽에서 활용 가능
+//   };

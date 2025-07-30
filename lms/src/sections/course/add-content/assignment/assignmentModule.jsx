@@ -7,6 +7,7 @@ import BlockEditor from '../course-contentModal/BlockEditor';
 const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, ref }) => {
     const [details, setDetails] = useState(initialDetails);
     const [titleError, setTitleError] = useState("");
+    const [dueTimeError, setDueTimeError] = useState("");
     const [savedBlocks, setSavedBlocks] = useState(
         initialDetails.contents.length > 0 ? initialDetails.contents : null
     );
@@ -47,22 +48,6 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         setDetails(prev => ({ ...prev, [field]: value }));
     };
 
-    const formatDate = (dateStr) => {
-        if (!dateStr) return 'No due time';
-        const d = new Date(dateStr);
-        return d.toLocaleString('en-US', {
-          weekday: 'short', // Thu
-          month: 'short',   // May
-          day: 'numeric',   // 15
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true
-        });
-      };
-
-    const handleChangeContent = (index, field, value) => {
-        setDetails(prev => ({ ...prev, contents: [...prev.contents.slice(0, index), { [field]: value }, ...prev.contents.slice(index + 1)] }));
-    };
 
     const handleSave = () => {
         if (!details.title || details.title.trim() === '') {
@@ -70,8 +55,13 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
             return;
         }
 
-        setTitleError("");
+        if (!details.dueTime || details.dueTime.trim() === '') {
+            setDueTimeError("Due time is required.");
+            return;
+        }
 
+        setTitleError("");
+        setDueTimeError("");
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
       
@@ -111,6 +101,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                         onChange={(e) => {
                             handleChange('title', e.target.value);
                             if (titleError) setTitleError(""); // clear error while typing
+                            if (dueTimeError) setDueTimeError("");
                         }}
                         placeholder="Enter an assignment name"
                         className={styles.titleInput}
@@ -136,6 +127,10 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                             />
                             </div>
                         </div>
+
+                        {dueTimeError && (
+                            <p className="text-red-500 text-sm mt-[-1rem] mb-[1.2rem]">{dueTimeError}</p>
+                        )}
 
                         {/* Type */}
                         {/* <div className="flex items-center gap-4 border-b border-gray-300 pb-5 mb-8">

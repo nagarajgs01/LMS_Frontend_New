@@ -1,5 +1,5 @@
-import React from "react";
-
+import React, { useMemo } from "react";
+import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 import styles from './styles.module.scss';
 const typeColorMap = {
   Homework: "bg-blue-500",
@@ -10,29 +10,24 @@ const typeColorMap = {
 
 const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
   // Flatten all assignments from courseDetails
-  const allAssignments =
-  isCourseContent ? courseDetails.flatMap(detail => detail.assignments ?? []) : courseDetails.assignments ?? [];
+  // const allAssignments =
+  // isCourseContent ? courseDetails.flatMap(detail => detail.assignments ?? []) : courseDetails.assignments ?? [];
 
-  // Filter assignments that have at least one file-type content
-  const fileAssignments = allAssignments.filter(assignment =>
-    assignment.contents?.some(content => content.type === "file")
-  );
-  const getBadgeColor = (type) => {
-    switch (type.toLowerCase()) {
-      case 'assignment':
-        return 'bg-sky-400';
-      case 'course slides':
-        return 'bg-indigo-500';
-      case 'textbook':
-        return 'bg-green-500';
-      case 'course notes':
-        return 'bg-yellow-500';
-      case 'others':
-        return 'bg-gray-400';
-      default:
-        return 'bg-gray-300';
-    }
-  };
+  // // Filter assignments that have at least one file-type content
+  // const fileAssignments = allAssignments.filter(assignment =>
+  //   assignment.contents?.some(content => content.type === "file")
+  // );
+  const allAssignments = useMemo(() => {
+    return isCourseContent
+      ? courseDetails.flatMap(detail => detail.assignments ?? [])
+      : courseDetails.assignments ?? [];
+  }, [courseDetails, isCourseContent]);
+
+  const fileAssignments = useMemo(() => {
+    return allAssignments.filter(assignment =>
+      assignment.contents?.some(content => content.type === "file")
+    );
+  }, [allAssignments]);
 
   // Download handler
   const handleDownload = (fileContent) => {
@@ -71,17 +66,23 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
         <h3>{isCourseContent ? "All Assignments Download" : "Weekly Assignments Download"}</h3>
         {/* <a href="#" className="text-blue-500 text-sm">See all</a> */}
       </div>
-      <div className="space-y-3 max-h-[300px] overflow-y-auto">
+      {/* <div className="space-y-3 max-h-[300px] overflow-y-auto"> */}
+      <div className="flex flex-col gap-2">
         {fileAssignments.map((assignment, index) => {
           const fileContent = assignment.contents.find(c => c.type === "file")?.content;
 
           return (
-            <div key={index} className="flex items-center justify-between">
+            <div key={index} className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
+             {/* <div key={index} className="flex items-center justify-between"> */}
               <div className="flex items-center gap-2">
-                <span className={`text-xs text-white px-2 py-1 rounded-full ${getBadgeColor(assignment.type)}`}>
-                  {assignment.type}
-                </span>
-                <span className="font-medium cursor-pointer" onClick={() => handleOpenInNewTab(fileContent)}>{assignment.title}</span>
+                <div className="flex items-center gap-2 w-[110px]">
+                  <span className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(assignment.type)}`}>
+                      {assignment.type}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 w-[110px]">
+                  <span className="text-sm text-gray-800 cursor-pointer" onClick={() => handleOpenInNewTab(fileContent)}>{assignment.title}</span>
+                </div>
                 {/* {assignment.isNew && (
                   <span className="text-xs text-white bg-red-500 px-2 py-0.5 rounded-full">NEW</span>
                 )} */}
