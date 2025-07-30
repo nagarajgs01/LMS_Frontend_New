@@ -236,21 +236,26 @@ const CourseDetailsPage = () => {
     // const [assignmentGroups, setAssignmentGroups] = useState([]);
 
     // handle click outside
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (courseUnitsRef.current && !courseUnitsRef.current.contains(event.target)
-                && courseContentRef.current && !courseContentRef.current.contains(event.target) && !isModalOpen
-                && assignmentsListRef.current && !assignmentsListRef.current.contains(event.target)) {
-                setActiveIndex(null);
-                setIsCourseContent(true);
-            }
-        };
+    // useEffect(() => {
+    //     const handleClickOutside = (event) => {
+    //         if (courseUnitsRef.current && !courseUnitsRef.current.contains(event.target)
+    //             && courseContentRef.current && !courseContentRef.current.contains(event.target) && !isModalOpen
+    //             && assignmentsListRef.current && !assignmentsListRef.current.contains(event.target)) {
+    //             setActiveIndex(null);
+    //             setIsCourseContent(true);
+    //         }
+    //     };
 
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-    }, [isModalOpen]);
+    //     document.addEventListener("mousedown", handleClickOutside);
+    //     return () => {
+    //         document.removeEventListener("mousedown", handleClickOutside);
+    //     };
+    // }, [isModalOpen]);
+
+    const handleClickCourseTitle = () => {
+        setActiveIndex(null);
+        setIsCourseContent(true);
+    }
     
     useEffect(() => {
         if (courseNameRef.current) {
@@ -301,7 +306,7 @@ const CourseDetailsPage = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className={`text-[1.5rem] font-[550] ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
+                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
@@ -336,8 +341,9 @@ const CourseDetailsPage = () => {
                             ref={courseNameRef}
                             value={courseInfo.name}
                             onChange={(e) => updateCourseInfo('name', e.target.value)}
+                            onClick={handleClickCourseTitle}
                             placeholder="[CS01]Computer programming - JavaScript and the web"
-                            className="w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
+                            className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
                             rows={1} // dynamically grow height if needed
                         />
                         {/* <img
