@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import "./Grading.scss";
 import "./GradingPopup.scss";
 import CircularProgress from "../sections/grading/CircularProgress";
+import axios from "axios";
+import { useAuth } from "../contexts/AuthContext";
 
 function MoreMenu({ onBatchDownload, onBatchRating, anchorRef, close }) {
     const menuRef = useRef(null);
@@ -130,74 +132,209 @@ const Grading = () => {
     const [activeStudent, setActiveStudent] = useState(0);
     const [isGradingPopupOpen, setIsGradingPopupOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [assignmentData, setAssignmentData] = useState([]);
     const moreBtnRef = useRef(null);
+    const { user } = useAuth();
+    const VITE_API_DOMAIN_NAME = import.meta.env.VITE_API_DOMAIN_NAME;
 
-    const GradingStudentList = [
-        {
-            id: 1,
-            student_profile: "/icons/grading/avatar_base.png",
-            student_name: "Mia Watson",
-            student_email: "mia@mercure.studio",
-            isSubmitted: true,
-            isCorrected: true
-        },
-        {
-            id: 2,
-            student_profile: "/icons/grading/avatar_base.png",
-            student_name: "Mia Watson",
-            student_email: "mia@mercure.studio",
-            isSubmitted: false,
-            isCorrected: true
-        },
-        {
-            id: 3,
-            student_profile: "/icons/grading/avatar_base.png",
-            student_name: "Mia Watson",
-            student_email: "mia@mercure.studio",
-            isSubmitted: true,
-            isCorrected: true
-        },
-        {
-            id: 4,
-            student_profile: "/icons/grading/avatar_base.png",
-            student_name: "Mia Watson",
-            student_email: "mia@mercure.studio",
-            isSubmitted: true,
-            isCorrected: true
-        },
-        {
-            id: 5,
-            student_profile: "/icons/grading/avatar_base.png",
-            student_name: "Mia Watson",
-            student_email: "mia@mercure.studio",
-            isSubmitted: false,
-            isCorrected: false
-        },
-        {
-            id: 6,
-            student_profile: "/icons/grading/avatar_base.png",
-            student_name: "Mia Watson",
-            student_email: "mia@mercure.studio",
-            isSubmitted: true,
-            isCorrected: false
-        },
-        {
-            id: 7,
-            student_profile: "/icons/grading/avatar_base.png",
-            student_name: "Mia Watson",
-            student_email: "mia@mercure.studio",
-            isSubmitted: true,
-            isCorrected: false
-        },
-        {
-            id: 8,
-            student_profile: "/icons/grading/avatar_base.png",
-            student_name: "Mia Watson",
-            student_email: "mia@mercure.studio",
-            isSubmitted: false,
-            isCorrected: false
+    // Function to fetch assignment data from API
+    const fetchAssignmentData = async () => {
+        try {
+            // Fetch assignment data from API. Need to update the course id
+            const response = await axios.get(`${VITE_API_DOMAIN_NAME}/assignment/selectByCourseId/1`, {
+                headers: {
+                    'token': user.accessToken,
+                    'X-Timezone': 'America/New_York'
+                }
+            });
+            // console.log('Full response:', response.data);
+            
+            // Extract assignments from the nested structure
+            let allAssignments = [];
+            if (response.data.data && Array.isArray(response.data.data)) {
+                // Flatten the assignments from all course content sections
+                allAssignments = response.data.data.flatMap(courseContent => 
+                    courseContent.assignments || []
+                );
+            } else {
+                console.error('Unexpected response structure:', response.data);
+                return [];
+            }
+            
+            console.log('All assignments:', allAssignments);
+            
+            // Extract only id, description, and title from the assignments
+            const filteredData = allAssignments.map(assignment => ({
+                id: assignment.id,
+                description: assignment.description,
+                title: assignment.title
+            }));
+
+            // console.log('Filtered data:', filteredData);
+            
+            // Fetch submission records for each assignment
+            const assignmentsWithSubmissions = await Promise.all(
+                filteredData.map(async (assignment) => {
+                    try {
+                        const submissionResponse = await axios.get(
+                            `${VITE_API_DOMAIN_NAME}/assignmentSubmission/selectAll?assignmentId=${assignment.id}`,
+                            {
+                                headers: {
+                                    'token': user.accessToken,
+                                    'X-Timezone': 'America/New_York'
+                                }
+                            }
+                        );
+                        // console.log(`Submissions for assignment ${assignment.id}:`, submissionResponse.data);
+                        
+                        // Check if submission response has the expected structure
+                        let submissionsArray = [];
+                        if (submissionResponse.data && submissionResponse.data.data && Array.isArray(submissionResponse.data.data)) {
+                            submissionsArray = submissionResponse.data.data;
+                        } else if (Array.isArray(submissionResponse.data)) {
+                            submissionsArray = submissionResponse.data;
+                        } else {
+                            console.log(`No submissions or unexpected structure for assignment ${assignment.id}:`, submissionResponse.data);
+                            submissionsArray = [];
+                        }
+                        
+                        // Fetch student information for each submission
+                        const submissionsWithStudentInfo = await Promise.all(
+                            submissionsArray.map(async (submission) => {
+                                try {
+                                    const studentResponse = await axios.get(
+                                        `https://xlearnedu.com:8080/api/user/selectById/${submission.studentId}`,
+                                        {
+                                            headers: {
+                                                'token': user.accessToken,
+                                                'X-Timezone': 'America/New_York'
+                                            }
+                                        }
+                                    );
+                                    return {
+                                        ...submission,
+                                        studentName: studentResponse.data.data.name,
+                                        studentEmail: studentResponse.data.data.email
+                                    };
+                                } catch (studentError) {
+                                    console.error(`Error fetching student info for studentId ${submission.studentId}:`, studentError);
+                                    return {
+                                        ...submission,
+                                        studentName: 'Unknown',
+                                        studentEmail: 'Unknown'
+                                    };
+                                }
+                            })
+                        );
+                        
+                        return {
+                            ...assignment,
+                            submissions: submissionsWithStudentInfo
+                        };
+                    } catch (submissionError) {
+                        console.error(`Error fetching submissions for assignment ${assignment.id}:`, submissionError);
+                        return {
+                            ...assignment,
+                            submissions: []
+                        };
+                    }
+                })
+            );
+            
+            setAssignmentData(assignmentsWithSubmissions);
+            console.log('Filtered data with submissions:', assignmentsWithSubmissions);
+            return assignmentsWithSubmissions;
+        } catch (error) {
+            console.error('Error fetching assignment data:', error);
+            return [];
         }
-    ]
+    };
+
+    // Fetch data when component mounts
+    useEffect(() => {
+        fetchAssignmentData();
+    }, []);
+
+    // Original static data - commented out
+    // const GradingStudentList = [
+    //     {
+    //         id: 1,
+    //         student_profile: "/icons/grading/avatar_base.png",
+    //         student_name: "Mia Watson",
+    //         student_email: "mia@mercure.studio",
+    //         isSubmitted: true,
+    //         isCorrected: true
+    //     },
+    //     {
+    //         id: 2,
+    //         student_profile: "/icons/grading/avatar_base.png",
+    //         student_name: "Mia Watson",
+    //         student_email: "mia@mercure.studio",
+    //         isSubmitted: false,
+    //         isCorrected: true
+    //     },
+    //     {
+    //         id: 3,
+    //         student_profile: "/icons/grading/avatar_base.png",
+    //         student_name: "Mia Watson",
+    //         student_email: "mia@mercure.studio",
+    //         isSubmitted: true,
+    //         isCorrected: true
+    //     },
+    //     {
+    //         id: 4,
+    //         student_profile: "/icons/grading/avatar_base.png",
+    //         student_name: "Mia Watson",
+    //         student_email: "mia@mercure.studio",
+    //         isSubmitted: true,
+    //         isCorrected: true
+    //     },
+    //     {
+    //         id: 5,
+    //         student_profile: "/icons/grading/avatar_base.png",
+    //         student_name: "Mia Watson",
+    //         student_email: "mia@mercure.studio",
+    //         isSubmitted: false,
+    //         isCorrected: false
+    //     },
+    //     {
+    //         id: 6,
+    //         student_profile: "/icons/grading/avatar_base.png",
+    //         student_name: "Mia Watson",
+    //         student_email: "mia@mercure.studio",
+    //         isSubmitted: true,
+    //         isCorrected: false
+    //     },
+    //     {
+    //         id: 7,
+    //         student_profile: "/icons/grading/avatar_base.png",
+    //         student_name: "Mia Watson",
+    //         student_email: "mia@mercure.studio",
+    //         isSubmitted: true,
+    //         isCorrected: false
+    //     },
+    //     {
+    //         id: 8,
+    //         student_profile: "/icons/grading/avatar_base.png",
+    //         student_name: "Mia Watson",
+    //         student_email: "mia@mercure.studio",
+    //         isSubmitted: false,
+    //         isCorrected: false
+    //     }
+    // ]
+
+    // Generate GradingStudentList from API data
+    const GradingStudentList = assignmentData.flatMap(assignment => 
+        assignment.submissions.map(submission => ({
+            id: submission.id || submission.submissionId,
+            student_profile: "/icons/grading/avatar_base.png",
+            student_name: submission.studentName,
+            student_email: submission.studentEmail,
+            isSubmitted: true, // If there's a submission, it's submitted
+            isCorrected: submission.grade !== null && submission.grade !== undefined && submission.grade !== ''
+        }))
+    );
+    
 
     return (
         <div className="grading-container">
@@ -253,7 +390,7 @@ const Grading = () => {
                                             <img className="profile" src={studentItem.student_profile} alt="profile" />
                                             <div className="profile-info">
                                                 <h1>{studentItem.student_name}</h1>
-                                                <p>{studentItem.student_email}</p>
+                                                <p style={{ textAlign: 'left' }}>{studentItem.student_email}</p>
                                             </div>
                                             <div className="spacer"></div>
                                             <p style={{ backgroundColor: studentItem.isSubmitted ? "#48BB78" : "#F56565" }}>{studentItem.isSubmitted ? "Submitted" : "Not Submitted"}</p>
@@ -302,11 +439,23 @@ const Grading = () => {
                         </div>
                         <div className="grading-body-content">
                             <div className="grading-body-content-header">
-                                <img className="profile-image" src={GradingStudentList[activeStudent].student_profile} alt="profile" />
-                                <div className="profile-info">
-                                    <h1>{GradingStudentList[activeStudent].student_name}</h1>
-                                    <p>{GradingStudentList[activeStudent].student_email}</p>
-                                </div>
+                                {GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? (
+                                    <>
+                                        <img className="profile-image" src={GradingStudentList[activeStudent].student_profile} alt="profile" />
+                                        <div className="profile-info">
+                                            <h1>{GradingStudentList[activeStudent].student_name}</h1>
+                                            <p style={{ textAlign: 'left' }}>{GradingStudentList[activeStudent].student_email}</p>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <img className="profile-image" src="/icons/grading/avatar_base.png" alt="profile" />
+                                        <div className="profile-info">
+                                            <h1>Loading...</h1>
+                                            <p style={{ textAlign: 'left' }}>Loading student data...</p>
+                                        </div>
+                                    </>
+                                )}
                                 <div className="task-tab">
                                     <h1>Task</h1>
                                     <p>Homework</p>
