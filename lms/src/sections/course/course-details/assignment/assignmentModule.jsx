@@ -127,7 +127,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                     <div className="flex flex-col items-start relative">
                         {/* Description Textarea */}
                         <div className="flex items-start w-full mt-[-1.2rem] min-h-[20rem]">
-                            <BlockEditor ref={blockEditorRef} initialBlocks={savedBlocks} readOnly={isViewMode} />
+                            <BlockEditor ref={blockEditorRef} initialBlocks={savedBlocks} readOnly={isViewMode} isAssignment={true} assignmentType={details.type} />
                         </div>
                     </div>
                     {/* File Upload */}

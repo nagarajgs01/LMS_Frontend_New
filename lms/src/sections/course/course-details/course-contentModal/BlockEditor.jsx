@@ -3,8 +3,9 @@ import { v4 as uuidv4 } from 'uuid';
 import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
 import SelectionToolbar from './commandMenu/selectionToolbar';
+import { FILE_TYPES } from "../../add-content/course_CRUD_utils";
 
-const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
+const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignmentType }, ref) => {
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
@@ -18,7 +19,15 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
   const [files, setFiles] = useState([]);
 
   useEffect(() => {
-    const fileBlocks = blocks.filter((block) => block.type === 'file');
+    const fileBlocks = blocks
+      .map((block, index) => {
+        if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+          return { ...block, blockIndex: index };
+        }
+        return null;
+      })
+      .filter(Boolean); // discard null
+  
     setFiles(fileBlocks);
   }, [blocks]);
   // to read  and manage blocks from parent component
@@ -42,17 +51,24 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
     }
   };
 
-  // useEffect(() => {
-  //   blocks.forEach((block) => {
-  //     const el = blockRefs.current[block.id];
-  //     if (el && el.innerHTML.trim() === "") {
-  //       el.innerHTML = block.content;
-  //     }
-  //   });
-  // }, []);
+  const getIcon = (type) => {
+    const lowerType = type.toLowerCase();
+    switch (lowerType) {
+      case "pdf":
+        return "/icons/add-content/pdf.png";
+      case "doc":
+      case "docx":
+        return "/icons/add-content/doc.png";
+      case "ppt":
+      case "pptx":
+        return "/icons/add-content/ppt.png";
+      default:
+        return "/icons/add-content/directbox-send.png";
+    }
+  };
 
   const renderBlock = (block, index) => {
-    if (block.type === 'file') {
+    if (FILE_TYPES.includes(block.type) || block.type === 'file') {
       return null; // rendering X → render separately at the bottom
     }
     const commonProps = {
@@ -94,8 +110,6 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
             />
           </div>
         );
-      case "file":
-        return null; // rendering X → render separately at the bottom
       default:
         return <div key={block.id} {...commonProps} />;
     }
@@ -119,14 +133,38 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly }, ref) => {
       <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white cursor-pointer"
            onClick={handleDownload}
       >
-        <div className="w-10 h-10 flex items-center justify-center bg-orange-100 text-orange-600 font-bold rounded">
-          .{ext}
-        </div>
+        <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
           <span className="font-medium text-sm truncate">{fileBlock.name}</span>
           <span className="text-xs text-gray-500">{fileBlock.size}</span>
         </div>
-        <div className="ml-auto text-xs text-blue-600 px-2 py-1 bg-blue-100 rounded">File Type</div>
+        {isAssignment ? (
+          <span className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
+            {assignmentType}
+        </span>
+        ) : (
+          <select
+            className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
+            defaultValue={fileBlock.type}
+            disabled={isReadOnly}
+            onClick={(e) => e.stopPropagation()}  // ⛔ prevent file download
+            onChange={(e) => {
+              const selectedType = e.target.value;
+              setBlocks(prevBlocks =>
+                prevBlocks.map((block, i) =>
+                  i === fileBlock.blockIndex
+                    ? { ...block, type: selectedType }
+                    : block
+                )
+              );
+          }}
+        >
+          {FILE_TYPES.map(type => (
+            <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+        )
+        } 
       </div>
     );
   };

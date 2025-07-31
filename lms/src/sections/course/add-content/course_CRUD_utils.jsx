@@ -3,16 +3,39 @@ import fetchFileById from "../../../utils/getFileUsingFileId";
 
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
+export const FILE_TYPES = [
+  "Course Slides",
+  "Textbook",
+  "Course Notes",
+  "Others"
+];
+
+
+export const getBadgeColor = (type) => {
+  switch (type.toLowerCase()) {
+    case 'course slides':
+      return 'bg-sky-400';
+    case 'textbook':
+      return 'bg-indigo-500';
+    case 'course notes':
+      return 'bg-green-500';
+    case 'others':
+      return 'bg-gray-400';
+    default:
+      return 'bg-gray-300';
+  }
+};
+
 export const normalizeCourseContentItems = async (items, token) => {
     const sortedItems = [...items].sort((a, b) => a.orderIndex - b.orderIndex);
   
     const simplified = await Promise.all(
       sortedItems.map(async (item) => {
-        if (item.type === "file") {
+        if (item.type === "file" || FILE_TYPES.includes(item.type)) {
           const result = await fetchFileById(item.fileId, token);
           if (!result) {
             return {
-              type: "file",
+              type: item.type,
               id: item.id,
               content: null,
               fileId: item.fileId,
@@ -32,9 +55,9 @@ export const normalizeCourseContentItems = async (items, token) => {
             };
           }
   
-          if (meta.category === "file") {
+          if (meta.category === "file" || FILE_TYPES.includes(meta.category)) {
             return {
-              type: "file",
+              type: meta.category,
               id: item.id,
               content: file,
               name: meta.name,
@@ -327,7 +350,7 @@ export const handleContentAdd = async (courseId, description, name, title, order
 
 export const handleCourseContentUpload = async (courseId, contents, userId, token) => {
     contents.forEach(async (block, index) => {
-      if (["image", "video", "file"].includes(block.type)) {
+      if (["image", "video", "file"].includes(block.type) || FILE_TYPES.includes(block.type)) {
         // file upload 
         const formData = new FormData();
         formData.append("file", block.content);
@@ -395,7 +418,7 @@ export const handleCourseContentUpload = async (courseId, contents, userId, toke
 // handle upload course details content
 export const handleCourseDetailsContentUpload = async (courseId, courseContentId, contents, userId, token) => {
     contents.forEach(async (block, index) => {
-      if (["image", "video", "file"].includes(block.type)) {
+      if (["image", "video", "file"].includes(block.type) || FILE_TYPES.includes(block.type)) {
         // file upload 
         const formData = new FormData();
         formData.append("file", block.content);
