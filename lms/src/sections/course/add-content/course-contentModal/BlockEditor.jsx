@@ -2,9 +2,11 @@ import React, { useImperativeHandle, forwardRef, useState, useRef, useEffect } f
 import { v4 as uuidv4 } from 'uuid';
 import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
-import SelectionToolbar from './commandMenu/selectionToolbar';
+import { FILE_TYPES, getBadgeColor } from '../course_CRUD_utils';
+import FileUploadBox from './FileUploadBox_Component';
+// import SelectionToolbar from './commandMenu/selectionToolbar';
 
-const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
+const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignmentType }, ref) => {
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
@@ -19,9 +21,18 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
   const [files, setFiles] = useState([]);
 
   useEffect(() => {
-    const fileBlocks = blocks.filter((block) => block.type === 'file');
+    const fileBlocks = blocks
+      .map((block, index) => {
+        if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+          return { ...block, blockIndex: index };
+        }
+        return null;
+      })
+      .filter(Boolean); // discard null
+  
     setFiles(fileBlocks);
   }, [blocks]);
+
   // to read  and manage blocks from parent component
   useImperativeHandle(ref, () => ({
     getBlocks: () => blocks,
@@ -42,18 +53,24 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
       el.style.height = `${el.scrollHeight}px`;
     }
   };
-
-  // useEffect(() => {
-  //   blocks.forEach((block) => {
-  //     const el = blockRefs.current[block.id];
-  //     if (el && el.innerHTML.trim() === "") {
-  //       el.innerHTML = block.content;
-  //     }
-  //   });
-  // }, []);
+  const getIcon = (type) => {
+    const lowerType = type.toLowerCase();
+    switch (lowerType) {
+      case "pdf":
+        return "/icons/add-content/pdf.png";
+      case "doc":
+      case "docx":
+        return "/icons/add-content/doc.png";
+      case "ppt":
+      case "pptx":
+        return "/icons/add-content/ppt.png";
+      default:
+        return "/icons/add-content/directbox-send.png";
+    }
+  };
 
   const renderBlock = (block, index) => {
-    if (block.type === 'file') {
+    if (FILE_TYPES.includes(block.type) || block.type === 'file') {
       return null; // rendering X → render separately at the bottom
     }
     const commonProps = {
@@ -95,8 +112,6 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
             />
           </div>
         );
-      case "file":
-        return null; // rendering X → render separately at the bottom
       default:
         return <div key={block.id} {...commonProps} />;
     }
@@ -120,14 +135,37 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
       <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white cursor-pointer"
            onClick={handleDownload}
       >
-        <div className="w-10 h-10 flex items-center justify-center bg-orange-100 text-orange-600 font-bold rounded">
-          .{ext}
-        </div>
+        <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
           <span className="font-medium text-sm truncate">{fileBlock.name}</span>
           <span className="text-xs text-gray-500">{fileBlock.size}</span>
         </div>
-        <div className="ml-auto text-xs text-blue-600 px-2 py-1 bg-blue-100 rounded">File Type</div>
+        {isAssignment ? (
+          <span className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
+            {assignmentType}
+        </span>
+        ) : (
+          <select
+            className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
+            defaultValue={fileBlock.type}
+            onClick={(e) => e.stopPropagation()}  // ⛔ prevent file download
+            onChange={(e) => {
+              const selectedType = e.target.value;
+              setBlocks(prevBlocks =>
+                prevBlocks.map((block, i) =>
+                  i === fileBlock.blockIndex
+                    ? { ...block, type: selectedType }
+                    : block
+                )
+              );
+            }}
+        >
+          {FILE_TYPES.map(type => (
+            <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+        )
+        } 
       </div>
     );
   };
@@ -236,11 +274,12 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
   
       const fileBlock = {
         id: uuidv4(),
-        type: "file",
+        type: isAssignment ? 'file' : FILE_TYPES[0],
         content: file,
         name: file.name,
         size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
-        mime: file.type
+        mime: file.type,
+        blockIndex: index
       };
   
       const nextTextBlock = {
@@ -363,14 +402,6 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
           // single block
           if (blocks.length === 1) {
             setTimeout(() => {
-              // const stillExists = blockRefs.current[block.id];
-              // const html = stillExists?.innerHTML.trim();
-          
-              // const isEmpty = !html || html === '<br>' || html === '<div><br></div>';
-          
-              // if (!isEmpty) {
-              //   stillExists.innerHTML = '';
-              // }
           
               if (block.type === 'image') {
                 const updated = [...blocks];
@@ -423,40 +454,6 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
     }
   };
   
-  // useEffect(() => {
-  //   const serialized = blocks.map((block) => {
-  //     const el = blockRefs.current[block.id];
-  //     return {
-  //       id: block.id,
-  //       type: block.type,
-  //       content: block.type === 'image' ? undefined : el?.innerText || '',
-  //       src: block.type === 'image' ? block.src : undefined,
-  //     };
-  //   });
-  
-  //   console.log("🧾 Structured Blocks", serialized);
-  // }, [blocks]);
-
-  // useEffect(() => {
-  //   blocks.forEach((block) => adjustHeight(block.id));
-  // }, []);
-
-  // useEffect(() => {
-  //   const serialized = blocks.map((block) => {
-  //     const el = blockRefs.current[block.id];
-  
-  //     return {
-  //       id: block.id,
-  //       type: block.type,
-  //       content: block.type === 'image'
-  //         ? undefined
-  //         : el?.innerHTML || '',   // ✅ changed from innerText to innerHTML
-  //       src: block.type === 'image' ? block.src : undefined,
-  //     };
-  //   });
-  
-  //   console.log("🧾 Structured Blocks", serialized);
-  // }, [blocks]);
 
   return (
     <div className="p-4 w-full">
@@ -497,28 +494,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
                 />
               </div>
             )}
-            {/* {selectionToolbar.show && (
-              <div className="relative">
-                  <SelectionToolbar
-                    onAction={(action) => {
-                      console.log("Selected Action:", action);
-                      setSelectionToolbar({ show: false, blockIndex: null });
-                    }}
-                  />
-              </div>
-            )} */}
             {renderBlock(block, index)}
-            {/* <div
-              contentEditable
-              suppressContentEditableWarning
-              ref={(el) => (blockRefs.current[block.id] = el)}
-              className="w-full min-h-[1.5rem] rounded p-2 focus:outline-none overflow-hidden"
-              onInput={(e) => handleChangeBlock(index, e.currentTarget.innerHTML)}
-              onKeyDown={(e) => handleKeyDown(e, index)}
-              onMouseUp={(e) => handleTextSelection(e, index)}
-              //  {...(block.content === "" ? { dangerouslySetInnerHTML: { __html: "<br>" } } : {})}
-              data-placeholder="Write, press 'space' for AI, / for commands."
-            /> */}
             {isPlaceholderVisible(block) && (
               <div className="absolute left-8.5 top-2 text-gray-400 pointer-events-none">
                 Write, press 'space' for AI, / for commands.
@@ -527,6 +503,12 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled }, ref) => {
           </div>
         </div>
       ))}
+      <FileUploadBox 
+        blocks={blocks}
+        setBlocks={setBlocks}
+        isAssignment={isAssignment}
+        blockRefs={blockRefs}
+        adjustHeight={adjustHeight}/>  
       {/* bottom fixed file list */}
       {files.length > 0 && (
         <div className="mt-4 pt-4">
