@@ -5,6 +5,100 @@ import CircularProgress from "../sections/grading/CircularProgress";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
 
+// Dummy course list, replace with API later
+const courseOptions = [
+    { id: 1, code: "CS01", name: "Computer Science" },
+    { id: 2, code: "BIO04", name: "Biology" },
+];
+
+const fileOptions = [
+    { id: "homework", label: "Homework" },
+    { id: "assignments", label: "Assignments" },
+    { id: "inclass", label: "In Class ICE" },
+];
+
+function CourseMenu({ anchorRef, visible, onSelect, close }) {
+    const menuRef = useRef(null);
+
+    useEffect(() => {
+        if (!visible) return;
+        const handle = (e) => {
+            if (
+                !menuRef.current?.contains(e.target) &&
+                !anchorRef.current?.contains(e.target)
+            )
+                close();
+        };
+        const esc = (e) => e.key === "Escape" && close();
+        document.addEventListener("mousedown", handle);
+        document.addEventListener("keydown", esc);
+        return () => {
+            document.removeEventListener("mousedown", handle);
+            document.removeEventListener("keydown", esc);
+        };
+    }, [visible, close, anchorRef]);
+
+    if (!visible) return null;
+
+    return (
+        <ul ref={menuRef} className="dropdown-menu course-dropdown" role="menu">
+            {courseOptions.map((c) => (
+                <li
+                    key={c.id}
+                    role="menuitem"
+                    onClick={() => {
+                        onSelect(c);
+                        close();
+                    }}
+                >
+                    [{c.code}]{c.name}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+function FileMenu({ anchorRef, visible, onSelect, close }) {
+    const menuRef = useRef(null);
+
+    useEffect(() => {
+        if (!visible) return;
+        const handle = (e) => {
+            if (
+                !menuRef.current?.contains(e.target) &&
+                !anchorRef.current?.contains(e.target)
+            )
+                close();
+        };
+        const esc = (e) => e.key === "Escape" && close();
+        document.addEventListener("mousedown", handle);
+        document.addEventListener("keydown", esc);
+        return () => {
+            document.removeEventListener("mousedown", handle);
+            document.removeEventListener("keydown", esc);
+        };
+    }, [visible, close, anchorRef]);
+
+    if (!visible) return null;
+
+    return (
+        <ul ref={menuRef} className="dropdown-menu file-dropdown" role="menu">
+            {fileOptions.map((f) => (
+                <li
+                    key={f.id}
+                    role="menuitem"
+                    onClick={() => {
+                        onSelect(f);
+                        close();
+                    }}
+                >
+                    {f.label}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
 function MoreMenu({ onBatchDownload, onBatchRating, anchorRef, close }) {
     const menuRef = useRef(null);
 
@@ -131,9 +225,15 @@ const Grading = () => {
     const [isCorrected, setIsCorrected] = useState(true);
     const [activeStudent, setActiveStudent] = useState(0);
     const [isGradingPopupOpen, setIsGradingPopupOpen] = useState(false);
+    const [courseMenuOpen, setCourseMenuOpen] = useState(false);
+    const [currentCourse, setCurrentCourse] = useState(courseOptions[0]);
+    const courseBtnRef = useRef(null);
+    const fileBtnRef = useRef(null);
+    const [fileMenuOpen, setFileMenuOpen] = useState(false);
+    const [currentFileType, setCurrentFileType] = useState(fileOptions[0]);
     const [menuOpen, setMenuOpen] = useState(false);
     const [assignmentData, setAssignmentData] = useState([]);
-    const moreBtnRef = useRef(null);
+    //const moreBtnRef = useRef(null);
     const { user } = useAuth();
     const VITE_API_DOMAIN_NAME = import.meta.env.VITE_API_DOMAIN_NAME;
 
@@ -148,21 +248,21 @@ const Grading = () => {
                 }
             });
             // console.log('Full response:', response.data);
-            
+
             // Extract assignments from the nested structure
             let allAssignments = [];
             if (response.data.data && Array.isArray(response.data.data)) {
                 // Flatten the assignments from all course content sections
-                allAssignments = response.data.data.flatMap(courseContent => 
+                allAssignments = response.data.data.flatMap(courseContent =>
                     courseContent.assignments || []
                 );
             } else {
                 console.error('Unexpected response structure:', response.data);
                 return [];
             }
-            
+
             console.log('All assignments:', allAssignments);
-            
+
             // Extract only id, description, and title from the assignments
             const filteredData = allAssignments.map(assignment => ({
                 id: assignment.id,
@@ -171,7 +271,7 @@ const Grading = () => {
             }));
 
             // console.log('Filtered data:', filteredData);
-            
+
             // Fetch submission records for each assignment
             const assignmentsWithSubmissions = await Promise.all(
                 filteredData.map(async (assignment) => {
@@ -186,7 +286,7 @@ const Grading = () => {
                             }
                         );
                         // console.log(`Submissions for assignment ${assignment.id}:`, submissionResponse.data);
-                        
+
                         // Check if submission response has the expected structure
                         let submissionsArray = [];
                         if (submissionResponse.data && submissionResponse.data.data && Array.isArray(submissionResponse.data.data)) {
@@ -197,7 +297,7 @@ const Grading = () => {
                             console.log(`No submissions or unexpected structure for assignment ${assignment.id}:`, submissionResponse.data);
                             submissionsArray = [];
                         }
-                        
+
                         // Fetch student information for each submission
                         const submissionsWithStudentInfo = await Promise.all(
                             submissionsArray.map(async (submission) => {
@@ -226,7 +326,7 @@ const Grading = () => {
                                 }
                             })
                         );
-                        
+
                         return {
                             ...assignment,
                             submissions: submissionsWithStudentInfo
@@ -240,7 +340,7 @@ const Grading = () => {
                     }
                 })
             );
-            
+
             setAssignmentData(assignmentsWithSubmissions);
             console.log('Filtered data with submissions:', assignmentsWithSubmissions);
             return assignmentsWithSubmissions;
@@ -324,25 +424,44 @@ const Grading = () => {
     // ]
 
     // Generate GradingStudentList from API data
-    const GradingStudentList = assignmentData.flatMap(assignment => 
+    const GradingStudentList = assignmentData.flatMap(assignment =>
         assignment.submissions.map(submission => ({
             id: submission.id || submission.submissionId,
             student_profile: "/icons/grading/avatar_base.png",
             student_name: submission.studentName,
             student_email: submission.studentEmail,
             isSubmitted: true, // If there's a submission, it's submitted
-            isCorrected: submission.grade !== null && submission.grade !== undefined && submission.grade !== ''
+            isCorrected: submission.grade !== null && submission.grade !== undefined && submission.grade !== '',
+            // dummy placeholders
+            submitTime: "May 15 · 19:00", // replace with api
+            score: "0/60", // replace with api
         }))
     );
-    
+
 
     return (
         <div className="grading-container">
             <div className="grading-main-content">
                 <div className="grading-content">
                     <div className="grading-header">
-                        <h1>[CS01]Computer Science</h1>
-                        <img className="courses-dropdown-icon" src="/icons/grading/arrow-down.png" alt="arrow-down" />
+                        <div
+                            ref={courseBtnRef}
+                            className="course-title"
+                            onClick={() => setCourseMenuOpen((v) => !v)}
+                        >
+                            <h1>[{currentCourse.code}]{currentCourse.name}</h1>
+                            <img
+                                className="courses-dropdown-icon"
+                                src="/icons/grading/arrow-down.png"
+                                alt="courses"
+                            />
+                            <CourseMenu
+                                anchorRef={courseBtnRef}
+                                visible={courseMenuOpen}
+                                onSelect={(c) => setCurrentCourse(c)}
+                                close={() => setCourseMenuOpen(false)}
+                            />
+                        </div>
                         <div className="spacer" />
                         <div className="roster-header-search">
                             <img src="/icons/roster/search.png" alt="search" />
@@ -352,16 +471,39 @@ const Grading = () => {
                     <div className="grading-body">
                         <div className="grading-body-list">
                             <div className="grading-body-list-header">
-                                <h1>All File</h1>
-                                <img src="/icons/roster/arrow-down.png" alt="arrow-down" />
+                                <div
+                                    ref={fileBtnRef}
+                                    className="file-title"
+                                    onClick={() => setFileMenuOpen(v => !v)}
+                                >
+                                    <h1>{currentFileType.label}</h1>
+                                    <img src="/icons/roster/arrow-down.png" alt="arrow" />
+
+                                    <FileMenu
+                                        anchorRef={fileBtnRef}
+                                        visible={fileMenuOpen}
+                                        onSelect={f => setCurrentFileType(f)}
+                                        close={() => setFileMenuOpen(false)}
+                                    />
+                                </div>
                                 <div className="spacer" />
                                 <div className="corrected-box">
-                                    <p className={!isCorrected ? "active" : ""} onClick={() => { setIsCorrected(false); setActiveStudent(0) }}>Ungraded</p>
-                                    <p className={isCorrected ? "active" : ""} onClick={() => { setIsCorrected(true); setActiveStudent(0) }}>Graded</p>
+                                    <p
+                                        className={!isCorrected ? "active" : ""}
+                                        onClick={() => { setIsCorrected(false); setActiveStudent(0) }}
+                                    >
+                                        Ungraded
+                                    </p>
+                                    <p
+                                        className={isCorrected ? "active" : ""}
+                                        onClick={() => { setIsCorrected(true); setActiveStudent(0) }}
+                                    >
+                                        Graded
+                                    </p>
                                 </div>
                             </div>
                             <div className="horizontal-divider"></div>
-                            <div className="homework-header">
+                            {/* <div className="homework-header">
                                 <h1>Homework</h1>
                                 {isCorrected ? <p>Graded</p> : <p style={{ backgroundColor: "#ED8936" }}>Ungraded</p>}
                                 <div className="spacer" />
@@ -377,12 +519,12 @@ const Grading = () => {
                                         <MoreMenu
                                             anchorRef={moreBtnRef}
                                             close={() => setMenuOpen(false)}
-                                            onBatchDownload={() => { /* TODO */ }}
-                                            onBatchRating={() => { /* TODO */ }}
+                                            onBatchDownload={() => 
+                                            onBatchRating={() => 
                                         />
                                     )}
-                                </div>
-                            </div>
+                                </div> 
+                            </div>*/}
                             <div className="grading-body-list-items">
                                 {GradingStudentList.filter((studentItem) => studentItem.isCorrected === isCorrected).map((studentItem, index) => (
                                     <div className={`grading-body-list-item ${activeStudent === index ? "active" : ""}`} key={index} onClick={() => setActiveStudent(index)}>
@@ -395,47 +537,17 @@ const Grading = () => {
                                             <div className="spacer"></div>
                                             <p style={{ backgroundColor: studentItem.isSubmitted ? "#48BB78" : "#F56565" }}>{studentItem.isSubmitted ? "Submitted" : "Not Submitted"}</p>
                                         </div>
+                                        <div className="grading-body-list-item-meta">
+                                            <span>Submit time: {studentItem.submitTime}</span>
+                                            <span className="meta-spacer" />
+                                            <span>Score: {studentItem.score}</span>
+                                        </div>
 
                                     </div>
                                 ))
                                 }
                             </div>
-                            <div className="horizontal-divider"></div>
-                            <div className="homework-header">
-                                <h1>Homework</h1>
-                                {isCorrected ? <p>Graded</p> : <p style={{ backgroundColor: "#ED8936" }}>Ungraded</p>}
-                                <div className="spacer" />
-                                <img className="cursor-pointer" src="/icons/roster/more.png" alt="more" />
-                            </div>
-                            <div className="homework-analysis-uncorrected">
-                                <CircularProgress percentage={40} color="#ED8936" />
-                                <div className="uncorrected-counts">
-                                    {isCorrected ? <h1>Graded</h1> : <h1>Ungraded</h1>}
-                                    <p>32/50</p>
-                                </div>
-                                <div className="uncorrected-counts">
-                                    <h1>Deadline</h1>
-                                    <p>2025/03/19</p>
-                                </div>
-                            </div>
-                            <div className="horizontal-divider"></div>
-                            <div className="homework-header">
-                                <h1>Lab Manual</h1>
-                                {isCorrected ? <p>Graded</p> : <p style={{ backgroundColor: "#ED8936" }}>Ungraded</p>}
-                                <div className="spacer" />
-                                <img className="cursor-pointer" src="/icons/roster/more.png" alt="more" />
-                            </div>
-                            <div className="homework-analysis-uncorrected">
-                                <CircularProgress percentage={100} color="#48BB78" />
-                                <div className="uncorrected-counts">
-                                    {isCorrected ? <h1>Graded</h1> : <h1>Ungraded</h1>}
-                                    <p>50/50</p>
-                                </div>
-                                <div className="uncorrected-counts">
-                                    <h1>Average Score</h1>
-                                    <p>80.5</p>
-                                </div>
-                            </div>
+
                         </div>
                         <div className="grading-body-content">
                             <div className="grading-body-content-header">

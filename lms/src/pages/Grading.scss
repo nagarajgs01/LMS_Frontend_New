@@ -61,7 +61,6 @@
         border: 1px solid #CBD5E0;
         border-radius: 10px 0 0 10px;
         border-right: none;
-        background-color: white;
         display: flex;
         flex-direction: column;
 
@@ -204,20 +203,20 @@
                         padding: 0.6rem 1rem;
                         cursor: pointer;
 
-                        &.active {
-                            background-color: #E2E8F0;
-                        }
+
+                        border: 1px solid #CBD5E0;
+
+                        transition: background-color .25s, border-color .25s;
 
                         &:hover {
-                            background-color: #E2E8F0;
+                            background-color: #FFFFFF;
+                            border-color: #566FE8;
                         }
 
                         .grading-body-list-item-header {
                             display: flex;
-                            flex-direction: row;
                             align-items: center;
                             justify-content: space-between;
-                            width: 100%;
 
                             .profile-info {
                                 @include profile-info;
@@ -231,8 +230,7 @@
                                 font-size: 0.8rem;
                                 color: white;
                                 border-radius: 0.7rem;
-                                padding: 0rem 0.1rem;
-                                margin-bottom: 0.2rem;
+                                padding: 0 0.1rem;
                                 width: 100px;
                                 text-align: center;
                             }
@@ -605,4 +603,39 @@
 
 .dropdown-menu li:hover {
     color: #2D3748;
+}
+
+
+.course-title {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+}
+
+.course-dropdown {
+    width: 220px;
+}
+
+.file-title {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+}
+
+.file-dropdown {
+    left: 0;
+    right: auto;
+    width: 180px;
+}
+
+.grading-body-list-item-meta {
+    display: flex;
+    font-size: 0.8rem;
+    color: #2D3748;
+
+    .meta-spacer {
+        flex: 1;
+    }
 }
