@@ -1388,8 +1388,9 @@ const Grading = () => {
                             </div>
                             <div className="horizontal-divider"></div>
                             <div className="grading-student-submission-content">
+                                
                                 <div className="title-with-scoring-header">
-                                    <h1>What is Programming?</h1>
+                                    <h1 className="title-with-scoring-header-title">What is Programming?</h1>
                                     <div className="spacer"></div>
                                     <div className="scoring-button-container">
                                         <div className="scoring-button" onClick={(e) => {

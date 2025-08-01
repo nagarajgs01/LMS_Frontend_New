@@ -1450,9 +1450,9 @@
 // Title with Scoring Header
 .title-with-scoring-header {
     display: flex;
-    flex-direction: row;
-    justify-content: space-between;
+    width: 100%;
     align-items: center;
+    justify-content: space-between;
     margin-bottom: 1rem;
 
     h1 {
@@ -1462,9 +1462,9 @@
         color: #2D3748;
     }
 
-    .spacer {
-        flex: 1;
-    }
+    // .spacer {
+    //     flex-grow: 1;
+    // }
 
     .scoring-button-container {
         position: relative;
