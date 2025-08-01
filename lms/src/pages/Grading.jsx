@@ -210,7 +210,6 @@ const GradingPopup = ({ isOpen, onClose }) => {
                         />
                         <img src="/icons/grading/upload.png" alt="Upload" />
                         <p>Drag and drop files here or <span className="choose-link" onClick={() => document.getElementById('file-upload').click()}>choose</span> file to upload</p>
-                        <p className="file-info">Max file size is 500kb. Supported file types are .jpg and .png</p>
                     </div>
                 </div>
                 <div className="popup-footer">
@@ -221,6 +220,782 @@ const GradingPopup = ({ isOpen, onClose }) => {
         </div>
     );
 };
+
+const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
+    const [messages, setMessages] = useState([]);
+    const [input, setInput] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const [imageSrc, setImageSrc] = useState(null);
+    const [imageFileObj, setImageFileObj] = useState(null);
+    const [fileObj, setFileObj] = useState(null);
+    const imageInputRef = useRef(null);
+    const fileInputRef = useRef(null);
+    const bottomRef = useRef(null);
+    const containerRef = useRef(null);
+    const { user } = useAuth();
+    const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
+
+    const chatIcons = [
+        { src: "/icons/grading/gallery.png", alt: "picture" },
+        { src: "/icons/grading/hyperlink.png", alt: "hyperlink" },
+        { src: "/icons/grading/ping.png", alt: "ping" },
+        { src: "/icons/grading/smiley.png", alt: "emoji" }
+    ];
+
+    const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
+
+    const isImageFile = (fileName) => {
+        if (!fileName || typeof fileName !== 'string') return false;
+        const ext = fileName.split('.').pop().toLowerCase();
+        const isImageExt = ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'].includes(ext);
+        const endsWithBlob = fileName.toLowerCase().endsWith('blob');
+        return isImageExt || endsWithBlob;
+    };
+
+    const getFileIcon = (fileName) => {
+        if (!fileName || typeof fileName !== 'string') return null;
+        const ext = fileName.split('.').pop().toLowerCase();
+        switch (ext) {
+            case 'pdf':
+                return "/icons/add-content/pdf.png";
+            case 'ppt':
+            case 'pptx':
+                return "/icons/add-content/ppt.png";
+            case 'doc':
+            case 'docx':
+                return "/icons/add-content/doc.png";
+            default:
+                return "/icons/add-content/directbox-send.png";
+        }
+    };
+
+    const handleIconClick = (icon) => {
+        if (icon.alt === 'gallery') {
+            imageInputRef.current.click();
+        } else if (icon.alt === 'document') {
+            fileInputRef.current.click();
+        }
+    };
+
+    const handleImageChange = (event) => {
+        const file = event.target.files[0];
+        setImageFileObj(file);
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setImageSrc(e.target.result);
+            };
+            reader.readAsDataURL(file);
+            event.preventDefault();
+        }
+    };
+
+    const handleFileChange = (event) => {
+        const file = event.target.files[0];
+        if (file) {
+            setFileObj(file);
+        }
+    };
+
+    const removeImage = () => {
+        setImageSrc(null);
+        setImageFileObj(null);
+        imageInputRef.current.value = "";
+    };
+
+    const removeFile = () => {
+        setFileObj(null);
+        fileInputRef.current.value = "";
+    };
+
+    const handleSend = async () => {
+        if (!input.trim()) return;
+
+        const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }];
+        setMessages(newMessages);
+        setInput('');
+        const tempImageFileObj = imageFileObj;
+        const tempFileObj = fileObj;
+        removeImage();
+        removeFile();
+
+        setIsLoading(true);
+        const formData = new FormData();
+        formData.append('courseId', '0');
+        formData.append('query', input);
+        formData.append('dialogueId', '-1'); 
+        formData.append('userId', user.id);
+        if (tempImageFileObj) {
+            formData.append('file', tempImageFileObj);
+        } else if (tempFileObj) {
+            formData.append('file', tempFileObj);
+        }
+
+        try {
+            const response = await axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
+                headers: {
+                    'Content-Type': 'multipart/form-data',
+                    'X-Timezone': getBrowserTimeZone(),
+                    'token': user.accessToken
+                },
+            });
+
+            setIsLoading(false);
+            const newMessage = {
+                text: response.data.data.answer,
+                sender: 'chatbot',
+                imageSrc: response.data.data.imageBase64 ? response.data.data.imageBase64 === "null" ? null : `data:image/png;base64,${response.data.data.imageBase64}` : null
+            };
+            setMessages(prev => [...prev, newMessage]);
+
+        } catch (error) {
+            console.error('Error during submission:', error);
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages]);
+
+    useEffect(() => {
+        const handlePaste = (event) => {
+            const items = event.clipboardData?.items;
+            if (!items) return;
+
+            for (const item of items) {
+                if (item.type.indexOf("image") === 0) {
+                    const file = item.getAsFile();
+                    setImageFileObj(file);
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        setImageSrc(e.target.result);
+                    };
+                    reader.readAsDataURL(file);
+                    event.preventDefault();
+                    break;
+                } else if (item.type.indexOf("application") === 0) {
+                    const file = item.getAsFile();
+                    setFileObj(file);
+                    event.preventDefault();
+                    break;
+                }
+            }
+        };
+
+        window.addEventListener("paste", handlePaste);
+        return () => window.removeEventListener("paste", handlePaste);
+    }, []);
+
+    useEffect(() => {
+        const handleEscape = (e) => {
+            if (e.key === 'Escape') {
+                onClose();
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener('keydown', handleEscape);
+        }
+
+        return () => {
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [isOpen, onClose]);
+
+    if (!isOpen) return null;
+
+    const handleOverlayClick = (e) => {
+        if (e.target.classList.contains('chat-modal-overlay')) {
+            onClose();
+        }
+    };
+
+    const handlePopupClick = (e) => {
+        e.stopPropagation();
+    };
+
+    return (
+        <div className="chat-modal-overlay" onClick={handleOverlayClick}>
+            <div className="chat-modal" onClick={handlePopupClick}>
+                <div className="chat-header">
+                    <div className="chat-user-info">
+                        <img src="/icons/grading/avatar_base.png" alt="profile" className="chat-user-avatar" />
+                        <div>
+                            <h3>{studentName}</h3>
+                        </div>
+                    </div>
+                    <div className="chat-actions">
+                        <img src="/icons/grading/video.png" alt="Video Call" className="chat-action-icon" />
+                        <img src="/icons/grading/microphone.png" alt="Add Contact" className="chat-action-icon" />
+                    </div>
+                </div>
+                
+                <div className="chat-content">
+                    <div className="chat-messages" ref={containerRef}>
+                        {messages.length === 0 ? (
+                            <div className="flex-1 flex flex-col items-start text-left mb-8 ml-3 justify-end">
+                                <h1 className="text-2xl font-bold">Welcome back, {user?.name}! 👋</h1>
+                                <p className="text-sm text-gray-500 mt-2">
+                                    Every small step forward brings you closer to your big dream.
+                                </p>
+                            </div>
+                        ) : (
+                            <>
+                                {messages.map((msg, index) => (
+                                    <div
+                                        key={index}
+                                        className={`max-w-[70%] px-4 py-2 rounded-xl text-base whitespace-pre-wrap break-words ${msg.sender === 'user' ? 'self-end bg-blue-100' : 'self-start bg-[rgb(203,209,241)]'}`}
+                                    >
+                                        {msg.imageSrc && (
+                                            <img src={msg.imageSrc} alt="attached" className="mb-2 max-w-full rounded" />
+                                        )}
+
+                                        {msg.fileObj && (
+                                            <div className="relative mb-2 mt-2 rounded-lg border border-[rgba(226,232,240,1)] w-fit">
+                                                <div className="flex items-center gap-2">
+                                                    <img src={getFileIcon(msg.fileObj.name)} alt="file type icon" />
+                                                    <span className="text-sm text-gray-800">{msg.fileObj.name}</span>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        <div className="whitespace-pre-line text-base text-gray-900">
+                                            {msg.text}
+                                        </div>
+                                    </div>
+                                ))}
+
+                                {isLoading && (
+                                    <div className="max-w-[70%] px-4 py-2 rounded-xl text-base whitespace-pre-wrap break-words self-start bg-[rgb(203,209,241)]">
+                                        <div className="whitespace-pre-line text-base text-gray-900">
+                                            <img
+                                                src="/icons/chat/msg_loading.gif"
+                                                alt="loading"
+                                                style={{ width: '4rem', margin: '0.4rem' }}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                                <div ref={bottomRef} />
+                            </>
+                        )}
+                    </div>
+                </div>
+                
+                <div className="chat-input-area">
+                    <div className="chat-input-container">
+                        <div className="chat-input-message">
+                            <input
+                                type="file"
+                                ref={imageInputRef}
+                                style={{ display: 'none' }}
+                                onChange={handleImageChange}
+                                accept="image/*"
+                            />
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                style={{ display: 'none' }}
+                                onChange={handleFileChange}
+                            />
+
+                            {imageSrc && (
+                                <div className="relative w-18 h-18 mb-2 mt-2">
+                                    <img src={imageSrc} alt="preview" className="w-full h-full object-cover rounded" />
+                                    <button
+                                        onClick={removeImage}
+                                        className="cursor-pointer absolute top-[-3px] right-[-3px] bg-black border rounded-full px-[6px] text-white text-sm"
+                                    >
+                                        ×
+                                    </button>
+                                </div>
+                            )}
+
+                            {fileObj && (
+                                <div className="relative mb-2 mt-2 rounded-lg p-2 border border-[rgba(226,232,240,1)] w-fit">
+                                    <div className="flex items-center gap-2">
+                                        <img src={getFileIcon(fileObj.name)} alt="file type icon" />
+                                        <span className="text-sm text-gray-800">{fileObj.name}</span>
+                                    </div>
+                                    <button
+                                        onClick={removeFile}
+                                        className="cursor-pointer absolute top-[-3px] right-[-3px] bg-black border rounded-full px-[6px] text-white text-sm"
+                                    >
+                                        ×
+                                    </button>
+                                </div>
+                            )}
+
+                            <textarea
+                                className="chat-textarea"
+                                value={input}
+                                onChange={(e) => setInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        handleSend();
+                                    }
+                                }}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    console.log('Textarea clicked!');
+                                }}
+                                onFocus={(e) => {
+                                    console.log('Textarea focused!');
+                                }}
+                                placeholder="Ask AI anything..."
+                                rows={3}
+                                style={{
+                                    cursor: 'text',
+                                    pointerEvents: 'auto',
+                                    position: 'relative',
+                                    zIndex: 10
+                                }}
+                            />
+                        </div>
+
+                        <div className="chat-footer">
+                            <div className="spacer" />
+                            {chatIcons.map((icon, idx) => (
+                                <img
+                                    key={idx}
+                                    className="chat-footer-icon"
+                                    src={icon.src}
+                                    alt={icon.alt}
+                                    onClick={() => handleIconClick(icon)}
+                                />
+                            ))}
+                            <div className="chat-footer-send" onClick={handleSend}>
+                                Send
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
+    console.log('ReviewModal render:', { isOpen, studentName, studentEmail });
+    
+    const [score, setScore] = useState(80);
+    const [comments, setComments] = useState('');
+    const [uploadedFiles, setUploadedFiles] = useState([]);
+    const fileInputRef = useRef(null);
+
+    if (!isOpen) return null;
+
+    const handleOverlayClick = (e) => {
+        if (e.target.classList.contains('review-modal-overlay')) {
+            onClose();
+        }
+    };
+
+    const handlePopupClick = (e) => {
+        e.stopPropagation();
+    };
+
+    useEffect(() => {
+        const handleEscape = (e) => {
+            if (e.key === 'Escape') {
+                onClose();
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener('keydown', handleEscape);
+        }
+
+        return () => {
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [isOpen, onClose]);
+
+    const handleFileUpload = (event) => {
+        const files = Array.from(event.target.files);
+        const newFiles = files.map(file => ({
+            id: Date.now() + Math.random(),
+            name: file.name,
+            size: file.size,
+            type: file.type
+        }));
+        setUploadedFiles(prev => [...prev, ...newFiles]);
+    };
+
+    const removeFile = (fileId) => {
+        setUploadedFiles(prev => prev.filter(file => file.id !== fileId));
+    };
+
+    const handleAutoGrade = () => {
+        // Auto grade functionality - placeholder for now
+        console.log('Auto grade clicked');
+    };
+
+    const handlePublish = () => {
+        // Publish functionality
+        console.log('Publishing review with score:', score, 'and comments:', comments);
+        onClose();
+    };
+
+    return (
+        <div className="review-modal-overlay" onClick={handleOverlayClick}>
+            <div className="review-modal" onClick={handlePopupClick}>
+                <div className="review-header">
+                    <h2>Review Score</h2>
+                    <button 
+                        className="review-close-button" 
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onClose();
+                        }}
+                        title="Close"
+                        style={{
+                            backgroundColor: '#F7FAFC',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: '4px',
+                            padding: '8px',
+                            cursor: 'pointer',
+                            fontSize: '18px',
+                            color: '#718096',
+                            minWidth: '32px',
+                            minHeight: '32px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 1000,
+                            position: 'relative'
+                        }}
+                    >
+                        ✕
+                    </button>
+                </div>
+                
+                <div className="review-content" style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1 }}>
+                    <div className="score-section">
+                        <h3>All Grade</h3>
+                        <div className="score-slider">
+                            <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                value={score}
+                                onChange={(e) => setScore(e.target.value)}
+                                className="slider"
+                            />
+                            <div className="score-labels">
+                                <span>10</span>
+                                <span>25</span>
+                                <span>50</span>
+                                <span>75</span>
+                                <span>100</span>
+                            </div>
+                        </div>
+                        <div className="score-input">
+                            <input
+                                type="number"
+                                value={score}
+                                onChange={(e) => setScore(e.target.value)}
+                                min="0"
+                                max="100"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    console.log('Score input clicked!');
+                                }}
+                                style={{
+                                    cursor: 'text',
+                                    pointerEvents: 'auto',
+                                    position: 'relative',
+                                    zIndex: 10
+                                }}
+                            />
+                            <button className="auto-grade" onClick={handleAutoGrade}>Auto Grade</button>
+                        </div>
+                    </div>
+
+                    <div className="comments-section">
+                        <h3>Comments</h3>
+                        <div className="comments-container">
+                            <textarea 
+                                value={comments}
+                                onChange={(e) => setComments(e.target.value)}
+                                placeholder="Add your comments here..."
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    console.log('Comments textarea clicked!');
+                                }}
+                                style={{
+                                    cursor: 'text',
+                                    pointerEvents: 'auto',
+                                    position: 'relative',
+                                    zIndex: 10
+                                }}
+                            />
+                            <div className="ai-comments">
+                                <img src="/icons/grading/ai_comments.png" alt="AI" />
+                                <button className="ai-comments-button">AI Comments</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="upload-section">
+                        <h3>Upload files</h3>
+                        <div className="upload-info">Max file size is 500kb. Supported file types are .jpg and .png</div>
+                        <div className="upload-box">
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                multiple
+                                accept=".jpg,.png,.pdf,.doc,.docx"
+                                style={{ display: 'none' }}
+                                onChange={handleFileUpload}
+                            />
+                            <div className="upload-area" onClick={() => fileInputRef.current.click()}>
+                                <img src="/icons/grading/upload.png" alt="Upload" />
+                                <p>Drag and drop files here or <span className="choose-link">choose</span> file to upload</p>
+                            </div>
+                            
+                            {uploadedFiles.length > 0 && (
+                                <div className="uploaded-files">
+                                    {uploadedFiles.map(file => (
+                                        <div key={file.id} className="file-item">
+                                            <span>{file.name}</span>
+                                            <button onClick={() => removeFile(file.id)}>×</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                <div className="review-footer">
+                    <button className="cancel" onClick={onClose}>Cancel</button>
+                    <button className="publish" onClick={handlePublish}>Publish</button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+
+
+const CommentDropdown = ({ onClose }) => {
+    const [comment, setComment] = useState('');
+
+    const handleSubmit = () => {
+        if (comment.trim()) {
+            console.log('Adding comment:', comment);
+            // save comment to backend here using API call
+            setComment('');
+            onClose();
+        }
+    };
+
+    const handleKeyPress = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSubmit();
+        }
+    };
+
+    return (
+        <div className="comment-dropdown-content">
+            <div className="comment-header">
+                <h3>Add a comment</h3>
+            </div>
+            <div className="comment-body">
+                <textarea
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    placeholder="Add a comment..."
+                    className="comment-input"
+                    autoFocus
+                />
+                <div className="comment-actions">
+                    <button 
+                        className="submit-comment-btn" 
+                        onClick={handleSubmit}
+                        disabled={!comment.trim()}
+                    >
+                        Submit
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const ScoringDropdown = ({ onClose }) => {
+    const [score, setScore] = useState(80);
+
+    const handleScoreChange = (newScore) => {
+        setScore(Math.max(0, Math.min(100, newScore)));
+    };
+
+    const handleSliderChange = (e) => {
+        setScore(parseInt(e.target.value));
+    };
+
+    return (
+        <div className="scoring-dropdown-content">
+            <div className="scoring-header">
+                <h3>Score</h3>
+            </div>
+            <div className="scoring-body">
+                <div className="grade-slider-container">
+                    <label>All Grade</label>
+                    <div className="slider-container">
+                        <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={score}
+                            onChange={handleSliderChange}
+                            className="grade-slider"
+                        />
+                        <div className="slider-markers">
+                            <span>10</span>
+                            <span>25</span>
+                            <span>50</span>
+                            <span>75</span>
+                            <span>100</span>
+                        </div>
+                    </div>
+                </div>
+                <div className="grade-input-container">
+                    <button 
+                        className="grade-btn minus-btn" 
+                        onClick={() => handleScoreChange(score - 1)}
+                    >
+                        -
+                    </button>
+                    <input
+                        type="number"
+                        value={score}
+                        onChange={(e) => handleScoreChange(parseInt(e.target.value) || 0)}
+                        className="grade-input"
+                        min="0"
+                        max="100"
+                    />
+                    <button 
+                        className="grade-btn plus-btn" 
+                        onClick={() => handleScoreChange(score + 1)}
+                    >
+                        +
+                    </button>
+                    <button className="auto-grade-btn">
+                        Auto Grade
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const ScoringBar = ({ isOpen, onClose, onAskAI, isAskAIOpen, isScoringDropdownOpen, setIsScoringDropdownOpen, isCommentDropdownOpen, setIsCommentDropdownOpen }) => {
+    const [message, setMessage] = useState('');
+
+    const handleSend = () => {
+        if (message.trim()) {
+            console.log('Sending message:', message);
+            setMessage('');
+            onClose();
+        }
+    };
+
+    const handleKeyPress = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+        }
+    };
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (isOpen && !event.target.closest('.scoring-dropdown') && !event.target.closest('.scoring-button')) {
+                onClose();
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [isOpen, onClose]);
+
+    console.log('ScoringBar render - isOpen:', isOpen);
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="scoring-dropdown">
+            <div className="scoring-dropdown-content">
+                <div className="scoring-item" onClick={onAskAI}>
+                    <img src="/icons/ai-helper.png" alt="Ask AI" />
+                    <span>Ask AI</span>
+                </div>
+                <img src="/icons/grading/horizontal_line.png" alt="divider" className="scoring-divider" />
+                <div className="scoring-item" onClick={() => setIsScoringDropdownOpen(true)}>
+                    <img src="/icons/grading/footer4.png" alt="Scoring" />
+                    <span>Scoring</span>
+                </div>
+                <img src="/icons/grading/horizontal_line.png" alt="divider" className="scoring-divider" />
+                <div className="scoring-item" onClick={() => setIsCommentDropdownOpen(true)}>
+                    <img src="/icons/grading/footer3.png" alt="Comments" />
+                    <span>Comments</span>
+                </div>
+                <img src="/icons/grading/horizontal_line.png" alt="divider" className="scoring-divider" />
+                <div className="scoring-item">
+                    <img src="/icons/grading/more_vertical.png" alt="More" />
+                    <span> </span>
+                </div>
+            </div>
+            {isAskAIOpen && (
+                <div className="ask-ai-dropdown">
+                    <div className="ask-ai-input-container">
+                        <textarea
+                            value={message}
+                            onChange={(e) => setMessage(e.target.value)}
+                            onKeyPress={handleKeyPress}
+                            placeholder="Ask anything..."
+                            className="ask-ai-input"
+                            autoFocus
+                        />
+                        <div className="ask-ai-actions">
+                            <img src="/icons/grading/like.png" alt="Like" className="action-icon" />
+                            <img src="/icons/grading/dislike.png" alt="Dislike" className="action-icon" />
+                            <button 
+                                className="send-button" 
+                                onClick={handleSend}
+                                disabled={!message.trim()}
+                            >
+                                Send
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {isScoringDropdownOpen && (
+                <ScoringDropdown 
+                    onClose={() => setIsScoringDropdownOpen(false)}
+                />
+            )}
+            {isCommentDropdownOpen && (
+                <CommentDropdown 
+                    onClose={() => setIsCommentDropdownOpen(false)}
+                />
+            )}
+        </div>
+    );
+};
+
 const Grading = () => {
     const [isCorrected, setIsCorrected] = useState(true);
     const [activeStudent, setActiveStudent] = useState(0);
@@ -231,6 +1006,12 @@ const Grading = () => {
     const fileBtnRef = useRef(null);
     const [fileMenuOpen, setFileMenuOpen] = useState(false);
     const [currentFileType, setCurrentFileType] = useState(fileOptions[0]);
+    const [isChatModalOpen, setIsChatModalOpen] = useState(false);
+    const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+    const [isScoringBarOpen, setIsScoringBarOpen] = useState(false);
+    const [isAskAIDropdownOpen, setIsAskAIDropdownOpen] = useState(false);
+    const [isScoringDropdownOpen, setIsScoringDropdownOpen] = useState(false);
+    const [isCommentDropdownOpen, setIsCommentDropdownOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [assignmentData, setAssignmentData] = useState([]);
     //const moreBtnRef = useRef(null);
@@ -578,22 +1359,94 @@ const Grading = () => {
                                 </div>
                                 <div className="spacer"></div>
                                 <div className="action-box">
-                                    <img className="cursor-pointer" src="/icons/grading/edit.png" alt="edit" />
-                                    <img className="cursor-pointer" src="/icons/grading/archive.png" alt="archive" />
-                                    {/* <div className="star-box">
-                                        <img src="/icons/grading/star.png" alt="star" />
-                                    </div> */}
+                                    <div className="chat-icon-container">
+                                        <img 
+                                            className="cursor-pointer chat-icon" 
+                                            src="/icons/message-square.png" 
+                                            alt="Chat" 
+                                            onClick={() => setIsChatModalOpen(true)}
+                                            title="Chat"
+                                        />
+                                        <div className="chat-tooltip">Chat</div>
+                                    </div>
+                                    <div className="review-icon-container">
+                                        <img 
+                                            className="cursor-pointer review-icon" 
+                                            src="/icons/clipboard-export.png" 
+                                            alt="Review" 
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                console.log('Review button clicked!');
+                                                setIsReviewModalOpen(true);
+                                            }}
+                                            title="Review"
+                                        />
+                                        <div className="review-tooltip">Review</div>
+                                    </div>
                                 </div>
                             </div>
                             <div className="horizontal-divider"></div>
                             <div className="grading-student-submission-content">
-                                <h1>What is Programming?</h1>
+                                <div className="title-with-scoring-header">
+                                    <h1>What is Programming?</h1>
+                                    <div className="spacer"></div>
+                                    <div className="scoring-button-container">
+                                        <div className="scoring-button" onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            console.log('Scoring button clicked!');
+                                            setIsScoringBarOpen(true);
+                                        }}>
+                                            <img src="/icons/grading/ai_comments.png" alt="Scoring" />
+                                            <span>Scoring</span>
+                                        </div>
+                                        <ScoringBar
+                                            isOpen={isScoringBarOpen}
+                                            onClose={() => {
+                                                setIsScoringBarOpen(false);
+                                                setIsAskAIDropdownOpen(false);
+                                                setIsScoringDropdownOpen(false);
+                                                setIsCommentDropdownOpen(false);
+                                            }}
+                                            onAskAI={() => setIsAskAIDropdownOpen(true)}
+                                            isAskAIOpen={isAskAIDropdownOpen}
+                                            isScoringDropdownOpen={isScoringDropdownOpen}
+                                            setIsScoringDropdownOpen={setIsScoringDropdownOpen}
+                                            isCommentDropdownOpen={isCommentDropdownOpen}
+                                            setIsCommentDropdownOpen={setIsCommentDropdownOpen}
+                                        />
+                                    </div>
+                                </div>
                                 <p>
                                     In this course, we'll be teaching the concepts of the JavaScript programming language and the cool functions you can use with it in the ProcessingJS library. Before you dig in, here's a brief tour of how we teach programming here on Khan Academy, and how we think you can learn the most.
                                     Normally, we teach on Khan Academy using videos, but here in programming land, we teach with something we call "talk-throughs". A talk-through is like a video, but it's actually interactive- you can pause at any time if you want to play with the code yourself, and you can spin-off if you want to make your own version of what we made. Here's an animated GIF of a talk-through (there will be sound in the actual talk-throughs!):
                                 </p>
                                 <div className="image-box">
                                     <img src="/icons/grading/submission-image.png" alt="submission-image" />
+                                </div>
+                                <div className="comments-section">
+                                    <h3>Comments</h3>
+                                    <div className="comments-list">
+                                        <div className="comment-item">
+                                            <div className="comment-header">
+                                                <span className="comment-author">Instructor</span>
+                                                <span className="comment-date">2025-01-15 14:30</span>
+                                            </div>
+                                            <div className="comment-content">
+                                                <p>Great work on the programming concepts! Your understanding of JavaScript fundamentals is solid. Consider exploring more advanced topics like closures and promises.</p>
+                                            </div>
+                                        </div>
+                                        <div className="comment-item">
+                                            <div className="comment-header">
+                                                <span className="comment-author">AI Assistant</span>
+                                                <span className="comment-date">2025-01-15 14:25</span>
+                                            </div>
+                                            <div className="comment-content">
+                                                <p>Your code demonstrates good problem-solving skills. The logic is clear and well-structured. Keep practicing with different algorithms to improve your efficiency.</p>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             <div className="spacer" />
@@ -632,6 +1485,23 @@ const Grading = () => {
                         isOpen={isGradingPopupOpen}
                         onClose={() => setIsGradingPopupOpen(false)}
                     />
+                    <ChatModal
+                        isOpen={isChatModalOpen}
+                        onClose={() => setIsChatModalOpen(false)}
+                        studentName={GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].student_name : "Student"}
+                        studentEmail={GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].student_email : "student@example.com"}
+                    />
+                    {isReviewModalOpen && (
+                        <ReviewModal
+                            isOpen={isReviewModalOpen}
+                            onClose={() => {
+                                console.log('Closing review modal');
+                                setIsReviewModalOpen(false);
+                            }}
+                            studentName={GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].student_name : "Student"}
+                            studentEmail={GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].student_email : "student@example.com"}
+                        />
+                    )}
                 </div>
             </div>
         </div>
