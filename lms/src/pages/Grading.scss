@@ -1895,12 +1895,11 @@
     }
 }
 
-/* ================== Notify Popup ================== */
+
 .notify-popup-overlay {
     position: fixed;
     inset: 0;
     background: rgba(17, 24, 39, 0.35);
-    /* subtle dark overlay */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2028,7 +2027,6 @@
 
         input[type="radio"] {
             accent-color: #566FE8;
-            /* modern browsers */
             width: 16px;
             height: 16px;
         }
@@ -2077,4 +2075,219 @@
             }
         }
     }
+}
+
+
+.download-popup-overlay {
+    position: fixed;
+    inset: 0;
+    background: transparent;
+    z-index: 3100;
+}
+
+
+.download-popup {
+    position: fixed;
+    top: 399px;
+    left: 648px;
+    width: 480px;
+    height: 523px;
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(2, 6, 23, 0.18);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.download-header {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    column-gap: 8px;
+    height: 64px;
+    padding: 0 16px;
+    border-bottom: 1px solid #EDF2F7;
+
+    h3 {
+        margin: 0;
+        font-size: 18px;
+        color: #0F172A;
+        font-weight: 700;
+    }
+}
+
+
+.batch-toggle-link {
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #0F172A;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease;
+
+    &:hover {
+        background: #E2E8F0;
+        border-color: #CBD5E0;
+    }
+}
+
+.download-close {
+    border: none;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    padding: 6px 8px;
+    color: #64748B;
+    cursor: pointer;
+
+    &:hover {
+        color: #334155;
+    }
+}
+
+
+.download-list {
+    padding: 10px 12px 6px 12px;
+    overflow: auto;
+    flex: 1 1 auto;
+}
+
+
+.dl-row {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+    padding: 10px 8px;
+    border-radius: 12px;
+
+    &:hover {
+        background: #F8FAFC;
+    }
+}
+
+.dl-row.batch {
+    grid-template-columns: 22px 36px 1fr auto;
+}
+
+.cube {
+    width: 22px;
+    height: 22px;
+    border: 1px solid #CBD5E0;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: #566FE8;
+    cursor: pointer;
+    user-select: none;
+    background: #fff;
+
+    &.checked {
+        border-color: #566FE8;
+    }
+}
+
+.dl-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.dl-info {
+    display: flex;
+    flex-direction: column;
+
+    .dl-name {
+        font-weight: 700;
+        color: #0F172A;
+        font-size: 14px;
+        line-height: 1.2;
+    }
+
+    .dl-email {
+        font-size: 13px;
+        color: #64748B;
+        line-height: 1.2;
+        margin-top: 2px;
+    }
+}
+
+/* Default grey only purple while mouse is held down */
+.dl-btn {
+    width: 80px;
+    height: 24px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    border: none;
+    background: #E2E8F0;
+    color: #1F2937;
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 16px;
+    cursor: pointer;
+    justify-self: end;
+    margin-right: 8px;
+    transition: background-color .15s ease, color .15s ease;
+
+    &:hover {
+        background: #DFE6EF;
+    }
+
+    &.active {
+        background: #566FE8;
+        /* purple while mouse is held down */
+        color: #fff;
+    }
+}
+
+/* Footer (only in batch mode) */
+.download-footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid #EDF2F7;
+
+    .spacer {
+        flex: 1;
+    }
+
+    .mini {
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .ghost {
+
+        &:hover {
+            background: #E2E8F0;
+        }
+    }
+
+    .primary {
+        border: none;
+        background: #566FE8;
+        color: #ffff;
+
+        &:hover {
+            filter: brightness(0.96);
+        }
+    }
+}
+
+.download-footer .mini:disabled {
+    color: #A0AEC0;
+    cursor: not-allowed;
+    pointer-events: none;
 }

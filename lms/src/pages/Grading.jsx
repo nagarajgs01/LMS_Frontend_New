@@ -18,6 +18,154 @@ const fileOptions = [
     { id: "inclass", label: "In Class ICE" },
 ];
 
+function DownloadPopup({ isOpen, onClose, items = [] }) {
+    const [isBatch, setIsBatch] = useState(false);
+    const [selectedIds, setSelectedIds] = useState(() => new Set());
+    const [pressedId, setPressedId] = useState(null); // only while mouse is down
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const onEsc = (e) => e.key === "Escape" && onClose?.();
+        document.addEventListener("keydown", onEsc);
+        return () => document.removeEventListener("keydown", onEsc);
+    }, [isOpen, onClose]);
+
+    if (!isOpen) return null;
+
+    const close = () => onClose?.();
+
+    const toggleBatch = () => {
+        setIsBatch((v) => !v);
+        setSelectedIds(new Set());
+    };
+
+    const toggleSelect = (id) => {
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            next.has(id) ? next.delete(id) : next.add(id);
+            return next;
+        });
+    };
+
+    const selectAll = () => setSelectedIds(new Set(items.map((i) => i.id)));
+    const clearAll = () => setSelectedIds(new Set());
+
+    const hasSelection = selectedIds.size > 0;
+
+    const onRowDownloadMouseDown = (id) => {
+        setPressedId(id);
+        // placeholder for API later
+        console.log("Download item:", id);
+    };
+    const clearPressed = () => setPressedId(null);
+
+    const onBatchDownload = () => {
+        console.log("Batch download:", Array.from(selectedIds));
+    };
+
+    const modal = (
+        <div
+            className="download-popup-overlay"
+            onClick={(e) => {
+                if (e.target === e.currentTarget) close();
+            }}
+        >
+            <div
+                className="download-popup"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="download-header">
+                    <h3>Download</h3>
+
+                    <button
+                        type="button"
+                        className="batch-toggle-link"
+                        onClick={toggleBatch}
+                        title="Batch Download"
+                    >
+                        {isBatch ? "Done" : "Batch Download"}
+                    </button>
+
+                    <button
+                        type="button"
+                        className="download-close"
+                        onClick={close}
+                        aria-label="Close"
+                    >
+                        ×
+                    </button>
+                </div>
+
+                <div className="download-list">
+                    {items.map((it) => (
+                        <div key={it.id} className={`dl-row ${isBatch ? "batch" : ""}`}>
+                            {isBatch && (
+                                <div
+                                    className={`cube ${selectedIds.has(it.id) ? "checked" : ""}`}
+                                    onClick={() => toggleSelect(it.id)}
+                                    role="checkbox"
+                                    aria-checked={selectedIds.has(it.id)}
+                                    tabIndex={0}
+                                    onKeyDown={(e) => {
+                                        if (e.key === " " || e.key === "Enter") {
+                                            e.preventDefault();
+                                            toggleSelect(it.id);
+                                        }
+                                    }}
+                                >
+                                    {selectedIds.has(it.id) ? "×" : ""}
+                                </div>
+                            )}
+
+                            <img
+                                className="dl-avatar"
+                                src={it.student_profile || "/icons/grading/avatar_base.png"}
+                                alt=""
+                            />
+                            <div className="dl-info">
+                                <div className="dl-name">{it.student_name}</div>
+                                <div className="dl-email">{it.student_email}</div>
+                            </div>
+
+                            <button
+                                type="button"
+                                className={`dl-btn ${pressedId === it.id ? "active" : ""}`}
+                                onMouseDown={() => onRowDownloadMouseDown(it.id)}
+                                onMouseUp={clearPressed}
+                                onMouseLeave={clearPressed}
+                            >
+                                Download
+                            </button>
+                        </div>
+                    ))}
+                </div>
+
+                {isBatch && (
+                    <div className="download-footer">
+                        <button className="mini ghost" onClick={selectAll}>
+                            Select All
+                        </button>
+                        <button
+                            className="mini ghost"
+                            onClick={clearAll}
+                            disabled={!hasSelection}
+                            aria-disabled={!hasSelection}
+                        >
+                            Clear all
+                        </button>
+                        <div className="spacer" />
+                        <button className="mini primary" onClick={onBatchDownload}>
+                            Batch Download
+                        </button>
+                    </div>
+                )}
+
+            </div>
+        </div>
+    );
+
+    return createPortal(modal, document.body);
+}
 
 function NotifyPopup({ isOpen, onClose, onSend, onSaveDraft }) {
     const [title, setTitle] = useState("");
@@ -41,7 +189,7 @@ function NotifyPopup({ isOpen, onClose, onSend, onSaveDraft }) {
         <div
             className="notify-popup-overlay"
             onClick={(e) => {
-                // close only if user clicks the backdrop (not inside the card)
+                // close only if user clicks the backdrop
                 if (e.target === e.currentTarget) close();
             }}
         >
@@ -291,6 +439,7 @@ const GradingPopup = ({ isOpen, onClose }) => {
     const handlePopupClick = (e) => {
         e.stopPropagation();
     };
+
 
     return (
         <div className="grading-popup-overlay" onClick={handleOverlayClick}>
@@ -1093,8 +1242,8 @@ const ScoringBar = ({ isOpen, onClose, onAskAI, isAskAIOpen, isScoringDropdownOp
                     <span>Ask AI</span>
                 </div>
                 <img src="/icons/grading/horizontal_line.png" alt="divider" className="scoring-divider" />
-                <div className="scoring-item" onClick={() => setIsScoringDropdownOpen(true)}>
-                    <img src="/icons/grading/footer4.png" alt="Scoring" />
+                <div className="footer-item">
+                    <img className="footer-icon" src="/icons/grading/footer4.png" alt="scoring" />
                     <span>Scoring</span>
                 </div>
                 <img src="/icons/grading/horizontal_line.png" alt="divider" className="scoring-divider" />
@@ -1166,6 +1315,7 @@ const Grading = () => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [assignmentData, setAssignmentData] = useState([]);
     const [notifyOpen, setNotifyOpen] = useState(false);
+    const [downloadOpen, setDownloadOpen] = useState(false);
     //const moreBtnRef = useRef(null);
     const { user } = useAuth();
     const VITE_API_DOMAIN_NAME = import.meta.env.VITE_API_DOMAIN_NAME;
@@ -1540,7 +1690,7 @@ const Grading = () => {
                             </div>
                             <div className="horizontal-divider"></div>
                             <div className="grading-student-submission-content">
-                                
+
                                 <div className="title-with-scoring-header">
                                     <h1 className="title-with-scoring-header-title">What is Programming?</h1>
                                     <div className="spacer"></div>
@@ -1622,7 +1772,7 @@ const Grading = () => {
                         <img className="footer-icon" src="/icons/grading/footer4.png" alt="scoring" />
                         <span>Scoring</span>
                     </div>
-                    <div className="footer-item">
+                    <div className="footer-item" onClick={() => setDownloadOpen(true)}>
                         <img className="footer-icon" src="/icons/grading/footer2.png" alt="download" />
                         <span>Download</span>
                     </div>
@@ -1644,6 +1794,11 @@ const Grading = () => {
                         onClose={() => setNotifyOpen(false)}
                         onSend={(payload) => console.log("SEND:", payload)}
                         onSaveDraft={(payload) => console.log("DRAFT:", payload)}
+                    />
+                    <DownloadPopup
+                        isOpen={downloadOpen}
+                        onClose={() => setDownloadOpen(false)}
+                        items={GradingStudentList}
                     />
                     <ChatModal
                         isOpen={isChatModalOpen}
