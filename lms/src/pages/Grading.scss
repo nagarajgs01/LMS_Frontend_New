@@ -897,6 +897,7 @@
         .chat-input-message {
             position: relative;
             z-index: 1;
+
             .chat-textarea {
                 border: none;
                 outline: none;
@@ -925,7 +926,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            
+
             .chat-footer-icon {
                 cursor: pointer;
                 margin-right: 5px;
@@ -1889,6 +1890,190 @@
                 color: #4A5568;
                 font-size: 0.9rem;
                 line-height: 1.5;
+            }
+        }
+    }
+}
+
+/* ================== Notify Popup ================== */
+.notify-popup-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.35);
+    /* subtle dark overlay */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+}
+
+.notify-popup {
+    width: 560px;
+    max-width: 92vw;
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .12);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.notify-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        color: #2D3748;
+    }
+
+    .notify-close {
+        border: none;
+        background: transparent;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        color: #718096;
+
+        &:hover {
+            color: #4A5568;
+        }
+    }
+}
+
+.notify-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    label {
+        font-size: 14px;
+        color: #4A5568;
+        font-weight: 600;
+    }
+
+    input[type="text"],
+    textarea,
+    input[type="date"],
+    input[type="time"] {
+        border: 1px solid #E2E8F0;
+        background: #fff;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 14px;
+        color: #2D3748;
+        outline: none;
+
+        &:focus {
+            border-color: #566FE8;
+            box-shadow: 0 0 0 3px rgba(86, 111, 232, 0.15);
+        }
+    }
+
+    textarea {
+        min-height: 120px;
+        resize: vertical;
+    }
+}
+
+.editor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .toolbar {
+        display: flex;
+        gap: 6px;
+        border: 1px dashed #E2E8F0;
+        border-radius: 8px;
+        padding: 6px;
+
+        button {
+            border: none;
+            background: #fff;
+            border-radius: 6px;
+            padding: 6px 10px;
+            cursor: pointer;
+            color: #4A5568;
+            font-size: 14px;
+
+            &:hover {
+                background: #F7FAFC;
+            }
+        }
+    }
+}
+
+.radio-group {
+    display: grid;
+    gap: 8px;
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #2D3748;
+        font-size: 14px;
+
+        input[type="radio"] {
+            accent-color: #566FE8;
+            /* modern browsers */
+            width: 16px;
+            height: 16px;
+        }
+    }
+}
+
+.date-time-row {
+    display: grid;
+    grid-template-columns: 1fr 110px;
+    gap: 12px;
+}
+
+.notify-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 4px;
+
+    .btn {
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background-color .2s, border-color .2s, color .2s;
+
+        &.secondary {
+            background: #fff;
+            border: 1px solid #E2E8F0;
+            color: #2D3748;
+
+            &:hover {
+                border-color: #CBD5E0;
+                background: #F8FAFC;
+            }
+        }
+
+        &.primary {
+            background: #566FE8;
+            border: 1px solid #566FE8;
+            color: #fff;
+            font-weight: 600;
+
+            &:hover {
+                background: #4a5edd;
+                border-color: #4a5edd;
             }
         }
     }

@@ -4,6 +4,7 @@ import "./GradingPopup.scss";
 import CircularProgress from "../sections/grading/CircularProgress";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
+import { createPortal } from "react-dom";
 
 // Dummy course list, replace with API later
 const courseOptions = [
@@ -16,6 +17,156 @@ const fileOptions = [
     { id: "assignments", label: "Assignments" },
     { id: "inclass", label: "In Class ICE" },
 ];
+
+
+function NotifyPopup({ isOpen, onClose, onSend, onSaveDraft }) {
+    const [title, setTitle] = useState("");
+    const [message, setMessage] = useState("");
+    const [recipient, setRecipient] = useState("submitted");
+    const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+    const [time, setTime] = useState("00:00");
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const esc = (e) => e.key === "Escape" && onClose?.();
+        document.addEventListener("keydown", esc);
+        return () => document.removeEventListener("keydown", esc);
+    }, [isOpen, onClose]);
+
+    if (!isOpen) return null;
+
+    const close = () => onClose?.();
+
+    const modal = (
+        <div
+            className="notify-popup-overlay"
+            onClick={(e) => {
+                // close only if user clicks the backdrop (not inside the card)
+                if (e.target === e.currentTarget) close();
+            }}
+        >
+            <div className="notify-popup" onClick={(e) => e.stopPropagation()}>
+                <div className="notify-header">
+                    <h3>Create Notification</h3>
+                    <button
+                        type="button"
+                        className="notify-close"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            close();
+                        }}
+                        aria-label="Close"
+                    >
+                        ×
+                    </button>
+                </div>
+
+                <div className="notify-body">
+                    <div className="field">
+                        <label>Notification Title</label>
+                        <input
+                            type="text"
+                            placeholder="Enter a title"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="field">
+                        <label>Notification Message</label>
+                        <div className="editor">
+                            <div className="toolbar">
+                                <button type="button"><b>B</b></button>
+                                <button type="button"><i>I</i></button>
+                                <button type="button"><u>U</u></button>
+                                <button type="button">T</button>
+                            </div>
+                            <textarea
+                                placeholder="Comment..."
+                                value={message}
+                                onChange={(e) => setMessage(e.target.value)}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="field">
+                        <label>Select Recipients</label>
+                        <div className="radio-group">
+                            <label>
+                                <input
+                                    type="radio"
+                                    name="recipient"
+                                    value="submitted"
+                                    checked={recipient === "submitted"}
+                                    onChange={() => setRecipient("submitted")}
+                                />
+                                Submitted assignment
+                            </label>
+                            <label>
+                                <input
+                                    type="radio"
+                                    name="recipient"
+                                    value="not-submitted"
+                                    checked={recipient === "not-submitted"}
+                                    onChange={() => setRecipient("not-submitted")}
+                                />
+                                Not Submitted assignment
+                            </label>
+                            <label>
+                                <input
+                                    type="radio"
+                                    name="recipient"
+                                    value="late"
+                                    checked={recipient === "late"}
+                                    onChange={() => setRecipient("late")}
+                                />
+                                Late submission
+                            </label>
+                        </div>
+                    </div>
+
+                    <div className="field date-time-row">
+                        <div className="date">
+                            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                        </div>
+                        <div className="time">
+                            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="notify-footer">
+                    <button
+                        className="btn secondary"
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onSaveDraft?.({ title, message, recipient, date, time });
+                            close();
+                        }}
+                    >
+                        Save as Draft
+                    </button>
+                    <button
+                        className="btn primary"
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onSend?.({ title, message, recipient, date, time });
+                            close();
+                        }}
+                    >
+                        Send
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+
+    return createPortal(modal, document.body);
+}
+
 
 function CourseMenu({ anchorRef, visible, onSelect, close }) {
     const menuRef = useRef(null);
@@ -323,7 +474,7 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
         const formData = new FormData();
         formData.append('courseId', '0');
         formData.append('query', input);
-        formData.append('dialogueId', '-1'); 
+        formData.append('dialogueId', '-1');
         formData.append('userId', user.id);
         if (tempImageFileObj) {
             formData.append('file', tempImageFileObj);
@@ -430,7 +581,7 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                         <img src="/icons/grading/microphone.png" alt="Add Contact" className="chat-action-icon" />
                     </div>
                 </div>
-                
+
                 <div className="chat-content">
                     <div className="chat-messages" ref={containerRef}>
                         {messages.length === 0 ? (
@@ -482,7 +633,7 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                         )}
                     </div>
                 </div>
-                
+
                 <div className="chat-input-area">
                     <div className="chat-input-container">
                         <div className="chat-input-message">
@@ -579,7 +730,7 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
 
 const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
     console.log('ReviewModal render:', { isOpen, studentName, studentEmail });
-    
+
     const [score, setScore] = useState(80);
     const [comments, setComments] = useState('');
     const [uploadedFiles, setUploadedFiles] = useState([]);
@@ -644,8 +795,8 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
             <div className="review-modal" onClick={handlePopupClick}>
                 <div className="review-header">
                     <h2>Review Score</h2>
-                    <button 
-                        className="review-close-button" 
+                    <button
+                        className="review-close-button"
                         onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -672,7 +823,7 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                         ✕
                     </button>
                 </div>
-                
+
                 <div className="review-content" style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1 }}>
                     <div className="score-section">
                         <h3>All Grade</h3>
@@ -718,7 +869,7 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                     <div className="comments-section">
                         <h3>Comments</h3>
                         <div className="comments-container">
-                            <textarea 
+                            <textarea
                                 value={comments}
                                 onChange={(e) => setComments(e.target.value)}
                                 placeholder="Add your comments here..."
@@ -756,7 +907,7 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                                 <img src="/icons/grading/upload.png" alt="Upload" />
                                 <p>Drag and drop files here or <span className="choose-link">choose</span> file to upload</p>
                             </div>
-                            
+
                             {uploadedFiles.length > 0 && (
                                 <div className="uploaded-files">
                                     {uploadedFiles.map(file => (
@@ -816,8 +967,8 @@ const CommentDropdown = ({ onClose }) => {
                     autoFocus
                 />
                 <div className="comment-actions">
-                    <button 
-                        className="submit-comment-btn" 
+                    <button
+                        className="submit-comment-btn"
                         onClick={handleSubmit}
                         disabled={!comment.trim()}
                     >
@@ -867,8 +1018,8 @@ const ScoringDropdown = ({ onClose }) => {
                     </div>
                 </div>
                 <div className="grade-input-container">
-                    <button 
-                        className="grade-btn minus-btn" 
+                    <button
+                        className="grade-btn minus-btn"
                         onClick={() => handleScoreChange(score - 1)}
                     >
                         -
@@ -881,8 +1032,8 @@ const ScoringDropdown = ({ onClose }) => {
                         min="0"
                         max="100"
                     />
-                    <button 
-                        className="grade-btn plus-btn" 
+                    <button
+                        className="grade-btn plus-btn"
                         onClick={() => handleScoreChange(score + 1)}
                     >
                         +
@@ -971,8 +1122,8 @@ const ScoringBar = ({ isOpen, onClose, onAskAI, isAskAIOpen, isScoringDropdownOp
                         <div className="ask-ai-actions">
                             <img src="/icons/grading/like.png" alt="Like" className="action-icon" />
                             <img src="/icons/grading/dislike.png" alt="Dislike" className="action-icon" />
-                            <button 
-                                className="send-button" 
+                            <button
+                                className="send-button"
                                 onClick={handleSend}
                                 disabled={!message.trim()}
                             >
@@ -983,12 +1134,12 @@ const ScoringBar = ({ isOpen, onClose, onAskAI, isAskAIOpen, isScoringDropdownOp
                 </div>
             )}
             {isScoringDropdownOpen && (
-                <ScoringDropdown 
+                <ScoringDropdown
                     onClose={() => setIsScoringDropdownOpen(false)}
                 />
             )}
             {isCommentDropdownOpen && (
-                <CommentDropdown 
+                <CommentDropdown
                     onClose={() => setIsCommentDropdownOpen(false)}
                 />
             )}
@@ -1014,6 +1165,7 @@ const Grading = () => {
     const [isCommentDropdownOpen, setIsCommentDropdownOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [assignmentData, setAssignmentData] = useState([]);
+    const [notifyOpen, setNotifyOpen] = useState(false);
     //const moreBtnRef = useRef(null);
     const { user } = useAuth();
     const VITE_API_DOMAIN_NAME = import.meta.env.VITE_API_DOMAIN_NAME;
@@ -1360,20 +1512,20 @@ const Grading = () => {
                                 <div className="spacer"></div>
                                 <div className="action-box">
                                     <div className="chat-icon-container">
-                                        <img 
-                                            className="cursor-pointer chat-icon" 
-                                            src="/icons/message-square.png" 
-                                            alt="Chat" 
+                                        <img
+                                            className="cursor-pointer chat-icon"
+                                            src="/icons/message-square.png"
+                                            alt="Chat"
                                             onClick={() => setIsChatModalOpen(true)}
                                             title="Chat"
                                         />
                                         <div className="chat-tooltip">Chat</div>
                                     </div>
                                     <div className="review-icon-container">
-                                        <img 
-                                            className="cursor-pointer review-icon" 
-                                            src="/icons/clipboard-export.png" 
-                                            alt="Review" 
+                                        <img
+                                            className="cursor-pointer review-icon"
+                                            src="/icons/clipboard-export.png"
+                                            alt="Review"
                                             onClick={(e) => {
                                                 e.preventDefault();
                                                 e.stopPropagation();
@@ -1461,10 +1613,11 @@ const Grading = () => {
             </div>
             <div className="grading-footer-container">
                 <div className="grading-footer">
-                    <div className="footer-item">
+                    <div className="footer-item" onClick={() => setNotifyOpen(true)}>
                         <img className="footer-icon" src="/icons/grading/footer1.png" alt="notify" />
                         <span>Notify</span>
                     </div>
+
                     <div className="footer-item">
                         <img className="footer-icon" src="/icons/grading/footer4.png" alt="scoring" />
                         <span>Scoring</span>
@@ -1475,7 +1628,7 @@ const Grading = () => {
                     </div>
                     <div className="footer-item">
                         <img className="footer-icon" src="/icons/grading/footer3.png" alt="comment" />
-                        <span>Comment</span>
+                        <span>Review</span>
                     </div>
                     <img src="/icons/grading/horizontal_line.png" alt="divider" />
                     <div className="grading-footer-actions" onClick={() => setIsGradingPopupOpen(true)}>
@@ -1485,6 +1638,12 @@ const Grading = () => {
                     <GradingPopup
                         isOpen={isGradingPopupOpen}
                         onClose={() => setIsGradingPopupOpen(false)}
+                    />
+                    <NotifyPopup
+                        isOpen={notifyOpen}
+                        onClose={() => setNotifyOpen(false)}
+                        onSend={(payload) => console.log("SEND:", payload)}
+                        onSaveDraft={(payload) => console.log("DRAFT:", payload)}
                     />
                     <ChatModal
                         isOpen={isChatModalOpen}
