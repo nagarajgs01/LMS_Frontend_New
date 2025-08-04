@@ -708,7 +708,8 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
     if (!isOpen) return null;
 
     const handleOverlayClick = (e) => {
-        if (e.target.classList.contains('chat-modal-overlay')) {
+        // Close modal when clicking on the overlay (outside the modal content)
+        if (e.target === e.currentTarget) {
             onClose();
         }
     };
@@ -718,9 +719,9 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
     };
 
     return (
-        <div className="chat-modal-overlay" onClick={handleOverlayClick}>
-            <div className="chat-modal" onClick={handlePopupClick}>
-                <div className="chat-header">
+        <div className="chat-modal-overlay" onClick={(e) => { console.log('ChatModal overlay clicked'); onClose(); }}>
+            <div className="chat-modal" onClick={handlePopupClick} style={{ pointerEvents: 'auto' }}>
+                <div className="chat-header" onClick={(e) => e.stopPropagation()}>
                     <div className="chat-user-info">
                         <img src="/icons/grading/avatar_base.png" alt="profile" className="chat-user-avatar" />
                         <div>
@@ -730,10 +731,21 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                     <div className="chat-actions">
                         <img src="/icons/grading/video.png" alt="Video Call" className="chat-action-icon" />
                         <img src="/icons/grading/microphone.png" alt="Add Contact" className="chat-action-icon" />
+                        <button 
+                            className="chat-close-button" 
+                            onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onClose();
+                            }}
+                            title="Close"
+                        >
+                            ×
+                        </button>
                     </div>
                 </div>
 
-                <div className="chat-content">
+                <div className="chat-content" onClick={(e) => e.stopPropagation()}>
                     <div className="chat-messages" ref={containerRef}>
                         {messages.length === 0 ? (
                             <div className="flex-1 flex flex-col items-start text-left mb-8 ml-3 justify-end">
@@ -785,7 +797,7 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                     </div>
                 </div>
 
-                <div className="chat-input-area">
+                <div className="chat-input-area" onClick={(e) => e.stopPropagation()}>
                     <div className="chat-input-container">
                         <div className="chat-input-message">
                             <input
@@ -890,7 +902,8 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
     if (!isOpen) return null;
 
     const handleOverlayClick = (e) => {
-        if (e.target.classList.contains('review-modal-overlay')) {
+        // Close modal when clicking on the overlay (outside the modal content)
+        if (e.target === e.currentTarget) {
             onClose();
         }
     };
@@ -942,43 +955,27 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
     };
 
     return (
-        <div className="review-modal-overlay" onClick={handleOverlayClick}>
-            <div className="review-modal" onClick={handlePopupClick}>
-                <div className="review-header">
+        <div className="review-modal-overlay" onClick={(e) => { console.log('ReviewModal overlay clicked'); onClose(); }}>
+            <div className="review-modal" onClick={handlePopupClick} style={{ pointerEvents: 'auto' }}>
+                <div className="review-header" onClick={(e) => e.stopPropagation()}>
                     <h2>Review Score</h2>
-                    <button
-                        className="review-close-button"
+                    <button 
+                        className="review-close-button" 
                         onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
                             onClose();
                         }}
                         title="Close"
-                        style={{
-                            backgroundColor: '#F7FAFC',
-                            border: '1px solid #E2E8F0',
-                            borderRadius: '4px',
-                            padding: '8px',
-                            cursor: 'pointer',
-                            fontSize: '18px',
-                            color: '#718096',
-                            minWidth: '32px',
-                            minHeight: '32px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            zIndex: 1000,
-                            position: 'relative'
-                        }}
                     >
-                        ✕
+                        ×
                     </button>
                 </div>
 
-                <div className="review-content" style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1 }}>
+                <div className="review-content" onClick={(e) => e.stopPropagation()}>
                     <div className="score-section">
                         <h3>All Grade</h3>
-                        <div className="score-slider">
+                        <div className="score-slider" onClick={(e) => e.stopPropagation()}>
                             <input
                                 type="range"
                                 min="0"
@@ -986,8 +983,9 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                                 value={score}
                                 onChange={(e) => setScore(e.target.value)}
                                 className="slider"
+                                onClick={(e) => e.stopPropagation()}
                             />
-                            <div className="score-labels">
+                            <div className="score-labels" onClick={(e) => e.stopPropagation()}>
                                 <span>10</span>
                                 <span>25</span>
                                 <span>50</span>
@@ -995,7 +993,7 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                                 <span>100</span>
                             </div>
                         </div>
-                        <div className="score-input">
+                        <div className="score-input" onClick={(e) => e.stopPropagation()}>
                             <input
                                 type="number"
                                 value={score}
@@ -1013,13 +1011,13 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                                     zIndex: 10
                                 }}
                             />
-                            <button className="auto-grade" onClick={handleAutoGrade}>Auto Grade</button>
+                            <button className="auto-grade" onClick={(e) => { e.stopPropagation(); handleAutoGrade(); }}>Auto Grade</button>
                         </div>
                     </div>
 
-                    <div className="comments-section">
+                    <div className="comments-section" onClick={(e) => e.stopPropagation()}>
                         <h3>Comments</h3>
-                        <div className="comments-container">
+                        <div className="comments-container" onClick={(e) => e.stopPropagation()}>
                             <textarea
                                 value={comments}
                                 onChange={(e) => setComments(e.target.value)}
@@ -1035,17 +1033,17 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                                     zIndex: 10
                                 }}
                             />
-                            <div className="ai-comments">
+                            <div className="ai-comments" onClick={(e) => e.stopPropagation()}>
                                 <img src="/icons/grading/ai_comments.png" alt="AI" />
-                                <button className="ai-comments-button">AI Comments</button>
+                                <button className="ai-comments-button" onClick={(e) => e.stopPropagation()}>AI Comments</button>
                             </div>
                         </div>
                     </div>
 
-                    <div className="upload-section">
+                    <div className="upload-section" onClick={(e) => e.stopPropagation()}>
                         <h3>Upload files</h3>
-                        <div className="upload-info">Max file size is 500kb. Supported file types are .jpg and .png</div>
-                        <div className="upload-box">
+                        <div className="upload-info" onClick={(e) => e.stopPropagation()}>Max file size is 500kb. Supported file types are .jpg and .png</div>
+                        <div className="upload-box" onClick={(e) => e.stopPropagation()}>
                             <input
                                 type="file"
                                 ref={fileInputRef}
@@ -1054,17 +1052,17 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                                 style={{ display: 'none' }}
                                 onChange={handleFileUpload}
                             />
-                            <div className="upload-area" onClick={() => fileInputRef.current.click()}>
+                            <div className="upload-area" onClick={(e) => { e.stopPropagation(); fileInputRef.current.click(); }}>
                                 <img src="/icons/grading/upload.png" alt="Upload" />
                                 <p>Drag and drop files here or <span className="choose-link">choose</span> file to upload</p>
                             </div>
 
                             {uploadedFiles.length > 0 && (
-                                <div className="uploaded-files">
+                                <div className="uploaded-files" onClick={(e) => e.stopPropagation()}>
                                     {uploadedFiles.map(file => (
-                                        <div key={file.id} className="file-item">
+                                        <div key={file.id} className="file-item" onClick={(e) => e.stopPropagation()}>
                                             <span>{file.name}</span>
-                                            <button onClick={() => removeFile(file.id)}>×</button>
+                                            <button onClick={(e) => { e.stopPropagation(); removeFile(file.id); }}>×</button>
                                         </div>
                                     ))}
                                 </div>
@@ -1073,9 +1071,9 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                     </div>
                 </div>
 
-                <div className="review-footer">
-                    <button className="cancel" onClick={onClose}>Cancel</button>
-                    <button className="publish" onClick={handlePublish}>Publish</button>
+                <div className="review-footer" onClick={(e) => e.stopPropagation()}>
+                    <button className="cancel" onClick={(e) => { e.stopPropagation(); onClose(); }}>Cancel</button>
+                    <button className="publish" onClick={(e) => { e.stopPropagation(); handlePublish(); }}>Publish</button>
                 </div>
             </div>
         </div>
@@ -1244,8 +1242,8 @@ const ScoringBar = ({ isOpen, onClose, onAskAI, isAskAIOpen, isScoringDropdownOp
                     <span>Ask AI</span>
                 </div>
                 <img src="/icons/grading/horizontal_line.png" alt="divider" className="scoring-divider" />
-                <div className="footer-item">
-                    <img className="footer-icon" src="/icons/grading/footer4.png" alt="scoring" />
+                <div className="scoring-item" onClick={() => setIsScoringDropdownOpen(true)}>
+                    <img src="/icons/grading/footer4.png" alt="Scoring" />
                     <span>Scoring</span>
                 </div>
                 <img src="/icons/grading/horizontal_line.png" alt="divider" className="scoring-divider" />
@@ -1770,7 +1768,7 @@ const Grading = () => {
                         <span>Notify</span>
                     </div>
 
-                    <div className="footer-item">
+                    <div className="footer-item" onClick={() => setIsReviewModalOpen(true)}>
                         <img className="footer-icon" src="/icons/grading/footer4.png" alt="scoring" />
                         <span>Scoring</span>
                     </div>
