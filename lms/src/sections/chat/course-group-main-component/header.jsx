@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 
-const CourseGroupHeader = ({params}) => {
+const CourseGroupHeader = ({params, setRosterOpen}) => {
     const navigate = useNavigate();
     const { label } = params;
     const icons = [
@@ -23,7 +23,8 @@ const CourseGroupHeader = ({params}) => {
     ]
     const handleIconClick = (icon) => {
         if (icon.alt === "Users") {
-            navigate("/roster");
+            // navigate("/roster");
+            setRosterOpen((prev) => !prev);
         }
     }
     return (
