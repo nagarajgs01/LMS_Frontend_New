@@ -18,6 +18,8 @@ const fileOptions = [
     { id: "inclass", label: "In Class ICE" },
 ];
 
+// Download popup
+
 function DownloadPopup({ isOpen, onClose, items = [] }) {
     const [isBatch, setIsBatch] = useState(false);
     const [selectedIds, setSelectedIds] = useState(() => new Set());
