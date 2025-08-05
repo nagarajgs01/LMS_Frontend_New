@@ -263,6 +263,7 @@ const AddContent = () => {
         try {
             const response = await handleCourseAdd(courseInfo, user.accessToken);
             if (response.data.code !== "200") {
+                console.log(response.data);
                 alert("Error publishing course");
                 return;
             }
