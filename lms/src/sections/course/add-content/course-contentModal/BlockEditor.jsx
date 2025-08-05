@@ -4,7 +4,7 @@ import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
 import { FILE_TYPES, getBadgeColor } from '../course_CRUD_utils';
 import FileUploadBox from './FileUploadBox_Component';
-// import SelectionToolbar from './commandMenu/selectionToolbar';
+import SelectionToolbar from './commandMenu/selectionToolbar';
 
 const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignmentType }, ref) => {
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
@@ -78,9 +78,11 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       suppressContentEditableWarning: true,
       ref: (el) => {
         blockRefs.current[block.id] = el;
-
         // if the block is empty, set the content
-        if (el && el.innerHTML.trim() === '') {
+        // if (el && el.innerHTML.trim() === '') {
+        //   el.innerHTML = block.content;
+        // }
+        if (el && el.innerHTML !== block.content) {
           el.innerHTML = block.content;
         }
       },
@@ -91,6 +93,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       'data-placeholder': "Write, press 'space' for AI, / for commands.",
       // dangerouslySetInnerHTML: { __html: block.content }
     };
+
     switch (block.type) {
       case "h1":
         return <h1 key={block.id} {...commonProps} className={`${commonProps.className} text-3xl font-bold`} />;
@@ -168,6 +171,39 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
         } 
       </div>
     );
+  };
+
+  const handleSelectToolbarAction = (action, index) => {
+    const updated = [...blocks];
+  
+    switch (action) {
+      // Block-level formatting: just change block type
+      case 'h1':
+      case 'h2':
+      case 'h3':
+        updated[index].type = action;
+        break;
+  
+      // Inline formatting: just apply without toggle
+      case 'bold':
+      case 'italic':
+      case 'underline': {
+        const { range } = selectionToolbar;
+        if (!range) return;
+  
+        const el = blockRefs.current[updated[index].id];
+        if (!el) return;
+  
+        document.execCommand(action); // simply apply the format
+        updated[index].content = el.innerHTML;
+        break;
+      }
+      default:
+        return;
+    }
+  
+    setBlocks(updated);
+    setSelectionToolbar({ show: false, blockIndex: null, range: null });
   };
 
   const handleSelectAction = (action, index) => {
@@ -305,23 +341,53 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   
     input.click();
   };
-  
-
   const handleTextSelection = (e, index) => {
     const selection = window.getSelection();
-    if (!selection) return;
+    if (!selection || selection.rangeCount === 0) return;
   
+    const range = selection.getRangeAt(0);
     const selectedText = selection.toString();
   
     if (selectedText.trim()) {
       setSelectionToolbar({
         show: true,
         blockIndex: index,
+        range: range.cloneRange(), 
       });
     } else {
-      setSelectionToolbar({ show: false, blockIndex: null });
+      setSelectionToolbar({ show: false, blockIndex: null, range: null });
     }
   };
+
+  // const handleTextSelection = (e, index) => {
+  //   const selection = window.getSelection();
+  //   if (!selection || selection.isCollapsed) {
+  //     setSelectionToolbar({ show: false, blockIndex: null, start: null, end: null });
+  //     return;
+  //   }
+  
+  //   const selectedText = selection.toString();
+  //   if (!selectedText.trim()) {
+  //     setSelectionToolbar({ show: false, blockIndex: null, start: null, end: null });
+  //     return;
+  //   }
+  
+  //   // block.content 내에서 선택 범위 찾기
+  //   const content = blocks[index].content;
+  //   const start = content.indexOf(selectedText);
+  //   const end = start + selectedText.length;
+  
+  //   if (start !== -1) {
+  //     setSelectionToolbar({
+  //       show: true,
+  //       blockIndex: index,
+  //       start,
+  //       end,
+  //     });
+  //   } else {
+  //     setSelectionToolbar({ show: false, blockIndex: null, start: null, end: null });
+  //   }
+  // };
 
   const handleChangeBlock = (index) => {
     const el = blockRefs.current[blocks[index].id];
@@ -476,6 +542,16 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
             {isPlaceholderVisible(block) && (
               <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
             )}
+            {selectionToolbar.show && selectionToolbar.blockIndex === index && (
+              <SelectionToolbar
+                onSelect={(action) => {
+                  console.log(`Action selected: ${action}`);
+                  handleSelectToolbarAction(action, index);
+                  setSelectionToolbar({ show: false, blockIndex: null });
+                }}
+                onClose={() => setSelectionToolbar({ show: false, blockIndex: null })}
+              />
+            )}
             {commandMenu.index === index && 
                 <CommandMenu
                 type={commandMenu.type}
@@ -494,6 +570,16 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
                 />
               </div>
             )}
+              {/* <EditableBlock
+                key={block.id}
+                block={block}
+                index={index}
+                disabled={disabled}
+                blockRefs={blockRefs}
+                handleChangeBlock={handleChangeBlock}
+                handleKeyDown={handleKeyDown}
+                handleTextSelection={handleTextSelection}
+            /> */}
             {renderBlock(block, index)}
             {isPlaceholderVisible(block) && (
               <div className="absolute left-8.5 top-2 text-gray-400 pointer-events-none">
