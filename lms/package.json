@@ -23,6 +23,7 @@
     "iconsax-react": "^0.0.8",
     "katex": "^0.16.22",
     "lucide-react": "^0.511.0",
+    "pdfjs-dist": "^4.8.69",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-easy-crop": "^5.4.2",
