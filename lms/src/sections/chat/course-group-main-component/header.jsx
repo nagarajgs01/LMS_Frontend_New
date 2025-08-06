@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 
 const CourseGroupHeader = ({params, setRosterOpen}) => {
     const navigate = useNavigate();
-    const { label } = params;
+    const label = params;
     const icons = [
         {
             icon: "/icons/chat/course-group/share-icon.png",

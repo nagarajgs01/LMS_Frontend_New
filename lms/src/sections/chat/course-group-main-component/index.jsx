@@ -1,9 +1,15 @@
 import CourseGroupHeader from './header';
 import MessageList from './MessageList';
 import MessageInput from './MessageInput';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import RoosterRightColumn from './rooster-right-column';
+import axios from 'axios';
+import { useAuth } from '../../../contexts/AuthContext';
+
 const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
+    const { courseId, title } = { courseId: selectedChatSectionParams.label[0], title: selectedChatSectionParams.label[1] };
+    const { user } = useAuth();
+    const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [messages, setMessages] = useState([
         {
           id: 1,
@@ -44,43 +50,36 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
             reactions: []
         }
     ]);
-    const users = [
-        {
-          level: "Student",
-          name: "Kristin Watson",
-          profile: "https://randomuser.me/api/portraits/women/44.jpg",
-          email: "kristin.watson@college.edu",
-          major: "Business Administration"
-        },
-        {
-          level: "Student",
-          name: "Chaos",
-          profile: "https://randomuser.me/api/portraits/men/32.jpg",
-          email: "chaos@college.edu",
-          major: "Business Administration"
-        },
-        {
-          level: "Teaching Assistant",
-          name: "Aiden Clark",
-          profile: "https://randomuser.me/api/portraits/men/15.jpg",
-          email: "aiden.clark@university.edu",
-          major: "Biology"
-        },
-        {
-          level: "Student",
-          name: "Ronald Richards",
-          profile: "https://randomuser.me/api/portraits/men/27.jpg",
-          email: "ronald.richards@university.edu",
-          major: "Philosophy"
-        },
-        {
-          level: "Instructor",
-          name: "Jenny Wilson",
-          profile: "https://randomuser.me/api/portraits/women/21.jpg",
-          email: "jenny.wilson@campus.edu",
-          major: "Sociology"
+    // const users = [
+    //     {
+    //       level: "Student",
+    //       name: "Kristin Watson",
+    //       profile: "https://randomuser.me/api/portraits/women/44.jpg",
+    //       email: "kristin.watson@college.edu",
+    //       major: "Business Administration"
+    //     },
+    // ];
+    const [users, setUsers] = useState([]);
+    useEffect(() => {
+        const fetchUsers = async () => {
+            const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/learn/selectByCourseId/${courseId}`, {
+                headers: {
+                    'token': `${user.accessToken}`
+                }
+            });
+            if (response.data.code === "200" || response.data.code === 200) {
+              const transformedUsers = response.data.data.map(user => ({
+                level: user.level,
+                name: user.name,
+                profile: user.avatar ?? "icons/default_avatar.jpg",
+                email: user.email,
+                major: user.major ?? ""
+              }));
+              setUsers(transformedUsers);
+            }
         }
-      ];
+        fetchUsers();
+    }, [user, courseId]);
 
     const [rosterOpen, setRosterOpen] = useState(false);
     const handleSend = (newMessage) => {
@@ -91,7 +90,7 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
         <>
             {/* Header */}
             <div className="border-b border-[rgba(203,213,224,1)] px-6 py-[11.5px] h-[57px]">
-                <CourseGroupHeader params={selectedChatSectionParams} setRosterOpen={setRosterOpen}/>
+                <CourseGroupHeader params={title} setRosterOpen={setRosterOpen}/>
             </div>
             {/* Main Content */}
             {/* <iframe src="http://coursistant.com:4000" width="100%" height="800px"></iframe> */}
