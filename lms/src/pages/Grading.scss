@@ -348,6 +348,7 @@
                     }
 
                     .image-box {
+                        width: 100%;
                         border-radius: 10px;
                         overflow: hidden; // ensures image stays inside rounded box
                     }
@@ -1849,6 +1850,7 @@
     background-color: #F7FAFC;
     border-radius: 8px;
     border: 1px solid #E2E8F0;
+    width:100%;
 
     h3 {
         margin: 0 0 1rem 0;

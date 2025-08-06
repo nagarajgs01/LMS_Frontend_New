@@ -1,10 +1,242 @@
-import { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { useLocation, useNavigate } from 'react-router-dom';
 import "./Grading.scss";
 import "./GradingPopup.scss";
 import CircularProgress from "../sections/grading/CircularProgress";
 import axios from "axios";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth } from '../contexts/AuthContext';
+import { Tooltip } from '@mui/material';
 import { createPortal } from "react-dom";
+import * as pdfjsLib from 'pdfjs-dist';
+
+// Configure PDF.js worker - use local worker file to avoid CORS issues
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
+const VITE_API_DOMAIN_NAME = import.meta.env.VITE_API_DOMAIN_NAME;
+
+// PDFViewer component using PDF.js
+const PDFViewer = ({ pdfData, style }) => {
+    const [pages, setPages] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const canvasRefs = useRef([]);
+    const renderTasksRef = useRef([]);
+
+    useEffect(() => {
+        if (!pdfData || (!pdfData.blobUrl && !pdfData.dataUrl)) {
+            setError('No PDF data available');
+            setLoading(false);
+            return;
+        }
+
+        const loadPDF = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+
+                // Use blob URL if available, otherwise data URL
+                const pdfUrl = pdfData.blobUrl || pdfData.dataUrl;
+
+                const loadingTask = pdfjsLib.getDocument(pdfUrl);
+                const pdf = await loadingTask.promise;
+                
+                const pagePromises = [];
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    pagePromises.push(pdf.getPage(i));
+                }
+                
+                const pdfPages = await Promise.all(pagePromises);
+                setPages(pdfPages);
+                setLoading(false);
+            } catch (err) {
+                console.error('Error loading PDF with PDF.js:', err);
+                setError(`Failed to load PDF: ${err.message}`);
+                setLoading(false);
+            }
+        };
+
+        loadPDF();
+    }, [pdfData]);
+
+    useEffect(() => {
+        // Cancel any previous render tasks
+        renderTasksRef.current.forEach(task => {
+            if (task && task.cancel) {
+                task.cancel();
+            }
+        });
+        renderTasksRef.current = [];
+
+        if (pages.length > 0) {
+            pages.forEach((page, index) => {
+                const canvas = canvasRefs.current[index];
+                if (canvas) {
+                    // Clear the canvas before rendering
+                    const context = canvas.getContext('2d');
+                    context.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+                    
+                    const renderContext = {
+                        canvasContext: context,
+                        viewport: viewport
+                    };
+                    
+                    // Store the render task for potential cancellation
+                    const renderTask = page.render(renderContext);
+                    renderTasksRef.current[index] = renderTask;
+                    
+                    renderTask.promise.catch((err) => {
+                        // Only log error if it's not a cancellation
+                        if (err.name !== 'RenderingCancelledException') {
+                            console.error(`Error rendering page ${index + 1}:`, err);
+                        }
+                    });
+                }
+            });
+        }
+
+        // Cleanup function to cancel renders when component unmounts or re-renders
+        return () => {
+            renderTasksRef.current.forEach(task => {
+                if (task && task.cancel) {
+                    task.cancel();
+                }
+            });
+        };
+    }, [pages]);
+
+    if (loading) {
+        return (
+            <div style={{ ...style, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: '16px', marginBottom: '10px' }}>Loading PDF...</div>
+                    <div style={{ fontSize: '12px', color: '#666' }}>Using PDF.js renderer</div>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div style={{ ...style, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ textAlign: 'center', color: '#d32f2f' }}>
+                    <div style={{ fontSize: '16px', marginBottom: '10px' }}>PDF Loading Error</div>
+                    <div style={{ fontSize: '12px', marginBottom: '15px' }}>{error}</div>
+                    <button 
+                        onClick={() => window.open(pdfData.blobUrl || pdfData.dataUrl, '_blank')}
+                        style={{
+                            padding: '8px 16px',
+                            backgroundColor: '#007bff',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                            fontSize: '12px'
+                        }}
+                    >
+                        Open in New Tab
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div style={style}>
+            {pages.map((page, index) => (
+                <div key={index} style={{ marginBottom: '10px', textAlign: 'center' }}>
+                    <canvas 
+                        ref={el => canvasRefs.current[index] = el}
+                        style={{ 
+                            maxWidth: '100%', 
+                            height: 'auto',
+                            border: '1px solid #ddd',
+                            borderRadius: '4px'
+                        }}
+                    />
+                </div>
+            ))}
+        </div>
+    );
+};
+
+    // Submit score for an assignment submission
+const submitScore = async (submissionId, score, comments = '', user, refreshCallback = null) => {
+    try {
+        // Validate required submissionId
+        if (!submissionId) {
+            throw new Error('Submission ID is required');
+        }
+        
+        // Build request body with only non-empty fields
+        const requestBody = {
+            id: submissionId
+        };
+        
+        // Only include score if it's not empty and is a valid number
+        if (score !== '' && score !== null && score !== undefined && !isNaN(score)) {
+            const gradeValue = parseInt(score, 10);
+            if (!isNaN(gradeValue)) {
+                requestBody.grade = gradeValue;
+            }
+        }
+        
+        // Only include comments if it's not empty
+        if (comments && comments.trim() !== '') {
+            requestBody.comment = comments.trim();
+        }
+        
+        const response = await axios.put(
+            `${VITE_API_DOMAIN_NAME}/assignmentSubmission/update`,
+            requestBody,
+            {
+                headers: {
+                    token: user.accessToken,
+                    'X-Timezone': 'America/New_York',
+                }
+            }
+        );
+        
+        console.log('API Response:', response.data);
+        console.log('Response status:', response.status);
+        
+        // Check if response is successful (status 200-299)
+        if (response.status >= 200 && response.status < 300) {
+            // Some APIs return success: true, others just return data
+            if (response.data.success === true || response.data.success === undefined) {
+                // Call refresh callback to update assignment data
+                if (refreshCallback && typeof refreshCallback === 'function') {
+                    try {
+                        await refreshCallback();
+                    } catch (refreshError) {
+                        console.error('Error refreshing assignment data:', refreshError);
+                        // Don't fail the whole operation if refresh fails
+                    }
+                }
+                
+                return {
+                    success: true,
+                    message: 'Score submitted successfully',
+                    data: response.data.data || response.data
+                };
+            } else {
+                throw new Error(response.data.message || 'API returned success: false');
+            }
+        } else {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+    } catch (error) {
+        console.error(`Error submitting score for submission ${submissionId}:`, error);
+        return {
+            success: false,
+            message: error.response?.data?.message || error.message || 'Failed to submit score',
+            error: error
+        };
+    }
+};
 
 // Dummy course list, replace with API later
 const courseOptions = [
@@ -57,12 +289,12 @@ function DownloadPopup({ isOpen, onClose, items = [] }) {
     const onRowDownloadMouseDown = (id) => {
         setPressedId(id);
         // placeholder for API later
-        console.log("Download item:", id);
+
     };
     const clearPressed = () => setPressedId(null);
 
     const onBatchDownload = () => {
-        console.log("Batch download:", Array.from(selectedIds));
+
     };
 
     const modal = (
@@ -318,7 +550,7 @@ function NotifyPopup({ isOpen, onClose, onSend, onSaveDraft }) {
 }
 
 
-function CourseMenu({ anchorRef, visible, onSelect, close }) {
+function CourseMenu({ anchorRef, visible, onSelect, close, courseOptions = [] }) {
     const menuRef = useRef(null);
 
     useEffect(() => {
@@ -342,24 +574,35 @@ function CourseMenu({ anchorRef, visible, onSelect, close }) {
     if (!visible) return null;
 
     return (
-        <ul ref={menuRef} className="dropdown-menu course-dropdown" role="menu">
-            {courseOptions.map((c) => (
+        <ul 
+            ref={menuRef} 
+            className="dropdown-menu course-dropdown" 
+            role="menu"
+            style={{
+                maxHeight: '200px',
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                scrollbarWidth: 'thin',
+                scrollbarColor: '#888 #f1f1f1'
+            }}
+        >
+            {courseOptions.map((c, index) => (
                 <li
-                    key={c.id}
+                    key={c.id || `course-${index}`}
                     role="menuitem"
                     onClick={() => {
                         onSelect(c);
                         close();
                     }}
                 >
-                    [{c.code}]{c.name}
+                    {c.name}
                 </li>
             ))}
         </ul>
     );
 }
 
-function FileMenu({ anchorRef, visible, onSelect, close }) {
+function FileMenu({ anchorRef, visible, onSelect, close, fileOptions = [] }) {
     const menuRef = useRef(null);
 
     useEffect(() => {
@@ -427,8 +670,10 @@ function MoreMenu({ onBatchDownload, onBatchRating, anchorRef, close }) {
     );
 }
 
-const GradingPopup = ({ isOpen, onClose }) => {
+const GradingPopup = ({ isOpen, onClose, submissionId, refreshCallback }) => {
+    const { user } = useAuth();
     const [score, setScore] = useState(80);
+    const [comments, setComments] = useState('');
 
     if (!isOpen) return null;
 
@@ -440,6 +685,27 @@ const GradingPopup = ({ isOpen, onClose }) => {
 
     const handlePopupClick = (e) => {
         e.stopPropagation();
+    };
+
+    const handlePublish = async () => {
+        if (!submissionId) {
+            alert('No submission ID available');
+            return;
+        }
+
+        try {
+            const result = await submitScore(submissionId, score, comments, user, refreshCallback);
+            
+            if (result.success) {
+                alert('Grade submitted successfully!');
+                onClose();
+            } else {
+                alert(`Failed to submit grade: ${result.message}`);
+            }
+        } catch (error) {
+            console.error('Error submitting grade:', error);
+            alert('An error occurred while submitting the grade');
+        }
     };
 
 
@@ -483,7 +749,11 @@ const GradingPopup = ({ isOpen, onClose }) => {
                 </div>
                 <div className="comments-section">
                     <span>Comments</span>
-                    <textarea placeholder="Add your comments here..."></textarea>
+                    <textarea 
+                        placeholder="Add your comments here..."
+                        value={comments}
+                        onChange={(e) => setComments(e.target.value)}
+                    ></textarea>
                     <div className="ai-comments">
                         <img src="/icons/grading/ai_comments.png" alt="AI" />
                         <button className="ai-comments-button">AI Comments</button>
@@ -506,7 +776,7 @@ const GradingPopup = ({ isOpen, onClose }) => {
                                         return;
                                     }
                                     // Handle the file upload here
-                                    console.log('File selected:', files[0].name);
+
                                 }
                             }}
                         />
@@ -516,7 +786,7 @@ const GradingPopup = ({ isOpen, onClose }) => {
                 </div>
                 <div className="popup-footer">
                     <button className="cancel" onClick={onClose}>Cancel</button>
-                    <button className="publish">Publish</button>
+                    <button className="publish" onClick={handlePublish}>Publish</button>
                 </div>
             </div>
         </div>
@@ -719,7 +989,7 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
     };
 
     return (
-        <div className="chat-modal-overlay" onClick={(e) => { console.log('ChatModal overlay clicked'); onClose(); }}>
+        <div className="chat-modal-overlay" onClick={(e) => { onClose(); }}>
             <div className="chat-modal" onClick={handlePopupClick} style={{ pointerEvents: 'auto' }}>
                 <div className="chat-header" onClick={(e) => e.stopPropagation()}>
                     <div className="chat-user-info">
@@ -749,9 +1019,8 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                     <div className="chat-messages" ref={containerRef}>
                         {messages.length === 0 ? (
                             <div className="flex-1 flex flex-col items-start text-left mb-8 ml-3 justify-end">
-                                <h1 className="text-2xl font-bold">Welcome back, {user?.name}! 👋</h1>
                                 <p className="text-sm text-gray-500 mt-2">
-                                    Every small step forward brings you closer to your big dream.
+                                    This is the beginning of your direct message with the student.
                                 </p>
                             </div>
                         ) : (
@@ -853,12 +1122,12 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                                 }}
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    console.log('Textarea clicked!');
+
                                 }}
                                 onFocus={(e) => {
-                                    console.log('Textarea focused!');
+
                                 }}
-                                placeholder="Ask AI anything..."
+                                placeholder=" Message General"
                                 rows={3}
                                 style={{
                                     cursor: 'text',
@@ -891,8 +1160,8 @@ const ChatModal = ({ isOpen, onClose, studentName, studentEmail }) => {
     );
 };
 
-const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
-    console.log('ReviewModal render:', { isOpen, studentName, studentEmail });
+const ReviewModal = ({ isOpen, onClose, studentName, studentEmail, submissionId, refreshCallback }) => {
+    const { user } = useAuth();
 
     const [score, setScore] = useState(80);
     const [comments, setComments] = useState('');
@@ -945,17 +1214,32 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
 
     const handleAutoGrade = () => {
         // Auto grade functionality - placeholder for now
-        console.log('Auto grade clicked');
+
     };
 
-    const handlePublish = () => {
-        // Publish functionality
-        console.log('Publishing review with score:', score, 'and comments:', comments);
-        onClose();
+    const handlePublish = async () => {
+        if (!submissionId) {
+            alert('No submission ID available');
+            return;
+        }
+
+        try {
+            const result = await submitScore(submissionId, score, comments, user, refreshCallback);
+            
+            if (result.success) {
+                alert('Grade submitted successfully!');
+                onClose();
+            } else {
+                alert(`Failed to submit grade: ${result.message}`);
+            }
+        } catch (error) {
+            console.error('Error submitting grade:', error);
+            alert('An error occurred while submitting the grade');
+        }
     };
 
     return (
-        <div className="review-modal-overlay" onClick={(e) => { console.log('ReviewModal overlay clicked'); onClose(); }}>
+        <div className="review-modal-overlay" onClick={(e) => { onClose(); }}>
             <div className="review-modal" onClick={handlePopupClick} style={{ pointerEvents: 'auto' }}>
                 <div className="review-header" onClick={(e) => e.stopPropagation()}>
                     <h2>Review Score</h2>
@@ -1002,7 +1286,7 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                                 max="100"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    console.log('Score input clicked!');
+
                                 }}
                                 style={{
                                     cursor: 'text',
@@ -1024,7 +1308,7 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
                                 placeholder="Add your comments here..."
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    console.log('Comments textarea clicked!');
+
                                 }}
                                 style={{
                                     cursor: 'text',
@@ -1082,15 +1366,30 @@ const ReviewModal = ({ isOpen, onClose, studentName, studentEmail }) => {
 
 
 
-const CommentDropdown = ({ onClose }) => {
+const CommentDropdown = ({ onClose, submissionId, user, refreshCallback }) => {
     const [comment, setComment] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const handleSubmit = () => {
-        if (comment.trim()) {
-            console.log('Adding comment:', comment);
-            // save comment to backend here using API call
-            setComment('');
-            onClose();
+    const handleSubmit = async () => {
+        if (comment.trim() && submissionId && user) {
+            setIsSubmitting(true);
+            try {
+                // Call submitScore to update comments only (no score)
+                const result = await submitScore(submissionId, '', comment.trim(), user, refreshCallback);
+                
+                if (result.success) {
+                    alert('Comment submitted successfully!');
+                    setComment('');
+                    onClose();
+                } else {
+                    alert(`Failed to submit comment: ${result.message}`);
+                }
+            } catch (error) {
+                console.error('Error submitting comment:', error);
+                alert('Failed to submit comment. Please try again.');
+            } finally {
+                setIsSubmitting(false);
+            }
         }
     };
 
@@ -1119,9 +1418,9 @@ const CommentDropdown = ({ onClose }) => {
                     <button
                         className="submit-comment-btn"
                         onClick={handleSubmit}
-                        disabled={!comment.trim()}
+                        disabled={!comment.trim() || isSubmitting}
                     >
-                        Submit
+                        {isSubmitting ? 'Submitting...' : 'Submit'}
                     </button>
                 </div>
             </div>
@@ -1196,12 +1495,12 @@ const ScoringDropdown = ({ onClose }) => {
     );
 };
 
-const ScoringBar = ({ isOpen, onClose, onAskAI, isAskAIOpen, isScoringDropdownOpen, setIsScoringDropdownOpen, isCommentDropdownOpen, setIsCommentDropdownOpen }) => {
+const ScoringBar = ({ isOpen, onClose, onAskAI, isAskAIOpen, isScoringDropdownOpen, setIsScoringDropdownOpen, isCommentDropdownOpen, setIsCommentDropdownOpen, submissionId, user, refreshCallback }) => {
     const [message, setMessage] = useState('');
 
     const handleSend = () => {
         if (message.trim()) {
-            console.log('Sending message:', message);
+
             setMessage('');
             onClose();
         }
@@ -1229,8 +1528,6 @@ const ScoringBar = ({ isOpen, onClose, onAskAI, isAskAIOpen, isScoringDropdownOp
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [isOpen, onClose]);
-
-    console.log('ScoringBar render - isOpen:', isOpen);
 
     if (!isOpen) return null;
 
@@ -1290,6 +1587,9 @@ const ScoringBar = ({ isOpen, onClose, onAskAI, isAskAIOpen, isScoringDropdownOp
             {isCommentDropdownOpen && (
                 <CommentDropdown
                     onClose={() => setIsCommentDropdownOpen(false)}
+                    submissionId={submissionId}
+                    user={user}
+                    refreshCallback={refreshCallback}
                 />
             )}
         </div>
@@ -1312,48 +1612,148 @@ const Grading = () => {
     const [isAskAIDropdownOpen, setIsAskAIDropdownOpen] = useState(false);
     const [isScoringDropdownOpen, setIsScoringDropdownOpen] = useState(false);
     const [isCommentDropdownOpen, setIsCommentDropdownOpen] = useState(false);
-    const [menuOpen, setMenuOpen] = useState(false);
     const [assignmentData, setAssignmentData] = useState([]);
+    const [coursesData, setCoursesData] = useState([]);
+    const [currentCourseIndex, setCurrentCourseIndex] = useState(0);
+    const [submissionFiles, setSubmissionFiles] = useState([]);
+    const [pdfUrl, setPdfUrl] = useState(null);
     const [notifyOpen, setNotifyOpen] = useState(false);
     const [downloadOpen, setDownloadOpen] = useState(false);
     //const moreBtnRef = useRef(null);
     const { user } = useAuth();
-    const VITE_API_DOMAIN_NAME = import.meta.env.VITE_API_DOMAIN_NAME;
 
-    // Function to fetch assignment data from API
-    const fetchAssignmentData = async () => {
+    // Submit score for an assignment submission
+    const submitScore = async (submissionId, score, comments = '') => {
         try {
-            // Fetch assignment data from API. Need to update the course id
-            const response = await axios.get(`${VITE_API_DOMAIN_NAME}/assignment/selectByCourseId/1`, {
+            const response = await axios.put(
+                `${VITE_API_DOMAIN_NAME}/assignmentSubmission/update`,
+                {
+                    id: submissionId,
+                    grade: score,
+                    comment: comments
+                },
+                {
+                    headers: {
+                        token: user.accessToken,
+                        'X-Timezone': 'America/New_York',
+                    }
+                }
+            );
+            
+            if (response.data.success) {
+                return {
+                    success: true,
+                    message: 'Score submitted successfully',
+                    data: response.data.data
+                };
+            } else {
+                throw new Error(response.data.message || 'Failed to submit score');
+            }
+        } catch (error) {
+            console.error(`Error submitting score for submission ${submissionId}:`, error);
+            return {
+                success: false,
+                message: error.response?.data?.message || error.message || 'Failed to submit score',
+                error: error
+            };
+        }
+    };
+
+    // Function to fetch all courses from API
+    const fetchAllCourses = async () => {
+        try {
+            const response = await axios.get(`${VITE_API_DOMAIN_NAME}/course/selectAll?teacherId=${user.id}`, {
                 headers: {
                     'token': user.accessToken,
                     'X-Timezone': 'America/New_York'
                 }
             });
-            // console.log('Full response:', response.data);
-
-            // Extract assignments from the nested structure
-            let allAssignments = [];
-            if (response.data.data && Array.isArray(response.data.data)) {
-                // Flatten the assignments from all course content sections
-                allAssignments = response.data.data.flatMap(courseContent =>
-                    courseContent.assignments || []
-                );
+            
+            // Extract courses from the response
+            let allCourses = [];
+            if (response.data && response.data.data && Array.isArray(response.data.data)) {
+                allCourses = response.data.data;
+            } else if (Array.isArray(response.data)) {
+                allCourses = response.data;
             } else {
-                console.error('Unexpected response structure:', response.data);
+                console.error('Unexpected courses response structure:', response.data);
                 return [];
             }
+            
+            // Format courses for courseOptions
+            const formattedCourses = allCourses.map(course => ({
+                id: course.id,
+                code: course.courseCode || `COURSE${course.id}`,
+                name: course.name || `Course ${course.id}`
+            }));
+            return formattedCourses;
+        } catch (error) {
+            console.error('Error fetching courses:', error);
+            return [];
+        }
+    };
 
-            console.log('All assignments:', allAssignments);
+    // Function to fetch assignment data from API for all courses
+    const fetchAssignmentData = async (courses = []) => {
+        try {
+            // If no courses provided, use coursesData
+            const coursesToFetch = courses.length > 0 ? courses : coursesData;
+            
+            if (coursesToFetch.length === 0) {
 
-            // Extract only id, description, and title from the assignments
+                return [];
+            }
+            
+            // Fetch assignments for all courses
+            const allAssignmentsPromises = coursesToFetch.map(async (course) => {
+                try {
+                    const response = await axios.get(`${VITE_API_DOMAIN_NAME}/assignment/selectByCourseId/${course.id}`, {
+                        headers: {
+                            'token': user.accessToken,
+                            'X-Timezone': 'America/New_York'
+                        }
+                    });
+                    
+                    // Extract assignments from the nested structure for this course
+                    let courseAssignments = [];
+                    if (response.data.data && Array.isArray(response.data.data)) {
+                        courseAssignments = response.data.data.flatMap(courseContent =>
+                            courseContent.assignments || []
+                        );
+                    } else {
+                        console.error(`Unexpected response structure for course ${course.id}:`, response.data);
+                        return [];
+                    }
+                    
+                    // Add course information to each assignment
+                    return courseAssignments.map(assignment => ({
+                        ...assignment,
+                        courseId: course.id,
+                        courseCode: course.code,
+                        courseName: course.name
+                    }));
+                } catch (courseError) {
+                    console.error(`Error fetching assignments for course ${course.id}:`, courseError);
+                    return [];
+                }
+            });
+            
+            const allCourseAssignments = await Promise.all(allAssignmentsPromises);
+            const allAssignments = allCourseAssignments.flat();
+
+
+
+            // Extract only id, description, title, and course info from the assignments
             const filteredData = allAssignments.map(assignment => ({
                 id: assignment.id,
                 description: assignment.description,
-                title: assignment.title
+                title: assignment.title,
+                courseId: assignment.courseId,
+                courseCode: assignment.courseCode,
+                courseName: assignment.courseName
             }));
 
-            // console.log('Filtered data:', filteredData);
+
 
             // Fetch submission records for each assignment
             const assignmentsWithSubmissions = await Promise.all(
@@ -1368,7 +1768,7 @@ const Grading = () => {
                                 }
                             }
                         );
-                        // console.log(`Submissions for assignment ${assignment.id}:`, submissionResponse.data);
+
 
                         // Check if submission response has the expected structure
                         let submissionsArray = [];
@@ -1377,7 +1777,7 @@ const Grading = () => {
                         } else if (Array.isArray(submissionResponse.data)) {
                             submissionsArray = submissionResponse.data;
                         } else {
-                            console.log(`No submissions or unexpected structure for assignment ${assignment.id}:`, submissionResponse.data);
+
                             submissionsArray = [];
                         }
 
@@ -1423,9 +1823,9 @@ const Grading = () => {
                     }
                 })
             );
-
+            console.log(assignmentsWithSubmissions)
             setAssignmentData(assignmentsWithSubmissions);
-            console.log('Filtered data with submissions:', assignmentsWithSubmissions);
+
             return assignmentsWithSubmissions;
         } catch (error) {
             console.error('Error fetching assignment data:', error);
@@ -1433,94 +1833,341 @@ const Grading = () => {
         }
     };
 
+    // Fetch submission files for a specific submission
+    const fetchSubmissionFiles = async (submissionId) => {
+        try {
+            const response = await axios.get(
+                `${VITE_API_DOMAIN_NAME}/submissionFile/selectAll?id=${submissionId}`,
+                {
+                    headers: {
+                        token: user.accessToken,
+                        'X-Timezone': 'America/New_York'
+                    }
+                }
+            );
+            
+            return response.data.data || [];
+        } catch (error) {
+            console.error(`Error fetching submission files for submission ${submissionId}:`, error);
+            return [];
+        }
+    };
+
+    // Convert base64 string back to PDF blob
+    const base64ToPdfBlob = (base64String) => {
+        try {
+            // Remove data URL prefix if present
+            const base64Data = base64String.replace(/^data:application\/pdf;base64,/, '');
+            
+            // Convert base64 to binary
+            const binaryString = atob(base64Data);
+            const bytes = new Uint8Array(binaryString.length);
+            
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            
+            // Create PDF blob
+            const pdfBlob = new Blob([bytes], { type: 'application/pdf' });
+
+            
+            return pdfBlob;
+        } catch (error) {
+            console.error('Error converting base64 to PDF blob:', error);
+            return null;
+        }
+    };
+
+    // Fetch PDF content using fetch API and handle base64 directly
+    const fetchPdfContent = async (filePath) => {
+        if (!filePath) {
+            return null;
+        }
+        
+        try {
+            const response = await fetch(
+                `${VITE_API_DOMAIN_NAME}/common/readFile?filePath=${encodeURIComponent(filePath)}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'token': user.accessToken,
+                        'X-Timezone': 'America/New_York'
+                    }
+                }
+            );
+        
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const contentType = response.headers.get('content-type');
+            
+            let base64Data;
+            let actualContentType = 'application/pdf'; // default
+            
+            if (contentType && contentType.includes('application/json')) {
+                const jsonData = await response.json();
+                
+                base64Data = jsonData.data || jsonData.content || jsonData;
+                
+                if (jsonData.contentType) {
+                    actualContentType = jsonData.contentType;
+                } else if (jsonData.type) {
+                    actualContentType = jsonData.type;
+                }
+            } else {
+                if (contentType && contentType.includes('image/')) {
+                    actualContentType = contentType.split(';')[0];
+                } else if (contentType && contentType.includes('application/pdf')) {
+                    actualContentType = 'application/pdf';
+                } else {
+                    // Unknown content type, assume PDF
+                }
+                
+                const arrayBuffer = await response.arrayBuffer();
+                
+                if (arrayBuffer.byteLength === 0) {
+                    throw new Error('Empty file received');
+                }
+                
+                // For PDFs, we'll store the arrayBuffer directly for blob creation
+                // For images, convert to base64 as before
+                if (actualContentType.startsWith('image/')) {
+                    const bytes = new Uint8Array(arrayBuffer);
+                    const blob = new Blob([bytes], { type: actualContentType });
+                    base64Data = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            const dataUrl = reader.result;
+                            const base64Part = dataUrl.split(',')[1];
+                            resolve(base64Part);
+                        };
+                        reader.onerror = reject;
+                        reader.readAsDataURL(blob);
+                    });
+                } else {
+                    // For PDFs, convert arrayBuffer to base64 for data URL fallback
+                    const bytes = new Uint8Array(arrayBuffer);
+                    let binaryString = '';
+                    for (let i = 0; i < bytes.length; i++) {
+                        binaryString += String.fromCharCode(bytes[i]);
+                    }
+                    base64Data = btoa(binaryString);
+                    
+                    // Store the arrayBuffer for proper blob creation
+                    window.pdfArrayBuffer = arrayBuffer; // Temporary storage for blob creation
+                }
+            }
+        
+        // Validate actual file content to determine correct content type
+        // Check if the base64 data is actually a PDF (starts with %PDF)
+        let validatedContentType = actualContentType;
+        try {
+            const decodedStart = atob(base64Data.substring(0, 20));
+            
+            if (decodedStart.startsWith('%PDF')) {
+                validatedContentType = 'application/pdf';
+            } else if (decodedStart.startsWith('\x89PNG')) {
+                validatedContentType = 'image/png';
+            } else if (decodedStart.startsWith('\xFF\xD8\xFF')) {
+                validatedContentType = 'image/jpeg';
+            } else if (decodedStart.startsWith('GIF8')) {
+                validatedContentType = 'image/gif';
+            }
+        } catch (error) {
+            console.error('Error validating file content:', error);
+        }
+        
+        // Create data URL with the validated content type
+        const dataUrl = `data:${validatedContentType};base64,${base64Data}`;
+        
+        // Create blob with the validated content type
+        let blob = null;
+        let blobUrl = null;
+        
+        if (validatedContentType === 'application/pdf') {
+            // Use the stored arrayBuffer for proper PDF blob creation
+            if (window.pdfArrayBuffer) {
+                blob = new Blob([window.pdfArrayBuffer], { type: 'application/pdf' });
+                blobUrl = URL.createObjectURL(blob);
+                // Clean up temporary storage
+                delete window.pdfArrayBuffer;
+            } else {
+                // Fallback to base64 method if arrayBuffer not available
+                blob = base64ToPdfBlob(base64Data);
+                blobUrl = blob ? URL.createObjectURL(blob) : null;
+            }
+        } else {
+            // For images, create blob directly from base64
+            const binaryString = atob(base64Data);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            blob = new Blob([bytes], { type: validatedContentType });
+            blobUrl = URL.createObjectURL(blob);
+        }
+        
+        return { 
+            blobUrl, 
+            dataUrl, 
+            blob, 
+            base64: base64Data,
+            contentType: validatedContentType,  // Use validated content type
+            isImage: validatedContentType.startsWith('image/'),
+            isPdf: validatedContentType === 'application/pdf'
+        };
+        } catch (error) {
+            console.error('Error fetching PDF content:', error);
+            return null;
+        }
+    };
+    
+    // Download PDF file using the same approach
+    const downloadPdfFile = async (filePath, fileName = null) => {
+        if (!filePath) return;
+        
+        try {
+            const response = await fetch(
+                `${VITE_API_DOMAIN_NAME}/common/readFile?filePath=${encodeURIComponent(filePath)}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'token': user.accessToken,
+                        'X-Timezone': 'America/New_York'
+                    }
+                }
+            );
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || filePath.split('/').pop() || 'downloaded-file.pdf';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            console.log('File downloaded successfully:', fileName || filePath);
+        } catch (error) {
+            console.error('Error downloading PDF file:', error);
+        }
+    };
+
     // Fetch data when component mounts
     useEffect(() => {
-        fetchAssignmentData();
+        const loadData = async () => {
+            const courses = await fetchAllCourses();
+            setCoursesData(courses);
+            
+            // Set the first course as current if available
+            if (courses.length > 0 && !currentCourse) {
+                setCurrentCourse({ id: courses[0].id, name: courses[0].name });
+                setCurrentCourseIndex(0);
+            }
+            
+            // Fetch assignments for all courses
+            await fetchAssignmentData(courses);
+        };
+        
+        loadData();
     }, []);
 
-    // Original static data - commented out
-    // const GradingStudentList = [
-    //     {
-    //         id: 1,
-    //         student_profile: "/icons/grading/avatar_base.png",
-    //         student_name: "Mia Watson",
-    //         student_email: "mia@mercure.studio",
-    //         isSubmitted: true,
-    //         isCorrected: true
-    //     },
-    //     {
-    //         id: 2,
-    //         student_profile: "/icons/grading/avatar_base.png",
-    //         student_name: "Mia Watson",
-    //         student_email: "mia@mercure.studio",
-    //         isSubmitted: false,
-    //         isCorrected: true
-    //     },
-    //     {
-    //         id: 3,
-    //         student_profile: "/icons/grading/avatar_base.png",
-    //         student_name: "Mia Watson",
-    //         student_email: "mia@mercure.studio",
-    //         isSubmitted: true,
-    //         isCorrected: true
-    //     },
-    //     {
-    //         id: 4,
-    //         student_profile: "/icons/grading/avatar_base.png",
-    //         student_name: "Mia Watson",
-    //         student_email: "mia@mercure.studio",
-    //         isSubmitted: true,
-    //         isCorrected: true
-    //     },
-    //     {
-    //         id: 5,
-    //         student_profile: "/icons/grading/avatar_base.png",
-    //         student_name: "Mia Watson",
-    //         student_email: "mia@mercure.studio",
-    //         isSubmitted: false,
-    //         isCorrected: false
-    //     },
-    //     {
-    //         id: 6,
-    //         student_profile: "/icons/grading/avatar_base.png",
-    //         student_name: "Mia Watson",
-    //         student_email: "mia@mercure.studio",
-    //         isSubmitted: true,
-    //         isCorrected: false
-    //     },
-    //     {
-    //         id: 7,
-    //         student_profile: "/icons/grading/avatar_base.png",
-    //         student_name: "Mia Watson",
-    //         student_email: "mia@mercure.studio",
-    //         isSubmitted: true,
-    //         isCorrected: false
-    //     },
-    //     {
-    //         id: 8,
-    //         student_profile: "/icons/grading/avatar_base.png",
-    //         student_name: "Mia Watson",
-    //         student_email: "mia@mercure.studio",
-    //         isSubmitted: false,
-    //         isCorrected: false
-    //     }
-    // ]
-
-    // Generate GradingStudentList from API data
-    const GradingStudentList = assignmentData.flatMap(assignment =>
-        assignment.submissions.map(submission => ({
+    // Generate assignment options using course data (id, name) - ignoring code field
+    const assignmentOptions = coursesData.map(course => ({
+        id: course.id,
+        code: course.code,
+        name: course.name
+    }));
+    
+    // Generate dynamic fileOptions based on assignments for the selected course
+    const dynamicFileOptions = useMemo(() => {
+        return assignmentData
+            .filter(assignment => currentCourse ? assignment.courseId === currentCourse.id : false)
+            .map(assignment => ({
+                id: assignment.id,
+                label: assignment.title || `Assignment ${assignment.id}`
+            }));
+    }, [assignmentData, currentCourse]);
+    
+    // Set the first assignment as current file type when dynamic file options change
+    useEffect(() => {
+        if (dynamicFileOptions.length > 0) {
+            // Only update if there's no current file type, or if the current file type is not in the new options
+            const currentFileInOptions = dynamicFileOptions.some(option => 
+                currentFileType && option.id === currentFileType.id
+            );
+            
+            if (!currentFileType || !currentFileInOptions) {
+                setCurrentFileType(dynamicFileOptions[0]);
+            }
+        } else if (dynamicFileOptions.length === 0 && currentFileType && !fileOptions.some(f => f.id === currentFileType.id)) {
+            // Fallback to static fileOptions if no assignments available and current type is not in static options
+            setCurrentFileType(fileOptions[0]);
+        }
+    }, [dynamicFileOptions]);
+    
+    // Generate GradingStudentList from API data, filtered by currently selected assignment
+    const GradingStudentList = useMemo(() => {
+        if (!currentFileType || !currentCourse) {
+            return [];
+        }
+        
+        // Find the specific assignment that matches the selected file (assignment)
+        const selectedAssignment = assignmentData.find(assignment => 
+            assignment.id === currentFileType.id && assignment.courseId === currentCourse.id
+        );
+        
+        if (!selectedAssignment || !selectedAssignment.submissions) {
+            return [];
+        }
+        
+        // Return submissions for the selected assignment only
+        return selectedAssignment.submissions.map(submission => ({
             id: submission.id || submission.submissionId,
             student_profile: "/icons/grading/avatar_base.png",
             student_name: submission.studentName,
             student_email: submission.studentEmail,
             isSubmitted: true, // If there's a submission, it's submitted
             isCorrected: submission.grade !== null && submission.grade !== undefined && submission.grade !== '',
-            // dummy placeholders
-            submitTime: "May 15 · 19:00", // replace with api
-            score: "0/60", // replace with api
-        }))
-    );
+            submitTime: submission.date,
+            score: submission.grade,
+            submissionComment: submission.comment
+        }));
+    }, [assignmentData, currentFileType, currentCourse]);
 
+    // Fetch submission files when an active student is selected
+    useEffect(() => {
+        const fetchFiles = async () => {
+            // console.log(GradingStudentList)
+            // Get the actual student object from the list using the index
+            const selectedStudent = GradingStudentList[activeStudent];
+            
+            if (selectedStudent && selectedStudent.id) {
+                const files = await fetchSubmissionFiles(selectedStudent.id);
+                setSubmissionFiles(files);
+                // Fetch PDF content if files are available
+                if (files.length > 0 && files[0].path) {
+                    const pdfData = await fetchPdfContent(files[0].path);
+                    console.log('PDF data returned:', pdfData);
+                    console.log(pdfData.blobUrl)
+                    setPdfUrl(pdfData);
+                } else {
+                    setPdfUrl(null);
+                }
+            } else {
+                setSubmissionFiles([]);
+                setPdfUrl(null);
+            }
+        };
+        
+        fetchFiles();
+    }, [activeStudent, GradingStudentList]);
 
     return (
         <div className="grading-container">
@@ -1532,7 +2179,7 @@ const Grading = () => {
                             className="course-title"
                             onClick={() => setCourseMenuOpen((v) => !v)}
                         >
-                            <h1>[{currentCourse.code}]{currentCourse.name}</h1>
+                            <h1>{currentCourse.name}</h1>
                             <img
                                 className="courses-dropdown-icon"
                                 src="/icons/grading/arrow-down.png"
@@ -1541,7 +2188,13 @@ const Grading = () => {
                             <CourseMenu
                                 anchorRef={courseBtnRef}
                                 visible={courseMenuOpen}
-                                onSelect={(c) => setCurrentCourse(c)}
+                                courseOptions={assignmentOptions}
+                                onSelect={(c) => {
+                                    setCurrentCourse(c);
+                                    const courseIndex = assignmentOptions.findIndex(course => course.id === c.id);
+                                    setCurrentCourseIndex(courseIndex !== -1 ? courseIndex : 0);
+                                    setActiveStudent(0); // Reset to first student when course changes
+                                }}
                                 close={() => setCourseMenuOpen(false)}
                             />
                         </div>
@@ -1565,6 +2218,7 @@ const Grading = () => {
                                     <FileMenu
                                         anchorRef={fileBtnRef}
                                         visible={fileMenuOpen}
+                                        fileOptions={dynamicFileOptions}
                                         onSelect={f => setCurrentFileType(f)}
                                         close={() => setFileMenuOpen(false)}
                                     />
@@ -1573,41 +2227,27 @@ const Grading = () => {
                                 <div className="corrected-box">
                                     <p
                                         className={!isCorrected ? "active" : ""}
-                                        onClick={() => { setIsCorrected(false); setActiveStudent(0) }}
+                                        onClick={() => { 
+                                            setIsCorrected(false); 
+                                            const firstUngradedIndex = GradingStudentList.findIndex(student => student.isCorrected === false);
+                                            setActiveStudent(firstUngradedIndex !== -1 ? firstUngradedIndex : -1);
+                                        }}
                                     >
                                         Ungraded
                                     </p>
                                     <p
                                         className={isCorrected ? "active" : ""}
-                                        onClick={() => { setIsCorrected(true); setActiveStudent(0) }}
+                                        onClick={() => { 
+                                            setIsCorrected(true); 
+                                            const firstGradedIndex = GradingStudentList.findIndex(student => student.isCorrected === true);
+                                            setActiveStudent(firstGradedIndex !== -1 ? firstGradedIndex : -1);
+                                        }}
                                     >
                                         Graded
                                     </p>
                                 </div>
                             </div>
                             <div className="horizontal-divider"></div>
-                            {/* <div className="homework-header">
-                                <h1>Homework</h1>
-                                {isCorrected ? <p>Graded</p> : <p style={{ backgroundColor: "#ED8936" }}>Ungraded</p>}
-                                <div className="spacer" />
-                                <div style={{ position: "relative" }}>
-                                    <img
-                                        ref={moreBtnRef}
-                                        className="cursor-pointer"
-                                        src="/icons/roster/more.png"
-                                        alt="more"
-                                        onClick={() => setMenuOpen((v) => !v)}
-                                    />
-                                    {menuOpen && (
-                                        <MoreMenu
-                                            anchorRef={moreBtnRef}
-                                            close={() => setMenuOpen(false)}
-                                            onBatchDownload={() => 
-                                            onBatchRating={() => 
-                                        />
-                                    )}
-                                </div> 
-                            </div>*/}
                             <div className="grading-body-list-items">
                                 {GradingStudentList.filter((studentItem) => studentItem.isCorrected === isCorrected).map((studentItem, index) => (
                                     <div className={`grading-body-list-item ${activeStudent === index ? "active" : ""}`} key={index} onClick={() => setActiveStudent(index)}>
@@ -1622,8 +2262,12 @@ const Grading = () => {
                                         </div>
                                         <div className="grading-body-list-item-meta">
                                             <span>Submit time: {studentItem.submitTime}</span>
-                                            <span className="meta-spacer" />
-                                            <span>Score: {studentItem.score}</span>
+                                            {studentItem.isCorrected && (
+                                                <>
+                                                    <span className="meta-spacer" />
+                                                    <span>Score: {studentItem.score}</span>
+                                                </>
+                                            )}
                                         </div>
 
                                     </div>
@@ -1653,11 +2297,11 @@ const Grading = () => {
                                 )}
                                 <div className="task-tab">
                                     <h1>Task</h1>
-                                    <p>Homework</p>
+                                    <p>{currentFileType.label}</p>
                                 </div>
                                 <div className="task-tab">
                                     <h1>Submission time</h1>
-                                    <p>2025/03/19 23:59</p>
+                                    <p>{GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].submitTime : 'Loading...'}</p>
                                 </div>
                                 <div className="spacer"></div>
                                 <div className="action-box">
@@ -1689,10 +2333,11 @@ const Grading = () => {
                                 </div>
                             </div>
                             <div className="horizontal-divider"></div>
+                            
                             <div className="grading-student-submission-content">
 
                                 <div className="title-with-scoring-header">
-                                    <h1 className="title-with-scoring-header-title">What is Programming?</h1>
+                                    <h1 className="title-with-scoring-header-title">{currentFileType.label}</h1>
                                     <div className="spacer"></div>
                                     <div className="scoring-button-container">
                                         <div className="scoring-button" onClick={(e) => {
@@ -1718,39 +2363,267 @@ const Grading = () => {
                                             setIsScoringDropdownOpen={setIsScoringDropdownOpen}
                                             isCommentDropdownOpen={isCommentDropdownOpen}
                                             setIsCommentDropdownOpen={setIsCommentDropdownOpen}
+                                            submissionId={GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].id : null}
+                                            user={user}
+                                            refreshCallback={fetchAssignmentData}
                                         />
                                     </div>
                                 </div>
-                                <p>
-                                    In this course, we'll be teaching the concepts of the JavaScript programming language and the cool functions you can use with it in the ProcessingJS library. Before you dig in, here's a brief tour of how we teach programming here on Khan Academy, and how we think you can learn the most.
-                                    Normally, we teach on Khan Academy using videos, but here in programming land, we teach with something we call "talk-throughs". A talk-through is like a video, but it's actually interactive- you can pause at any time if you want to play with the code yourself, and you can spin-off if you want to make your own version of what we made. Here's an animated GIF of a talk-through (there will be sound in the actual talk-throughs!):
-                                </p>
                                 <div className="image-box">
-                                    <img src="/icons/grading/submission-image.png" alt="submission-image" />
+                                    {/* Render PDF/Image content with clean conditional logic */}
+                                    {(() => {
+                                        // If we have PDF/image data loaded
+                                        if (pdfUrl && (pdfUrl.blobUrl || pdfUrl.dataUrl)) {
+                                            return (
+                                                <div style={{ width: '100%', height: '600px', position: 'relative' }}>
+                                                    {/* Debug info */}
+                                                    <div style={{
+                                                        position: 'absolute',
+                                                        top: '5px',
+                                                        right: '5px',
+                                                        backgroundColor: 'rgba(0,0,0,0.7)',
+                                                        color: 'white',
+                                                        padding: '5px',
+                                                        fontSize: '10px',
+                                                        borderRadius: '3px',
+                                                        zIndex: 1000,
+                                                        maxWidth: '200px',
+                                                        wordBreak: 'break-all'
+                                                    }}>
+                                                        Type: {pdfUrl.contentType || 'Unknown'}
+                                                        <br />URL: {pdfUrl.blobUrl ? pdfUrl.blobUrl.substring(0, 20) + '...' : 'No URL'}
+                                                    </div>
+
+                                                    {/* Display content based on type */}
+                                                    {pdfUrl.isImage ? (
+                                                        <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                                                            <img
+                                                                src={pdfUrl.dataUrl || pdfUrl.blobUrl}
+                                                                alt="Submission Image"
+                                                                style={{
+                                                                    width: '100%',
+                                                                    height: '100%',
+                                                                    objectFit: 'contain',
+                                                                    border: '1px solid #ccc',
+                                                                    borderRadius: '8px',
+                                                                    backgroundColor: '#fff'
+                                                                }}
+                                                                onError={(e) => {
+                                                                    e.target.style.display = 'none';
+                                                                    const fallback = e.target.nextElementSibling;
+                                                                    if (fallback) fallback.style.display = 'flex';
+                                                                }}
+                                                            />
+                                                            {/* Fallback content for failed image loads */}
+                                                            <div style={{
+                                                                display: 'none',
+                                                                width: '100%',
+                                                                height: '100%',
+                                                                flexDirection: 'column',
+                                                                alignItems: 'center',
+                                                                justifyContent: 'center',
+                                                                border: '1px solid #ccc',
+                                                                borderRadius: '8px',
+                                                                backgroundColor: '#f8f9fa',
+                                                                color: '#666',
+                                                                gap: '15px',
+                                                                padding: '20px'
+                                                            }}>
+                                                                <div style={{ fontSize: '18px', fontWeight: 'bold' }}>Image Preview Not Available</div>
+                                                                <div style={{ fontSize: '14px', textAlign: 'center' }}>The image could not be displayed. It might be corrupted or in an unsupported format.</div>
+                                                                <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                                                                    <button 
+                                                                        onClick={() => window.open(pdfUrl.blobUrl || pdfUrl.dataUrl, '_blank')}
+                                                                        style={{
+                                                                            padding: '10px 20px',
+                                                                            backgroundColor: '#007bff',
+                                                                            color: 'white',
+                                                                            border: 'none',
+                                                                            borderRadius: '5px',
+                                                                            cursor: 'pointer',
+                                                                            fontSize: '14px'
+                                                                        }}
+                                                                    >
+                                                                        Try Opening in New Tab
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                                                            {/* Debug info for PDF */}
+                                                            <div style={{
+                                                                position: 'absolute',
+                                                                top: '5px',
+                                                                left: '5px',
+                                                                backgroundColor: 'rgba(0,0,0,0.7)',
+                                                                color: 'white',
+                                                                padding: '5px',
+                                                                fontSize: '10px',
+                                                                borderRadius: '3px',
+                                                                zIndex: 1000
+                                                            }}>
+                                                            </div>
+                                                            
+                                                            {/* PDF.js-based PDF viewer */}
+                                                            <PDFViewer 
+                                                                pdfData={pdfUrl}
+                                                                style={{
+                                                                    width: '100%',
+                                                                    height: '100%',
+                                                                    border: '1px solid #ccc',
+                                                                    borderRadius: '8px',
+                                                                    backgroundColor: '#fff',
+                                                                    overflow: 'auto'
+                                                                }}
+                                                            />
+                                                            
+                                                            {/* Fallback buttons if embed doesn't work */}
+                                                            <div style={{
+                                                                position: 'absolute',
+                                                                bottom: '10px',
+                                                                right: '10px',
+                                                                display: 'flex',
+                                                                gap: '10px',
+                                                                zIndex: 1000
+                                                            }}>
+                                                                <button 
+                                                                    onClick={() => window.open(pdfUrl.blobUrl, '_blank')}
+                                                                    style={{
+                                                                        padding: '8px 16px',
+                                                                        backgroundColor: '#007bff',
+                                                                        color: 'white',
+                                                                        border: 'none',
+                                                                        borderRadius: '4px',
+                                                                        cursor: 'pointer',
+                                                                        fontSize: '12px',
+                                                                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                                                                    }}
+                                                                >
+                                                                    Open in New Tab
+                                                                </button>
+                                                                <button 
+                                                                    onClick={() => downloadPdfFile(submissionFiles[0]?.path)}
+                                                                    style={{
+                                                                        padding: '8px 16px',
+                                                                        backgroundColor: '#28a745',
+                                                                        color: 'white',
+                                                                        border: 'none',
+                                                                        borderRadius: '4px',
+                                                                        cursor: 'pointer',
+                                                                        fontSize: '12px',
+                                                                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                                                                    }}
+                                                                >
+                                                                    Download
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        }
+                                        
+                                        // If we have submission files but no loaded data yet
+                                        if (submissionFiles.length > 0 && submissionFiles[0]?.path) {
+                                            return (
+                                                <div style={{ 
+                                                    width: '100%', 
+                                                    height: '600px', 
+                                                    display: 'flex', 
+                                                    flexDirection: 'column',
+                                                    alignItems: 'center', 
+                                                    justifyContent: 'center',
+                                                    backgroundColor: '#f5f5f5',
+                                                    borderRadius: '8px',
+                                                    color: '#666',
+                                                    gap: '10px',
+                                                    padding: '20px'
+                                                }}>
+                                                    <p>Loading PDF...</p>
+                                                    <p style={{ fontSize: '12px' }}>File: {submissionFiles[0]?.path?.split('/').pop() || 'Unknown file'}</p>
+                                                    <div style={{ display: 'flex', gap: '10px' }}>
+                                                        <button 
+                                                            onClick={() => downloadPdfFile(submissionFiles[0]?.path)}
+                                                            style={{
+                                                                padding: '8px 16px',
+                                                                backgroundColor: '#007bff',
+                                                                color: 'white',
+                                                                border: 'none',
+                                                                borderRadius: '4px',
+                                                                cursor: 'pointer',
+                                                                fontSize: '14px'
+                                                            }}
+                                                        >
+                                                            Download PDF
+                                                        </button>
+                                                        <button 
+                                                            onClick={async () => {
+                                                                const pdfData = await fetchPdfContent(submissionFiles[0].path);
+                                                                if (pdfData && pdfData.dataUrl) {
+                                                                    window.open(pdfData.dataUrl, '_blank');
+                                                                }
+                                                            }}
+                                                            style={{
+                                                                padding: '8px 16px',
+                                                                backgroundColor: '#28a745',
+                                                                color: 'white',
+                                                                border: 'none',
+                                                                borderRadius: '4px',
+                                                                cursor: 'pointer',
+                                                                fontSize: '14px'
+                                                            }}
+                                                        >
+                                                            Open in New Tab
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            );
+                                        }
+                                        
+                                        // Default: No submission file available
+                                        return (
+                                            <div style={{ 
+                                                width: '100%', 
+                                                height: '600px', 
+                                                display: 'flex', 
+                                                alignItems: 'center', 
+                                                justifyContent: 'center',
+                                                backgroundColor: '#f5f5f5',
+                                                borderRadius: '8px',
+                                                color: '#666'
+                                            }}>
+                                                <p>No submission file available</p>
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
-                                <div className="comments-section">
-                                    <h3>Comments</h3>
-                                    <div className="comments-list">
-                                        <div className="comment-item">
-                                            <div className="comment-header">
-                                                <span className="comment-author">Instructor</span>
-                                                <span className="comment-date">2025-01-15 14:30</span>
+                                {GradingStudentList[activeStudent]?.submissionComment && 
+                                 GradingStudentList[activeStudent].submissionComment.trim() !== '' && (
+                                    <div className="comments-section">
+                                        <h3>Comments</h3>
+                                        <div className="comments-list">
+                                            <div className="comment-item">
+                                                <div className="comment-header">
+                                                    <span className="comment-author">Instructor</span>
+                                                    <span className="comment-date">2025-01-15 14:30</span>
+                                                </div>
+                                                <div className="comment-content">
+                                                    <p>{GradingStudentList[activeStudent].submissionComment}</p>
+                                                </div>
                                             </div>
-                                            <div className="comment-content">
-                                                <p>Great work on the programming concepts! Your understanding of JavaScript fundamentals is solid. Consider exploring more advanced topics like closures and promises.</p>
-                                            </div>
-                                        </div>
-                                        <div className="comment-item">
-                                            <div className="comment-header">
-                                                <span className="comment-author">AI Assistant</span>
-                                                <span className="comment-date">2025-01-15 14:25</span>
-                                            </div>
-                                            <div className="comment-content">
-                                                <p>Your code demonstrates good problem-solving skills. The logic is clear and well-structured. Keep practicing with different algorithms to improve your efficiency.</p>
-                                            </div>
+                                            {/* <div className="comment-item">
+                                                <div className="comment-header">
+                                                    <span className="comment-author">AI Assistant</span>
+                                                    <span className="comment-date">2025-01-15 14:25</span>
+                                                </div>
+                                                <div className="comment-content">
+                                                    <p>Your code demonstrates good problem-solving skills. The logic is clear and well-structured. Keep practicing with different algorithms to improve your efficiency.</p>
+                                                </div>
+                                            </div> */}
                                         </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                             <div className="spacer" />
                             <div className="next-page-area">
@@ -1783,11 +2656,13 @@ const Grading = () => {
                     <img src="/icons/grading/horizontal_line.png" alt="divider" />
                     <div className="grading-footer-actions" onClick={() => setIsGradingPopupOpen(true)}>
                         <img src="/icons/ai-helper-white.png" alt="ai-course" />
-                        <p>Ai Course</p>
+                        <p>AI Score</p>
                     </div>
                     <GradingPopup
                         isOpen={isGradingPopupOpen}
                         onClose={() => setIsGradingPopupOpen(false)}
+                        submissionId={GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].id : null}
+                        refreshCallback={fetchAssignmentData}
                     />
                     <NotifyPopup
                         isOpen={notifyOpen}
@@ -1815,6 +2690,8 @@ const Grading = () => {
                             }}
                             studentName={GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].student_name : "Student"}
                             studentEmail={GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].student_email : "student@example.com"}
+                            submissionId={GradingStudentList.length > 0 && GradingStudentList[activeStudent] ? GradingStudentList[activeStudent].id : null}
+                            refreshCallback={fetchAssignmentData}
                         />
                     )}
                 </div>
