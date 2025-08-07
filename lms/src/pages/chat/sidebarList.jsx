@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
+import axios from 'axios';
 import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
 import CreateGroupModal from './creategroupmodal';
 import AutoAssignModal from './AutoAssignModal';
+import { useAuth } from '../../contexts/AuthContext';
 
 /* dummy data for the Members view */
 const DIRECT_MESSAGES = ['Eleanor Pena', 'Cameron Williamson', 'Mia Watson'];
@@ -10,13 +12,32 @@ const STUDENTS = [
   'Eleanor Pena', 'Cameron Williamson', 'Eleanor Pena',
   'Cameron Williamson', 'Eleanor Pena', 'Cameron Williamson',
 ];
-
+const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
 export default function SidebarList({
   chatType,
   setSelectedChatSection,
   setSelectedChatSectionParams,
 }) {
+  const { user } = useAuth();
+  const [courseList, setCourseList] = useState([]);
+  useEffect(() => {
+    const fetchCourseList = async () => {
+      const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
+        headers: {
+            'token': `${user.accessToken}`
+        }
+    });
+      if (response.data.code === "200" || response.data.code === 200) {
+        const transformedCourses = response.data.data.map(course => ({
+          id: course.id,
+          title: course.name,
+        }));
+        setCourseList(transformedCourses);
+      }
+    };
+    fetchCourseList();
+  }, [user]);
   const mode = chatType.toLowerCase();
   console.log('[Sidebar] mode =', mode);
 
@@ -29,6 +50,7 @@ export default function SidebarList({
         mode={mode}
         setSelectedChatSection={setSelectedChatSection}
         setSelectedChatSectionParams={setSelectedChatSectionParams}
+        courseList={courseList}
       />
     </div>
   );
@@ -79,9 +101,9 @@ function ListBody({
   mode,
   setSelectedChatSection,
   setSelectedChatSectionParams,
+  courseList,
 }) {
   const [selected, setSelected] = useState(null);
-
   useEffect(() => setSelected(null), [mode]);
 
   /* modals that belong to the list body */
@@ -114,17 +136,17 @@ function ListBody({
 
           {/* Course Group */}
           <Section title={CHAT_SECTION_MAP.courseGroup.title} addIcon>
-            {['[CS01]Computer Science...', '[CS02]Computer Science...', '[CS03]Computer Science...']
-              .map((label, i) => (
+            {/* {['[CS01]Computer Science...', '[CS02]Computer Science...', '[CS03]Computer Science...'] */}
+            {courseList.map((course, i) => (
                 <Item
                   key={`course-${i}`} id={`course-${i}`}
                   type={CHAT_SECTION_MAP.courseGroup.id}
                   icon={CHAT_SECTION_MAP.courseGroup.icon}
-                  label={label}
+                  label={course.title}
                   selected={selected} setSelected={setSelected}
                   setSelectedChatSection={setSelectedChatSection}
                   setSelectedChatSectionParams={setSelectedChatSectionParams}
-                  label_param={label}
+                  label_param={[course.id, course.title]}
                 />
               ))}
           </Section>
