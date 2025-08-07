@@ -2,7 +2,7 @@ import React, { useImperativeHandle, forwardRef, useState, useRef, useEffect } f
 import { v4 as uuidv4 } from 'uuid';
 import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
-import SelectionToolbar from './commandMenu/selectionToolbar';
+// import SelectionToolbar from './commandMenu/selectionToolbar';
 import { FILE_TYPES } from "../../add-content/course_CRUD_utils";
 
 const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignmentType }, ref) => {
@@ -101,6 +101,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
       case "ol":
         return <ol key={block.id} {...commonProps} className={`${commonProps.className} list-decimal pl-5`} />;
       case "image":
+        console.log(block);
         return (
           <div key={block.id} {...commonProps} className="my-2">
             <img
@@ -538,7 +539,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
                 />
               </div>
             )}
-            {selectionToolbar.show && (
+            {/* {selectionToolbar.show && (
               <div className="relative">
                   <SelectionToolbar
                     onAction={(action) => {
@@ -547,7 +548,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
                     }}
                   />
               </div>
-            )}
+            )} */}
             {renderBlock(block, index)}
             {isPlaceholderVisible(block) && !isReadOnly && (
               <div className="absolute left-8.5 top-2 text-gray-400 pointer-events-none">
