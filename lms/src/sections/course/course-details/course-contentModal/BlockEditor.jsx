@@ -101,6 +101,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
       case "ol":
         return <ol key={block.id} {...commonProps} className={`${commonProps.className} list-decimal pl-5`} />;
       case "image":
+        console.log(block);
         return (
           <div key={block.id} {...commonProps} className="my-2">
             <img

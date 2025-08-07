@@ -38,7 +38,7 @@ export default function FileUploadBox({
   const handleFiles = (files) => {
     const file = files[0];
     if (!file) return;
-
+    const lastBlock = blocks[blocks.length - 1].content.length > 0 ? blocks.length : blocks.length - 1;
     const fileBlock = {
       id: uuidv4(),
       type: isAssignment ? "file" : FILE_TYPES[0],
@@ -46,7 +46,7 @@ export default function FileUploadBox({
       name: file.name,
       size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
       mime: file.type,
-      blockIndex: blocks.length - 1,
+      blockIndex: lastBlock,
     };
 
     const nextTextBlock = {
@@ -56,8 +56,8 @@ export default function FileUploadBox({
     };
 
     const updated = [...blocks];
-    updated.splice(blocks.length - 1, 1, fileBlock);         // replace current block
-    updated.splice(blocks.length, 0, nextTextBlock); // insert new text block
+    updated.splice(lastBlock, 1, fileBlock);         // replace current block
+    updated.splice(lastBlock + 1, 0, nextTextBlock); // insert new text block
     setBlocks(updated);
 
     const newUpload = {
