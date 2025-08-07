@@ -286,7 +286,7 @@ const AddContent = () => {
 
                     handleCourseDetailsContentUpload(courseId, courseContentId, contents, user.id, user.accessToken);
 
-                    handleAssignmentsPerWeekAdd(courseId, courseContentId, courseDetails[i].assignments, user.id, user.accessToken);
+                    handleAssignmentsPerWeekAdd(courseId, courseContentId, courseDetails[i].assignments ?? [], user.id, user.accessToken);
 
                 } catch (err) {
                     console.error(`Error handling section ${i + 1}:`, err);
