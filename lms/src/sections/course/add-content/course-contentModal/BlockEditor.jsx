@@ -79,10 +79,10 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       ref: (el) => {
         blockRefs.current[block.id] = el;
         // if the block is empty, set the content
-        // if (el && el.innerHTML.trim() === '') {
-        //   el.innerHTML = block.content;
-        // }
-        if (el && el.innerHTML !== block.content) {
+        if (el && el.innerHTML.trim() === '') {
+          el.innerHTML = block.content;
+        }
+        if (block.type === 'text' && el && el.innerHTML !== block.content) {
           el.innerHTML = block.content;
         }
       },
@@ -106,6 +106,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       case "ol":
         return <ol key={block.id} {...commonProps} className={`${commonProps.className} list-decimal pl-5`} />;
       case "image":
+        console.log(block);
         return (
           <div key={block.id} {...commonProps} className="my-2">
             <img
