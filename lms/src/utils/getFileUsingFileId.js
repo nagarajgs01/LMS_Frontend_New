@@ -16,9 +16,16 @@ export default async function fetchFileById(fileId, token) {
       const { path: filePath, name: fileName,  } = metaRes.data.data;
   
       // get file
-      const fileRes = await axios.get(`${API_DOMAIN}/common/readFile`, {
-        headers: { token },
-        params: { filePath },
+      // const fileRes = await axios.get(`${API_DOMAIN}/common/readFile`, {
+      //   headers: { token },
+      //   params: { filePath },
+      //   responseType: "arraybuffer",
+      // });
+      const fileRes = await axios.get(`${API_DOMAIN}/files/downloadFileMinIO`, {
+        headers: {
+          'token': token
+        },
+        params: { 'bucket': 'lms-uploads' , 'fileDest': filePath },
         responseType: "arraybuffer",
       });
   

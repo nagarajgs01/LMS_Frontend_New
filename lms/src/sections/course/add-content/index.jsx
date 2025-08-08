@@ -9,7 +9,7 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
 import {
     getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, handleCourseContentDelete, handleCourseInfoContentDelete,
-    handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems, handleAssignmentDelete
+    handleInstructorAdd, handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems, handleAssignmentDelete
 } from "./course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents, handleAssignmentsDelete, handleAssignmentsPerWeekAdd } from "./assignment/assignment_CRUD_utils";
 /*import Assignments from "./assignments";*/
@@ -268,7 +268,7 @@ const AddContent = () => {
             }
 
             const courseId = response.data.data.courseId;
-
+            await handleInstructorAdd(courseId, user.id, user.accessToken);
             await handleCourseContentUpload(courseId, courseInfo.contents, user.id, user.accessToken);
 
             for (let i = 0; i < courseDetails.length; i++) {

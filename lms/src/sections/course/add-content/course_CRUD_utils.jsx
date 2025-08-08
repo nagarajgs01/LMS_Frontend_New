@@ -169,6 +169,23 @@ export const handleCourseAdd = async (courseInfo, token) => {
 
 }
 
+export const handleInstructorAdd = async (courseId, userId, token) => {
+  try {
+    const payload = {
+      courseId: courseId,
+      userId: userId
+    }
+    const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/learn/add`, payload, {
+      headers: {
+        'token': token
+      }
+    });
+    return response;
+  } catch (error) {
+    console.error("Error adding instructor to course:", error);
+  }
+}
+
 export const handleCourseEdit = async (courseId, courseInfo, token) => {
   try {
       const payload = {
