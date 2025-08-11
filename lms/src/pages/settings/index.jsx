@@ -1,6 +1,8 @@
 import styles from "./styles.module.scss";
 import { useState } from "react";
 import { Calendar2, EyeSlash } from 'iconsax-react';
+import CancellationModal from "./cancellationModal";
+import ConfirmCancellation from "./confirmCancellation";
 
 const tabList = ["Account", "Password", "Subscription", "Notifications"];
 
@@ -18,6 +20,8 @@ const Settings = () => {
     weeklySummary: true,
   });
   const [unsubscribeAll, setUnsubscribeAll] = useState(false);
+  const [showCancellationModal, setShowCancellationModal] = useState(false);
+  const [showConfirmCancellationModal, setShowConfirmCancellationModal] = useState(false);
 
   return (
     <div className={styles.settingsPageWrapper}>
@@ -240,7 +244,12 @@ const Settings = () => {
         <div style={{ width: '100%', maxWidth: 680, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           {/* Plan Card */}
           <div style={{ background: '#fff', borderRadius: 15, border: '1px solid #E2E8F0', padding: '2rem', position: 'relative', boxShadow: '0 1px 6px 0 rgba(0,0,0,0.03)' }}>
-            <button style={{ position: 'absolute', top: 24, right: 24, border: '1px solid #CBD5E0', borderRadius: 8, background: '#F7FAFC', color: '#A0AEC0', padding: '0.5rem 1.25rem', fontWeight: 500, cursor: 'pointer' }}>Cancel Subscription</button>
+            <button 
+              onClick={() => setShowCancellationModal(true)}
+              style={{ position: 'absolute', top: 24, right: 24, border: '1px solid #CBD5E0', borderRadius: 8, background: '#F7FAFC', color: '#A0AEC0', padding: '0.5rem 1.25rem', fontWeight: 500, cursor: 'pointer' }}
+            >
+              Cancel Subscription
+            </button>
             <h3 style={{ fontSize: 22, fontWeight: 600, marginBottom: 4 }}>Plan</h3>
             <p style={{ color: '#A0AEC0', fontSize: 16, marginBottom: 24 }}>A look at your subscription and billing information.</p>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, marginBottom: 24 }}>
@@ -310,6 +319,28 @@ const Settings = () => {
             </table>
           </div>
         </div>
+      )}
+      {/* Cancellation Modal */}
+      {showCancellationModal && (
+        <CancellationModal 
+          onClose={() => setShowCancellationModal(false)} 
+          onShowConfirm={() => {
+            setShowCancellationModal(false);
+            setShowConfirmCancellationModal(true);
+          }}
+        />
+      )}
+      {/* Confirm Cancellation Modal */}
+      {showConfirmCancellationModal && (
+        <ConfirmCancellation 
+          onClose={() => setShowConfirmCancellationModal(false)}
+          onConfirm={() => {
+            // Handle the actual cancellation logic here
+            console.log('Subscription cancelled');
+            alert('Your subscription has been cancelled successfully!');
+            setShowConfirmCancellationModal(false);
+          }}
+        />
       )}
     </div>
   );

@@ -107,9 +107,7 @@ const Profile = () => {
             <p className="text-lg text-[rgba(113,128,150,1)]">Manhattan College · Class of 2023</p>
         </div>
         <div className="flex-1"/>
-        <button className="cursor-pointer mr-3 px-4 py-2 border border-[rgba(203,213,224,1)] rounded-lg text-gray-700 hover:bg-gray-100 transition" onClick={() => navigate('/settings')}>
-            Settings
-        </button>
+      
         <button className="cursor-pointer mr-10 px-4 py-2 border border-[rgba(203,213,224,1)] rounded-lg text-gray-700 hover:bg-gray-100 transition" onClick={() => setEditModalOpen(true)}>
             Edit Profile
         </button>

@@ -108,22 +108,23 @@ const EditProfileModal = ({ isOpen, onClose }) => {
       <div className={styles.modalContent}>
         <button className={styles.closeBtn} onClick={onClose}>&times;</button>
         <h2 className="text-2xl font-semibold mb-6">Profile</h2>
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <label className="font-medium">Full Name</label>
-          <input className="border rounded px-3 py-2 bg-gray-100" type="text" value={user?.name || user?.fullName || ""} readOnly />
-          <label className="font-medium">Email</label>
-          <input className="border rounded px-3 py-2 bg-gray-100" type="email" value={user?.email || ""} readOnly />
-          <label className="font-medium">Role</label>
-          <input className="border rounded px-3 py-2 bg-gray-100" type="text" value={user?.role || "Student"} readOnly />
-          <label className="font-medium">Level</label>
-          <input className="border rounded px-3 py-2 bg-gray-100" type="text" value={profileData?.level ?? "Junior"} readOnly />
-          <label className="font-medium">School</label>
-          <input className="border rounded px-3 py-2" type="text" value={profileData?.schoolName ?? "Manhattan College"} onChange={e => handleChange('schoolName', e.target.value)} />
-          <label className="font-medium">Order N</label>
-          <input className="border rounded px-3 py-2 bg-gray-100" type="text" value={profileData?.orderN ?? "8547921"} readOnly />
+        <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
+          <label className="text-[12px] font-lite">Full Name</label>
+          <input className="border rounded-xl text-[12px] ont-lite px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={user?.name || user?.fullName || ""} readOnly />
+          <label className="text-[12px]">Email</label>
+          <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="email" value={user?.email || ""} readOnly />
+          <div className="border-t-2 border-dashed border-gray-300 w-full my-5" />
+          <label className="text-[12px]">Role</label>
+          <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={user?.role || "Student"} readOnly />
+          <label className="text-[12px]">Level</label>
+          <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={profileData?.level ?? "Junior"} readOnly />
+          <label className="text-[12px]">School</label>
+          <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={profileData?.schoolName ?? "Manhattan College"} onChange={e => handleChange('schoolName', e.target.value)} />
+          <label className="text-[12px]">Order N</label>
+          <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={profileData?.orderN ?? "8547921"} readOnly />
           <div className="flex justify-end gap-2 mt-4">
-            <button type="button" className="px-4 py-2 border rounded" onClick={onClose}>Cancel</button>
-            <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded">Save changes</button>
+            <button type="button" className="px-4 py-1 border border-[#CBD5E0] rounded-lg text-[12px] cursor-pointer" onClick={onClose}>Cancel</button>
+            <button type="submit" className="px-4 py-1 bg-[#566FE8] text-white rounded-lg text-[12px] cursor-pointer">Save changes</button>
           </div>
         </form>
       </div>
