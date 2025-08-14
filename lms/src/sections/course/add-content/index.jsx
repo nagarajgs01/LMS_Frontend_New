@@ -395,7 +395,7 @@ const AddContent = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
+                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "Course Name"}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
@@ -432,7 +432,7 @@ const AddContent = () => {
                             value={courseInfo.name}
                             onChange={(e) => updateCourseInfo('name', e.target.value)}
                             onClick={handleClickCourseTitle}
-                            placeholder="[CS01]Computer programming - JavaScript and the web"
+                            placeholder="Course Name"
                             className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
                             rows={1} // dynamically grow height if needed
                         />
@@ -494,16 +494,16 @@ const AddContent = () => {
                         <h3 className={styles.courseContentTitle}>{!isCourseContent ? "Weekly Summary" : "Course Summary"}</h3>
                         <input
                             type="text"
-                            value={!isCourseContent ? courseDetails[activeIndex].title : courseInfo.title}
+                            value={!isCourseContent ? courseDetails[activeIndex].name : courseInfo.name}
                             onChange={(e) => {
                                 if (!isCourseContent) {
-                                    updateCourseDetail(activeIndex, 'title', e.target.value)
+                                    updateCourseDetail(activeIndex, 'name', e.target.value)
                                 } else {
-                                    updateCourseInfo('title', e.target.value)
+                                    updateCourseInfo('name', e.target.value)
                                 }
                             }
                             }
-                            placeholder={!isCourseContent ? "Untitled Page" : "Name your course"}
+                            placeholder={!isCourseContent ? "Untitled Page" : "Course Name"}
                             className={styles.untitledPageInput}
                         />
                         <div className={styles.descriptionWrapper}>

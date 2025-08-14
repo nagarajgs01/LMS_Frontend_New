@@ -4,14 +4,21 @@ import BlockEditor from '../course-contentModal/BlockEditor';
 import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 
 const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode }) => {
-    const [details, setDetails] = useState(null);
+    const [details, setDetails] = useState(initialDetails);
     const [savedBlocks, setSavedBlocks] = useState(
         initialDetails.contents.length > 0 ? initialDetails.contents : null
     );
+    // useEffect(() => {
+    //     setDetails(initialDetails);
+    //     setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
+    // }, [initialDetails]);
     useEffect(() => {
-        setDetails(initialDetails);
-        setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
-    }, [initialDetails]);
+        if (isOpen) {
+            setDetails(initialDetails);
+            setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
+        }
+    }, [isOpen, initialDetails]);
+
     const [fields, setFields] = useState({
         title: '',
         dueTime: '',

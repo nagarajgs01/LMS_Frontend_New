@@ -65,8 +65,8 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
     };
 
     const handleSave = () => {
-        if (!details.title || details.title.trim() === '') {
-            setTitleError("Title is required.");
+        if (!details.name || details.name.trim() === '') {
+            setTitleError("Name is required.");
             return;
         }
 
@@ -108,12 +108,12 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                     {/* Title Input */}
                     <input
                         type="text"
-                        value={details ? details.title : ""}
+                        value={details ? details.name : ""}
                         onChange={(e) => {
-                            handleChange('title', e.target.value);
+                            handleChange('name', e.target.value);
                             if (titleError) setTitleError(""); // clear error while typing
                         }}
-                        placeholder={isCourseContent ? "Name your course" : "Untitled Page"}
+                        placeholder={isCourseContent ? "Course Name" : "Untitled Page"}
                         className={styles.titleInput}
                     />
                     {titleError && (

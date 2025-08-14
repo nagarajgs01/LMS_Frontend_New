@@ -41,7 +41,7 @@ const Course = () => {
                         'token': `${token}`
                     }
                 });
-                console.log("level", user.level);
+                console.log("level", response.data.data);
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => ({
                             id: course.id,

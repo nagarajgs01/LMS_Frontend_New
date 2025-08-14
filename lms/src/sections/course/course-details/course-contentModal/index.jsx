@@ -97,9 +97,9 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                     {/* Title Input */}
                     <input
                         type="text"
-                        value={details.title}
-                        onChange={(e) => handleChange('title', e.target.value)}
-                        placeholder={isCourseContent ? "Name your course" : "Untitled Page"}
+                        value={details.name}
+                        onChange={(e) => handleChange('name', e.target.value)}
+                        placeholder={isCourseContent ? "Course Name" : "Untitled Page"}
                         className={styles.titleInput}
                         readOnly={isReadOnly}
                     />

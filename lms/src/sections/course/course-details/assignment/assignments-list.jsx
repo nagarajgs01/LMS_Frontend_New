@@ -4,7 +4,7 @@ import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
 import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseContent }) => {
-    const [assignments, setAssignments] = useState([]);
+    const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
     const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: 'assignment', contents: [] });
@@ -72,6 +72,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                     className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
                     onClick={() => {
                         setActiveIndex(index);
+                        setInitialDetails(a);
                         openModal();
                     }}
                 >
@@ -91,7 +92,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                 </div>
                 ))}
             </div>
-            <AssignmentModal isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} isViewMode={isViewMode} />
+            <AssignmentModal key={Date.now()} isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} isViewMode={isViewMode} />
         </div>
     );
 };

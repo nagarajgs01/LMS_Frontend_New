@@ -398,16 +398,16 @@ const CourseDetailsPage = () => {
                         <h3 className={styles.courseContentTitle}>{!isCourseContent ? "Weekly Summary" : "Course Summary"}</h3>
                         <input
                             type="text"
-                            value={!isCourseContent ? courseDetails[activeIndex].title : courseInfo.title}
+                            value={!isCourseContent ? courseDetails[activeIndex].name : courseInfo.name}
                             onChange={(e) => {
                                 if (!isCourseContent) {
-                                    updateCourseDetail(activeIndex, 'title', e.target.value)
+                                    updateCourseDetail(activeIndex, 'name', e.target.value)
                                 } else {
-                                    updateCourseInfo('title', e.target.value)
+                                    updateCourseInfo('name', e.target.value)
                                 }
                             }
                             }
-                            placeholder={!isCourseContent ? "Untitled Page" : "Name your course"}
+                            placeholder={!isCourseContent ? "Untitled Page" : "Course Name"}
                             className={styles.untitledPageInput}
                         />
                         <div className={styles.descriptionWrapper}>
