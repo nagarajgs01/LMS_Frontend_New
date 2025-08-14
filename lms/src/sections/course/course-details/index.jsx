@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import AssignmentsList from "./assignment/assignments-list";
 import AssignmentDownloads from "./assignment/assignmentDownloads";
+import CourseContentDownloads from "./course-contentModal/courseContentDownloads";
 import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
@@ -425,7 +426,7 @@ const CourseDetailsPage = () => {
                             />
                         </div>
                     </div>
-
+                    <CourseContentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/>
                     {/* Weighting Groups */}
                     {/* <AssignmentGroups
                         value={assignmentGroups}

@@ -47,7 +47,7 @@ const Course = () => {
                             id: course.id,
                             instructor: course.teacherName,
                             title: course.name,
-                            units: courseTemplate.units,
+                            units: course.courseUnitCount,
                             skills: courseTemplate.skills,
                             classTime: courseTemplate.classTime,
                             classroom: courseTemplate.classroom,

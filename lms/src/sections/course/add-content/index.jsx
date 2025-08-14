@@ -13,7 +13,7 @@ import {
 } from "./course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents, handleAssignmentsDelete, handleAssignmentsPerWeekAdd } from "./assignment/assignment_CRUD_utils";
 /*import Assignments from "./assignments";*/
-// import Schedule from "./schedule2";
+import Schedule from "./schedule2";
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -72,21 +72,21 @@ const AddContent = () => {
 
     // const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
     // const [initialCourseDetails, setInitialCourseDetailsContents] = useState([]);
-    // const [scheduleEvents, setScheduleEvents] = useState([]);
-    // const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
-    // const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
+    const [scheduleEvents, setScheduleEvents] = useState([]);
+    const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+    const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
 
-    // const handleAddEvent = ({ dayIdx, slotIdx }) => {
-    //     const newEvt = {
-    //         id: Date.now(),
-    //         dayIdx,
-    //         slotIdx,
-    //         duration: 1,          // 1 hour for now
-    //         title: 'Room #200',
-    //         type: 'I‑A',
-    //     };
-    //     setScheduleEvents(prev => [...prev, newEvt]);
-    // };
+    const handleAddEvent = ({ dayIdx, slotIdx }) => {
+        const newEvt = {
+            id: Date.now(),
+            dayIdx,
+            slotIdx,
+            duration: 1,          // 1 hour for now
+            title: 'Room #200',
+            type: 'I‑A',
+        };
+        setScheduleEvents(prev => [...prev, newEvt]);
+    };
     useEffect(() => {
         if (courseId) {
             setInitialCourseInfo(courseId);
@@ -550,12 +550,12 @@ const AddContent = () => {
                         isCourseContent={isCourseContent}
                     />
                     {/* <Assignments /> */}
-                    {/* <Schedule
+                    <Schedule
                         days={days}
                         slots={timeSlots}
                         events={scheduleEvents}
                         onAdd={handleAddEvent}
-                    /> */}
+                    />
 
                 </div>
             </div>
