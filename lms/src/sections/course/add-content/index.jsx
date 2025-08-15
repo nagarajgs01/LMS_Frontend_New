@@ -23,6 +23,7 @@ const AddContent = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
+    const placeholderCourseName = "[Course Code] Course Name"
     // const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
@@ -395,7 +396,7 @@ const AddContent = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "Course Name"}</span>
+                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || placeholderCourseName}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
@@ -430,9 +431,27 @@ const AddContent = () => {
                         <textarea
                             ref={courseNameRef}
                             value={courseInfo.name}
-                            onChange={(e) => updateCourseInfo('name', e.target.value)}
+                            // onChange={(e) => updateCourseInfo('name', e.target.value)}
+                            onChange={(e) => {
+                                let val = e.target.value;
+                            
+                                // Ensure brackets exist at the start
+                                if (!val.startsWith("[")) {
+                                  val = "[" + val;
+                                }
+                                // If closing bracket missing, insert after course code
+                                const closingIndex = val.indexOf("]");
+                                if (closingIndex === -1) {
+                                  // Assume course code is first word
+                                  const parts = val.replace(/^\[/, "").split(" ");
+                                  const code = parts.shift();
+                                  const name = parts.join(" ");
+                                  val = `[${code || ""}] ${name}`;
+                                }
+                                updateCourseInfo("name", val);
+                              }}
                             onClick={handleClickCourseTitle}
-                            placeholder="Course Name"
+                            placeholder={placeholderCourseName}
                             className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
                             rows={1} // dynamically grow height if needed
                         />
@@ -503,7 +522,7 @@ const AddContent = () => {
                                 }
                             }
                             }
-                            placeholder={!isCourseContent ? "Untitled Page" : "Course Name"}
+                            placeholder={!isCourseContent ? "Untitled Page" : placeholderCourseName}
                             className={styles.untitledPageInput}
                         />
                         <div className={styles.descriptionWrapper}>
