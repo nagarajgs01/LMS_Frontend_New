@@ -86,6 +86,7 @@ const CourseDetailsPage = () => {
             teacherEmail: courseInfo.teacherEmail ?? "",
             name: courseInfo.name ?? "",
             title: courseInfo.title ?? "",
+            units: courseInfo.courseUnitCount ?? 0
         }));
         const contents = await getCourseContentInfo(courseId, user.accessToken);
         setCourseInfo(prev => ({
@@ -223,6 +224,13 @@ const CourseDetailsPage = () => {
             block = courseInfo.contents[0];
         }
     }
+    const getEachUnitContent = (detail) => {
+        let content = "";
+        if (detail.contents.length > 0 && detail.contents[0].content !== "<div><br></div>") {
+            content = detail.contents[0].content;
+        } 
+        return content;
+    }
     const isPlaceholderVisible = (content) => {
         return content === "" || content === "<div><br></div>";
     };
@@ -273,6 +281,16 @@ const CourseDetailsPage = () => {
             return block.content;
         }
         return "";
+    }
+
+    const renderUnitContent = (content) => {
+        if (content) {
+            if (content.type === "image") {
+                return `<img class="max-w-full w-auto h-auto max-h-[10rem]" style="max-width: 100%; height: auto;" src="${content.src}" alt="${content.alt || ''}" />`;
+            }
+            return content.content;
+        }
+        return `<div class="w-full h-full resize-none border-none bg-transparent focus:outline-none text-gray-400 placeholder-gray-400">Add a content</div>`;
     }
 
     const updateCourseDetail = (index, field, value) => {
@@ -354,9 +372,7 @@ const CourseDetailsPage = () => {
                         /> */}
                     </div>
                     <div className={styles.unitsSkills}>
-                        <p>0 WEEK</p>
-                        <p>·</p>
-                        <p>0 SKILLS</p>
+                        <p>{courseInfo.units} UNITS</p>
                     </div>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
@@ -374,14 +390,18 @@ const CourseDetailsPage = () => {
                                         className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"}`}
                                         placeholder="Unit"
                                     />
-                                    <input
+                                    <div
+                                        className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
+                                        dangerouslySetInnerHTML={{ __html: renderUnitContent(detail.contents[0]) }}
+                                    />
+                                    {/* <input
                                         readOnly={isViewMode}
                                         type="text"
-                                        value={detail.description}
+                                        value={getEachUnitContent(detail)}
                                         onChange={(e) => updateCourseDetail(index, 'description', e.target.value)}
-                                        className={`bg-transparent border-none focus:outline-none ${detail.description === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
+                                        className={`bg-transparent border-none focus:outline-none ${detail.contents[0]?.content === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
                                         placeholder="Add new content"
-                                    />
+                                    /> */}
                                 </div>
                                 {/* <img src="/icons/course/more.png" alt="edit-icon"  
                                      onClick={(e) => {

@@ -240,7 +240,16 @@ const AddContent = () => {
             }
             return block.content;
         }
-        return "";
+    }
+
+    const renderUnitContent = (content) => {
+        if (content) {
+            if (content.type === "image") {
+                return `<img class="max-w-full w-auto h-auto max-h-[10rem]" style="max-width: 100%; height: auto;" src="${content.src}" alt="${content.alt || ''}" />`;
+            }
+            return content.content;
+        }
+        return `<div class="w-full h-full resize-none border-none bg-transparent focus:outline-none text-gray-400 placeholder-gray-400">Add a content</div>`;
     }
 
     const updateCourseDetail = (index, field, value) => {
@@ -462,9 +471,7 @@ const AddContent = () => {
                         />
                     </div>
                     <div className={styles.unitsSkills}>
-                        <p>0 WEEK</p>
-                        <p>·</p>
-                        <p>0 SKILLS</p>
+                        <p>0 UNITS</p>
                     </div>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
@@ -481,13 +488,17 @@ const AddContent = () => {
                                         className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"}`}
                                         placeholder="Unit"
                                     />
-                                    <input
+                                    <div
+                                        className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
+                                        dangerouslySetInnerHTML={{ __html: renderUnitContent(detail.contents[0]) }}
+                                    />
+                                    {/* <input
                                         type="text"
                                         value={detail.description}
                                         onChange={(e) => updateCourseDetail(index, 'description', e.target.value)}
                                         className={`bg-transparent border-none focus:outline-none ${detail.description === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
                                         placeholder="Add new content"
-                                    />
+                                    /> */}
                                 </div>
                                 {courseDetails.length > 1 && (
                                     <button
