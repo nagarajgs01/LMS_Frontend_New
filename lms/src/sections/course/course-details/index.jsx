@@ -426,7 +426,7 @@ const CourseDetailsPage = () => {
                             />
                         </div>
                     </div>
-                    <CourseContentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/>
+                    {/* <CourseContentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/> */}
                     {/* Weighting Groups */}
                     {/* <AssignmentGroups
                         value={assignmentGroups}
