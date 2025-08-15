@@ -27,25 +27,58 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
     URL.revokeObjectURL(url);
   };
   const handleOpenInNewTab = (fileContent) => {
-  
     const fileName = fileContent.name?.toLowerCase() ?? "";
-    const isPdf = fileName.endsWith(".pdf");
-  
-    if (!isPdf) {
-      alert("Only PDF files can be opened in a new tab.");
-      return;
+    const ext = fileName.split('.').pop().toLowerCase();
+    
+    // Create a new blob with proper MIME type based on file extension
+    let mimeType = 'application/octet-stream'; // default
+    
+    switch (ext) {
+      case 'pdf':
+        mimeType = 'application/pdf';
+        break;
+      case 'jpg':
+      case 'jpeg':
+        mimeType = 'image/jpeg';
+        break;
+      case 'png':
+        mimeType = 'image/png';
+        break;
+      case 'gif':
+        mimeType = 'image/gif';
+        break;
+      case 'txt':
+        mimeType = 'text/plain';
+        break;
+      case 'doc':
+        mimeType = 'application/msword';
+        break;
+      case 'docx':
+        mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        break;
+      case 'ppt':
+        mimeType = 'application/vnd.ms-powerpoint';
+        break;
+      case 'pptx':
+        mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+        break;
+      default:
+        mimeType = 'application/octet-stream';
     }
-  
-    const blob = new Blob([fileContent], { type: "application/pdf" });
-    const url = URL.createObjectURL(blob);
-  
+    
+    const blobWithType = new Blob([fileContent], { type: mimeType });
+    const url = URL.createObjectURL(blobWithType);
+
     const win = window.open(url, "_blank", "noopener,noreferrer");
-  
+
     if (!win) {
       alert("Popup was blocked. Please allow popups for this site.");
     }
-  
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+
+    // Clean up the URL object after a delay to prevent memory leaks
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
   };
   return (
     <div className={`${styles.card}`}>
