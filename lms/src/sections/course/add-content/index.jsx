@@ -550,12 +550,12 @@ const AddContent = () => {
                         isCourseContent={isCourseContent}
                     />
                     {/* <Assignments /> */}
-                    <Schedule
+                    {/* <Schedule
                         days={days}
                         slots={timeSlots}
                         events={scheduleEvents}
                         onAdd={handleAddEvent}
-                    />
+                    /> */}
 
                 </div>
             </div>
