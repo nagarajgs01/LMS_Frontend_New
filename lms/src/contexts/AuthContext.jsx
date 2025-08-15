@@ -16,12 +16,14 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = (userData) => {
+    localStorage.clear();
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
   };
   
   const logout = () => {
     localStorage.removeItem('user');
+    localStorage.clear();
     setUser(null);
   };
 
