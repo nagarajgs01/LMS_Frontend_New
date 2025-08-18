@@ -69,7 +69,7 @@ const Chat = () => {
 
                 {/* Hidden iframe for potential future use when server is configured */}
                 <iframe
-                    src="http://coursistant.com:4000/"
+                    src="http://ec2.dev.xlearnedu.com:4000/"
                     className="hidden"
                     title="Coursistant Chat"
                     allow="microphone; camera; fullscreen; clipboard-read; clipboard-write"
