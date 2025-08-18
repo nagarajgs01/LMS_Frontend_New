@@ -13,7 +13,7 @@ import {
 } from "./course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents, handleAssignmentsDelete, handleAssignmentsPerWeekAdd } from "./assignment/assignment_CRUD_utils";
 /*import Assignments from "./assignments";*/
-import Schedule from "./schedule2";
+import Schedule from "./schedule/schedule2";
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -41,7 +41,7 @@ const AddContent = () => {
     // course details info (weeks)
     const [courseDetails, setCourseDetails] = useState([
         {
-            name: "UNT 1",
+            name: "WEEK 1",
             description: "",
             title: "",
             contents: [],
@@ -77,15 +77,26 @@ const AddContent = () => {
     const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
     const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
 
-    const handleAddEvent = ({ dayIdx, slotIdx }) => {
+    const handleAddEvent = ({ dayIdx, startIdx, endIdx, dateStart, dateEnd, building, classRoom }) => {
         const newEvt = {
             id: Date.now(),
             dayIdx,
-            slotIdx,
-            duration: 1,          // 1 hour for now
-            title: 'Room #200',
-            type: 'I‑A',
-        };
+            slotIdx: startIdx,
+            duration: endIdx - startIdx,
+            dateStart,
+            dateEnd,
+            building,
+            classRoom,
+        }
+        // const newEvt = {
+        //     id: Date.now(),
+        //     dayIdx,
+        //     slotIdx,
+        //     duration: 1,          // 1 hour for now
+        //     title: 'Room #200',
+        //     type: 'I‑A',
+        // };
+
         setScheduleEvents(prev => [...prev, newEvt]);
     };
     useEffect(() => {
@@ -111,7 +122,6 @@ const AddContent = () => {
             units: courseInfo.courseUnitCount ?? 0
         }));
         const contents = await getCourseContentInfo(courseId, user.accessToken);
-        console.log(contents);
         setCourseInfo(prev => ({
             ...prev,
             contents: contents
@@ -473,7 +483,7 @@ const AddContent = () => {
                         />
                     </div>
                     <div className={styles.unitsSkills}>
-                        <p>{courseInfo.units} UNITS</p>
+                        <p>{courseInfo.units} {courseInfo.units === 1 ? "WEEK" : "WEEKS"}</p>
                     </div>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
@@ -512,7 +522,7 @@ const AddContent = () => {
                                 )}
                                 <button className={"w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-green-300 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"}
                                         onClick={() => { 
-                                            setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", title: "", contents: [] }]);
+                                            setCourseDetails([...courseDetails, { name: "WEEK " + (courseDetails.length + 1), description: "", title: "", contents: [] }]);
                                             updateCourseInfo("units", courseDetails.length + 1);
                                         }}
                                 >
@@ -586,8 +596,6 @@ const AddContent = () => {
                     />
                     {/* <Assignments /> */}
                     {/* <Schedule
-                        days={days}
-                        slots={timeSlots}
                         events={scheduleEvents}
                         onAdd={handleAddEvent}
                     /> */}

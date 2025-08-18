@@ -38,7 +38,7 @@ const CourseDetailsPage = () => {
     // course details info (weeks)
     const [courseDetails, setCourseDetails] = useState([
         {
-            name: "UNT 1",
+            name: "WEEK 1",
             description: "",
             title: "",
             contents: [],
@@ -372,7 +372,7 @@ const CourseDetailsPage = () => {
                         /> */}
                     </div>
                     <div className={styles.unitsSkills}>
-                        <p>{courseInfo.units} UNITS</p>
+                        <p>{courseInfo.units} {courseInfo.units === 1 ? "WEEK" : "WEEKS"}</p>
                     </div>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
@@ -446,7 +446,7 @@ const CourseDetailsPage = () => {
                             />
                         </div>
                     </div>
-                    {/* <CourseContentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/> */}
+                    <CourseContentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/>
                     {/* Weighting Groups */}
                     {/* <AssignmentGroups
                         value={assignmentGroups}
