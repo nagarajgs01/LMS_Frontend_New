@@ -108,6 +108,7 @@ const AddContent = () => {
             teacherEmail: courseInfo.teacherEmail ?? "",
             name: courseInfo.name ?? "",
             title: courseInfo.title ?? "",
+            units: courseInfo.courseUnitCount ?? 0
         }));
         const contents = await getCourseContentInfo(courseId, user.accessToken);
         console.log(contents);
@@ -392,6 +393,7 @@ const AddContent = () => {
             setCourseDetails(prev =>
                 prev.filter((_, i) => i !== index) 
             );
+            updateCourseInfo("units", courseDetails.length - 1);
         }
     }
     return (
@@ -471,7 +473,7 @@ const AddContent = () => {
                         />
                     </div>
                     <div className={styles.unitsSkills}>
-                        <p>0 UNITS</p>
+                        <p>{courseInfo.units} UNITS</p>
                     </div>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
@@ -509,7 +511,10 @@ const AddContent = () => {
                                     </button>
                                 )}
                                 <button className={"w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-green-300 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"}
-                                        onClick={() => setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", title: "", contents: [] }])}
+                                        onClick={() => { 
+                                            setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", title: "", contents: [] }]);
+                                            updateCourseInfo("units", courseDetails.length + 1);
+                                        }}
                                 >
                                         <span className="text-2xl">+</span>
                                 </button>

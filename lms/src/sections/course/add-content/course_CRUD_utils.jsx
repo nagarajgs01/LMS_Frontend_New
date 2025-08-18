@@ -93,6 +93,7 @@ export const getCourseInfo = async (courseId, token) => {
                 'token': token
             }
         });
+        console.log("🧾 response", response);
         if (response.data.code !== "200") {
             // alert("Error fetching course info");
             return;

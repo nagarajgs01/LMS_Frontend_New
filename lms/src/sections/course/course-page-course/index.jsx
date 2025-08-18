@@ -28,7 +28,6 @@ const CourseComponent = ({
             'token': user.accessToken
           }
         });
-        console.log(response);
         if (response.data.code !== "200") {
           alert("Failed to delete course.");
         } else {
