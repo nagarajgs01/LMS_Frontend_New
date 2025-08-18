@@ -30,7 +30,7 @@ const Chat = () => {
     */
 
     const handleOpenChat = () => {
-        window.open('http://coursistant.com:4000/', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
+        window.open('http://ec2.dev.xlearnedu.com:4000/', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
     };
 
     return (
