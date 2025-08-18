@@ -114,7 +114,7 @@ const LMSHome = () => {
             id: course.id,
             instructor: course.instructorName,
             title: course.name,
-            subtitle: course.courseUnitCount + " UNTS",
+            subtitle: course.courseUnitCount + " " + (course.courseUnitCount === 1 ? "WEEK" : "WEEKS"),
             avatar: courseList1[0].avatar
           }));
           setCourseList(transformedCourses.slice(0, 2));

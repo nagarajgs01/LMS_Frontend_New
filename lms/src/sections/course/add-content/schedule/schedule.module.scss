@@ -1,9 +1,34 @@
 .scheduleContainer {
-    background-color: transparent;
-    border-radius: 0.75rem;
-    padding: 1rem;
-    border: 1px solid #D1D5DB;
-    margin-top: 1.5rem;
+    // background-color: transparent;
+    // border-radius: 0.75rem;
+    // padding: 1rem;
+    // border: 1px solid #D1D5DB;
+    // margin-top: 1.5rem;
+}
+
+.card {
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+
+.sectionHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .2rem;
+
+    h3 {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #2D3748;
+        letter-spacing: .2px;
+    }
 }
 
 .title {
@@ -50,31 +75,31 @@
     border-bottom: 1px solid #CBD5E0;
 }
 
-.cell {
-    height: 40px;
-    border-bottom: 1px solid #CBD5E0;
-}
+// .cell {
+//     height: 40px;
+//     border-bottom: 1px solid #CBD5E0;
+// }
 
-.event {
-    position: absolute;
-    left: 4px;
-    right: 4px;
-    background-color: #E2E8F0;
-    border-radius: 4px;
-    padding: 4px;
-    display: flex;
-    flex-direction: column;
-    font-size: 0.75rem;
-    color: #2D3748;
-}
+// .event {
+//     position: absolute;
+//     left: 4px;
+//     right: 4px;
+//     background-color: #E2E8F0;
+//     border-radius: 4px;
+//     padding: 4px;
+//     display: flex;
+//     flex-direction: column;
+//     font-size: 0.75rem;
+//     color: #2D3748;
+// }
 
-.eventType {
-    font-weight: 600;
-}
+// .eventType {
+//     font-weight: 600;
+// }
 
-.eventTitle {
-    font-weight: 500;
-}
+// .eventTitle {
+//     font-weight: 500;
+// }
 
 .scheduleContainer {
     margin-top: 2.5rem;
@@ -124,18 +149,33 @@
 }
 
 .cell {
+    position: relative;
     height: 40px;
     border-bottom: 1px solid #EDF2F7;
     cursor: pointer;
+    &:hover {
+        background: #F7F8FA;
+    }
+    &:hover::after {
+        content: "Add new";
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .85rem;
+        color: #64748b; /* tweak */
+        pointer-events: none;   /* don’t block clicks */
+    }
 }
 
-.addBtn {
-    background: none;
-    border: none;
-    font-size: .75rem;
-    color: #4C6EF5;
-    cursor: pointer;
-}
+// .addBtn {
+//     background: none;
+//     border: none;
+//     font-size: .75rem;
+//     color: #4C6EF5;
+//     cursor: pointer;
+// }
 
 .event {
     position: absolute;
@@ -148,6 +188,8 @@
     display: flex;
     flex-direction: column;
     gap: .25rem;
+    cursor: pointer;
+    
 }
 
 .eventType {
@@ -203,6 +245,7 @@
     color: #2D3748;
     cursor: pointer;
     transition: background .2s;
+    width: 100%;
 
     &:hover {
         background: #F7F8FA;

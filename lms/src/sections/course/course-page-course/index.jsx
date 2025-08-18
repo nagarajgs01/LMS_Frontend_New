@@ -67,7 +67,7 @@ const CourseComponent = ({
         </div>
   
         <h1>{title}</h1>
-        <p>{units} UNITS </p>
+        <p>{units} {units === 1 ? "WEEK" : "WEEKS"}</p>
         <div className={styles.spacer}></div>
         {/* <div className={styles.classInfoContainer}>
             <div>
