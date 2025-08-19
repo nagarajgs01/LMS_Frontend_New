@@ -4,17 +4,18 @@ import styles from './styles.module.scss';
 
 
 const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
-  const allCourseContents = useMemo(() => {
-    return isCourseContent
-          ? courseDetails.flatMap(detail => detail)
-          : [courseDetails];
-  }, [courseDetails, isCourseContent]);
+  // console.log("courseDetails", courseDetails);
+  // const allCourseContents = useMemo(() => {
+  //   return isCourseContent
+  //         ? courseDetails.flatMap(detail => detail)
+  //         : [courseDetails];
+  // }, [courseDetails, isCourseContent]);
 
   const fileCourseContents = useMemo(() => {
-    return allCourseContents.filter(courseContent =>
-      courseContent.contents?.some(content => FILE_TYPES.includes(content.type))
+    return courseDetails.filter(content =>
+      FILE_TYPES.includes(content.type)
     );
-  }, [allCourseContents]);
+  }, [courseDetails]);
 
   // Download handler
   const handleDownload = (fileContent) => {
@@ -90,42 +91,46 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
       
       <div className="flex flex-col gap-2">
         {fileCourseContents.map((courseContent, aIndex) => {
-          const fileContents = (courseContent.contents ?? []).filter(c =>
-            FILE_TYPES.includes(c.type)
-          );
-
-          return fileContents.map((fileContent, fIndex) => (
-            <div
-              key={`${aIndex}-${fIndex}`}
-              className="flex items-center justify-between px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-2 w-[110px]">
-                  <span
-                    className={`flex items-center px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(fileContent.type)}`}
-                  >
-                    {fileContent.type}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 w-[150px]">
-                  <span
-                    className="text-sm text-gray-800 cursor-pointer"
-                    onClick={() => handleOpenInNewTab(fileContent.content)}
-                  >
-                    {fileContent.name}
-                  </span>
-                </div>
+          return (
+          <div
+            key={`${aIndex}`}
+            className="flex items-center justify-between px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-[110px]">
+                <span
+                  className={`flex items-center px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(courseContent.type)}`}
+                >
+                  {courseContent.type}
+                </span>
               </div>
-              <button
-                className="ml-4 px-3 py-1 cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
-                onClick={() => handleDownload(fileContent.content)}
-                disabled={!fileContent}
-              >
-                Download
-              </button>
+              <div className="flex items-center gap-2 w-[220px]">
+                <span
+                  className="text-sm text-gray-800 cursor-pointer"
+                  onClick={() => handleOpenInNewTab(courseContent.content)}
+                >
+                  {courseContent.name.length > 20   ? courseContent.name.slice(0, 20) + "..."  : courseContent.name}
+                </span>
+              </div>
             </div>
-          ));
+            <button
+              className="ml-4 px-3 py-1 cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
+              onClick={() => handleDownload(courseContent.content)}
+              disabled={!courseContent}
+            >
+              Download
+            </button>
+          </div>
+          )
         })}
+{/*           
+          // const fileContents = (courseContent.contents ?? []).filter(c =>
+          //   FILE_TYPES.includes(c.type)
+          // );
+
+
+          // return fileContents.map((fileContent, fIndex) => (
+          // )); */}
     </div>
     </div>
   );

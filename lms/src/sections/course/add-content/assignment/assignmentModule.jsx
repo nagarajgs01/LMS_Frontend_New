@@ -120,7 +120,11 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                             <div>
                             <input
                                 type="datetime-local"
-                                value={details.dueTime}
+                                value={
+                                    details.dueTime ||
+                                    setDetails(prev => ({ ...prev, dueTime: new Date().toISOString().slice(0, 10) + "T23:59" }))
+                                    // new Date().toISOString().slice(0, 10) + "T23:59"
+                                }
                                 onChange={(e) => handleChange('dueTime', e.target.value)}
                                 className="text-sm border border-gray-300 rounded px-2 py-1 text-gray-800 outline-none"
                                 disabled={isCourseInfo}

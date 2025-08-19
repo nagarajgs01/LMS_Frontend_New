@@ -101,11 +101,12 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
       </div>
       {/* <div className="space-y-3 max-h-[300px] overflow-y-auto"> */}
       <div className="flex flex-col gap-2">
-        {fileAssignments.map((assignment, index) => {
-          const fileContent = assignment.contents.find(c => c.type === "file")?.content;
+        {fileAssignments.map((assignment, aIndex) => {
+          // const fileContent = assignment.contents.find(c => c.type === "file")?.content;
+          const fileContents = (assignment.contents ?? []).filter(c => c.type === "file");
 
-          return (
-            <div key={index} className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
+          return fileContents.map((fileContent, fIndex) => (
+            <div key={`${aIndex}-${fIndex}`} className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
              {/* <div key={index} className="flex items-center justify-between"> */}
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2 w-[110px]">
@@ -131,7 +132,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
                 Download
               </button>
             </div>
-          );
+          ));
         })}
       </div>
     </div>

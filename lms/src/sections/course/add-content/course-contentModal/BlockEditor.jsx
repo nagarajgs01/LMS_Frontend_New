@@ -231,7 +231,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       >
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
-          <span className="font-medium text-sm truncate">{fileBlock.name}</span>
+          <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
           <span className="text-xs text-gray-500">{fileBlock.size}</span>
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -263,7 +263,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
           {!disabled && (
             <button
               onClick={handleDelete}
-              className="text-red-500 hover:text-red-700 p-1 rounded"
+              className="cursor-pointer text-red-500 hover:text-red-700 p-1 rounded"
               title="Delete file"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

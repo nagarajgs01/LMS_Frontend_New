@@ -174,7 +174,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
       >
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
-          <span className="font-medium text-sm truncate">{fileBlock.name}</span>
+          <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
           <span className="text-xs text-gray-500">{fileBlock.size}</span>
         </div>
         {isAssignment ? (

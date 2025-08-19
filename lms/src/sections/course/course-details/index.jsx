@@ -268,7 +268,7 @@ const CourseDetailsPage = () => {
     //         document.removeEventListener("mousedown", handleClickOutside);
     //     };
     // }, [isModalOpen]);
-
+    
     const handleClickCourseTitle = () => {
         setActiveIndex(null);
         setIsCourseContent(true);
@@ -298,7 +298,7 @@ const CourseDetailsPage = () => {
             }
             return content.content;
         }
-        return `<div class="w-full h-full resize-none border-none bg-transparent focus:outline-none text-gray-400 placeholder-gray-400">Add a content</div>`;
+        return `<div class="w-full h-full resize-none border-none bg-transparent focus:outline-none text-gray-400 placeholder-gray-400"></div>`;
     }
 
     const updateCourseDetail = (index, field, value) => {
@@ -442,10 +442,6 @@ const CourseDetailsPage = () => {
                         <div className={styles.descriptionWrapper}>
                             {isPlaceholderVisible(content) && (
                                 <>
-                                <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
-                                <div className="w-full h-full resize-none border-none bg-transparent text-gray-400">
-                                    Write, press 'space' for AI, / for commands.
-                              </div>
                               </>
                             )}
                             <div
@@ -454,7 +450,17 @@ const CourseDetailsPage = () => {
                             />
                         </div>
                     </div>
-                    <CourseContentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/>
+                    <CourseContentDownloads
+                        courseDetails={
+                            isCourseContent
+                            ? [
+                                ...(courseInfo.contents || []),
+                                ...courseDetails.flatMap(detail => detail.contents || [])
+                                ]
+                            : courseDetails[activeIndex]?.contents || []
+                        }
+                        isCourseContent={isCourseContent}
+                    />
                     {/* Weighting Groups */}
                     {/* <AssignmentGroups
                         value={assignmentGroups}
