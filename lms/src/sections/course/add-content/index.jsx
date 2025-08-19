@@ -471,7 +471,7 @@ const AddContent = () => {
                         <textarea
                             ref={courseNameRef}
                             value={courseInfo.name}
-                            // onChange={(e) => updateCourseInfo('name', e.target.value)}
+                            // onChange={(e) => { updateCourseInfo("name", e.target.value) }}
                             onChange={(e) => {
                                 let val = e.target.value;
                             
@@ -481,15 +481,23 @@ const AddContent = () => {
                                 }
                                 // If closing bracket missing, insert after course code
                                 const closingIndex = val.indexOf("]");
+                                
                                 if (closingIndex === -1) {
                                   // Assume course code is first word
-                                  const parts = val.replace(/^\[/, "").split(" ");
+                                  
+                                  const parts = val.replace(/^\[/, "").split(" ");  
                                   const code = parts.shift();
                                   const name = parts.join(" ");
                                   val = `[${code || ""}] ${name}`;
                                 }
                                 updateCourseInfo("name", val);
-                              }}
+                            }}
+                            // onFocus={(e) => {
+                            //     const closeIdx = e.target.value.indexOf("]");
+                            //     if (closeIdx >= 0) {
+                            //       e.target.setSelectionRange(closeIdx, closeIdx);
+                            //     }
+                            // }}
                             onClick={handleClickCourseTitle}
                             placeholder={placeholderCourseName}
                             className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
