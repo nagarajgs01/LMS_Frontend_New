@@ -49,8 +49,8 @@ const Course = () => {
                             title: course.name,
                             units: course.courseUnitCount,
                             skills: courseTemplate.skills,
-                            classTime: course.courseSchedules[0]?.classTime ?? "",
-                            classroom: course.courseSchedules[0]?.location ?? "",
+                            classTime: course.courseSchedules?.[0]?.classTime ?? "",
+                            classroom: course.courseSchedules?.[0]?.location ?? "",
                             favorite: courseTemplate.favorite
                     }));
                     setCourseList(transformedCourses);
