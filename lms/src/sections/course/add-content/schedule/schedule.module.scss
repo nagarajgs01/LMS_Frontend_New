@@ -189,7 +189,22 @@
     flex-direction: column;
     gap: .25rem;
     cursor: pointer;
-    
+    &:hover {
+        background: #4C6EF5;
+    }
+    .closeBtn {
+        content: "×";
+        display: none;
+        position: absolute;
+        top: -2px;
+        right: 6px;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    &:hover .closeBtn {
+        display: block; /* show on hover */
+    }
 }
 
 .eventType {

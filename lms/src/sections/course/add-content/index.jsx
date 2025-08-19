@@ -12,6 +12,7 @@ import {
     handleInstructorAdd, handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems, handleAssignmentDelete
 } from "./course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents, handleAssignmentsDelete, handleAssignmentsPerWeekAdd } from "./assignment/assignment_CRUD_utils";
+import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "./schedule/schedule_CRUD_utils.jsx";
 /*import Assignments from "./assignments";*/
 import Schedule from "./schedule/schedule2";
 const AddContent = () => {
@@ -70,7 +71,7 @@ const AddContent = () => {
 
     const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
     const [initialCourseContents, setInitialCourseContents] = useState([]);
-
+    const [initialScheduleInfoEvents, setInitialScheduleInfoEvents] = useState([]);
     // const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
     // const [initialCourseDetails, setInitialCourseDetailsContents] = useState([]);
     const [scheduleEvents, setScheduleEvents] = useState([]);
@@ -88,21 +89,28 @@ const AddContent = () => {
             building,
             classRoom,
         }
-        // const newEvt = {
-        //     id: Date.now(),
-        //     dayIdx,
-        //     slotIdx,
-        //     duration: 1,          // 1 hour for now
-        //     title: 'Room #200',
-        //     type: 'I‑A',
-        // };
 
         setScheduleEvents(prev => [...prev, newEvt]);
     };
+
+    const handleEditEvent = (e) => {
+        const editedEvt = {
+            ...e,
+            slotIdx: e.startIdx,
+            duration: e.endIdx - e.startIdx,
+        }
+        setScheduleEvents(prev => prev.map(evt => evt.id === e.id ? editedEvt : evt));
+    };
+
+    const handleDeleteEvent = (e) => {
+        setScheduleEvents(prev => prev.filter(evt => evt.id !== e.id));
+    };
+
     useEffect(() => {
         if (courseId) {
             setInitialCourseInfo(courseId);
             setInitialCourseDetails(courseId);
+            setInitialScheduleEvents(courseId);
         }
     }, [courseId]);
 
@@ -183,9 +191,13 @@ const AddContent = () => {
         // 5. final update
         setCourseDetails(updatedCourseDetails);
         setInitialCourseContents(updatedCourseDetails);
-      };
+    };
 
-
+    const setInitialScheduleEvents = async (courseId) => {
+        const rawScheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
+        setScheduleEvents(rawScheduleEvents);
+        setInitialScheduleInfoEvents(rawScheduleEvents);
+    };
 
     let content = "";
     let block = null;
@@ -275,6 +287,7 @@ const AddContent = () => {
     };
     // handle publish a general course
     const handlePublish = async () => {
+        console.log("🧾 scheduleEvents", scheduleEvents);
         setIsLoading(true);
         if (courseInfo.name === "") {
             alert("Course name is required");
@@ -315,6 +328,9 @@ const AddContent = () => {
                 }
             }
 
+            // handle schedule events
+            handleScheduleEventsAdd(courseId, scheduleEvents, user.id, user.accessToken);
+
             alert(`${courseInfo.name} published successfully`);
             navigate(`/course/${courseId}`);
 
@@ -348,6 +364,8 @@ const AddContent = () => {
             await handleCourseContentDelete(initialCourseContents, user.accessToken);
 
             await handleAssignmentsDelete(initialCourseContents, user.accessToken);
+
+            await handleScheduleEventDelete(initialScheduleInfoEvents, user.accessToken);
             
             for (let i = 0; i < courseDetails.length; i++) {
                 const { name, title, description, contents } = courseDetails[i];
@@ -372,6 +390,7 @@ const AddContent = () => {
                 }
             }
             // handleAssignmentsAdd
+            handleScheduleEventsAdd(courseId, scheduleEvents, user.id, user.accessToken);
 
             alert(`${courseInfo.name} edited successfully`);
             navigate(`/course/${courseId}`);
@@ -452,7 +471,7 @@ const AddContent = () => {
                         <textarea
                             ref={courseNameRef}
                             value={courseInfo.name}
-                            // onChange={(e) => updateCourseInfo('name', e.target.value)}
+                            // onChange={(e) => { updateCourseInfo("name", e.target.value) }}
                             onChange={(e) => {
                                 let val = e.target.value;
                             
@@ -462,15 +481,23 @@ const AddContent = () => {
                                 }
                                 // If closing bracket missing, insert after course code
                                 const closingIndex = val.indexOf("]");
+                                
                                 if (closingIndex === -1) {
                                   // Assume course code is first word
-                                  const parts = val.replace(/^\[/, "").split(" ");
+                                  
+                                  const parts = val.replace(/^\[/, "").split(" ");  
                                   const code = parts.shift();
                                   const name = parts.join(" ");
                                   val = `[${code || ""}] ${name}`;
                                 }
                                 updateCourseInfo("name", val);
-                              }}
+                            }}
+                            // onFocus={(e) => {
+                            //     const closeIdx = e.target.value.indexOf("]");
+                            //     if (closeIdx >= 0) {
+                            //       e.target.setSelectionRange(closeIdx, closeIdx);
+                            //     }
+                            // }}
                             onClick={handleClickCourseTitle}
                             placeholder={placeholderCourseName}
                             className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
@@ -595,10 +622,14 @@ const AddContent = () => {
                         isCourseContent={isCourseContent}
                     />
                     {/* <Assignments /> */}
-                    {/* <Schedule
-                        events={scheduleEvents}
-                        onAdd={handleAddEvent}
-                    /> */}
+                    {isCourseContent && (
+                        <Schedule
+                            events={scheduleEvents}
+                            onAdd={handleAddEvent}
+                            onEdit={handleEditEvent}
+                            onDelete={handleDeleteEvent}
+                        />
+                    )}
 
                 </div>
             </div>

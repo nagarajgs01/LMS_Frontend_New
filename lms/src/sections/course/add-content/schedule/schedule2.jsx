@@ -32,6 +32,8 @@ function getThisWeeksMonday() {
 export default function Schedule({
     events = [],
     onAdd,
+    onEdit,
+    onDelete,
     slots = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"]
 }) {
     const [monday, setMonday] = useState(getThisWeeksMonday());
@@ -48,11 +50,13 @@ export default function Schedule({
            dateEnd: fmtYMD(dateObj),
            building: "",
            classRoom: "",
+           isEditing: false
         });
         setModalOpen(true);
     };
     const handleModify = ({ e }) => {
         setPendingSlot({
+            id: e.id,
             dayIdx: e.dayIdx,
             startIdx: e.slotIdx,
             endIdx: e.duration + e.slotIdx,
@@ -60,8 +64,14 @@ export default function Schedule({
             dateEnd: e.dateEnd,
             building: e.building,
             classRoom: e.classRoom,
+            isEditing: true
         });
         setModalOpen(true);
+    };
+    const handleDelete = ({ e }) => {
+        if (window.confirm("Are you sure you want to delete this event?")) {
+            onDelete(e);
+        }
     };
     const addDays = (d, n) => new Date(d.getTime() + n * ONE_DAY);
 
@@ -159,6 +169,10 @@ export default function Schedule({
                                         >
                                             <span className={styles.eventType}>{e.building}</span>
                                             <span className={styles.eventTitle}>{e.classRoom}</span>
+                                            <span className={styles.closeBtn} onClick={(ev) => {
+                                                ev.stopPropagation();
+                                                handleDelete({ e })
+                                            }}>×</span>
                                         </div>
                                 ))}
                             </div>
@@ -169,9 +183,10 @@ export default function Schedule({
                 onAdd={onAdd}
                 open={modalOpen}
                 onClose={() => {
-                setModalOpen(false);
-                setPendingSlot(null);
+                    setModalOpen(false);
+                    setPendingSlot(null);
                 }}
+                onEdit={onEdit}
                 // prefill the modal
                 initialDayIdx={pendingSlot?.dayIdx ?? 0}
                 initialStartIdx={pendingSlot?.startIdx ?? 0}
@@ -180,6 +195,8 @@ export default function Schedule({
                 initialDateEnd={pendingSlot?.dateEnd ?? ""}
                 initialBuilding={pendingSlot?.building ?? ""}
                 initialClassRoom={pendingSlot?.classRoom ?? ""}
+                isEditing={pendingSlot?.isEditing ?? false}
+                id={pendingSlot?.id ?? null}
             />
         </div >
     );

@@ -12,7 +12,7 @@ function todayYMD() {
     return `${y}-${m}-${day}`;
 }
 
-export default function ScheduleModal({ onAdd, open, onClose, initialDayIdx = 0, initialStartIdx = 0, initialEndIdx = 0, initialDateStart = "", initialDateEnd = "", initialBuilding = "", initialClassRoom = ""}) {
+export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDayIdx = 0, initialStartIdx = 0, initialEndIdx = 0, initialDateStart = "", initialDateEnd = "", initialBuilding = "", initialClassRoom = "", isEditing = false, id = null}) {
     const [dayIdx, setDayIdx] = useState(initialDayIdx);
     const [startIdx, setStartIdx] = useState(initialStartIdx);
     const [endIdx, setEndIdx] = useState(initialEndIdx);
@@ -44,7 +44,11 @@ export default function ScheduleModal({ onAdd, open, onClose, initialDayIdx = 0,
     // }, [startIdx, endIdx]);
   
     const handleCreate = () => {
-      onAdd({ dayIdx, startIdx, endIdx, dateStart, dateEnd, building, classRoom });
+      if (isEditing) {
+        onEdit({ id, dayIdx, startIdx, endIdx, dateStart, dateEnd, building, classRoom });
+      } else {
+        onAdd({ dayIdx, startIdx, endIdx, dateStart, dateEnd, building, classRoom });
+      }
       onClose();
     };
   
@@ -161,18 +165,18 @@ export default function ScheduleModal({ onAdd, open, onClose, initialDayIdx = 0,
           {/* Actions */}
           <div className="mt-6 flex justify-end gap-3">
             <button
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-slate-700 hover:bg-slate-50"
+              className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-slate-700 hover:bg-slate-50"
               onClick={onClose}
             >
               Cancel
             </button>
             <button
-              className="rounded-xl bg-indigo-500 px-4 py-2 font-semibold text-white hover:bg-indigo-600"
+              className="cursor-pointer rounded-xl bg-indigo-500 px-4 py-2 font-semibold text-white hover:bg-indigo-600"
               onClick={handleCreate}
               disabled={endIdx <= startIdx || dateEnd < dateStart}
               title={endIdx <= startIdx ? "End time must be after start time" : undefined}
             >
-              Create
+              {isEditing ? "Edit" : "Create"}
             </button>
           </div>
         </div>

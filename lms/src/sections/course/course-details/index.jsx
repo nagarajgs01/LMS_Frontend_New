@@ -12,6 +12,8 @@ import { useMemo } from "react";
 import { getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, 
          handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems } from "../add-content/course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents } from "../add-content/assignment/assignment_CRUD_utils";
+import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "../add-content/schedule/schedule_CRUD_utils.jsx";
+import Schedule from "./schedule/schedule2";
 const CourseDetailsPage = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -46,7 +48,7 @@ const CourseDetailsPage = () => {
         }
     ])
     const [assignmentsList, setAssignmentsList] = useState([]);
-
+    const [scheduleEvents, setScheduleEvents] = useState([]);
     useEffect(() => {
         if (courseDetails.length > 0) {
           const combinedAssignments = courseDetails.flatMap((unit, index) =>
@@ -69,6 +71,7 @@ const CourseDetailsPage = () => {
         if (courseId) {
             setInitialCourseInfo(courseId);
             setInitialCourseDetails(courseId);
+            setInitialScheduleEvents(courseId);
         }
     }, [courseId]);
 
@@ -148,6 +151,11 @@ const CourseDetailsPage = () => {
         // 5. final update
         setCourseDetails(updatedCourseDetails);
       };
+
+    const setInitialScheduleEvents = async (courseId) => {
+        const scheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
+        setScheduleEvents(scheduleEvents);
+    };
     // const setInitialCourseDetails = async (courseId) => {
     //     const courseDetails = await getCourseDetails(courseId, user.accessToken);
     //     console.log("🧾 courseDetails", courseDetails);
@@ -479,7 +487,11 @@ const CourseDetailsPage = () => {
                     {/* <Assignments /> */} 
                     {/* Schedule temporarily hidden */}
                     {/* <Schedule />  Sandeep  */ } 
-                    
+                    {isCourseContent && (
+                        <Schedule
+                            events={scheduleEvents}
+                        />
+                    )}
                 </div>
             </div>
             <CourseContentModal
