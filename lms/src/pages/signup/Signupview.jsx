@@ -19,7 +19,6 @@ export default function SignUpView() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const API_DOMAIN = import.meta.env.VITE_SIGNUP_API_DOMAIN_NAME;
-  const API_DOMAIN_SOCIALMEDIA = import.meta.env.VITE_THIRDPARTY_SIGNUP_API_DOMAIN_NAME
   const [isVerificationButtonDisabled, setIsVerificationButtonDisabled] = useState(false);
   const [showOtpScreen, setShowOtpScreen] = useState(false);
   const inputRefs = useRef([]);
@@ -91,7 +90,9 @@ export default function SignUpView() {
 
   const handleGoogleSignup = async () => {
     try {
-      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/google`;
+      console.log(`${API_DOMAIN}`)
+
+      window.location.href = `${API_DOMAIN}/thirdParty/google`;
     } catch (err) {
       setError('Failed to initiate Google signup.');
     }
@@ -99,7 +100,7 @@ export default function SignUpView() {
 
   const handleMicrosoftSignup = async () => {
     try {
-      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/microsoft`;
+      window.location.href = `${API_DOMAIN}/thirdParty/microsoft`;
     } catch (err) {
       setError('Failed to initiate Microsoft signup.');
     }
@@ -107,7 +108,7 @@ export default function SignUpView() {
 
   const handleLinkedInSignup = async () => {
     try {
-      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/linkedin`;
+      window.location.href = `${API_DOMAIN}/thirdParty/linkedin`;
       if (response.data.code === "200" && response.data?.data) {
         window.location.href = response.data.data;
       }
@@ -118,7 +119,7 @@ export default function SignUpView() {
 
   const handleFacebookSignup = async () => {
     try {
-      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/facebook`;
+      window.location.href = `${API_DOMAIN}/thirdParty/facebook`;
     } catch (err) {
       setError('Failed to initiate Facebook signup.');
     }
