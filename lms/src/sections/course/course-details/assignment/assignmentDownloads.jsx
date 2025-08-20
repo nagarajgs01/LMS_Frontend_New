@@ -40,25 +40,58 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
     URL.revokeObjectURL(url);
   };
   const handleOpenInNewTab = (fileContent) => {
-  
     const fileName = fileContent.name?.toLowerCase() ?? "";
-    const isPdf = fileName.endsWith(".pdf");
-  
-    if (!isPdf) {
-      alert("Only PDF files can be opened in a new tab.");
-      return;
+    const ext = fileName.split('.').pop().toLowerCase();
+    
+    // Create a new blob with proper MIME type based on file extension
+    let mimeType = 'application/octet-stream'; // default
+    
+    switch (ext) {
+      case 'pdf':
+        mimeType = 'application/pdf';
+        break;
+      case 'jpg':
+      case 'jpeg':
+        mimeType = 'image/jpeg';
+        break;
+      case 'png':
+        mimeType = 'image/png';
+        break;
+      case 'gif':
+        mimeType = 'image/gif';
+        break;
+      case 'txt':
+        mimeType = 'text/plain';
+        break;
+      case 'doc':
+        mimeType = 'application/msword';
+        break;
+      case 'docx':
+        mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        break;
+      case 'ppt':
+        mimeType = 'application/vnd.ms-powerpoint';
+        break;
+      case 'pptx':
+        mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+        break;
+      default:
+        mimeType = 'application/octet-stream';
     }
-  
-    const blob = new Blob([fileContent], { type: "application/pdf" });
-    const url = URL.createObjectURL(blob);
-  
+    
+    const blobWithType = new Blob([fileContent], { type: mimeType });
+    const url = URL.createObjectURL(blobWithType);
+
     const win = window.open(url, "_blank", "noopener,noreferrer");
-  
+
     if (!win) {
       alert("Popup was blocked. Please allow popups for this site.");
     }
-  
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+
+    // Clean up the URL object after a delay to prevent memory leaks
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
   };
   return (
     <div className={`${styles.card}`}>
@@ -68,11 +101,12 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
       </div>
       {/* <div className="space-y-3 max-h-[300px] overflow-y-auto"> */}
       <div className="flex flex-col gap-2">
-        {fileAssignments.map((assignment, index) => {
-          const fileContent = assignment.contents.find(c => c.type === "file")?.content;
+        {fileAssignments.map((assignment, aIndex) => {
+          // const fileContent = assignment.contents.find(c => c.type === "file")?.content;
+          const fileContents = (assignment.contents ?? []).filter(c => c.type === "file");
 
-          return (
-            <div key={index} className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
+          return fileContents.map((fileContent, fIndex) => (
+            <div key={`${aIndex}-${fIndex}`} className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
              {/* <div key={index} className="flex items-center justify-between"> */}
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2 w-[110px]">
@@ -98,7 +132,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
                 Download
               </button>
             </div>
-          );
+          ));
         })}
       </div>
     </div>

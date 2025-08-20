@@ -7,6 +7,7 @@ import axios from "axios";
 import { useAuth } from "../../contexts/AuthContext";
 import { getToken } from "../../utils/getToken";
 const Course = () => {
+    const dayFormat = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const [activeTab, setActiveTab] = useState("My Course");
     const [courseList, setCourseList] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
@@ -47,10 +48,12 @@ const Course = () => {
                             id: course.id,
                             instructor: course.teacherName,
                             title: course.name,
-                            units: courseTemplate.units,
+                            units: course.courseUnitCount,
                             skills: courseTemplate.skills,
-                            classTime: courseTemplate.classTime,
-                            classroom: courseTemplate.classroom,
+                            classTime: course.courseSchedules?.[0]
+                                        ? `${dayFormat[course.courseSchedules[0].weekday - 1]} ${course.courseSchedules[0].startTime.slice(0, 5)}`
+                                        : "",
+                            classroom: course.courseSchedules?.[0]?.location ?? "",
                             favorite: courseTemplate.favorite
                     }));
                     setCourseList(transformedCourses);

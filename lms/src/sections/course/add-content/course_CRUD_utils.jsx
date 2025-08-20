@@ -14,11 +14,11 @@ export const FILE_TYPES = [
 export const getBadgeColor = (type) => {
   switch (type.toLowerCase()) {
     case 'course slides':
-      return 'bg-sky-400';
+      return 'bg-[rgba(35,190,58,1)]';
     case 'textbook':
-      return 'bg-indigo-500';
+      return 'bg-[rgba(242,115,22,1)]';
     case 'course notes':
-      return 'bg-green-500';
+      return 'bg-[rgba(246,61,104,1)]';
     case 'others':
       return 'bg-gray-400';
     default:

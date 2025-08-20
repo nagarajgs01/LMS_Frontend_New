@@ -1,0 +1,260 @@
+.scheduleContainer {
+    // background-color: transparent;
+    // border-radius: 0.75rem;
+    // padding: 1rem;
+    // border: 1px solid #D1D5DB;
+    // margin-top: 1.5rem;
+}
+
+.card {
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+
+.sectionHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .2rem;
+
+    h3 {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #2D3748;
+        letter-spacing: .2px;
+    }
+}
+
+.title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #2D3748;
+    margin-bottom: 1rem;
+}
+
+.scheduleGrid {
+    display: flex;
+}
+
+.timeColumn {
+    display: flex;
+    flex-direction: column;
+    padding-top: 2rem;
+}
+
+.timeSlot {
+    height: 40px;
+    font-size: 0.75rem;
+    color: #A0AEC0;
+    text-align: right;
+    padding-right: 0.5rem;
+}
+
+.daysContainer {
+    display: flex;
+    flex-grow: 1;
+}
+
+.dayColumn {
+    flex-grow: 1;
+    border-left: 1px solid #EDF2F7;
+    position: relative;
+}
+
+.dayHeader {
+    text-align: center;
+    padding: 0.5rem 0;
+    font-size: 0.875rem;
+    color: #4A5568;
+    border-bottom: 1px solid #CBD5E0;
+}
+
+// .cell {
+//     height: 40px;
+//     border-bottom: 1px solid #CBD5E0;
+// }
+
+// .event {
+//     position: absolute;
+//     left: 4px;
+//     right: 4px;
+//     background-color: #E2E8F0;
+//     border-radius: 4px;
+//     padding: 4px;
+//     display: flex;
+//     flex-direction: column;
+//     font-size: 0.75rem;
+//     color: #2D3748;
+// }
+
+// .eventType {
+//     font-weight: 600;
+// }
+
+// .eventTitle {
+//     font-weight: 500;
+// }
+
+.scheduleContainer {
+    margin-top: 2.5rem;
+}
+
+.title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: .75rem;
+}
+
+.scheduleGrid {
+    display: flex;
+}
+
+.timeColumn {
+    width: 4.5rem;
+}
+
+.timeSlot {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    font-size: .85rem;
+    color: #A0AEC0;
+}
+
+.daysContainer {
+    display: flex;
+    flex: 1;
+}
+
+.dayColumn {
+    flex: 1;
+    position: relative;
+    border-left: 1px solid #CBD5E0;
+}
+
+.dayHeader {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    color: #A0AEC0;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.cell {
+    position: relative;
+    height: 40px;
+    border-bottom: 1px solid #EDF2F7;
+    cursor: pointer;
+   
+}
+
+// .addBtn {
+//     background: none;
+//     border: none;
+//     font-size: .75rem;
+//     color: #4C6EF5;
+//     cursor: pointer;
+// }
+
+.event {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    background: #566FE8;
+    border-radius: .5rem;
+    padding: .25rem .5rem;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    cursor: pointer;
+    &:hover {
+        background: #4C6EF5;
+    }
+    .closeBtn {
+        content: "×";
+        display: none;
+        position: absolute;
+        top: -2px;
+        right: 6px;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    // &:hover .closeBtn {
+    //     display: block; /* show on hover */
+    // }
+}
+
+.eventType {
+    font-size: .7rem;
+    font-weight: 600;
+}
+
+.eventTitle {
+    font-size: .75rem;
+}
+
+.weekHeader {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .75rem;
+    font-size: .9rem;
+    font-weight: 600;
+    margin-bottom: .75rem;
+}
+
+.navBtn {
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    padding: 0;
+    cursor: pointer;
+
+    img {
+        width: 14px;
+        height: 14px;
+    }
+}
+
+
+.title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #2D3748;
+}
+
+.addBtn {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    background: #E2E8F0;
+    border: 1px solid #E2E8F0;
+    border-radius: .5rem;
+    padding: .5rem 1.25rem;
+    font-size: .85rem;
+    font-weight: 600;
+    color: #2D3748;
+    cursor: pointer;
+    transition: background .2s;
+    width: 100%;
+
+    &:hover {
+        background: #F7F8FA;
+    }
+}
+
+.plus {
+    font-size: 1.1rem;
+    line-height: 1;
+}

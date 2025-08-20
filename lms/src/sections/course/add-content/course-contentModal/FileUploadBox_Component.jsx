@@ -48,7 +48,6 @@ export default function FileUploadBox({
       mime: file.type,
       blockIndex: lastBlock,
     };
-
     const nextTextBlock = {
       id: uuidv4(),
       type: "text",
@@ -56,10 +55,10 @@ export default function FileUploadBox({
     };
 
     const updated = [...blocks];
-    updated.splice(lastBlock, 1, fileBlock);         // replace current block
-    updated.splice(lastBlock + 1, 0, nextTextBlock); // insert new text block
+    updated.splice(lastBlock + 1, 0, fileBlock);         // replace current block
+    updated.splice(lastBlock + 2, 0, nextTextBlock); // insert new text block
+    // Don't create any new text blocks - user wants only one text box
     setBlocks(updated);
-
     const newUpload = {
       file,
       name: file.name,
@@ -74,6 +73,7 @@ export default function FileUploadBox({
         adjustHeight(el);
       }
     }, 0);
+    // Removed all setTimeout and focus management related to creating new text blocks.
   };
 
   return (

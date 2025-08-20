@@ -28,7 +28,6 @@ const CourseComponent = ({
             'token': user.accessToken
           }
         });
-        console.log(response);
         if (response.data.code !== "200") {
           alert("Failed to delete course.");
         } else {
@@ -68,9 +67,9 @@ const CourseComponent = ({
         </div>
   
         <h1>{title}</h1>
-        <p>{units} UNITS </p>
+        <p>{units} {units === 1 ? "WEEK" : "WEEKS"}</p>
         <div className={styles.spacer}></div>
-        {/* <div className={styles.classInfoContainer}>
+        <div className={styles.classInfoContainer}>
             <div>
                 <p className={styles.title}>Class Time</p>
                 <p className={styles.content}>{classTime}</p>
@@ -79,7 +78,7 @@ const CourseComponent = ({
                 <p className={styles.title}>Classroom</p>
                 <p className={styles.content}>{classroom}</p>
             </div>
-        </div> */}
+        </div>
         <span className={styles.horizontalDivider} />
         <div className={styles.courseFooter}>
             <div className={styles.courseButton} onClick={() => navigate(`/course/${id}`)}>

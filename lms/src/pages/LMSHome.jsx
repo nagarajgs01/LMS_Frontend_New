@@ -114,7 +114,7 @@ const LMSHome = () => {
             id: course.id,
             instructor: course.instructorName,
             title: course.name,
-            subtitle: courseList1[0].subtitle,
+            subtitle: course.courseUnitCount + " " + (course.courseUnitCount === 1 ? "WEEK" : "WEEKS"),
             avatar: courseList1[0].avatar
           }));
           setCourseList(transformedCourses.slice(0, 2));
@@ -267,6 +267,11 @@ const LMSHome = () => {
     return 4.5;                           // 4 units on small screens (default)
   };
 
+  // const getCourseHeight = () => {
+  //   if (!screenSize.isSmall) return 2;    // 6 units on large screens
+  //   return 2;                           // 4 units on small screens (default)
+  // };
+
   const getLearningScheduleHeight = () => {
     if (screenSize.isSmall) return 13.5;   // Reduced height to fit viewport
     if (screenSize.isMedium) return 14.5;
@@ -347,8 +352,9 @@ const LMSHome = () => {
         x: 4, 
         y: 0, 
         w: getCourseWidth(), 
-        h: (totalRows / 12) * 2, 
-        ...courseConstraints
+        h: (totalRows / 12) * 2,
+        minH: 20, 
+        // ...courseConstraints
       },
       { 
         i: 'learning-schedule', 
