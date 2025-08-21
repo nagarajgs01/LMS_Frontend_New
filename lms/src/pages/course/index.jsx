@@ -36,26 +36,42 @@ const Course = () => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const token = await getToken(VITE_COURSE_API_DOMAIN, user.accessToken);
+                // const token = await getToken(VITE_COURSE_API_DOMAIN, user.accessToken);
                 const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
                     headers: {
-                        'token': `${token}`
+                        'token': `${user.accessToken}`
                     }
                 });
                 console.log("level", response.data.data);
                 if (response.data.data) {
-                    const transformedCourses = response.data.data.map(course => ({
-                            id: course.id,
-                            instructor: course.teacherName,
-                            title: course.name,
-                            units: course.courseUnitCount,
-                            skills: courseTemplate.skills,
-                            classTime: course.courseSchedules?.[0]
-                                        ? `${dayFormat[course.courseSchedules[0].weekday - 1]} ${course.courseSchedules[0].startTime.slice(0, 5)}`
-                                        : "",
-                            classroom: course.courseSchedules?.[0]?.location ?? "",
-                            favorite: courseTemplate.favorite
-                    }));
+                    const transformedCourses = response.data.data.map(course => {
+                        const schedules = (course.courseSchedules || []).map(sch => ({
+                          classtime: `${dayFormat[sch.weekday - 1]} ${sch.startTime.slice(0, 5)}`,
+                          classroom: sch.location ?? "",
+                        }));
+                    
+                        return {
+                          id: course.id,
+                          instructor: course.teacherName,
+                          title: course.name,
+                          units: course.courseUnitCount,
+                          skills: courseTemplate.skills,
+                          schedules,  
+                          favorite: courseTemplate.favorite,
+                        };
+                    });
+                    // const transformedCourses = response.data.data.map(course => ({
+                    //         id: course.id,
+                    //         instructor: course.teacherName,
+                    //         title: course.name,
+                    //         units: course.courseUnitCount,
+                    //         skills: courseTemplate.skills,
+                    //         classTime: course.courseSchedules?.[0]
+                    //                     ? `${dayFormat[course.courseSchedules[0].weekday - 1]} ${course.courseSchedules[0].startTime.slice(0, 5)}`
+                    //                     : "",
+                    //         classroom: course.courseSchedules?.[0]?.location ?? "",
+                    //         favorite: courseTemplate.favorite
+                    // }));
                     setCourseList(transformedCourses);
                 }
             } catch (error) {

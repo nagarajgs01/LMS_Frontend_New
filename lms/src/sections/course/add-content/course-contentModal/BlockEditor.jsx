@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
 import { FILE_TYPES, getBadgeColor } from '../course_CRUD_utils';
+import { ASSIGNMENT_TYPES } from '../assignment/assignment_CRUD_utils';
 import FileUploadBox from './FileUploadBox_Component';
 import SelectionToolbar from './commandMenu/selectionToolbar';
 import { useAuth } from '../../../../contexts/AuthContext';
@@ -29,7 +30,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   useEffect(() => {
     const fileBlocks = blocks
       .map((block, index) => {
-        if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+        if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
           return { ...block, blockIndex: index };
         }
         return null;
@@ -76,7 +77,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   };
 
   const renderBlock = (block, index) => {
-    if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+    if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
       return null; // rendering X → render separately at the bottom
     }
     const commonProps = {
@@ -176,54 +177,62 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     };
     
     const handleFileOpen = () => {
+
       const blob = fileBlock.content;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileBlock.name;
+      a.click();
+      URL.revokeObjectURL(url);
+      // const blob = fileBlock.content;
       
-      // Create a new blob with proper MIME type based on file extension
-      let mimeType = 'application/octet-stream'; // default
+      // // Create a new blob with proper MIME type based on file extension
+      // let mimeType = 'application/octet-stream'; // default
       
-      switch (ext.toLowerCase()) {
-        case 'pdf':
-          mimeType = 'application/pdf';
-          break;
-        case 'jpg':
-        case 'jpeg':
-          mimeType = 'image/jpeg';
-          break;
-        case 'png':
-          mimeType = 'image/png';
-          break;
-        case 'gif':
-          mimeType = 'image/gif';
-          break;
-        case 'txt':
-          mimeType = 'text/plain';
-          break;
-        case 'doc':
-          mimeType = 'application/msword';
-          break;
-        case 'docx':
-          mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-          break;
-        case 'ppt':
-          mimeType = 'application/vnd.ms-powerpoint';
-          break;
-        case 'pptx':
-          mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-          break;
-        default:
-          mimeType = 'application/octet-stream';
-      }
+      // switch (ext.toLowerCase()) {
+      //   case 'pdf':
+      //     mimeType = 'application/pdf';
+      //     break;
+      //   case 'jpg':
+      //   case 'jpeg':
+      //     mimeType = 'image/jpeg';
+      //     break;
+      //   case 'png':
+      //     mimeType = 'image/png';
+      //     break;
+      //   case 'gif':
+      //     mimeType = 'image/gif';
+      //     break;
+      //   case 'txt':
+      //     mimeType = 'text/plain';
+      //     break;
+      //   case 'doc':
+      //     mimeType = 'application/msword';
+      //     break;
+      //   case 'docx':
+      //     mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      //     break;
+      //   case 'ppt':
+      //     mimeType = 'application/vnd.ms-powerpoint';
+      //     break;
+      //   case 'pptx':
+      //     mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+      //     break;
+      //   default:
+      //     mimeType = 'application/octet-stream';
+      // }
       
-      const blobWithType = new Blob([blob], { type: mimeType });
-      const url = URL.createObjectURL(blobWithType);
+      // const blobWithType = new Blob([blob], { type: mimeType });
+      // const url = URL.createObjectURL(blobWithType);
   
-      // Open file in a new tab instead of downloading
-      window.open(url, '_blank');
+      // // Open file in a new tab instead of downloading
+      // window.open(url, '_blank');
   
-      // Clean up the URL object after a delay to prevent memory leaks
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-      }, 1000);
+      // // Clean up the URL object after a delay to prevent memory leaks
+      // setTimeout(() => {
+      //   URL.revokeObjectURL(url);
+      // }, 1000);
     };
     return (
       <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white cursor-pointer"
@@ -232,13 +241,32 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
           <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
-          <span className="text-xs text-gray-500">{fileBlock.size}</span>
+          <span className="text-xs text-gray-500">{fileBlock.size}KB</span>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {isAssignment ? (
-            <span className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
-              {assignmentType}
-            </span>
+            <select
+            className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
+            defaultValue={fileBlock.type}
+            onClick={(e) => e.stopPropagation()}  // ⛔ prevent file download
+            onChange={(e) => {
+              const selectedType = e.target.value;
+              setBlocks(prevBlocks =>
+                prevBlocks.map((block, i) =>
+                  i === fileBlock.blockIndex
+                    ? { ...block, type: selectedType }
+                    : block
+                )
+              );
+            }}
+          >
+            {ASSIGNMENT_TYPES.map(type => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+            // <span className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
+            //   {assignmentType}
+            // </span>
           ) : (
             <select
               className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
@@ -399,7 +427,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   
       const fileBlock = {
         id: uuidv4(),
-        type: isAssignment ? 'file' : FILE_TYPES[0],
+        type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
         content: file,
         name: file.name,
         size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
@@ -476,6 +504,27 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   };
 
   const handleEnter = (index) => {
+    const newBlock = { id: uuidv4(), type: 'text', content: '<div><br></div>' };
+    const updated = [...blocks];
+    updated.splice(index + 1, 0, newBlock);
+    setBlocks(updated);
+  
+    setTimeout(() => {
+      const nextId = updated[index + 1].id;
+      const nextEl = blockRefs.current[nextId];
+      if (nextEl) {
+        nextEl.focus();
+  
+        const range = document.createRange();
+        const sel = window.getSelection();
+        range.selectNodeContents(nextEl);
+        range.collapse(true); // true: front / false: back
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+  
+      adjustHeight(nextId);
+    }, 0);
     // Disable creating new blocks on Enter key press
     // User wants to maintain only one text box
     return;
@@ -512,6 +561,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   
     // Allow soft newline with Shift+Enter
     if (e.key === 'Enter' && e.shiftKey) {
+      
       return;
     }
   
@@ -573,6 +623,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     // Create a new block when Enter is pressed
     if (e.key === 'Enter') {
       e.preventDefault();
+      handleEnter(index);
       // Don't call handleEnter - user wants only one text box
       return;
     }
