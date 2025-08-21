@@ -22,7 +22,6 @@ export const handleScheduleEventsAdd = async (courseId, scheduleEvents, userId, 
                 location: event.building + ", " + event.classRoom,
                 timezone: getBrowserTimeZone()
             };
-            console.log("🧾 payload", payload);
             const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseSchedule/add`, payload, {
                 headers: {
                     'token': accessToken
@@ -44,7 +43,7 @@ export const getScheduleEvents = async (courseId, userId, accessToken) => {
       `${VITE_COURSE_API_DOMAIN}/courseSchedule/selectAll?courseId=${courseId}&professorId=${userId}`,
       { headers: { token: accessToken } }
     );
-  
+    console.log("🧾 response", response);
     if (response.data.code !== "200") {
       alert("Error fetching schedule events");
       console.log("🧾 response", response);

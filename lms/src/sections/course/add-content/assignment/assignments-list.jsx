@@ -3,12 +3,12 @@ import styles from './styles.module.scss';
 import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
 import { getBadgeColor } from './assignment_CRUD_utils';
-
+import { ASSIGNMENT_TYPES } from './assignment_CRUD_utils';
 const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
     const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
-    const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: 'Homework', contents: [] });
+    const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
 
     useEffect(() => {
         setAssignments(value);
@@ -17,7 +17,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
     useEffect(() => {
         setInitialDetails(activeIndex !== null
             ? assignments[activeIndex]
-            : { title: '', dueTime: '', type: 'Homework', contents: [] });
+            : { title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
     }, [activeIndex]);
 
     const update = (next) => {
@@ -53,7 +53,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
 
     const handleAddNewAssignment = () => {
         setActiveIndex(null);
-        setInitialDetails({ title: '', dueTime: '', type: 'Homework', contents: [] });
+        setInitialDetails({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
         setTimeout(() => {
             openModal();
         }, 0);
@@ -88,7 +88,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
             </div>
             {assignments.length === 0 && !isCourseContent && (
                 <div className={styles.dashedPlaceholder} onClick={() => {
-                        setInitialDetails({ title: '', dueTime: '', type: 'Homework', contents: [] });
+                        setInitialDetails({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
                         openModal();
                     }}>
                     <div className={styles.placeholderInner}>

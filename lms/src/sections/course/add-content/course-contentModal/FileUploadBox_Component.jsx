@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { FILE_TYPES } from "../course_CRUD_utils"; // 배열: ["Course Slides", "Textbook", "Course Notes", "Others"]
-
+import { ASSIGNMENT_TYPES } from "../assignment/assignment_CRUD_utils";
 export default function FileUploadBox({
   blocks,
   setBlocks,
@@ -41,7 +41,7 @@ export default function FileUploadBox({
     const lastBlock = blocks[blocks.length - 1].content.length > 0 ? blocks.length : blocks.length - 1;
     const fileBlock = {
       id: uuidv4(),
-      type: isAssignment ? "file" : FILE_TYPES[0],
+      type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
       content: file,
       name: file.name,
       size: (file.size / (1024 * 1024)).toFixed(1) + " MB",

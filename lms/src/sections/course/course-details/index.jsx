@@ -26,7 +26,7 @@ const CourseDetailsPage = () => {
     const isViewMode = true;
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
-        teacherId: user.id,
+        teacherId: "",
         instructorName: user.name,
         school: "Test Uni",
         semester: "Spring 2025",
@@ -78,6 +78,7 @@ const CourseDetailsPage = () => {
 
     const setInitialCourseInfo = async (courseId) => {
         const courseInfo = await getCourseInfo(courseId, user.accessToken);
+        console.log("🧾 courseInfo", courseInfo);
         setCourseInfo(prev => ({
             ...prev,
             courseCode: courseInfo.courseCode ?? "",
@@ -153,7 +154,7 @@ const CourseDetailsPage = () => {
       };
 
     const setInitialScheduleEvents = async (courseId) => {
-        const scheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
+        const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);
         setScheduleEvents(scheduleEvents);
     };
     // const setInitialCourseDetails = async (courseId) => {

@@ -42,33 +42,32 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
   };
 
   const handleOpenInNewTab = (fileContent) => {
-    console.log("fileContent", fileContent);
     const fileName = fileContent.name?.toLowerCase() ?? "";
     const isPdf = fileName.endsWith(".pdf");
-  
-    if (!isPdf) {
-      alert("Only PDF files can be previewed. Please download the file to view it.");
+    const isImage = fileName.endsWith(".jpg") || fileName.endsWith(".jpeg") || fileName.endsWith(".png") || fileName.endsWith(".gif");
+    if (!isPdf && !isImage) {
+      handleDownload(fileContent);
       return;
     }
-    // const ext = fileName.split('.').pop().toLowerCase();
+    const ext = fileName.split('.').pop().toLowerCase();
     
-    // // Create a new blob with proper MIME type based on file extension
-    // let mimeType = 'application/octet-stream'; // default
+    // Create a new blob with proper MIME type based on file extension
+    let mimeType = 'application/octet-stream'; // default
     
-    // switch (ext) {
-    //   case 'pdf':
-    //     mimeType = 'application/pdf';
-    //     break;
-    //   case 'jpg':
-    //   case 'jpeg':
-    //     mimeType = 'image/jpeg';
-    //     break;
-    //   case 'png':
-    //     mimeType = 'image/png';
-    //     break;
-    //   case 'gif':
-    //     mimeType = 'image/gif';
-    //     break;
+    switch (ext) {
+      case 'pdf':
+        mimeType = 'application/pdf';
+        break;
+      case 'jpg':
+      case 'jpeg':
+        mimeType = 'image/jpeg';
+        break;
+      case 'png':
+        mimeType = 'image/png';
+        break;
+      case 'gif':
+        mimeType = 'image/gif';
+        break;
     //   case 'txt':
     //     mimeType = 'text/plain';
     //     break;
@@ -84,11 +83,11 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
     //   case 'pptx':
     //     mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
     //     break;
-    //   default:
-    //     mimeType = 'application/octet-stream';
-    // }
+      default:
+        mimeType = 'application/octet-stream';
+    }
 
-    const blob = new Blob([fileContent], { type: "application/pdf" });
+    const blob = new Blob([fileContent], { type: mimeType });
     const url = URL.createObjectURL(blob);
     
     // const blobWithType = new Blob([fileContent], { type: mimeType });
