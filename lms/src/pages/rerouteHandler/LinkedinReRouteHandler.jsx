@@ -27,7 +27,9 @@ const LinkedinReRouteHandler = () => {
 
     (async () => {
       try {
-        const response = await axios.post(`${API_DOMAIN}/thirdParty/linkedIn/continue/${code}`);
+        const response = await axios.post(
+          `${API_DOMAIN}/thirdParty/linkedIn/continue?authorizationCode=${code}`
+        );
         let redirectUrl = '';
         console.log("LinkedIn handler response:", response);
 
