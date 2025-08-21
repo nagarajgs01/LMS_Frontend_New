@@ -476,6 +476,27 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   };
 
   const handleEnter = (index) => {
+    const newBlock = { id: uuidv4(), type: 'text', content: '<div><br></div>' };
+    const updated = [...blocks];
+    updated.splice(index + 1, 0, newBlock);
+    setBlocks(updated);
+  
+    setTimeout(() => {
+      const nextId = updated[index + 1].id;
+      const nextEl = blockRefs.current[nextId];
+      if (nextEl) {
+        nextEl.focus();
+  
+        const range = document.createRange();
+        const sel = window.getSelection();
+        range.selectNodeContents(nextEl);
+        range.collapse(true); // true: front / false: back
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+  
+      adjustHeight(nextId);
+    }, 0);
     // Disable creating new blocks on Enter key press
     // User wants to maintain only one text box
     return;
@@ -512,6 +533,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   
     // Allow soft newline with Shift+Enter
     if (e.key === 'Enter' && e.shiftKey) {
+      
       return;
     }
   
@@ -573,6 +595,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     // Create a new block when Enter is pressed
     if (e.key === 'Enter') {
       e.preventDefault();
+      handleEnter(index);
       // Don't call handleEnter - user wants only one text box
       return;
     }
