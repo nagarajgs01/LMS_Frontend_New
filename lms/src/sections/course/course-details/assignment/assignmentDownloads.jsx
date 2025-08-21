@@ -43,55 +43,55 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
   const handleOpenInNewTab = (fileContent) => {
     console.log("fileContent", fileContent);
     const fileName = fileContent.name?.toLowerCase() ?? "";
-    // const isPdf = fileName.endsWith(".pdf");
+    const isPdf = fileName.endsWith(".pdf");
   
-    // if (!isPdf) {
-    //   alert("Only PDF files can be opened in a new tab.");
-    //   return;
-    // }
-    const ext = fileName.split('.').pop().toLowerCase();
-    
-    // Create a new blob with proper MIME type based on file extension
-    let mimeType = 'application/octet-stream'; // default
-    
-    switch (ext) {
-      case 'pdf':
-        mimeType = 'application/pdf';
-        break;
-      case 'jpg':
-      case 'jpeg':
-        mimeType = 'image/jpeg';
-        break;
-      case 'png':
-        mimeType = 'image/png';
-        break;
-      case 'gif':
-        mimeType = 'image/gif';
-        break;
-      case 'txt':
-        mimeType = 'text/plain';
-        break;
-      case 'doc':
-        mimeType = 'application/msword';
-        break;
-      case 'docx':
-        mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-        break;
-      case 'ppt':
-        mimeType = 'application/vnd.ms-powerpoint';
-        break;
-      case 'pptx':
-        mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-        break;
-      default:
-        mimeType = 'application/octet-stream';
+    if (!isPdf) {
+      alert("Only PDF files can be previewed");
+      return;
     }
-
-    // const blob = new Blob([fileContent], { type: "application/pdf" });
-    // const url = URL.createObjectURL(blob);
+    // const ext = fileName.split('.').pop().toLowerCase();
     
-    const blobWithType = new Blob([fileContent], { type: mimeType });
-    const url = URL.createObjectURL(blobWithType);
+    // // Create a new blob with proper MIME type based on file extension
+    // let mimeType = 'application/octet-stream'; // default
+    
+    // switch (ext) {
+    //   case 'pdf':
+    //     mimeType = 'application/pdf';
+    //     break;
+    //   case 'jpg':
+    //   case 'jpeg':
+    //     mimeType = 'image/jpeg';
+    //     break;
+    //   case 'png':
+    //     mimeType = 'image/png';
+    //     break;
+    //   case 'gif':
+    //     mimeType = 'image/gif';
+    //     break;
+    //   case 'txt':
+    //     mimeType = 'text/plain';
+    //     break;
+    //   case 'doc':
+    //     mimeType = 'application/msword';
+    //     break;
+    //   case 'docx':
+    //     mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    //     break;
+    //   case 'ppt':
+    //     mimeType = 'application/vnd.ms-powerpoint';
+    //     break;
+    //   case 'pptx':
+    //     mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    //     break;
+    //   default:
+    //     mimeType = 'application/octet-stream';
+    // }
+
+    const blob = new Blob([fileContent], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    
+    // const blobWithType = new Blob([fileContent], { type: mimeType });
+    // const url = URL.createObjectURL(blobWithType);
 
     const win = window.open(url, "_blank", "noopener,noreferrer");
 
