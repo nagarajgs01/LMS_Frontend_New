@@ -46,7 +46,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
     const isPdf = fileName.endsWith(".pdf");
   
     if (!isPdf) {
-      alert("Only PDF files can be previewed");
+      alert("Only PDF files can be previewed. Please download the file to view it.");
       return;
     }
     // const ext = fileName.split('.').pop().toLowerCase();
