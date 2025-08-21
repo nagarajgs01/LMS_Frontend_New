@@ -33,18 +33,16 @@ const LinkedinReRouteHandler = () => {
         let redirectUrl = '';
         console.log("LinkedIn handler response:", response);
 
-        // ✅ New user
-        if (response.data.code === "200" && response.data.data?.status === "User Not Exist") {
-          const { name, email } = response.data.data.userInfo;
+        if (response.data.data && response.data.code === "4021") {
+          const { email, name } = response.data.data;
           localStorage.setItem("socialProvider", "linkedin");
-          localStorage.setItem("usernotexistuserNameLinkedIn", name);
           localStorage.setItem("usernotexistuserEmailLinkedIn", email);
+          localStorage.setItem("usernotexistuserNameLinkedIn", name);
           setMessage('You are not registered with us. Please Signup with Coursistant.');
           redirectUrl = '/signupsocialmedia';
 
-        // ✅ Existing user
-        } else if (response.data.code === "200" && response.data.data?.account?.id) {
-          const accountData = response.data.data.account;
+        } else if (response.data.data?.id) {
+          const accountData = response.data.data;
           const updatedUser = {
             username: accountData.username,
             name: accountData.name,
@@ -54,7 +52,6 @@ const LinkedinReRouteHandler = () => {
             id: accountData.id,
             accessToken: accountData.accessToken || '',
           };
-
           await login(updatedUser);
           setMessage('Login successful! Redirecting you to dashboard...');
           redirectUrl = '/';
