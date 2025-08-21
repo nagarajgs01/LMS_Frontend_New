@@ -4,6 +4,7 @@ import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
 // import SelectionToolbar from './commandMenu/selectionToolbar';
 import { FILE_TYPES } from "../../add-content/course_CRUD_utils";
+import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
 
 const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignmentType }, ref) => {
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
@@ -21,7 +22,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
   useEffect(() => {
     const fileBlocks = blocks
       .map((block, index) => {
-        if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+        if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
           return { ...block, blockIndex: index };
         }
         return null;
@@ -68,7 +69,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
   };
 
   const renderBlock = (block, index) => {
-    if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+    if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
       return null; // rendering X → render separately at the bottom
     }
     const commonProps = {
@@ -184,10 +185,33 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
           <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
           <span className="text-xs text-gray-500">{fileBlock.size}KB</span>
         </div>
+
+        <div className="ml-auto flex items-center gap-2">
         {isAssignment ? (
-          <span className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
-            {assignmentType}
-        </span>
+          <select
+          className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
+          defaultValue={fileBlock.type}
+          disabled={isReadOnly}
+          onClick={(e) => e.stopPropagation()}  // ⛔ prevent file download
+          onChange={(e) => {
+            const selectedType = e.target.value;
+            setBlocks(prevBlocks =>
+              prevBlocks.map((block, i) =>
+                i === fileBlock.blockIndex
+                  ? { ...block, type: selectedType }
+                  : block
+              )
+            );
+          }}
+        >
+          {ASSIGNMENT_TYPES.map(type => (
+            <option key={type} value={type}>{type}</option>
+          ))}
+
+        </select>
+        //   <span className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
+        //     {assignmentType}
+        // </span>
         ) : (
           <select
             className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
@@ -211,6 +235,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
           </select>
         )
         } 
+        </div>
       </div>
     );
   };

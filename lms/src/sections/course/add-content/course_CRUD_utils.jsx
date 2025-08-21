@@ -1,5 +1,6 @@
 import axios from 'axios';
 import fetchFileById from "../../../utils/getFileUsingFileId";
+import { ASSIGNMENT_TYPES } from './assignment/assignment_CRUD_utils';
 
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
@@ -31,7 +32,7 @@ export const normalizeCourseContentItems = async (items, token) => {
   
     const simplified = await Promise.all(
       sortedItems.map(async (item) => {
-        if (item.type === "file" || FILE_TYPES.includes(item.type)) {
+        if (item.type === "file" || FILE_TYPES.includes(item.type) || ASSIGNMENT_TYPES.includes(item.type)) {
           const result = await fetchFileById(item.fileId, token);
           if (!result) {
             return {
@@ -55,7 +56,7 @@ export const normalizeCourseContentItems = async (items, token) => {
             };
           }
   
-          if (meta.category === "file" || FILE_TYPES.includes(meta.category)) {
+          if (meta.category === "file" || FILE_TYPES.includes(meta.category) || ASSIGNMENT_TYPES.includes(meta.category)) {
             return {
               type: meta.category,
               id: item.id,

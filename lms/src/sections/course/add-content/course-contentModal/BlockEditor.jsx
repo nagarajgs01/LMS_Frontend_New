@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
 import { FILE_TYPES, getBadgeColor } from '../course_CRUD_utils';
+import { ASSIGNMENT_TYPES } from '../assignment/assignment_CRUD_utils';
 import FileUploadBox from './FileUploadBox_Component';
 import SelectionToolbar from './commandMenu/selectionToolbar';
 import { useAuth } from '../../../../contexts/AuthContext';
@@ -29,7 +30,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   useEffect(() => {
     const fileBlocks = blocks
       .map((block, index) => {
-        if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+        if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
           return { ...block, blockIndex: index };
         }
         return null;
@@ -76,7 +77,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   };
 
   const renderBlock = (block, index) => {
-    if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+    if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
       return null; // rendering X → render separately at the bottom
     }
     const commonProps = {
@@ -244,9 +245,28 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
         </div>
         <div className="ml-auto flex items-center gap-2">
           {isAssignment ? (
-            <span className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
-              {assignmentType}
-            </span>
+            <select
+            className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
+            defaultValue={fileBlock.type}
+            onClick={(e) => e.stopPropagation()}  // ⛔ prevent file download
+            onChange={(e) => {
+              const selectedType = e.target.value;
+              setBlocks(prevBlocks =>
+                prevBlocks.map((block, i) =>
+                  i === fileBlock.blockIndex
+                    ? { ...block, type: selectedType }
+                    : block
+                )
+              );
+            }}
+          >
+            {ASSIGNMENT_TYPES.map(type => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+            // <span className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
+            //   {assignmentType}
+            // </span>
           ) : (
             <select
               className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
@@ -407,7 +427,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   
       const fileBlock = {
         id: uuidv4(),
-        type: isAssignment ? 'file' : FILE_TYPES[0],
+        type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
         content: file,
         name: file.name,
         size: (file.size / (1024 * 1024)).toFixed(1) + " MB",

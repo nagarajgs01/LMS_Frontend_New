@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 import styles from './styles.module.scss';
+import { ASSIGNMENT_TYPES } from '../../add-content/assignment/assignment_CRUD_utils';
 const typeColorMap = {
   Homework: "bg-blue-500",
   Project: "bg-green-500",
@@ -25,7 +26,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
 
   const fileAssignments = useMemo(() => {
     return allAssignments.filter(assignment =>
-      assignment.contents?.some(content => content.type === "file")
+      assignment.contents?.some(content => content.type === "file" || ASSIGNMENT_TYPES.includes(content.type))
     );
   }, [allAssignments]);
 
@@ -114,15 +115,15 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
       <div className="flex flex-col gap-2">
         {fileAssignments.map((assignment, aIndex) => {
           // const fileContent = assignment.contents.find(c => c.type === "file")?.content;
-          const fileContents = (assignment.contents ?? []).filter(c => c.type === "file");
+          const fileContents = (assignment.contents ?? []).filter(c => c.type === "file" || ASSIGNMENT_TYPES.includes(c.type));
 
           return fileContents.map((fileContent, fIndex) => (
             <div key={`${aIndex}-${fIndex}`} className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
              {/* <div key={index} className="flex items-center justify-between"> */}
               <div className="flex items-center gap-2 ">
                 <div className="flex items-center gap-2 w-[110px]">
-                  <span className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(assignment.type)}`}>
-                      {assignment.type}
+                  <span className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(fileContent.type)}`}>
+                      {fileContent.type}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 w-[200px]">
