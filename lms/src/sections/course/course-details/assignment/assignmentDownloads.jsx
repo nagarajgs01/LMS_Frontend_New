@@ -39,8 +39,16 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
     a.click();
     URL.revokeObjectURL(url);
   };
+
   const handleOpenInNewTab = (fileContent) => {
+    console.log("fileContent", fileContent);
     const fileName = fileContent.name?.toLowerCase() ?? "";
+    // const isPdf = fileName.endsWith(".pdf");
+  
+    // if (!isPdf) {
+    //   alert("Only PDF files can be opened in a new tab.");
+    //   return;
+    // }
     const ext = fileName.split('.').pop().toLowerCase();
     
     // Create a new blob with proper MIME type based on file extension
@@ -78,6 +86,9 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
       default:
         mimeType = 'application/octet-stream';
     }
+
+    // const blob = new Blob([fileContent], { type: "application/pdf" });
+    // const url = URL.createObjectURL(blob);
     
     const blobWithType = new Blob([fileContent], { type: mimeType });
     const url = URL.createObjectURL(blobWithType);
@@ -115,7 +126,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 w-[110px]">
-                  <span className="text-sm text-gray-800 cursor-pointer" onClick={() => handleOpenInNewTab(fileContent)}>{assignment.title}</span>
+                  <span className="text-sm text-gray-800 cursor-pointer" onClick={() => handleOpenInNewTab(fileContent.content)}>{assignment.title}</span>
                 </div>
                 {/* {assignment.isNew && (
                   <span className="text-xs text-white bg-red-500 px-2 py-0.5 rounded-full">NEW</span>
@@ -126,7 +137,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
               </div>
               <button
                 className="ml-4 px-3 py-1 cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
-                onClick={() => handleDownload(fileContent)}
+                onClick={() => handleDownload(fileContent.content)}
                 disabled={!fileContent}
               >
                 Download
