@@ -56,7 +56,8 @@ export default function FileUploadBox({
 
     const updated = [...blocks];
     updated.splice(lastBlock + 1, 0, fileBlock);         // replace current block
-    updated.splice(lastBlock + 2, 0, nextTextBlock); // insert new text block
+    
+    // updated.splice(lastBlock + 2, 0, nextTextBlock); // insert new text block
     // Don't create any new text blocks - user wants only one text box
     setBlocks(updated);
     const newUpload = {
