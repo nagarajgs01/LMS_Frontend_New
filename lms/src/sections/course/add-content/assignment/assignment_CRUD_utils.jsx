@@ -1,6 +1,13 @@
 import axios from "axios";
 
 const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
+export const ASSIGNMENT_TYPES = [
+  "Homework",
+  "Lab Manual",
+  "Team Project",
+  "Others"
+];
+
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 const formatToDateTimeString = (input) => {
     const date = new Date(input);
@@ -144,7 +151,7 @@ const formatToDateTimeString = (input) => {
 // handle upload course details content
 export const handleAssignmentContentUpload = async (courseId, assignmentId, contents, userId, token) => {
     contents.forEach(async (block, index) => {
-      if (["image", "video", "file"].includes(block.type)) {
+      if (["image", "video", "file"].includes(block.type) || ASSIGNMENT_TYPES.includes(block.type))  {
         // file upload 
         const formData = new FormData();
         formData.append("file", block.content);

@@ -194,6 +194,7 @@ const AddContent = () => {
     };
 
     const setInitialScheduleEvents = async (courseId) => {
+        // const rawScheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
         const rawScheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
         setScheduleEvents(rawScheduleEvents);
         setInitialScheduleInfoEvents(rawScheduleEvents);

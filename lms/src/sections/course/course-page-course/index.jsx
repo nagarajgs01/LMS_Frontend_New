@@ -9,8 +9,7 @@ const CourseComponent = ({
     title = "Course Title",
     units = "0",
     skills = "0",
-    classTime = "classTime",
-    classroom = "classroom",
+    schedules = [],
     Favorite = false,
     id = 1
   }) => {
@@ -70,13 +69,26 @@ const CourseComponent = ({
         <p>{units} {units === 1 ? "WEEK" : "WEEKS"}</p>
         <div className={styles.spacer}></div>
         <div className={styles.classInfoContainer}>
-            <div>
-                <p className={styles.title}>Class Time</p>
-                <p className={styles.content}>{classTime}</p>
+            <div className="w-full">
+                {/* Header */}
+                <div className="grid grid-cols-2 font-semibold pb-1 mb-2">
+                  <p className={styles.title}>Class time</p>
+                  <p className={styles.title}>Class room</p>
+                </div>
+                {/* Content */}
+                {/* Rows */}
+                {schedules.map((schedule, index) => (
+                  <div
+                    key={index}
+                    className="grid grid-cols-2 py-1"
+                  >
+                    <p className="text-gray-800">{schedule.classtime}</p>
+                    <p className="text-gray-800">{schedule.classroom}</p>
+                  </div>
+                ))}
+
             </div>
             <div>
-                <p className={styles.title}>Classroom</p>
-                <p className={styles.content}>{classroom}</p>
             </div>
         </div>
         <span className={styles.horizontalDivider} />

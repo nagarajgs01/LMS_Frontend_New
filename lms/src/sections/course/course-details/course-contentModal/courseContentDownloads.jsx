@@ -29,6 +29,12 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   };
   const handleOpenInNewTab = (fileContent) => {
     const fileName = fileContent.name?.toLowerCase() ?? "";
+    const isPdf = fileName.endsWith(".pdf");
+    const isImage = fileName.endsWith(".jpg") || fileName.endsWith(".jpeg") || fileName.endsWith(".png") || fileName.endsWith(".gif");
+    if (!isPdf && !isImage) {
+      handleDownload(fileContent);
+      return;
+    }
     const ext = fileName.split('.').pop().toLowerCase();
     
     // Create a new blob with proper MIME type based on file extension
@@ -48,27 +54,30 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
       case 'gif':
         mimeType = 'image/gif';
         break;
-      case 'txt':
-        mimeType = 'text/plain';
-        break;
-      case 'doc':
-        mimeType = 'application/msword';
-        break;
-      case 'docx':
-        mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-        break;
-      case 'ppt':
-        mimeType = 'application/vnd.ms-powerpoint';
-        break;
-      case 'pptx':
-        mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-        break;
+    //   case 'txt':
+    //     mimeType = 'text/plain';
+    //     break;
+    //   case 'doc':
+    //     mimeType = 'application/msword';
+    //     break;
+    //   case 'docx':
+    //     mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    //     break;
+    //   case 'ppt':
+    //     mimeType = 'application/vnd.ms-powerpoint';
+    //     break;
+    //   case 'pptx':
+    //     mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    //     break;
       default:
         mimeType = 'application/octet-stream';
     }
+
+    const blob = new Blob([fileContent], { type: mimeType });
+    const url = URL.createObjectURL(blob);
     
-    const blobWithType = new Blob([fileContent], { type: mimeType });
-    const url = URL.createObjectURL(blobWithType);
+    // const blobWithType = new Blob([fileContent], { type: mimeType });
+    // const url = URL.createObjectURL(blobWithType);
 
     const win = window.open(url, "_blank", "noopener,noreferrer");
 
