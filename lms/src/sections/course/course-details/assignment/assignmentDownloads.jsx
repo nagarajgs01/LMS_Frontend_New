@@ -119,20 +119,22 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
           return fileContents.map((fileContent, fIndex) => (
             <div key={`${aIndex}-${fIndex}`} className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
              {/* <div key={index} className="flex items-center justify-between"> */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 ">
                 <div className="flex items-center gap-2 w-[110px]">
                   <span className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(assignment.type)}`}>
                       {assignment.type}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 w-[110px]">
-                  <span className="text-sm text-gray-800 cursor-pointer" onClick={() => handleOpenInNewTab(fileContent.content)}>{assignment.title}</span>
+                <div className="flex items-center gap-2 w-[200px]">
+                  <span className="text-sm text-gray-800 cursor-pointer" onClick={() => handleOpenInNewTab(fileContent.content)}>
+                    {fileContent.name.length > 20   ? fileContent.name.slice(0, 20) + "..."  : fileContent.name}
+                  </span>
                 </div>
                 {/* {assignment.isNew && (
                   <span className="text-xs text-white bg-red-500 px-2 py-0.5 rounded-full">NEW</span>
                 )} */}
               </div>
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-gray-600 ">
                 {new Date(assignment.dueTime).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
               </div>
               <button
