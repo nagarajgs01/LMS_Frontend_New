@@ -102,7 +102,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                             {a.weekLabel ? `(${a.weekLabel}) ` : ''}{a.title}
                         </span>
                     </div>
-                    {user.level === "STUDENT" && (
+                    {/* {user.level === "STUDENT" && (
                         <button
                             className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
                             onClick={(e) => {
@@ -111,11 +111,10 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                                 setInitialDetails(a);
                                 openStudentModal();
                             }}
-                        // disabled={!fileContent}
                     >
                             Submit
                         </button>
-                    )}
+                    )} */}
                 </div>
                 ))}
             </div>
