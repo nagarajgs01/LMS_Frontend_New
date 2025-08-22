@@ -96,8 +96,9 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
             {/* <iframe src="http://coursistant.com:4000" width="100%" height="800px"></iframe> */}
             {/* <iframe src="http://localhost:5173" width="100%" height="800px"></iframe> */}
             
-            <div className="h-full flex">
-                <div className="flex-1 flex flex-col border-r border-gray-300">
+            <div className="h-full flex overflow-y-auto">
+                {/* <div className="flex-1 flex flex-col border-r border-gray-300 overflow-y-auto"> */}
+                <div className="flex-1 flex flex-col border-r border-gray-300 overflow-y-auto">
                 {/* Left Column: Chat */}
                     <div className="p-4">
                         <MessageList messages={messages} />
@@ -109,7 +110,7 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
                 </div>
                 {/* Right Column: Dynamic roster */}
                 {/* {rosterOpen && (<RoosterRightColumn users={users}/>)} */}
-                <div className={`w-[400px] p-4 ${rosterOpen ? 'block' : 'hidden'}`}>
+                <div className={`w-[400px] p-4 ${rosterOpen ? 'block' : 'hidden'} overflow-y-auto`}>
                     <RoosterRightColumn users={users}/>
                 </div>
             </div>
