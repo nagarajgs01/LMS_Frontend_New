@@ -68,7 +68,7 @@ const Profile = () => {
         formData.append("profile", JSON.stringify({ userId: user.id }));
         formData.append("avatar", croppedImg, "avatar.jpg");
         console.log("Uploading avatar for user:", user.id);
-        const uploadRes = await axios.post(`${API_DOMAIN}/profile/update`, formData, { headers: { "Content-Type": "multipart/form-data" } });
+        const uploadRes = await axios.post(`${VITE_PROFILE_API_DOMAIN}/profile/update`, formData, { headers: { "Content-Type": "multipart/form-data" } });
         console.log("Avatar upload response:", uploadRes);
         setCropModalOpen(false);
       } catch (e) {
