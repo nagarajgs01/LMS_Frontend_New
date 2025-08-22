@@ -92,6 +92,28 @@ export default function Schedule({
         [monday]
     );
 
+    const isValidEvent = (event) => {
+        const stripTime = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      
+        const weekStart = stripTime(new Date(monday));
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+      
+        const parseLocalDate = (str) => {
+          const [y, m, d] = str.split("-").map(Number);
+          return new Date(y, m - 1, d); // local midnight
+        };
+      
+        const eventStart = parseLocalDate(event.dateStart);
+        const eventEnd = parseLocalDate(event.dateEnd);
+      
+      
+        if (eventStart > weekEnd) return false;   // event begins after this week
+        if (eventEnd < weekStart) return false;   // event ended before this week
+      
+        return true; // valid overlap
+      };
+
     return (
         <div className={styles.card}>
             {/* top bar */}
@@ -150,7 +172,7 @@ export default function Schedule({
 
                                 {/* events */}
                                 {events
-                                    .filter((e) => e.dayIdx === dIdx)
+                                    .filter((e) => e.dayIdx === dIdx && isValidEvent(e))
                                     .map((e) => (
                                         <div
                                             key={e.id}
