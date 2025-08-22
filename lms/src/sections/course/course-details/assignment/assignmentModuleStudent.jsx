@@ -3,7 +3,7 @@ import styles from './modal.module.scss';
 // import BlockEditor from '../course-contentModal/BlockEditor';
 import AssignmentBlockEditor from './assignmentBlockEditor';
 // import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
-import { getAssignmentSubmission, getContentsBySubmissionId } from '../../add-content/assignment/assignment_CRUD_utils';
+import { getAssignmentSubmission, getContentsBySubmissionId, deleteAssignmentSubmission, addAssignmentSubmission } from './assignment_submission_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
 const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode }) => {
     const [details, setDetails] = useState(initialDetails);
@@ -22,9 +22,10 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
 
     const setInitialDetails = async () => {
         const rawDetails = await getAssignmentSubmission(initialDetails.id, user.id, user.accessToken);
-        setSubmissionId(rawDetails.id || null);
-        if (rawDetails.id) {
-            const contents = await getContentsBySubmissionId(rawDetails.id, user.accessToken);
+        console.log("rawDetails", rawDetails);
+        setSubmissionId(rawDetails?.[0]?.id || null);
+        if (rawDetails?.[0]?.id) {
+            const contents = await getContentsBySubmissionId(rawDetails?.[0]?.id, user.accessToken);
             setSavedBlocks(contents);
         } else {
             setSavedBlocks(null);
@@ -50,7 +51,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
     const blockEditorRef = useRef(null);
     const modalContentRef = useRef(null);
 
-    const handleSave = () => {
+    const handleSave = async () => {
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
       
@@ -60,10 +61,13 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
         };
         
         if (submissionId) {
-            
+            // delete the submission
+            await deleteAssignmentSubmission(submissionId, user.id, details.id, user.accessToken);
         } 
 
-
+        // create the submission
+        const newSubmission = await addAssignmentSubmission(updatedDetails, user.id, initialDetails.id, user.accessToken);
+        // setSubmissionId(newSubmission.id);
         onSave(updatedDetails);
         onClose();
     };
