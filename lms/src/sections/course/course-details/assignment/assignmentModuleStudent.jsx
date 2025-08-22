@@ -3,22 +3,35 @@ import styles from './modal.module.scss';
 // import BlockEditor from '../course-contentModal/BlockEditor';
 import AssignmentBlockEditor from './assignmentBlockEditor';
 // import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
-
+import { getAssignmentSubmission, getContentsBySubmissionId } from '../../add-content/assignment/assignment_CRUD_utils';
+import { useAuth } from '../../../../contexts/AuthContext';
 const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode }) => {
     const [details, setDetails] = useState(initialDetails);
-    const [savedBlocks, setSavedBlocks] = useState(
-        initialDetails.contents.length > 0 ? initialDetails.contents : null
-    );
+    const [savedBlocks, setSavedBlocks] = useState(null);
+    const [submissionId, setSubmissionId] = useState(null);
+    const { user } = useAuth();
     // useEffect(() => {
     //     setDetails(initialDetails);
     //     setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
     // }, [initialDetails]);
     useEffect(() => {
         if (isOpen) {
-            setDetails(initialDetails);
-            setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
+            setInitialDetails();
         }
     }, [isOpen, initialDetails]);
+
+    const setInitialDetails = async () => {
+        const rawDetails = await getAssignmentSubmission(initialDetails.id, user.id, user.accessToken);
+        setSubmissionId(rawDetails.id || null);
+        if (rawDetails.id) {
+            const contents = await getContentsBySubmissionId(rawDetails.id, user.accessToken);
+            setSavedBlocks(contents);
+        } else {
+            setSavedBlocks(null);
+        }
+        setDetails(rawDetails);
+        // setSavedBlocks(rawDetails.contents.length > 0 ? rawDetails.contents : null);
+    }
 
     const [fields, setFields] = useState({
         title: '',
@@ -37,28 +50,6 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
     const blockEditorRef = useRef(null);
     const modalContentRef = useRef(null);
 
-    const handleChange = (field, value) => {
-        setDetails(prev => ({ ...prev, [field]: value }));
-    };
-    
-
-    const formatDate = (dateStr) => {
-        if (!dateStr) return 'No due time';
-        const d = new Date(dateStr);
-        return d.toLocaleString('en-US', {
-          weekday: 'short', // Thu
-          month: 'short',   // May
-          day: 'numeric',   // 15
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true
-        });
-      };
-
-    const handleChangeContent = (index, field, value) => {
-        setDetails(prev => ({ ...prev, contents: [...prev.contents.slice(0, index), { [field]: value }, ...prev.contents.slice(index + 1)] }));
-    };
-
     const handleSave = () => {
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
@@ -67,6 +58,12 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
           ...details,
           contents: blocks
         };
+        
+        if (submissionId) {
+            
+        } 
+
+
         onSave(updatedDetails);
         onClose();
     };

@@ -94,6 +94,47 @@ const formatToDateTimeString = (input) => {
   }
 }
 
+export const getContentsBySubmissionId = async (submissionId, token) => {
+  try {
+    const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/selectBySubmissionId/${submissionId}`, {
+      headers: {
+        'token': token,
+        'X-Timezone': getBrowserTimeZone(),
+      }
+    });
+    if (response.data.code !== "200") {
+      alert("Error fetching contents by submission id");
+      return;
+    }
+    const responseData = response.data.data;
+    return responseData;
+  } catch (error) {
+    console.error("Error fetching contents by submission id:", error);
+  }
+}
+
+export const getAssignmentSubmission = async (assignmentId, userId, token) => {
+  try {
+    const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&userId=${userId}`, {
+      headers: {
+        'token': token,
+        'X-Timezone': getBrowserTimeZone(),
+      }
+    });
+    if (response.data.code !== "200") {
+      alert("Error fetching assignment submission");
+      return;
+    }
+    const responseData = response.data.data;
+    console.log("responseData", responseData);
+    return responseData;
+  } catch (error) {
+    console.error("Error fetching assignment submission:", error);
+  }
+}
+
+
+
   export const handleAssignmentsPerWeekAdd = async (courseId, courseContentId, assignments, userId, token) => {
     
       for (const assignment of assignments) {

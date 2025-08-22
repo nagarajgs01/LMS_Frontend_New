@@ -2,6 +2,7 @@ import React, { useImperativeHandle, forwardRef, useState, useRef, useEffect } f
 import { v4 as uuidv4 } from 'uuid';
 import FileUploadBox from '../../add-content/course-contentModal/FileUploadBox_Component';
 import { FILE_TYPES } from "../../add-content/course_CRUD_utils";
+import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
 
 const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignmentType }, ref) => {
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
@@ -9,6 +10,7 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
   const [blocks, setBlocks] = useState([{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]);
   useEffect(() => {
+    console.log("initialBlocks", initialBlocks);
     if (initialBlocks && Array.isArray(initialBlocks)) {
       setBlocks(initialBlocks);
     }
@@ -19,7 +21,7 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
   useEffect(() => {
     const fileBlocks = blocks
       .map((block, index) => {
-        if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+        if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
           return { ...block, blockIndex: index };
         }
         return null;
@@ -118,53 +120,12 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
     const ext = fileBlock.name.split('.').pop().toUpperCase();
     const handleFileOpen = () => {
       const blob = fileBlock.content;
-      
-      // Create a new blob with proper MIME type based on file extension
-      let mimeType = 'application/octet-stream'; // default
-      
-      switch (ext.toLowerCase()) {
-        case 'pdf':
-          mimeType = 'application/pdf';
-          break;
-        case 'jpg':
-        case 'jpeg':
-          mimeType = 'image/jpeg';
-          break;
-        case 'png':
-          mimeType = 'image/png';
-          break;
-        case 'gif':
-          mimeType = 'image/gif';
-          break;
-        case 'txt':
-          mimeType = 'text/plain';
-          break;
-        case 'doc':
-          mimeType = 'application/msword';
-          break;
-        case 'docx':
-          mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-          break;
-        case 'ppt':
-          mimeType = 'application/vnd.ms-powerpoint';
-          break;
-        case 'pptx':
-          mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-          break;
-        default:
-          mimeType = 'application/octet-stream';
-      }
-      
-      const blobWithType = new Blob([blob], { type: mimeType });
-      const url = URL.createObjectURL(blobWithType);
-  
-      // Open file in a new tab instead of downloading
-      window.open(url, '_blank');
-  
-      // Clean up the URL object after a delay to prevent memory leaks
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-      }, 1000);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileBlock.name;
+      a.click();
+      URL.revokeObjectURL(url);
     };
     return (
       <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white cursor-pointer"
@@ -173,9 +134,9 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
           <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
-          <span className="text-xs text-gray-500">{fileBlock.size}</span>
+          <span className="text-xs text-gray-500">{fileBlock.size}KB</span>
         </div>
-        {isAssignment ? (
+        {/* {isAssignment ? (
           <span className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
             {assignmentType}
         </span>
@@ -201,7 +162,7 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
             ))}
           </select>
         )
-        } 
+        }  */}
       </div>
     );
   };
