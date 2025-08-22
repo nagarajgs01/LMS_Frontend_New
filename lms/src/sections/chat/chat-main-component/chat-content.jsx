@@ -16,6 +16,8 @@ const ChatContent = forwardRef(
         isDashboard = false,
         isPopup = false,
         setIsChatbotOpen = null,
+        showHistory = false,
+        setShowHistory = null,
       },
       ref
     ) => {
@@ -55,7 +57,13 @@ const ChatContent = forwardRef(
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
       }, [messages]);
-    
+    useEffect(() => {
+        if (showHistory) {
+            setIsDrawerOpen(true);
+        } else {
+            setIsDrawerOpen(false);
+        }
+    }, [showHistory]);
 
     // Auto scroll to bottom when user is not scrolling
     useEffect(() => {
@@ -69,7 +77,6 @@ const ChatContent = forwardRef(
         const checkScrollPosition = () => {
         const { scrollTop, scrollHeight, clientHeight } = container;
         const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
-        console.log(isNearBottom);
         if (isNearBottom) {
             bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
         }
@@ -124,6 +131,9 @@ const ChatContent = forwardRef(
     };
     const toggleDrawer = () => { 
         setIsDrawerOpen((prev) => !prev);
+        if (showHistory) {
+            setShowHistory((prev) => !prev);
+        }
         fetchRecentPrompts();
     };
 
