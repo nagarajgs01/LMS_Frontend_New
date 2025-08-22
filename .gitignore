@@ -16,6 +16,7 @@ lms/pnpm-debug.log*
 lms/lerna-debug.log*
 
 lms/node_modules
+lms/server/node_modules
 lms/dist
 lms/dist-ssr
 lms/lms@0.0.0

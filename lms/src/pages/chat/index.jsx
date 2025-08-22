@@ -1,13 +1,198 @@
 // Commented out existing chat implementation - preserving for future reference
-/*
 import { useState, useRef, useEffect } from 'react';
 import SidebarList from './sidebarList';
 import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
 import AnnouncementManager from 'src/sections/chat/announcement-main-component';
-*/
+import { useAuth } from '../../contexts/AuthContext';
+
+// --- NEW: optional types (safe to inline) ---
+// type RcRoom = { _id: string; name: string; fname?: string };
+// type RcMessage = { _id: string; msg: string; ts: string; u?: { username?: string } };
+
+// --- NEW: small RC client that talks to your backend proxy (/api/chat/*) ---
+const CHAT_API_BASE = '/api/chat';
+// async function rcBootstrap(user: { username: string; name: string; email: string }) {
+async function rcBootstrap(user) {
+  await fetch(`${CHAT_API_BASE}/bootstrap`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(user),
+  });
+}
+// async function rcListRooms(): Promise<{ channels?: RcRoom[] }> {
+async function rcListRooms() {
+  return fetch(`${CHAT_API_BASE}/rooms`).then((r) => r.json());
+}
+// async function rcRoomMessages(rid: string): Promise<{ messages?: RcMessage[] }> {
+async function rcRoomMessages(rid) {
+  return fetch(`${CHAT_API_BASE}/rooms/${rid}/messages`).then((r) => r.json());
+}
+// async function rcSendMessage(rid: string, text: string) {
+async function rcSendMessage(rid, text) {
+  return fetch(`${CHAT_API_BASE}/rooms/${rid}/message`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  }).then((r) => r.json());
+}
+
+// --- NEW: native Rocket.Chat pane (no iframe) ---
+function RocketChatPane() {
+  // const [rooms, setRooms] = useState<RcRoom[]>([]);
+  const [rooms, setRooms] = useState([]);
+  // const [rid, setRid] = useState<string | undefined>();
+  const [rid, setRid] = useState();
+  // const [messages, setMessages] = useState<RcMessage[]>([]);
+  const [messages, setMessages] = useState([]);
+  const [text, setText] = useState('');
+  const [loading, setLoading] = useState(true);
+  // const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+
+  // Get the actual authenticated user from your LMS
+  const { user: authUser } = useAuth();
+  
+  // Use real user data or fallback to guest
+  const appUser = authUser ? {
+    username: authUser.username || authUser.email?.split('@')[0] || 'user',
+    name: authUser.name || authUser.fullName || 'User',
+    email: authUser.email || 'user@example.com'
+  } : { username: 'guest', name: 'Guest User', email: 'guest@example.com' };
+
+  // Bootstrap RC session and load rooms once
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoading(true);
+        
+        // Don't bootstrap if no user data available
+        if (!appUser.username || appUser.username === 'guest') {
+          setError('Please log in to access chat features');
+          setLoading(false);
+          return;
+        }
+        
+        await rcBootstrap(appUser);
+        const r = await rcListRooms();
+        if (cancelled) return;
+        const list = r.channels ?? [];
+        setRooms(list);
+        if (list[0]?._id) setRid(list[0]._id);
+        setError(null);
+      } catch (e) {
+        setError(e?.message || 'Failed to connect to chat.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Poll messages for the selected room
+  useEffect(() => {
+    if (!rid) return;
+    let stop = false;
+    const tick = async () => {
+      if (stop) return;
+      try {
+        const r = await rcRoomMessages(rid);
+        if (!stop) setMessages(r.messages ?? []);
+      } catch (e) {
+        // swallow to keep polling
+      } finally {
+        if (!stop) setTimeout(tick, 3000); // 3s
+      }
+    };
+    tick();
+    return () => {
+      stop = true;
+    };
+  }, [rid]);
+
+  // const onSend = async (e: React.FormEvent) => {
+  const onSend = async (e) => {
+    e.preventDefault();
+    if (!rid || !text.trim()) return;
+    const t = text.trim();
+    setText('');
+    // optimistic UX
+    setMessages((prev) => [
+      { _id: `tmp-${Date.now()}`, msg: t, ts: new Date().toISOString(), u: { username: appUser.username } },
+      ...prev,
+    ]);
+    try {
+      await rcSendMessage(rid, t);
+    } catch (e) {
+      setError('Failed to send. Check connection.');
+    }
+  };
+
+  return (
+    <div className="flex w-full h-full">
+      {/* Left: rooms list (kept minimal, your main sidebar still exists outside) */}
+      <div className="hidden md:flex md:flex-col md:w-64 md:border-r md:border-slate-200">
+        <div className="px-4 py-3 font-semibold">Rooms</div>
+        <div className="flex-1 overflow-auto">
+          {rooms.map((r) => (
+            <div
+              key={r._id}
+              className={`px-4 py-2 cursor-pointer hover:bg-slate-50 ${rid === r._id ? 'bg-slate-100 font-medium' : ''}`}
+              onClick={() => setRid(r._id)}
+            >
+              #{r.fname || r.name}
+            </div>
+          ))}
+          {!rooms.length && !loading && <div className="px-4 py-2 text-sm text-slate-500">No rooms joined.</div>}
+        </div>
+      </div>
+
+      {/* Right: messages + composer */}
+      <div className="flex-1 flex flex-col">
+        <div className="border-b border-slate-200 px-4 py-3">
+          <div className="font-semibold">
+            {rooms.find((r) => r._id === rid)?.fname || rooms.find((r) => r._id === rid)?.name || 'Chat'}
+          </div>
+          {error && <div className="text-sm text-red-600 mt-1">{error}</div>}
+        </div>
+
+        <div className="flex-1 overflow-auto p-4">
+          {loading ? (
+            <div className="text-slate-500">Connecting…</div>
+          ) : (
+            messages
+              .slice()
+              .reverse()
+              .map((m) => (
+                <div key={m._id} className="mb-3">
+                  <div className="text-sm">
+                    <b>@{m.u?.username ?? 'user'}</b>{' '}
+                    <span className="text-slate-400">{new Date(m.ts).toLocaleTimeString()}</span>
+                  </div>
+                  <div>{m.msg}</div>
+                </div>
+              ))
+          )}
+        </div>
+
+        <form onSubmit={onSend} className="border-t border-slate-200 p-3 flex gap-2">
+          <input
+            className="flex-1 border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            placeholder="Message…"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700">Send</button>
+        </form>
+      </div>
+    </div>
+  );
+}
 
 const Chat = () => {
-    /* Commented out existing state and logic - preserving for future reference
     const [menuOpen, setMenuOpen] = useState(false);
     const dropdownRef = useRef(null);
     const [selectedChatSection, setSelectedChatSection] = useState('ai'); // ai, announcement, course group, group messages, etc
@@ -27,59 +212,7 @@ const Chat = () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [dropdownRef]);
-    */
 
-    const handleOpenChat = () => {
-        window.open('http://ec2.dev.xlearnedu.com:4000/', '_blank', 'width=1200,height=800,scrollbars=yes,resizable=yes');
-    };
-
-    return (
-        <div className="h-[calc(100vh-110px)] w-full flex items-center justify-center bg-gray-50">
-            <div className="max-w-2xl mx-auto p-8 bg-white rounded-xl shadow-lg text-center">
-                <div className="mb-6">
-                    <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-3.582 8-8 8a8.955 8.955 0 01-4.126-.98L3 20l1.98-5.874A8.955 8.955 0 013 12c0-4.418 3.582-8 8-8s8 3.582 8 8z" />
-                        </svg>
-                    </div>
-                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Chat Feature</h2>
-                    <p className="text-gray-600 mb-6">
-                        The chat application cannot be embedded due to security restrictions (X-Frame-Options). 
-                        Click below to access the chat in a new window.
-                    </p>
-                </div>
-
-                <button
-                    onClick={handleOpenChat}
-                    className="inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-md transition-colors duration-200 gap-2"
-                >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                    Open Chat Application
-                </button>
-
-                <div className="mt-8 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
-                    <h3 className="text-sm font-semibold text-yellow-800 mb-2">For Developers:</h3>
-                    <p className="text-sm text-yellow-700">
-                        To enable direct embedding, the chat server at <code className="bg-yellow-100 px-1 rounded">coursistant.com:4000</code> needs to 
-                        remove or modify the <code className="bg-yellow-100 px-1 rounded">X-Frame-Options</code> header to allow cross-origin embedding.
-                    </p>
-                </div>
-
-                {/* Hidden iframe for potential future use when server is configured */}
-                <iframe
-                    src="http://ec2.dev.xlearnedu.com:4000/"
-                    className="hidden"
-                    title="Coursistant Chat"
-                    allow="microphone; camera; fullscreen; clipboard-read; clipboard-write"
-                    referrerPolicy="no-referrer-when-downgrade"
-                />
-            </div>
-        </div>
-    );
-
-    /* Commented out existing UI - preserving for future reference
     return (
         <div className="flex h-[calc(100vh-110px)] text-gray-700">
             <div className="w-72 border border border-[rgba(203,213,224,1)] rounded-l-xl space-y-6">
@@ -102,7 +235,12 @@ const Chat = () => {
             </div>
 
             <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl overflow-y-auto">
-                {ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />}
+                {/* {ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />} */}
+                {/* NEW: Show Rocket.Chat pane when the section key is 'rocketchat'; otherwise fall back to your existing content component */}
+                {selectedChatSection === 'rocketchat'
+                  ? <RocketChatPane />
+                  : (ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />)
+                }
             </div>
             <AnnouncementManager
                 selectedChatSection={selectedChatSection}
@@ -110,8 +248,6 @@ const Chat = () => {
             />
         </div>
     );
-    */
 }
-
 
 export default Chat;

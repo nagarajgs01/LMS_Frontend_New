@@ -63,5 +63,12 @@ export const CHAT_SECTION_MAP = {
     icon: '/icons/chat/friends/_Avatar base.png',
     content: DirectMessageContent,
   },
+  
+  rocketchat: {
+    id: 'rocketchat',
+    title: 'Rocket.Chat',
+    icon: '/icons/chat/rocket-icon.png',
+    content: null, // Handled directly in Chat component
+  },
   // Add more sections as needed
 };
