@@ -119,6 +119,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
 
   const renderFileBlock = (fileBlock, idx) => {
     const ext = fileBlock.name.split('.').pop().toUpperCase();
+
     const handleFileOpen = () => {
       const blob = fileBlock.content;
       const url = URL.createObjectURL(blob);
@@ -183,7 +184,12 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
           <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
-          <span className="text-xs text-gray-500">{fileBlock.size}KB</span>
+          {/* <span className="text-xs text-gray-500">{fileBlock.size}KB</span> */}
+          <span className="text-xs text-gray-500">
+          {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
+            ? fileBlock.size
+            : (fileBlock.size / (1024)).toFixed(1) + " MB"}
+        </span>
         </div>
 
         <div className="ml-auto flex items-center gap-2">
