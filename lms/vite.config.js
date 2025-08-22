@@ -11,4 +11,9 @@ export default defineConfig({
       src: path.resolve(__dirname, './src'), 
     },
   },
+  server: {
+    host: '0.0.0.0',
+    port: 13008,
+    allowedHosts: ['ec2.dev.xlearnedu.com']
+  }
 })

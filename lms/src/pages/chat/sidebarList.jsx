@@ -118,7 +118,8 @@ function ListBody({
       {mode === 'message' ? (
         /* message view */
         <>
-          {['ai', 'announcement'].map((key) => (
+          {/* {['ai', 'announcement'].map((key) => (*/}
+          {['ai'].map((key) => (
             <Item
               key={CHAT_SECTION_MAP[key].id}
               id={CHAT_SECTION_MAP[key].id}
@@ -205,7 +206,9 @@ function ListBody({
       ) : (
         /* members view */
         <>
-          {['ai', 'announcement', 'friends'].map((key) => (
+          {/* {['ai', 'announcement', 'friends'].map((key) => ( */}
+          {['ai', 'friends'].map((key) => (
+
             <Item
               key={CHAT_SECTION_MAP[key].id}
               id={CHAT_SECTION_MAP[key].id}

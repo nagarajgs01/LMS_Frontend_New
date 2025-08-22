@@ -1,4 +1,4 @@
-const ChatHeader = ({params, onAddNew}) => {
+const ChatHeader = ({params, onAddNew, setShowHistory}) => {
     return (
         <div className='flex flex-row justify-between flex-1'>
             {/* Left: Icon + Title */}
@@ -11,7 +11,7 @@ const ChatHeader = ({params, onAddNew}) => {
             <div className="flex items-center space-x-2">
                 {/* Notebook Button */}
                 <button className="w-8 h-8 cursor-pointer border border-[#CBD5E1] rounded-lg flex items-center justify-center hover:bg-gray-100 transition-all duration-300">
-                <img src="/icons/chat/stickynote.png" alt="Notebook"  />
+                <img src="/icons/chat/stickynote.png" alt="Notebook" onClick={() => { setShowHistory(prev => !prev); }} />
                 </button>
 
                 {/* Plus Button */}
