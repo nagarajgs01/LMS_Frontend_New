@@ -127,40 +127,40 @@ const LMSHome = () => {
   }, []);
 
   const posts = [
-  {
-    title: "Test post",
-    time: "12:14 PM",
-    body: "In this course, we'll be teaching the concepts of the JavaScript language and the cool functions you can usewith it in the concepts of",
-    instructor: {
-      name: "Sylvia Reyes",
-      role: "Instructor",
-      image: "/icons/course/instructor.png",
-    },
-    category: "Question",
-    link: "#",
-    stats: {
-      likes: 12,
-      comments: 12,
-      shares: 12,
-    },
-  },
-  {
-    title: "Test post",
-    time: "12:14 PM",
-    body: "In this course, we'll be teaching the concepts of the JavaScript language and the cool functions you can usewith it in the concepts of",
-    instructor: {
-      name: "Sylvia Reyes",
-      role: "Instructor",
-      image: "/icons/course/instructor.png",
-    },
-    category: "Question",
-    link: "#",
-    stats: {
-      likes: 12,
-      comments: 12,
-      shares: 12,
-    },
-  },
+  // {
+  //   title: "Test post",
+  //   time: "12:14 PM",
+  //   body: "In this course, we'll be teaching the concepts of the JavaScript language and the cool functions you can usewith it in the concepts of",
+  //   instructor: {
+  //     name: "Sylvia Reyes",
+  //     role: "Instructor",
+  //     image: "/icons/course/instructor.png",
+  //   },
+  //   category: "Question",
+  //   link: "#",
+  //   stats: {
+  //     likes: 12,
+  //     comments: 12,
+  //     shares: 12,
+  //   },
+  // },
+  // {
+  //   title: "Test post",
+  //   time: "12:14 PM",
+  //   body: "In this course, we'll be teaching the concepts of the JavaScript language and the cool functions you can usewith it in the concepts of",
+  //   instructor: {
+  //     name: "Sylvia Reyes",
+  //     role: "Instructor",
+  //     image: "/icons/course/instructor.png",
+  //   },
+  //   category: "Question",
+  //   link: "#",
+  //   stats: {
+  //     likes: 12,
+  //     comments: 12,
+  //     shares: 12,
+  //   },
+  // },
   // add more posts as needed
   ];
   
@@ -414,9 +414,9 @@ const LMSHome = () => {
   return (
     <div className="lms-home-container">
       <div className="lms-home-tabs">
-        <div className="tabs-container">
+        {/* <div className="tabs-container"> */}
           {/* Notification */}
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-[rgba(203,213,224,1)] w-fit">
+          {/* <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-[rgba(203,213,224,1)] w-fit">
             <span className="flex items-center gap-1 text-sm text-gray-500">
               <img src="/icons/notification-status.png" alt="homework" className="w-4 h-4" />
               Homework / 2h ago
@@ -424,27 +424,27 @@ const LMSHome = () => {
             <span className="text-sm font-medium text-gray-800">
               Final assignment just released
             </span>
-          </div>
-        </div>
+          </div> */}
+        {/* </div> */}
 
-        <div className="flex gap-4">
+        {/* <div className="flex gap-4"> */}
           {/* Upload Button */}
-          <button
+          {/* <button
             className="cursor-pointer flex items-center gap-2 px-4 py-2 rounded-lg border border-[rgba(203,213,224,1)] text-gray-800 shadow-sm hover:bg-gray-50"
             onClick={() => navigate('/create/content')}
           >
             <img src="/icons/upload.png" alt="upload" className="w-4 h-4" />
             Upload
-          </button>
+          </button> */}
           {/* Add New Content Button */}
-          <button className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
+          {/* <button className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
                     onClick={() => setShowModal(true)}
           >
             <span className="font-light text-[1.6rem]">+</span>
             <span className="text-[1rem] mt-[0.1rem]">Add Widget</span>
-          </button>  
-        </div>
-        {showModal && <AddNewContent setShowModal={setShowModal} />}
+          </button>   */}
+        {/* </div> */}
+        {/* {showModal && <AddNewContent setShowModal={setShowModal} />} */}
       </div>
       <div className="grid-layout-container" ref={gridLayoutRef}>
         <div className={isEditingWidget ? "grid-edit-mode" : "grid-view-mode"}>

@@ -29,10 +29,10 @@ const Header = () => {
 
   const profileMenuItems = [
     { icon: "/icons/profile-menu/profile.png", label: "Profile", path: "/profile" },
-    { icon: "/icons/profile-menu/feedback.png", label: "Feedback", path: "/profile" },
-    { icon: "/icons/profile-menu/star.png", label: "Upgrade to Pro", path: "/profile" },
-    { icon: "/icons/profile-menu/setting.png", label: "Preferences", path: "/profile" },
-    { icon: "/icons/profile-menu/account.png", label: "Account", path: "/profile" },
+    // { icon: "/icons/profile-menu/feedback.png", label: "Feedback", path: "/profile" },
+    // { icon: "/icons/profile-menu/star.png", label: "Upgrade to Pro", path: "/profile" },
+    // { icon: "/icons/profile-menu/setting.png", label: "Preferences", path: "/profile" },
+    // { icon: "/icons/profile-menu/account.png", label: "Account", path: "/profile" },
     { icon: "/icons/profile-menu/logout.png", label: "Sign out", path: "/profile" },
   ];
 
@@ -48,14 +48,14 @@ const Header = () => {
   }
   return (
     <div className="lms-home-header">
-      <div className="lms-home-search">
+      {/* <div className="lms-home-search">
         <img className="cursor-pointer" src="/icons/search.png" alt="search" />
         <input type="text" placeholder="What do you want to learn?" className="learning-input" />
-      </div>
+      </div> */}
       <div className="spacer" />
       <div className="profile">
-        <img className="sms-notification-icon" src="/icons/sms-notification.png" alt="sms-notification" />
-        <img className="notification-icon" src="/icons/notification.png" alt="notification" />
+        {/* <img className="sms-notification-icon" src="/icons/sms-notification.png" alt="sms-notification" /> */}
+        {/* <img className="notification-icon" src="/icons/notification.png" alt="notification" /> */}
         <img className="profile-avatar" src={profileImage} alt="profile" />
         <div className="profile-info">
           <p>{name}</p>
