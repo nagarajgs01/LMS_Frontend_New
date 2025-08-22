@@ -64,8 +64,79 @@ export const getContentsBySubmissionId = async (submissionId, token) => {
     }
   }
 
+  // handle upload course details content
+export const handleAssignmentSubmissionContentUpload = async (courseId, assignmentSubmissionId, contents, userId, token) => {
+  contents.forEach(async (block, index) => {
+    if (["image", "video", "file"].includes(block.type) || ASSIGNMENT_TYPES.includes(block.type))  {
+      // file upload 
+      const formData = new FormData();
+      formData.append("file", block.content);
+      formData.append("submissionId", assignmentSubmissionId);
+      formData.append("category", block.type);
+      formData.append("courseId", courseId);
+      formData.append("userId", userId);
+      // formData.append("isCourseInfo", 0);
+      formData.append("analysis", 0);
+      formData.append("orderIndex", index);
+
+      try {
+        const response = await axios.post(
+          `${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/addWithFile`,
+          formData,
+          {
+            headers: {
+              "Content-Type": "multipart/form-data",
+              token: token,
+            },
+          }
+        );
+        console.log("🧾 response file", response);
+        if (response.data.code !== "200") {
+          alert("Error uploading file content");
+          console.log("🧾 block", block);
+          console.log("🧾 response", response);
+          return;
+        }
+      } catch (error) {
+        console.error("❌ Error uploading file content:", error);
+      }
+    } else {
+      // text upload
+      const payload = {
+        submissionId: assignmentSubmissionId,
+        type: block.type,
+        content: block.content,
+        uploadedBy: 10,
+        orderIndex: index,
+      };
+
+      try {
+        const response = await axios.post(
+          `${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/add`,
+          payload,
+          {
+            headers: {
+              token: token,
+            },
+          }
+        );
+        console.log("🧾 response text", response);
+        if (response.data.code !== "200") {
+          alert("Error uploading text content");
+          console.log("🧾 block", block);
+          console.log("🧾 response", response);
+          return;
+        }
+      } catch (error) {
+        console.error("❌ Error uploading text content:", error);
+      }
+    }
+  });
+};
+
   export const deleteAssignmentSubmission = async (submissionId, token) => {
     try {
+      console.log("deleteAssignmentSubmission", submissionId);
       const response = await axios.delete(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/delete/${submissionId}`, {
         headers: {
           'token': token,

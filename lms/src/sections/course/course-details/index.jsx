@@ -408,6 +408,7 @@ const CourseDetailsPage = () => {
                           }}
                         isViewMode={isViewMode}
                         isCourseContent={isCourseContent}
+                        courseId={courseId}
                     />
                     <AssignmentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/>
                     {/* <Assignments /> */} 

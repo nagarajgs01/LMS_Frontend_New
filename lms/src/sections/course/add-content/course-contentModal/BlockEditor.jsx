@@ -246,7 +246,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
           {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
             ? fileBlock.size
             : (fileBlock.size / (1024)).toFixed(1) + " MB"}
-        </span>
+          </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {isAssignment ? (

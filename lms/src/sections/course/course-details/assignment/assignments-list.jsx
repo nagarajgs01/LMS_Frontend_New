@@ -5,7 +5,7 @@ import AssignmentModal from './assignmentModule';
 import AssignmentModalStudent from './assignmentModuleStudent';
 import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 import { useAuth } from "../../../../contexts/AuthContext";
-const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseContent }) => {
+const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseContent, courseId }) => {
     const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isModalStudentOpen, setIsModalStudentOpen] = useState(false);
@@ -121,7 +121,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                 ))}
             </div>
             <AssignmentModal key={Date.now() + '1'} isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} isViewMode={isViewMode} />
-            <AssignmentModalStudent key={Date.now() + '2'} isOpen={isModalStudentOpen} onClose={closeStudentModal} onSave={handleModalStudentSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} isViewMode={isViewMode} />
+            <AssignmentModalStudent key={Date.now() + '2'} isOpen={isModalStudentOpen} onClose={closeStudentModal} onSave={handleModalStudentSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} isViewMode={isViewMode} courseId={courseId} />
         </div>
     );
 };

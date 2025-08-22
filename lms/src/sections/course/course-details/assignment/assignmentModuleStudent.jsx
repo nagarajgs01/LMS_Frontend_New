@@ -3,9 +3,9 @@ import styles from './modal.module.scss';
 // import BlockEditor from '../course-contentModal/BlockEditor';
 import AssignmentBlockEditor from './assignmentBlockEditor';
 // import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
-import { getAssignmentSubmission, getContentsBySubmissionId, deleteAssignmentSubmission, addAssignmentSubmission } from './assignment_submission_CRUD_utils';
+import { getAssignmentSubmission, getContentsBySubmissionId, deleteAssignmentSubmission, addAssignmentSubmission, handleAssignmentSubmissionContentUpload } from './assignment_submission_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
-const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode }) => {
+const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId }) => {
     const [details, setDetails] = useState(initialDetails);
     const [savedBlocks, setSavedBlocks] = useState(null);
     const [submissionId, setSubmissionId] = useState(null);
@@ -26,6 +26,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
         setSubmissionId(rawDetails?.[0]?.id || null);
         if (rawDetails?.[0]?.id) {
             const contents = await getContentsBySubmissionId(rawDetails?.[0]?.id, user.accessToken);
+            console.log("received contents", contents);
             setSavedBlocks(contents);
         } else {
             setSavedBlocks(null);
@@ -67,7 +68,14 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
 
         // create the submission
         const newSubmission = await addAssignmentSubmission(updatedDetails, user.id, initialDetails.id, user.accessToken);
-        // setSubmissionId(newSubmission.id);
+        setSubmissionId(newSubmission.submissionId);
+        console.log("newSubmission", newSubmission, newSubmission.submissionId);
+        if (newSubmission.submissionId) {
+            console.log("blocks", blocks);
+            console.log("initialDetails", initialDetails);
+            console.log("courseId", courseId);
+            await handleAssignmentSubmissionContentUpload(courseId, newSubmission.submissionId, blocks, user.id, user.accessToken);
+        }
         onSave(updatedDetails);
         onClose();
     };
