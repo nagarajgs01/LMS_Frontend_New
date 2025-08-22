@@ -57,8 +57,10 @@ const ChatContent = forwardRef(
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
       }, [messages]);
+
     useEffect(() => {
         if (showHistory) {
+            fetchRecentPrompts();
             setIsDrawerOpen(true);
         } else {
             setIsDrawerOpen(false);
@@ -138,6 +140,7 @@ const ChatContent = forwardRef(
     };
 
     const fetchRecentPrompts = async () => {
+        console.log("fetchRecentPrompts", isRecentPromptsFetched);
         if (isRecentPromptsFetched) return;
         console.log('Fetching recent prompts...');
         try {
