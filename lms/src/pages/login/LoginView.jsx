@@ -24,6 +24,7 @@ export default function LoginView() {
 
   const navigate = useNavigate();
 
+
   useEffect(() => {
     const handleMessage = (event) => {
       if (event.data && event.data.redirectUrl) {
@@ -72,7 +73,7 @@ export default function LoginView() {
   const handleLinkedInLogin = async () => {
     try {
       window.location.href = `${API_DOMAIN}/thirdParty/linkedin`;
-      console.log("linkedinapi",response)
+      console.log("linkedinapi", response)
       if (response.data.code === "200" && response.data?.data) {
         window.location.href = response.data.data;
       }
@@ -102,55 +103,65 @@ export default function LoginView() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.log('login submit clicked');
     setLoading(true);
     setError('');
     setSuccess('');
-    try {
-      console.log(API_DOMAIN);
-      const response = await axios.post(`${API_DOMAIN}/login`, { 
-        email: emailid, 
-        password, 
-        role: 'USER'
-      });
-      console.log(response,"res");
-      if (response.data.data && response.data.data.accessToken) {
-        console.log(response);
-        setToken(response.data.data.accessToken)
-        setSuccess(response.data.message);
-        setError('');
-        login(response.data.data)
+    setFieldErrors({});
 
-//        setAccount((prev) => { // Commented out AccountContext usage
-//          const updatedAccount = {
-//            ...prev,
-//            userName: response.data.data.username,
-//            official_name: response.data.data.name,
-//            email: response.data.data.email,
-//            role: "USER",
-//            level: response.data.data.level || '',
-//            id: response.data.data.id,
-//            token: response.data.data.accessToken
-//          };
-//      
-//          localStorage.setItem('account', JSON.stringify(updatedAccount));
-//      
-//          return updatedAccount;
-//        });
-        navigate('/');
+    try {
+      console.log('login API_DOMAIN =', API_DOMAIN, 'email =', emailid);
+      const response = await axios.post(`${API_DOMAIN}/login`, {
+        email: emailid,
+        password,
+        role: 'USER',
+      });
+      console.log('login HTTP 200 payload =', JSON.stringify(response?.data, null, 2));
+
+      if (response?.data?.data) {
+        const rawMustChange = response?.data?.data?.mustChangePassword ?? response?.data?.mustChangePassword;
+        console.log('login raw mustChangePassword =', rawMustChange);
+        const mustChange = rawMustChange === true;
+        console.log('LOGIN RESP:', response.data);
+        console.log('mustChangePassword:', response?.data?.data?.mustChangePassword);
+
+        if (mustChange) {
+          console.log('login mustChange === TRUE, sending OTP…');
+          const formData = new FormData();
+          formData.append('email', emailid);
+          await axios.post(`${API_DOMAIN}/sendResetEmailVerification`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+          console.log('login OTP sent, clearing session and navigating to /forgotpassword');
+          try { localStorage.removeItem('account'); } catch { }
+          try { logout?.(); } catch { }
+
+          navigate('/forgotpassword?forced=1&email=' + encodeURIComponent(emailid), { replace: true });
+          return;
+        }
+
+        if (response.data.data.accessToken) {
+          console.log('login normal login path, got accessToken');
+          setToken(response.data.data.accessToken);
+          setSuccess(response.data.message);
+          setError('');
+          login(response.data.data);
+          navigate('/');
+          return;
+        }
       }
-      else if (response.data.code === "6001") {
+
+      if (response?.data?.code === "6001") {
         setFieldErrors({ password: 'Your account is locked. Please try again later.' });
-      } 
-      else if (response.data.code === "4021") {
+      } else if (response?.data?.code === "4021") {
         setFieldErrors({ email: 'User Does Not Exist. Please Signup' });
-      }      
-      else if (response.data.code === "6003") {
+      } else if (response?.data?.code === "6003") {
         setFieldErrors({ password: 'Please, make sure your passwords match.' });
       } else {
         setError('An unexpected error occurred. Please try again.');
       }
     } catch (err) {
-      console.log("Login Failed");
+      console.error("Login Failed:", err);
       setFieldErrors({ password: 'An unexpected error occurred. Please try again.' });
       setSuccess('');
     } finally {
@@ -159,7 +170,6 @@ export default function LoginView() {
   };
 
   return (
-    // <div className="min-h-screen flex items-center justify-center bg-white text-gray-900 px-4">
     <div className="min-h-screen flex flex-col justify-center items-center bg-white text-gray-900 px-4 overflow-auto">
       <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl">
         {/* Left side image */}
@@ -183,7 +193,6 @@ export default function LoginView() {
             </button>
             <button onClick={handleLinkedInLogin} className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
               <Icon icon="logos:linkedin-icon" className="w-5 h-5" />
-              
               Sign in with Linkedin
             </button>
             <button onClick={handleFacebookLogin} className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
@@ -197,30 +206,30 @@ export default function LoginView() {
             <p className="text-xs text-[#2D3748]">Or Sign in With Coursistant</p>
             <div className="flex-1 border-t border-[#E2E8F0]"></div>
           </div>
-          
+
           <form className="space-y-4 mt-6" onSubmit={handleSubmit}>
             <input
               value={emailid}
               onChange={handleEmailChange}
               placeholder="Enter email address"
-              className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none mb-6 ${
-                getFieldError('email') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'
-              }`}
+              className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none mb-6 ${getFieldError('email') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'
+                }`}
               required
             />
             {getFieldError('email') && (
               <p className="text-red-400 text-[12px] text-right mt-[-20px]">{getFieldError('email')}</p>
             )}
+
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={handlePasswordChange}
                 placeholder="Enter password"
-                className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none ${getFieldError('password') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'}`}
+                className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none ${getFieldError('password') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'
+                  }`}
                 required
               />
-              
               <div className="absolute inset-y-0 right-3 flex items-center">
                 <button
                   type="button"
@@ -245,22 +254,25 @@ export default function LoginView() {
                 />
                 Remember for 30 days
               </label>
-              <a href="/forgotpassword" className=" text-[14px] text-[#566FE8] text-sm hover:underline">
+              <a href="/forgotpassword" className="text-[14px] text-[#566FE8] text-sm hover:underline">
                 Forgot password?
               </a>
             </div>
 
             <button
               type="submit"
-              className="w-full py-3 rounded-lg bg-[#566FE8] hover:bg-[#7F9CF5] text-white text-sm mt-8 cursor-pointer"
+              disabled={loading}
+              className="w-full py-3 rounded-lg bg-[#566FE8] hover:bg-[#7F9CF5] text-white text-sm mt-8 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Log in
+              {loading ? 'Loading...' : 'Log in'}
             </button>
           </form>
 
           <p className="text-sm text-center mt-6">
             Don't have an account?
-            <a href="/signup" className="text-[#566FE8] text-sm ml-1" onClick={handleSignUpClick}>Sign up</a>
+            <a href="/signup" className="text-[#566FE8] text-sm ml-1" onClick={handleSignUpClick}>
+              Sign up
+            </a>
           </p>
         </div>
       </div>
