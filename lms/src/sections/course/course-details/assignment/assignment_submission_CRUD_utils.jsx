@@ -32,7 +32,6 @@ export const getContentsBySubmissionId = async (submissionId, token) => {
           'X-Timezone': getBrowserTimeZone(),
         }
       });
-      console.log("getContentsBySubmissionId response", response);
       if (response.data.code !== "200") {
         alert("Error fetching contents by submission id");
         return;
@@ -90,11 +89,8 @@ export const handleAssignmentSubmissionContentUpload = async (courseId, assignme
             },
           }
         );
-        console.log("🧾 response file", response);
         if (response.data.code !== "200") {
           alert("Error uploading file content");
-          console.log("🧾 block", block);
-          console.log("🧾 response", response);
           return;
         }
       } catch (error) {
@@ -123,8 +119,6 @@ export const handleAssignmentSubmissionContentUpload = async (courseId, assignme
         console.log("🧾 response text", response);
         if (response.data.code !== "200") {
           alert("Error uploading text content");
-          console.log("🧾 block", block);
-          console.log("🧾 response", response);
           return;
         }
       } catch (error) {
@@ -136,14 +130,12 @@ export const handleAssignmentSubmissionContentUpload = async (courseId, assignme
 
   export const deleteAssignmentSubmission = async (submissionId, token) => {
     try {
-      console.log("deleteAssignmentSubmission", submissionId);
       const response = await axios.delete(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/delete/${submissionId}`, {
         headers: {
           'token': token,
           'X-Timezone': getBrowserTimeZone(),
         }
       });
-    //   console.log("delete response.data.data", response);
       if (response.data.code !== "200") {
         alert("Error deleting assignment submission");
         return;
@@ -171,7 +163,6 @@ export const handleAssignmentSubmissionContentUpload = async (courseId, assignme
           'X-Timezone': getBrowserTimeZone(),
         }
       });
-      console.log("add submission response.data.data", response);
       if (response.data.code !== "200") {
         alert("Error creating assignment submission");
         return;

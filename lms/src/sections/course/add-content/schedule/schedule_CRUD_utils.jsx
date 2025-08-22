@@ -43,10 +43,8 @@ export const getScheduleEvents = async (courseId, userId, accessToken) => {
       `${VITE_COURSE_API_DOMAIN}/courseSchedule/selectAll?courseId=${courseId}&professorId=${userId}`,
       { headers: { token: accessToken } }
     );
-    console.log("🧾 response", response);
     if (response.data.code !== "200") {
       alert("Error fetching schedule events");
-      console.log("🧾 response", response);
       return [];
     }
   
@@ -74,7 +72,6 @@ export const getScheduleEvents = async (courseId, userId, accessToken) => {
       };
     });
 
-    console.log("🧾 normalizedScheduleEvents", normalizedScheduleEvents);
   
     return normalizedScheduleEvents;
   };

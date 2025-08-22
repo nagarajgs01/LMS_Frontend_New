@@ -3,8 +3,14 @@ import { v4 as uuidv4 } from 'uuid';
 import FileUploadBox from '../../add-content/course-contentModal/FileUploadBox_Component';
 import { FILE_TYPES } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
+import axios from 'axios';
+import { useAuth } from '../../../../contexts/AuthContext';
+
+const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
 
 const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignmentType }, ref) => {
+  const { user } = useAuth();
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });

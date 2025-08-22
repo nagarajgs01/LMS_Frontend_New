@@ -4,6 +4,7 @@ import styles from './modal.module.scss';
 import AssignmentBlockEditor from './assignmentBlockEditor';
 // import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 import { getAssignmentSubmission, getContentsBySubmissionId, deleteAssignmentSubmission, addAssignmentSubmission, handleAssignmentSubmissionContentUpload } from './assignment_submission_CRUD_utils';
+import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
 const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId }) => {
     const [details, setDetails] = useState(initialDetails);
@@ -22,12 +23,11 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
 
     const setInitialDetails = async () => {
         const rawDetails = await getAssignmentSubmission(initialDetails.id, user.id, user.accessToken);
-        console.log("rawDetails", rawDetails);
         setSubmissionId(rawDetails?.[0]?.id || null);
         if (rawDetails?.[0]?.id) {
             const contents = await getContentsBySubmissionId(rawDetails?.[0]?.id, user.accessToken);
-            console.log("received contents", contents);
-            setSavedBlocks(contents);
+            const normalizedContents = await normalizeCourseContentItems(contents, user.accessToken);
+            setSavedBlocks(normalizedContents);
         } else {
             setSavedBlocks(null);
         }
@@ -53,6 +53,10 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
     const modalContentRef = useRef(null);
 
     const handleSave = async () => {
+        const confirm = window.confirm("Are you sure you want to submit this assignment?");
+        if (!confirm) {
+            return;
+        }
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
       
@@ -63,17 +67,13 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
         
         if (submissionId) {
             // delete the submission
-            await deleteAssignmentSubmission(submissionId, user.id, details.id, user.accessToken);
+            await deleteAssignmentSubmission(submissionId, user.accessToken);
         } 
 
         // create the submission
         const newSubmission = await addAssignmentSubmission(updatedDetails, user.id, initialDetails.id, user.accessToken);
         setSubmissionId(newSubmission.submissionId);
-        console.log("newSubmission", newSubmission, newSubmission.submissionId);
         if (newSubmission.submissionId) {
-            console.log("blocks", blocks);
-            console.log("initialDetails", initialDetails);
-            console.log("courseId", courseId);
             await handleAssignmentSubmissionContentUpload(courseId, newSubmission.submissionId, blocks, user.id, user.accessToken);
         }
         onSave(updatedDetails);
