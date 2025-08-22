@@ -10,6 +10,7 @@ const CourseComponent = ({
     units = "0",
     skills = "0",
     schedules = [],
+    avatar = "/icons/default_avatar.jpg",
     Favorite = false,
     id = 1
   }) => {
@@ -50,7 +51,7 @@ const CourseComponent = ({
     return (
       <div className={styles.courseContainer}>
         <div className={styles.courseHeader}>
-          <img className={styles.courseHeaderInstructorImage} src="icons/course/instructor.png" alt="course-icon" />
+          <img className={styles.courseHeaderInstructorImage} src={avatar} alt="course-icon" />
           <div className={styles.courseHeaderInstructor}>
             <h1>{instructor}</h1>
             <p>Instructor</p>

@@ -58,6 +58,7 @@ const Course = () => {
                           skills: courseTemplate.skills,
                           schedules,  
                           favorite: courseTemplate.favorite,
+                          avatar: "/icons/default_avatar.jpg"
                         };
                     });
                     // const transformedCourses = response.data.data.map(course => ({
@@ -95,14 +96,14 @@ const Course = () => {
                 >
                     My Course
                 </div>
-                <div
+                {/* <div
                     className={`${styles.tab} ${activeTab === "My Collection" ? styles.active : ""}`}
                     onClick={() => setActiveTab("My Collection")}
                 >
                     My Collection
-                </div>
+                </div> */}
                 <div className="flex-1"/>
-                <DropdownMenu options={options} />
+                {/* <DropdownMenu options={options} /> */}
                 {user.level !== "STUDENT" && (
                 <button
                     className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
