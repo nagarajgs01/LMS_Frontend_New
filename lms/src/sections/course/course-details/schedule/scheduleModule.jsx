@@ -69,6 +69,7 @@ export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDay
                 <select
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-700"
                   value={dayIdx}
+                  disabled={true}
                   onChange={(e) => setDayIdx(Number(e.target.value))}
                 >
                   {daysOfWeek.map((d, i) => (
@@ -83,6 +84,7 @@ export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDay
                 <select
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-700"
                   value={startIdx}
+                  disabled={true}
                   onChange={(e) => setStartIdx(Number(e.target.value))}
                 >
                   {timeSlots.map((t, i) => (
@@ -97,6 +99,7 @@ export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDay
                 <select
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-700"
                   value={endIdx}
+                  disabled={true}
                   onChange={(e) => setEndIdx(Number(e.target.value))}
                 >
                   {timeSlots.map((t, i) => (
@@ -119,6 +122,7 @@ export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDay
                   type="date"
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-700"
                   value={dateStart}
+                  disabled={true}
                   onChange={(e) => setDateStart(e.target.value)}
                 />
               </label>
@@ -129,6 +133,7 @@ export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDay
                   className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-700"
                   value={dateEnd}
                   min={dateStart}
+                  disabled={true}
                   onChange={(e) => setDateEnd(e.target.value)}
                 />
               </label>
@@ -146,6 +151,7 @@ export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDay
                     placeholder="e.g., Engineering Building"
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-700"
                     value={building}
+                    disabled={true}
                     onChange={(e) => setBuilding(e.target.value)}
                     />
                 </label>
@@ -156,6 +162,7 @@ export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDay
                     placeholder="e.g., Room #200"
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-slate-700"
                     value={classRoom}
+                    disabled={true}
                     onChange={(e) => setClassRoom(e.target.value)}
                     />
                 </label>

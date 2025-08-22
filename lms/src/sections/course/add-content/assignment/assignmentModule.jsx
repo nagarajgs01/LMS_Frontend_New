@@ -22,8 +22,8 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
 
     const DOCUMENT_CATEGORIES = [
         "Homework",
-        "Lab Manual",
-        "Team Project",
+        "Lab",
+        "Project",
         "Others"
     ];
     const [selectedType, setSelectedType] = useState(details.type); // or initialize with 'assignment'

@@ -27,8 +27,10 @@ const formatToDateTimeString = (input) => {
     switch (type.toLowerCase()) {
       case 'homework':
         return 'bg-sky-400';
+      case 'lab':
       case 'lab manual':
         return 'bg-indigo-500';
+      case 'project':
       case 'team project':
         return 'bg-green-500';
       case 'others':
