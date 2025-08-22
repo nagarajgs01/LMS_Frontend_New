@@ -18,8 +18,8 @@ const AssignmentComponent = () => {
             course: "[CS01] Social Practice",
             dueDate: "March 10th 23:59",
             dueDateStatus: "gray", // or "gray"
-            progress: "99/100",
-            progressBarWidth: "85%",
+            progress: "0/0",
+            progressBarWidth: "0%",
             progressBar: true,
             progressBarColor: "#566FE8",
             actionText: "Resources",
@@ -61,7 +61,7 @@ const AssignmentComponent = () => {
 
                     }
                 });
-                // console.log("🧾 courseInfo", courseInfo);
+                setAssignmentOptions(courseInfo.data.data.map(course => { return { courseName: course.name, courseId: course.id } }));
                 const courseId = courseInfo.data.data[0].id;
                 setCourseId(courseId);
                 if (courseInfo.data.data.length > 0) {
@@ -103,22 +103,41 @@ const AssignmentComponent = () => {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef(null);
   
-    const assignmentOptions = [
-      "Lab Manual",
-      "Term Project",
-      "Course Slides",
-      "Textbook",
-      "Course Notes"
-    ];
+    const [assignmentOptions, setAssignmentOptions] = useState([]);
   
     const toggleDropdown = () => {
       setIsOpen((prev) => !prev);
     };
   
-    const handleSelect = (item) => {
-      setIsOpen(false); // Close dropdown after selecting
+    const handleSelect = async (item) => {
+        await fetchAssignments(item.courseId);
+        setIsOpen(false); // Close dropdown after selecting
     };
-  
+
+    const fetchAssignments = async (courseId) => {
+        const response = await axios.get(`${API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
+            headers: {
+                'token': user.accessToken,
+                'X-Timezone': getBrowserTimeZone(),
+            }
+        });
+        if (response.data.data) {
+            const transformedAssignments = response.data.data.map(assignment => ({
+            type: assignmentItemTemplate[0].type,
+            course: assignment.title,
+            // dueDate: assignmentItemTemplate[0].dueDate,
+            dueDate: assignment.due,
+            dueDateStatus: assignment.dueDateStatus,
+            progress: assignmentItemTemplate[0].progress,
+            progressBar: assignmentItemTemplate[0].progressBar,
+            progressBarWidth: assignmentItemTemplate[0].progressBarWidth,
+            progressBarColor: assignmentItemTemplate[0].progressBarColor,
+            actionText: assignmentItemTemplate[0].actionText,
+            actionIcon: assignmentItemTemplate[0].actionIcon,
+        }));
+        setAssignmentItems(transformedAssignments.slice(0, 3));
+        }
+    }
     // 👇 Handle click outside
     useEffect(() => {
       const handleClickOutside = (event) => {
@@ -151,7 +170,7 @@ const AssignmentComponent = () => {
                         onClick={() => handleSelect(item)}
                         className="cursor-pointer px-4 py-2 hover:bg-gray-100 text-primary-color"
                         >
-                        {item}
+                        {item.courseName}
                         </div>
                     ))}
                     </div>
@@ -222,6 +241,7 @@ const AssignmentComponent = () => {
             </div>
         )}
         </div>
+        
     </div>
   );
 };
