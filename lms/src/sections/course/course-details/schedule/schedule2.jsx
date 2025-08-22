@@ -97,7 +97,7 @@ export default function Schedule({
       
         const weekStart = stripTime(new Date(monday));
         const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 6);
+        weekEnd.setDate(weekStart.getDate() + event.weekday - 1);
       
         const parseLocalDate = (str) => {
           const [y, m, d] = str.split("-").map(Number);
@@ -107,10 +107,9 @@ export default function Schedule({
         const eventStart = parseLocalDate(event.dateStart);
         const eventEnd = parseLocalDate(event.dateEnd);
       
-      
         if (eventStart > weekEnd) return false;   // event begins after this week
-        if (eventEnd < weekStart) return false;   // event ended before this week
-      
+        if (eventEnd < weekEnd) return false;   // event ended before this week
+
         return true; // valid overlap
       };
 

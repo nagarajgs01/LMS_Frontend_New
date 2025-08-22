@@ -99,7 +99,7 @@ export default function Schedule({
       
         const weekStart = stripTime(new Date(monday));
         const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 6);
+        weekEnd.setDate(weekStart.getDate() + event.weekday - 1);
 
         console.log("event", event);
       
@@ -113,8 +113,8 @@ export default function Schedule({
       
       
         if (eventStart > weekEnd) return false;   // event begins after this week
-        if (eventEnd < weekStart) return false;   // event ended before this week
-      
+        if (eventEnd < weekEnd) return false;   // event ended before this week
+        // if (eventStart )
         return true; // valid overlap
       };
 
