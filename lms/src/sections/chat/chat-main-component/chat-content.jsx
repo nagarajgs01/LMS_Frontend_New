@@ -130,11 +130,11 @@ const ChatContent = forwardRef(
         }
     };
     const toggleDrawer = () => { 
+        fetchRecentPrompts();
         setIsDrawerOpen((prev) => !prev);
         if (showHistory) {
             setShowHistory((prev) => !prev);
         }
-        fetchRecentPrompts();
     };
 
     const fetchRecentPrompts = async () => {
