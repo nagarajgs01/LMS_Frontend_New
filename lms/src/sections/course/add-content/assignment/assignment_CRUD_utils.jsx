@@ -1,0 +1,306 @@
+import axios from "axios";
+
+const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
+const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
+const formatToDateTimeString = (input) => {
+    const date = new Date(input);
+    const pad = (n) => String(n).padStart(2, '0');
+  
+    const year = date.getFullYear();
+    const month = pad(date.getMonth() + 1);
+    const day = pad(date.getDate());
+    const hours = pad(date.getHours());
+    const minutes = pad(date.getMinutes());
+    const seconds = pad(date.getSeconds());
+  
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  };
+
+  export const getBadgeColor = (type) => {
+    switch (type.toLowerCase()) {
+      case 'homework':
+        return 'bg-sky-400';
+      case 'lab manual':
+        return 'bg-indigo-500';
+      case 'team project':
+        return 'bg-green-500';
+      case 'others':
+        return 'bg-gray-400';
+      default:
+        return 'bg-gray-300';
+    }
+};
+
+  export const getAssignmentInfo = async (courseId, token) => {
+    try {
+        const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
+            headers: {
+                'token': token,
+                'X-Timezone': getBrowserTimeZone(),
+            }
+        });
+        if (response.data.code !== "200") {
+            // alert("Error fetching assignment info");
+            return;
+        }
+        const responseData = response.data.data;
+        return responseData;
+    } catch (error) {
+        console.error("Error fetching assignment info:", error);
+    }
+  }
+
+  export const getAssignmentContents = async (assignmentId, token) => {
+    try {
+        const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/selectByAssignmentId/${assignmentId}`, {
+            headers: {
+                'token': token,
+                'X-Timezone': getBrowserTimeZone(),
+            }
+        });
+        if (response.data.code !== "200") {
+            // alert("Error fetching assignment contents");
+            return;
+        }
+        const responseData = response.data.data;
+        return responseData;
+    } catch (error) {
+        console.error("Error fetching assignment contents:", error);
+    }
+  }
+  // get assignment list by course id
+  export const getAssignmentListByCourseId = async (courseId, token) => {
+    try {
+        const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
+            headers: {
+                'token': token,
+                'X-Timezone': getBrowserTimeZone(),
+            }
+        });
+        if (response.data.code !== "200") {
+            // alert("Error fetching assignment list");
+            return;
+        }
+        const responseData = response.data.data;
+        return responseData;
+    } catch (error) {
+  }
+}
+
+  export const handleAssignmentsPerWeekAdd = async (courseId, courseContentId, assignments, userId, token) => {
+    
+      for (const assignment of assignments) {
+        const { dueTime, type, title, contents } = assignment;
+
+        try {
+        const due = formatToDateTimeString(dueTime);
+        const start = formatToDateTimeString(new Date());
+
+        const payload = {
+            allowedSubmissionTimes: 3,
+            averageGrade: 50,
+            courseId,
+            courseContentId,
+            criteria: type,
+            description: "",
+            due,
+            gradePublish: 3,
+            groupMode: "",
+            groupSize: 1,
+            highestGrade: 100,
+            lowestGrade: 80,
+            start,
+            submissionNum: 5,
+            title,
+            userId
+        };
+
+        const response = await axios.post(
+            `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/add`,
+            payload,
+            {
+            headers: {
+                token,
+                'X-Timezone': getBrowserTimeZone(),
+            }
+            }
+        );
+
+        if (response.data.code !== "200") {
+            console.error("❌ Failed to add assignment:", title, response.data);
+            continue; // 다음 assignment로 넘어감
+        }
+        const assignmentId = response.data.data.assignmentId;
+
+        // assignment.contents 와 handleAssignmentContentUpload 호출
+        await handleAssignmentContentUpload(courseId, assignmentId, contents, userId, token);
+
+        } catch (err) {
+        console.error(`❌ Error while processing assignment "${assignment.title}":`, err);
+        }
+    }
+};
+
+// handle upload course details content
+export const handleAssignmentContentUpload = async (courseId, assignmentId, contents, userId, token) => {
+    contents.forEach(async (block, index) => {
+      if (["image", "video", "file"].includes(block.type)) {
+        // file upload 
+        const formData = new FormData();
+        formData.append("file", block.content);
+        formData.append("assignmentId", assignmentId);
+        formData.append("category", block.type);
+        formData.append("courseId", courseId);
+        formData.append("userId", userId);
+        // formData.append("isCourseInfo", 0);
+        formData.append("analysis", 0);
+        formData.append("orderIndex", index);
+  
+        try {
+          const response = await axios.post(
+            `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/addWithFile`,
+            formData,
+            {
+              headers: {
+                "Content-Type": "multipart/form-data",
+                token: token,
+              },
+            }
+          );
+          if (response.data.code !== "200") {
+            alert("Error uploading file content");
+            console.log("🧾 block", block);
+            console.log("🧾 response", response);
+            return;
+          }
+        } catch (error) {
+          console.error("❌ Error uploading file content:", error);
+        }
+      } else {
+        // text upload
+        const payload = {
+          assignmentId,
+          type: block.type,
+          content: block.content,
+          uploadedBy: 10,
+          orderIndex: index,
+        };
+  
+        try {
+          const response = await axios.post(
+            `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/add`,
+            payload,
+            {
+              headers: {
+                token: token,
+              },
+            }
+          );
+          if (response.data.code !== "200") {
+            alert("Error uploading text content");
+            console.log("🧾 block", block);
+            console.log("🧾 response", response);
+            return;
+          }
+        } catch (error) {
+          console.error("❌ Error uploading text content:", error);
+        }
+      }
+    });
+};
+
+export const handleAssignmentsDelete = async (initialCourseDetails, token) => {
+  const deletePromises = initialCourseDetails
+    .flatMap(detail => detail.assignments ?? [])
+    .map(async (assignment) => {
+      try {
+        // Step 1: delete contents under this assignment
+        const contents = assignment.contents ?? [];
+
+        for (const content of contents) {
+          if (!content.id) continue;
+
+          // delete course content
+          const contentRes = await axios.delete(
+            `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${content.id}`,
+            {
+              headers: { token },
+            }
+          );
+
+          if (contentRes.data.code !== "200") {
+            console.error(`❌ Failed to delete content with id ${content.id}`);
+          }
+          // delete file if exists
+          if (content.fileId) {
+            const fileRes = await axios.delete(
+              `${VITE_ASSIGNMENT_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
+              {
+                headers: { token },
+              }
+            );
+
+            if (fileRes.data.code !== "200") {
+              console.error(`❌ Failed to delete file with id ${content.fileId}`);
+            }
+          }
+        }
+
+        // Step 2: delete the assignment itself
+        const assignmentRes = await axios.delete(
+          `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${assignment.id}`,
+          {
+            headers: {
+              token,
+              'X-Timezone': getBrowserTimeZone(),
+            },
+          }
+        );
+
+        const isSuccess = assignmentRes.data.code === "200";
+        if (!isSuccess) {
+          console.error(`❌ Failed to delete assignment ${assignment.id}:`, assignmentRes.data);
+        } 
+
+        return { id: assignment.id, success: isSuccess, data: assignmentRes.data };
+      } catch (error) {
+        console.error(`⚠️ Error deleting assignment ${assignment.id}:`, error);
+        return { id: assignment.id, success: false, error };
+      }
+    });
+
+  const results = await Promise.all(deletePromises);
+  return results;
+};
+
+// export const handleAssignmentsDelete = async (initialCourseDetails, token) => {
+//     const assignmentIds = initialCourseDetails
+//       .flatMap(detail => detail.assignments ?? [])
+//       .map(assignment => assignment.id);
+  
+//     const deletePromises = assignmentIds.map(async (id) => {
+//       try {
+//         const response = await axios.delete(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${id}`, {
+//           headers: {
+//             token,
+//             'X-Timezone': getBrowserTimeZone(),
+//           }
+//         });
+//         const isSuccess = response.data.code === "200";
+  
+//         if (isSuccess) {
+//         } else {
+//           console.error(`❌ Failed to delete assignment ${id}:`, response.data);
+//         }
+  
+//         return { id, success: isSuccess, data: response.data };
+//       } catch (error) {
+//         console.error(`⚠️ Error deleting assignment ${id}:`, error);
+//         return { id, success: false, error };
+//       }
+//     });
+  
+//     const results = await Promise.all(deletePromises);
+  
+//     return results; // 필요 시 호출한 쪽에서 활용 가능
+//   };
