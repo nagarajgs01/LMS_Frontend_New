@@ -7,6 +7,7 @@ import axios from "axios";
 import { useAuth } from "../../contexts/AuthContext";
 import { getToken } from "../../utils/getToken";
 const Course = () => {
+    const dayFormat = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     const [activeTab, setActiveTab] = useState("My Course");
     const [courseList, setCourseList] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
@@ -35,24 +36,43 @@ const Course = () => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const token = await getToken(VITE_COURSE_API_DOMAIN, user.accessToken);
+                // const token = await getToken(VITE_COURSE_API_DOMAIN, user.accessToken);
                 const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
                     headers: {
-                        'token': `${token}`
+                        'token': `${user.accessToken}`
                     }
                 });
                 console.log("level", response.data.data);
                 if (response.data.data) {
-                    const transformedCourses = response.data.data.map(course => ({
-                            id: course.id,
-                            instructor: course.teacherName,
-                            title: course.name,
-                            units: courseTemplate.units,
-                            skills: courseTemplate.skills,
-                            classTime: courseTemplate.classTime,
-                            classroom: courseTemplate.classroom,
-                            favorite: courseTemplate.favorite
-                    }));
+                    const transformedCourses = response.data.data.map(course => {
+                        const schedules = (course.courseSchedules || []).map(sch => ({
+                          classtime: `${dayFormat[sch.weekday - 1]} ${sch.startTime.slice(0, 5)}`,
+                          classroom: sch.location ?? "",
+                        }));
+                    
+                        return {
+                          id: course.id,
+                          instructor: course.teacherName,
+                          title: course.name,
+                          units: course.courseUnitCount,
+                          skills: courseTemplate.skills,
+                          schedules,  
+                          favorite: courseTemplate.favorite,
+                          avatar: "/icons/default_avatar.jpg"
+                        };
+                    });
+                    // const transformedCourses = response.data.data.map(course => ({
+                    //         id: course.id,
+                    //         instructor: course.teacherName,
+                    //         title: course.name,
+                    //         units: course.courseUnitCount,
+                    //         skills: courseTemplate.skills,
+                    //         classTime: course.courseSchedules?.[0]
+                    //                     ? `${dayFormat[course.courseSchedules[0].weekday - 1]} ${course.courseSchedules[0].startTime.slice(0, 5)}`
+                    //                     : "",
+                    //         classroom: course.courseSchedules?.[0]?.location ?? "",
+                    //         favorite: courseTemplate.favorite
+                    // }));
                     setCourseList(transformedCourses);
                 }
             } catch (error) {
@@ -76,14 +96,14 @@ const Course = () => {
                 >
                     My Course
                 </div>
-                <div
+                {/* <div
                     className={`${styles.tab} ${activeTab === "My Collection" ? styles.active : ""}`}
                     onClick={() => setActiveTab("My Collection")}
                 >
                     My Collection
-                </div>
+                </div> */}
                 <div className="flex-1"/>
-                <DropdownMenu options={options} />
+                {/* <DropdownMenu options={options} /> */}
                 {user.level !== "STUDENT" && (
                 <button
                     className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"

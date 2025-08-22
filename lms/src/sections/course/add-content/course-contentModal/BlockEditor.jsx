@@ -3,10 +3,17 @@ import { v4 as uuidv4 } from 'uuid';
 import CommandMenu from './commandMenu';
 import PlusButtonMenu from './commandMenu/plusButtonMenu';
 import { FILE_TYPES, getBadgeColor } from '../course_CRUD_utils';
+import { ASSIGNMENT_TYPES } from '../assignment/assignment_CRUD_utils';
 import FileUploadBox from './FileUploadBox_Component';
 import SelectionToolbar from './commandMenu/selectionToolbar';
+import { useAuth } from '../../../../contexts/AuthContext';
+import axios from 'axios';
+
+const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
 
 const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignmentType }, ref) => {
+  const { user } = useAuth();
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
@@ -23,7 +30,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   useEffect(() => {
     const fileBlocks = blocks
       .map((block, index) => {
-        if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+        if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
           return { ...block, blockIndex: index };
         }
         return null;
@@ -70,7 +77,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   };
 
   const renderBlock = (block, index) => {
-    if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+    if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
       return null; // rendering X → render separately at the bottom
     }
     const commonProps = {
@@ -122,34 +129,129 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
 
   const renderFileBlock = (fileBlock, idx) => {
     const ext = fileBlock.name.split('.').pop().toUpperCase();
-    const handleDownload = () => {
+    
+    const handleDelete = async (e) => {
+      e.stopPropagation(); // prevent file opening
+      const confirmDelete = window.confirm(`Are you sure you want to delete "${fileBlock.name}"?`);
+      if (confirmDelete) {
+        try {
+          // If the file has an ID, it means it was already uploaded to the backend
+          if (fileBlock.id && fileBlock.fileId) {
+            // Delete from backend first
+            if (isAssignment) {
+              // Delete assignment content item
+              await axios.delete(
+                `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${fileBlock.id}`,
+                {
+                  headers: { token: user.accessToken },
+                }
+              );
+            } else {
+              // Delete course content item
+              await axios.delete(
+                `${VITE_COURSE_API_DOMAIN}/courseContentItem/delete/${fileBlock.id}`,
+                {
+                  headers: { token: user.accessToken },
+                }
+              );
+            }
+
+            // Delete the actual file from storage
+            if (fileBlock.fileId) {
+              await axios.delete(
+                `${VITE_COURSE_API_DOMAIN}/diskFiles/delete/${fileBlock.fileId}`,
+                {
+                  headers: { token: user.accessToken },
+                }
+              );
+            }
+          }
+
+          // Remove from local state
+          setBlocks(prevBlocks => prevBlocks.filter(block => block.id !== fileBlock.id));
+        } catch (error) {
+          console.error("Error deleting file:", error);
+          alert("Failed to delete file. Please try again.");
+        }
+      }
+    };
+    
+    const handleFileOpen = () => {
+
       const blob = fileBlock.content;
       const url = URL.createObjectURL(blob);
-  
       const a = document.createElement("a");
       a.href = url;
       a.download = fileBlock.name;
       a.click();
-  
-      // prevent memory leak
       URL.revokeObjectURL(url);
+      // const blob = fileBlock.content;
+      
+      // // Create a new blob with proper MIME type based on file extension
+      // let mimeType = 'application/octet-stream'; // default
+      
+      // switch (ext.toLowerCase()) {
+      //   case 'pdf':
+      //     mimeType = 'application/pdf';
+      //     break;
+      //   case 'jpg':
+      //   case 'jpeg':
+      //     mimeType = 'image/jpeg';
+      //     break;
+      //   case 'png':
+      //     mimeType = 'image/png';
+      //     break;
+      //   case 'gif':
+      //     mimeType = 'image/gif';
+      //     break;
+      //   case 'txt':
+      //     mimeType = 'text/plain';
+      //     break;
+      //   case 'doc':
+      //     mimeType = 'application/msword';
+      //     break;
+      //   case 'docx':
+      //     mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      //     break;
+      //   case 'ppt':
+      //     mimeType = 'application/vnd.ms-powerpoint';
+      //     break;
+      //   case 'pptx':
+      //     mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+      //     break;
+      //   default:
+      //     mimeType = 'application/octet-stream';
+      // }
+      
+      // const blobWithType = new Blob([blob], { type: mimeType });
+      // const url = URL.createObjectURL(blobWithType);
+  
+      // // Open file in a new tab instead of downloading
+      // window.open(url, '_blank');
+  
+      // // Clean up the URL object after a delay to prevent memory leaks
+      // setTimeout(() => {
+      //   URL.revokeObjectURL(url);
+      // }, 1000);
     };
     return (
       <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white cursor-pointer"
-           onClick={handleDownload}
+           onClick={handleFileOpen}
       >
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
-          <span className="font-medium text-sm truncate">{fileBlock.name}</span>
-          <span className="text-xs text-gray-500">{fileBlock.size}</span>
-        </div>
-        {isAssignment ? (
-          <span className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
-            {assignmentType}
+          <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
+          {/* <span className="text-xs text-gray-500">{fileBlock.size}KB</span> */}
+          <span className="text-xs text-gray-500">
+          {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
+            ? fileBlock.size
+            : (fileBlock.size / (1024)).toFixed(1) + " MB"}
         </span>
-        ) : (
-          <select
-            className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          {isAssignment ? (
+            <select
+            className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
             defaultValue={fileBlock.type}
             onClick={(e) => e.stopPropagation()}  // ⛔ prevent file download
             onChange={(e) => {
@@ -162,13 +264,47 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
                 )
               );
             }}
-        >
-          {FILE_TYPES.map(type => (
-            <option key={type} value={type}>{type}</option>
+          >
+            {ASSIGNMENT_TYPES.map(type => (
+              <option key={type} value={type}>{type}</option>
             ))}
           </select>
-        )
-        } 
+            // <span className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
+            //   {assignmentType}
+            // </span>
+          ) : (
+            <select
+              className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
+              defaultValue={fileBlock.type}
+              onClick={(e) => e.stopPropagation()}  // ⛔ prevent file download
+              onChange={(e) => {
+                const selectedType = e.target.value;
+                setBlocks(prevBlocks =>
+                  prevBlocks.map((block, i) =>
+                    i === fileBlock.blockIndex
+                      ? { ...block, type: selectedType }
+                      : block
+                  )
+                );
+              }}
+            >
+              {FILE_TYPES.map(type => (
+                <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
+          )}
+          {!disabled && (
+            <button
+              onClick={handleDelete}
+              className="cursor-pointer text-red-500 hover:text-red-700 p-1 rounded"
+              title="Delete file"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
     );
   };
@@ -273,25 +409,11 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
           content: file,
         };
 
-        const nextTextBlock = {
-          id: uuidv4(),
-          type: "text",
-          content: "",
-        };
-
         const updated = [...blocks];
         updated.splice(index, 1, imageBlock);              // change with image block
-        updated.splice(index + 1, 0, nextTextBlock);       // insert text block after image block
+        // Don't create any new text blocks - user wants only one text box
         setBlocks(updated);
-        // adjustHeight is executed after a while to work after ref connection
-        setTimeout(() => {
-          const nextId = nextTextBlock.id;
-          const el = blockRefs.current[nextId];
-          if (el) {
-            el.focus();
-            adjustHeight(el);  // adjust height again
-          }
-        }, 0);
+        // Removed all setTimeout and focus management related to creating new text blocks.
       };
       reader.readAsDataURL(file);
     };
@@ -310,7 +432,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   
       const fileBlock = {
         id: uuidv4(),
-        type: isAssignment ? 'file' : FILE_TYPES[0],
+        type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
         content: file,
         name: file.name,
         size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
@@ -318,25 +440,11 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
         blockIndex: index
       };
   
-      const nextTextBlock = {
-        id: uuidv4(),
-        type: "text",
-        content: "",
-      };
-  
       const updated = [...blocks];
       updated.splice(index, 1, fileBlock);         // replace the existing block with the file block
-      updated.splice(index + 1, 0, nextTextBlock); // add a text block after the file block
+      // Don't create any new text blocks - user wants only one text box
       setBlocks(updated);
-  
-      setTimeout(() => {
-        const nextId = nextTextBlock.id;
-        const el = blockRefs.current[nextId];
-        if (el) {
-          el.focus();
-          adjustHeight(el);
-        }
-      }, 0);
+      // Removed all setTimeout and focus management related to creating new text blocks.
     };
   
     input.click();
@@ -422,6 +530,9 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   
       adjustHeight(nextId);
     }, 0);
+    // Disable creating new blocks on Enter key press
+    // User wants to maintain only one text box
+    return;
   };
   const placeCaretAtEnd = (el) => {
     el.focus();
@@ -455,6 +566,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   
     // Allow soft newline with Shift+Enter
     if (e.key === 'Enter' && e.shiftKey) {
+      
       return;
     }
   
@@ -517,6 +629,8 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     if (e.key === 'Enter') {
       e.preventDefault();
       handleEnter(index);
+      // Don't call handleEnter - user wants only one text box
+      return;
     }
   };
   
@@ -525,18 +639,21 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     <div className="p-4 w-full">
       {blocks.map((block, index) => (
         <div key={block.id}>
-          <div className="flex items-center gap-1 ml-[-3.5rem] mb-[-1.7rem]">
-            <img className="cursor-pointer" src="/icons/course/add.png" alt="add" 
-                onClick={() => {
-                if (plusMenu.index === index) {
-                  setPlusMenu({ index: null });
-                } else {
-                  setPlusMenu({ index });
-                }
-              }} 
-            />
-            <img className="cursor-pointer mr-2" src="/icons/course/more2.png" alt="more" />
-          </div>
+          {/* Only show the "+" and "more" icons for non-file blocks */}
+          {!(FILE_TYPES.includes(block.type) || block.type === 'file') && (
+            <div className="flex items-center gap-1 ml-[-3.5rem] mb-[-1.7rem]">
+              <img className="cursor-pointer" src="/icons/course/add.png" alt="add" 
+                  onClick={() => {
+                  if (plusMenu.index === index) {
+                    setPlusMenu({ index: null });
+                  } else {
+                    setPlusMenu({ index });
+                  }
+                }} 
+              />
+              <img className="cursor-pointer mr-2" src="/icons/course/more2.png" alt="more" />
+            </div>
+          )}
           <div className="flex items-center ml-[-1rem] relative">
             {/* if content is empty, show ai-start icon */}
             {isPlaceholderVisible(block) && (

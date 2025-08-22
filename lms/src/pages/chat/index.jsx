@@ -1,3 +1,5 @@
+// Commented out existing chat implementation - preserving for future reference
+
 import { useState, useRef, useEffect } from 'react';
 import SidebarList from './sidebarList';
 import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
@@ -5,6 +7,7 @@ import AnnouncementManager from 'src/sections/chat/announcement-main-component';
 
 
 const Chat = () => {
+    // Commented out existing state and logic - preserving for future reference
     const [menuOpen, setMenuOpen] = useState(false);
     const dropdownRef = useRef(null);
     const [selectedChatSection, setSelectedChatSection] = useState('ai'); // ai, announcement, course group, group messages, etc
@@ -24,12 +27,12 @@ const Chat = () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [dropdownRef]);
+    
 
+    //  Commented out existing UI - preserving for future reference
     return (
         <div className="flex h-[calc(100vh-110px)] text-gray-700">
-            {/* Sidebar */}
             <div className="w-72 border border border-[rgba(203,213,224,1)] rounded-l-xl space-y-6">
-                {/* Message Dropdown */}
                 <div className="relative">
                     <button
                         className="w-full cursor-pointer flex items-center justify-between bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-400 text-white px-4 py-4 rounded-tl-xl shadow"
@@ -45,15 +48,12 @@ const Chat = () => {
                         </div>
                     )}
                 </div>
-                {/* Sidebar List */}
                 <SidebarList chatType={selectedChatType} setSelectedChatSection={setSelectedChatSection} setSelectedChatSectionParams={setSelectedChatSectionParams} />
             </div>
 
-            {/* Main Content */}
             <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl overflow-y-auto">
                 {ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />}
             </div>
-            {/* Announcement */}
             <AnnouncementManager
                 selectedChatSection={selectedChatSection}
                 setSelectedChatSection={setSelectedChatSection}

@@ -12,8 +12,9 @@ import {
     handleInstructorAdd, handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems, handleAssignmentDelete
 } from "./course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents, handleAssignmentsDelete, handleAssignmentsPerWeekAdd } from "./assignment/assignment_CRUD_utils";
+import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "./schedule/schedule_CRUD_utils.jsx";
 /*import Assignments from "./assignments";*/
-// import Schedule from "./schedule2";
+import Schedule from "./schedule/schedule2";
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -23,6 +24,7 @@ const AddContent = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
+    const placeholderCourseName = "[Course Code] Course Name"
     // const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
@@ -40,7 +42,7 @@ const AddContent = () => {
     // course details info (weeks)
     const [courseDetails, setCourseDetails] = useState([
         {
-            name: "UNT 1",
+            name: "WEEK 1",
             description: "",
             title: "",
             contents: [],
@@ -69,28 +71,46 @@ const AddContent = () => {
 
     const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
     const [initialCourseContents, setInitialCourseContents] = useState([]);
-
+    const [initialScheduleInfoEvents, setInitialScheduleInfoEvents] = useState([]);
     // const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
     // const [initialCourseDetails, setInitialCourseDetailsContents] = useState([]);
-    // const [scheduleEvents, setScheduleEvents] = useState([]);
-    // const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
-    // const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
+    const [scheduleEvents, setScheduleEvents] = useState([]);
+    const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+    const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
 
-    // const handleAddEvent = ({ dayIdx, slotIdx }) => {
-    //     const newEvt = {
-    //         id: Date.now(),
-    //         dayIdx,
-    //         slotIdx,
-    //         duration: 1,          // 1 hour for now
-    //         title: 'Room #200',
-    //         type: 'I‑A',
-    //     };
-    //     setScheduleEvents(prev => [...prev, newEvt]);
-    // };
+    const handleAddEvent = ({ dayIdx, startIdx, endIdx, dateStart, dateEnd, building, classRoom }) => {
+        const newEvt = {
+            id: Date.now(),
+            dayIdx,
+            slotIdx: startIdx,
+            duration: endIdx - startIdx,
+            dateStart,
+            dateEnd,
+            building,
+            classRoom,
+        }
+
+        setScheduleEvents(prev => [...prev, newEvt]);
+    };
+
+    const handleEditEvent = (e) => {
+        const editedEvt = {
+            ...e,
+            slotIdx: e.startIdx,
+            duration: e.endIdx - e.startIdx,
+        }
+        setScheduleEvents(prev => prev.map(evt => evt.id === e.id ? editedEvt : evt));
+    };
+
+    const handleDeleteEvent = (e) => {
+        setScheduleEvents(prev => prev.filter(evt => evt.id !== e.id));
+    };
+
     useEffect(() => {
         if (courseId) {
             setInitialCourseInfo(courseId);
             setInitialCourseDetails(courseId);
+            setInitialScheduleEvents(courseId);
         }
     }, [courseId]);
 
@@ -107,9 +127,9 @@ const AddContent = () => {
             teacherEmail: courseInfo.teacherEmail ?? "",
             name: courseInfo.name ?? "",
             title: courseInfo.title ?? "",
+            units: courseInfo.courseUnitCount ?? 0
         }));
         const contents = await getCourseContentInfo(courseId, user.accessToken);
-        console.log(contents);
         setCourseInfo(prev => ({
             ...prev,
             contents: contents
@@ -171,9 +191,14 @@ const AddContent = () => {
         // 5. final update
         setCourseDetails(updatedCourseDetails);
         setInitialCourseContents(updatedCourseDetails);
-      };
+    };
 
-
+    const setInitialScheduleEvents = async (courseId) => {
+        // const rawScheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
+        const rawScheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
+        setScheduleEvents(rawScheduleEvents);
+        setInitialScheduleInfoEvents(rawScheduleEvents);
+    };
 
     let content = "";
     let block = null;
@@ -239,7 +264,16 @@ const AddContent = () => {
             }
             return block.content;
         }
-        return "";
+    }
+
+    const renderUnitContent = (content) => {
+        if (content) {
+            if (content.type === "image") {
+                return `<img class="max-w-full w-auto h-auto max-h-[10rem]" style="max-width: 100%; height: auto;" src="${content.src}" alt="${content.alt || ''}" />`;
+            }
+            return content.content;
+        }
+        return `<div class="w-full h-full resize-none border-none bg-transparent focus:outline-none text-gray-400 placeholder-gray-400">Add a content</div>`;
     }
 
     const updateCourseDetail = (index, field, value) => {
@@ -254,6 +288,7 @@ const AddContent = () => {
     };
     // handle publish a general course
     const handlePublish = async () => {
+        console.log("🧾 scheduleEvents", scheduleEvents);
         setIsLoading(true);
         if (courseInfo.name === "") {
             alert("Course name is required");
@@ -294,6 +329,9 @@ const AddContent = () => {
                 }
             }
 
+            // handle schedule events
+            handleScheduleEventsAdd(courseId, scheduleEvents, user.id, user.accessToken);
+
             alert(`${courseInfo.name} published successfully`);
             navigate(`/course/${courseId}`);
 
@@ -327,6 +365,8 @@ const AddContent = () => {
             await handleCourseContentDelete(initialCourseContents, user.accessToken);
 
             await handleAssignmentsDelete(initialCourseContents, user.accessToken);
+
+            await handleScheduleEventDelete(initialScheduleInfoEvents, user.accessToken);
             
             for (let i = 0; i < courseDetails.length; i++) {
                 const { name, title, description, contents } = courseDetails[i];
@@ -351,6 +391,7 @@ const AddContent = () => {
                 }
             }
             // handleAssignmentsAdd
+            handleScheduleEventsAdd(courseId, scheduleEvents, user.id, user.accessToken);
 
             alert(`${courseInfo.name} edited successfully`);
             navigate(`/course/${courseId}`);
@@ -382,6 +423,7 @@ const AddContent = () => {
             setCourseDetails(prev =>
                 prev.filter((_, i) => i !== index) 
             );
+            updateCourseInfo("units", courseDetails.length - 1);
         }
     }
     return (
@@ -395,7 +437,7 @@ const AddContent = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "Course Name"}</span>
+                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || placeholderCourseName}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
@@ -430,9 +472,35 @@ const AddContent = () => {
                         <textarea
                             ref={courseNameRef}
                             value={courseInfo.name}
-                            onChange={(e) => updateCourseInfo('name', e.target.value)}
+                            // onChange={(e) => { updateCourseInfo("name", e.target.value) }}
+                            onChange={(e) => {
+                                let val = e.target.value;
+                            
+                                // Ensure brackets exist at the start
+                                if (!val.startsWith("[")) {
+                                  val = "[" + val;
+                                }
+                                // If closing bracket missing, insert after course code
+                                const closingIndex = val.indexOf("]");
+                                
+                                if (closingIndex === -1) {
+                                  // Assume course code is first word
+                                  
+                                  const parts = val.replace(/^\[/, "").split(" ");  
+                                  const code = parts.shift();
+                                  const name = parts.join(" ");
+                                  val = `[${code || ""}] ${name}`;
+                                }
+                                updateCourseInfo("name", val);
+                            }}
+                            // onFocus={(e) => {
+                            //     const closeIdx = e.target.value.indexOf("]");
+                            //     if (closeIdx >= 0) {
+                            //       e.target.setSelectionRange(closeIdx, closeIdx);
+                            //     }
+                            // }}
                             onClick={handleClickCourseTitle}
-                            placeholder="Course Name"
+                            placeholder={placeholderCourseName}
                             className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
                             rows={1} // dynamically grow height if needed
                         />
@@ -443,9 +511,7 @@ const AddContent = () => {
                         />
                     </div>
                     <div className={styles.unitsSkills}>
-                        <p>0 WEEK</p>
-                        <p>·</p>
-                        <p>0 SKILLS</p>
+                        <p>{courseInfo.units} {courseInfo.units === 1 ? "WEEK" : "WEEKS"}</p>
                     </div>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
@@ -462,13 +528,17 @@ const AddContent = () => {
                                         className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"}`}
                                         placeholder="Unit"
                                     />
-                                    <input
+                                    <div
+                                        className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
+                                        dangerouslySetInnerHTML={{ __html: renderUnitContent(detail.contents[0]) }}
+                                    />
+                                    {/* <input
                                         type="text"
                                         value={detail.description}
                                         onChange={(e) => updateCourseDetail(index, 'description', e.target.value)}
                                         className={`bg-transparent border-none focus:outline-none ${detail.description === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
                                         placeholder="Add new content"
-                                    />
+                                    /> */}
                                 </div>
                                 {courseDetails.length > 1 && (
                                     <button
@@ -479,7 +549,10 @@ const AddContent = () => {
                                     </button>
                                 )}
                                 <button className={"w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-green-300 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"}
-                                        onClick={() => setCourseDetails([...courseDetails, { name: "UNT " + (courseDetails.length + 1), description: "", title: "", contents: [] }])}
+                                        onClick={() => { 
+                                            setCourseDetails([...courseDetails, { name: "WEEK " + (courseDetails.length + 1), description: "", title: "", contents: [] }]);
+                                            updateCourseInfo("units", courseDetails.length + 1);
+                                        }}
                                 >
                                         <span className="text-2xl">+</span>
                                 </button>
@@ -503,7 +576,7 @@ const AddContent = () => {
                                 }
                             }
                             }
-                            placeholder={!isCourseContent ? "Untitled Page" : "Course Name"}
+                            placeholder={!isCourseContent ? "Untitled Page" : placeholderCourseName}
                             className={styles.untitledPageInput}
                         />
                         <div className={styles.descriptionWrapper}>
@@ -550,12 +623,14 @@ const AddContent = () => {
                         isCourseContent={isCourseContent}
                     />
                     {/* <Assignments /> */}
-                    {/* <Schedule
-                        days={days}
-                        slots={timeSlots}
-                        events={scheduleEvents}
-                        onAdd={handleAddEvent}
-                    /> */}
+                    {isCourseContent && (
+                        <Schedule
+                            events={scheduleEvents}
+                            onAdd={handleAddEvent}
+                            onEdit={handleEditEvent}
+                            onDelete={handleDeleteEvent}
+                        />
+                    )}
 
                 </div>
             </div>

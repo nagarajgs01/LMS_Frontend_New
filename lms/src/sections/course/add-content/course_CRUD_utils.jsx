@@ -1,5 +1,6 @@
 import axios from 'axios';
 import fetchFileById from "../../../utils/getFileUsingFileId";
+import { ASSIGNMENT_TYPES } from './assignment/assignment_CRUD_utils';
 
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
@@ -14,11 +15,11 @@ export const FILE_TYPES = [
 export const getBadgeColor = (type) => {
   switch (type.toLowerCase()) {
     case 'course slides':
-      return 'bg-sky-400';
+      return 'bg-[rgba(35,190,58,1)]';
     case 'textbook':
-      return 'bg-indigo-500';
+      return 'bg-[rgba(242,115,22,1)]';
     case 'course notes':
-      return 'bg-green-500';
+      return 'bg-[rgba(246,61,104,1)]';
     case 'others':
       return 'bg-gray-400';
     default:
@@ -31,7 +32,7 @@ export const normalizeCourseContentItems = async (items, token) => {
   
     const simplified = await Promise.all(
       sortedItems.map(async (item) => {
-        if (item.type === "file" || FILE_TYPES.includes(item.type)) {
+        if (item.type === "file" || FILE_TYPES.includes(item.type) || ASSIGNMENT_TYPES.includes(item.type)) {
           const result = await fetchFileById(item.fileId, token);
           if (!result) {
             return {
@@ -55,7 +56,7 @@ export const normalizeCourseContentItems = async (items, token) => {
             };
           }
   
-          if (meta.category === "file" || FILE_TYPES.includes(meta.category)) {
+          if (meta.category === "file" || FILE_TYPES.includes(meta.category) || ASSIGNMENT_TYPES.includes(meta.category)) {
             return {
               type: meta.category,
               id: item.id,
