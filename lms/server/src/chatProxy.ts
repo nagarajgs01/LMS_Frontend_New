@@ -36,90 +36,55 @@ function saveCredentials() {
   }
 }
 
-// Get or generate password for user
-function getUserPassword(username: string): string {
-  if (userCredentials[username]) {
-    return userCredentials[username];
-  }
-  
-  // Generate new password for first-time user
-  const newPassword = `lms_${username}_${Date.now()}_${Math.random().toString(36).substring(2)}`;
-  userCredentials[username] = newPassword;
-  saveCredentials();
-  return newPassword;
-}
 
 r.post("/bootstrap", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { username, name, email } = req.body;
+    const { email, password } = req.body;
     
-    // Input validation
-    if (!username || !name || !email) {
-      return res.status(400).json({ error: "Missing required fields: username, name, email" });
-    }
-
-    // Check if user already has a session
-    if ((req.session as any).rc?.userId) {
-      return res.json({ ok: true, existing: true });
-    }
-
-    // Get stored password or generate new one for first-time users
-    const userPassword = getUserPassword(username);
-
-    // 1) Check if RC user exists
-    const info = await fetch(`${RC_URL}/api/v1/users.info?username=${encodeURIComponent(username)}`, {
-      headers: { "X-User-Id": RC_ADMIN_ID, "X-Auth-Token": RC_ADMIN_PAT }
-    });
+    // Console logging for testing - login attempt
+    console.log('=== RC LOGIN REQUEST ===');
+    console.log('Email:', email);
+    console.log('Password:', password ? 'PROVIDED' : 'NOT PROVIDED');
+    console.log('=======================');
     
-    const userExists = info.ok;
-    
-    if (!userExists) {
-      // Auto-register new user with their stored/generated password
-      console.log(`Auto-registering new user: ${username}`);
-      const createResult = await fetch(`${RC_URL}/api/v1/users.create`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-User-Id": RC_ADMIN_ID,
-          "X-Auth-Token": RC_ADMIN_PAT
-        },
-        body: JSON.stringify({ username, name, email, password: userPassword })
-      }).then(j);
-      
-      if (!createResult.success) {
-        return res.status(400).json({ error: "Failed to auto-register user in Rocket.Chat" });
-      }
-      
-      console.log(`Successfully auto-registered RC user: ${username}`);
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required" });
     }
-
-    // 2) Login with stored credentials (works for both new and existing users)
-    const login = await fetch(`${RC_URL}/api/v1/login`, {
+    
+    // Try to log in with email and password
+    const loginResp = await fetch(`${RC_URL}/api/v1/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user: username, password: userPassword })
-    }).then(j);
+      body: JSON.stringify({ email, password })
+    });
     
-    if (login.status !== 'success') {
-      return res.status(401).json({ error: "Failed to authenticate with Rocket.Chat" });
+    if (!loginResp.ok) {
+      const errorText = await loginResp.text();
+      console.log('❌ RC Login failed:', loginResp.status, errorText);
+      return res.status(401).json({ error: "Invalid email or password" });
     }
-
-    req.session.rc = {
-      userId: login.data.userId,
-      authToken: login.data.authToken
+    
+    const loginData = await loginResp.json() as any;
+    (req.session as any).rc = {
+      userId: loginData.data.userId,
+      authToken: loginData.data.authToken
     };
     
-    // Console logging for testing - user information
-    console.log('=== USER LOGIN SUCCESS ===');
-    console.log('Username:', username);
-    console.log('Name:', name);
-    console.log('Email:', email);
-    console.log('RC User ID:', login.data.userId);
-    console.log('RC Auth Token:', login.data.authToken?.substring(0, 20) + '...');
-    console.log('User was auto-registered:', !userExists);
-    console.log('============================');
+    // Console logging for testing - login success
+    console.log('=== RC LOGIN SUCCESS ===');
+    console.log('User ID:', loginData.data.userId);
+    console.log('Auth Token:', loginData.data.authToken ? 'SET' : 'NOT SET');
+    console.log('Username:', loginData.data.me?.username || 'Unknown');
+    console.log('=======================');
     
-    res.json({ ok: true });
+    res.json({ 
+      success: true, 
+      user: {
+        id: loginData.data.userId,
+        username: loginData.data.me?.username,
+        email: loginData.data.me?.emails?.[0]?.address
+      }
+    });
   } catch (e) { next(e); }
 });
 
@@ -134,7 +99,7 @@ r.get("/rooms", async (req: Request, res: Response, next: NextFunction) => {
     console.log('=== CHANNELS RETRIEVED ===');
     console.log('User ID:', userId);
     console.log('Total channels:', data.channels?.length || 0);
-    
+    console.log('Channels:', data);
     if (data.channels && data.channels.length > 0) {
       console.log('Channel details:');
       data.channels.forEach((channel: any, index: number) => {
@@ -163,24 +128,24 @@ r.get("/rooms/:rid/messages", async (req: Request, res: Response, next: NextFunc
     }).then(j);
     
     // Console logging for testing - message information
-    console.log('=== MESSAGES RETRIEVED ===');
-    console.log('Room ID:', rid);
-    console.log('User ID:', userId);
-    console.log('Total messages:', data.messages?.length || 0);
+    // console.log('=== MESSAGES RETRIEVED ===');
+    // console.log('Room ID:', rid);
+    // console.log('User ID:', userId);
+    // console.log('Total messages:', data.messages?.length || 0);
     
     if (data.messages && data.messages.length > 0) {
-      console.log('Recent messages:');
+      // console.log('Recent messages:');
       data.messages.slice(0, 5).forEach((msg: any, index: number) => {
-        console.log(`  ${index + 1}. From: ${msg.u?.username || 'unknown'}`);
-        console.log(`     Text: "${msg.msg?.substring(0, 100)}${msg.msg?.length > 100 ? '...' : ''}"`);
-        console.log(`     Time: ${new Date(msg.ts).toLocaleString()}`);
-        console.log(`     ID: ${msg._id}`);
-        console.log('     ---');
+        // console.log(`  ${index + 1}. From: ${msg.u?.username || 'unknown'}`);
+        // console.log(`     Text: "${msg.msg?.substring(0, 100)}${msg.msg?.length > 100 ? '...' : ''}"`);
+        // console.log(`     Time: ${new Date(msg.ts).toLocaleString()}`);
+        // console.log(`     ID: ${msg._id}`);
+        // console.log('     ---');
       });
     } else {
-      console.log('No messages found in this room');
+      // console.log('No messages found in this room');
     }
-    console.log('==========================');
+    // console.log('==========================');
     
     res.json(data);
   } catch (e) { next(e); }

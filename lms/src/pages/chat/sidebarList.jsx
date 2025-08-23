@@ -21,23 +21,45 @@ export default function SidebarList({
 }) {
   const { user } = useAuth();
   const [courseList, setCourseList] = useState([]);
+  const [rocketChatRooms, setRocketChatRooms] = useState([]);
+  
+  // Fetch Rocket.Chat rooms instead of courses
   useEffect(() => {
-    const fetchCourseList = async () => {
-      const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
-        headers: {
-            'token': `${user.accessToken}`
-        }
-    });
-      if (response.data.code === "200" || response.data.code === 200) {
-        const transformedCourses = response.data.data.map(course => ({
-          id: course.id,
-          title: course.name,
-        }));
-        setCourseList(transformedCourses);
+    const fetchRocketChatRooms = async () => {
+      try {
+        console.log('🔄 Fetching Rocket.Chat rooms for sidebar...');
+        const response = await axios.get('/api/chat/rooms');
+        const rooms = response.data.channels || [];
+        console.log('📋 Sidebar rooms loaded:', rooms);
+        setRocketChatRooms(rooms);
+      } catch (error) {
+        console.error('❌ Failed to fetch Rocket.Chat rooms for sidebar:', error);
       }
     };
-    fetchCourseList();
+    
+    if (user) {
+      fetchRocketChatRooms();
+    }
   }, [user]);
+  
+  // Keep original course fetching commented out
+  // useEffect(() => {
+  //   const fetchCourseList = async () => {
+  //     const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
+  //       headers: {
+  //           'token': `${user.accessToken}`
+  //       }
+  //   });
+  //     if (response.data.code === "200" || response.data.code === 200) {
+  //       const transformedCourses = response.data.data.map(course => ({
+  //         id: course.id,
+  //         title: course.name,
+  //       }));
+  //       setCourseList(transformedCourses);
+  //     }
+  //   };
+  //   fetchCourseList();
+  // }, [user]);
   const mode = chatType.toLowerCase();
   console.log('[Sidebar] mode =', mode);
 
@@ -51,6 +73,7 @@ export default function SidebarList({
         setSelectedChatSection={setSelectedChatSection}
         setSelectedChatSectionParams={setSelectedChatSectionParams}
         courseList={courseList}
+        rocketChatRooms={rocketChatRooms}
       />
     </div>
   );
@@ -102,6 +125,7 @@ function ListBody({
   setSelectedChatSection,
   setSelectedChatSectionParams,
   courseList,
+  rocketChatRooms,
 }) {
   const [selected, setSelected] = useState(null);
   useEffect(() => setSelected(null), [mode]);
@@ -118,7 +142,8 @@ function ListBody({
       {mode === 'message' ? (
         /* message view */
         <>
-          {['ai', 'announcement'].map((key) => (
+          {/* Comment out individual chat options - using Rocket.Chat as default */}
+          {/* {['ai', 'announcement', 'rocketchat'].map((key) => (
             <Item
               key={CHAT_SECTION_MAP[key].id}
               id={CHAT_SECTION_MAP[key].id}
@@ -130,29 +155,29 @@ function ListBody({
               setSelectedChatSection={setSelectedChatSection}
               setSelectedChatSectionParams={setSelectedChatSectionParams}
             />
-          ))}
+          ))} */}
 
-          <hr className="border-t border-[rgba(203,213,224,1)] my-2" />
+          {/* <hr className="border-t border-[rgba(203,213,224,1)] my-2" /> */}
 
-          {/* Course Group */}
-          <Section title={CHAT_SECTION_MAP.courseGroup.title} addIcon>
-            {/* {['[CS01]Computer Science...', '[CS02]Computer Science...', '[CS03]Computer Science...'] */}
-            {courseList.map((course, i) => (
+          {/* Rocket.Chat Rooms (replacing Course Group) */}
+          <Section title="Chat Rooms" addIcon>
+            {rocketChatRooms.map((room, i) => (
                 <Item
-                  key={`course-${i}`} id={`course-${i}`}
-                  type={CHAT_SECTION_MAP.courseGroup.id}
-                  icon={CHAT_SECTION_MAP.courseGroup.icon}
-                  label={course.title}
+                  key={`room-${room._id}`} id={`room-${room._id}`}
+                  type="rocketchat"
+                  icon="/icons/chat/group-icon.png"
+                  label={room.name || room.fname || 'Unnamed Room'}
                   selected={selected} setSelected={setSelected}
                   setSelectedChatSection={setSelectedChatSection}
                   setSelectedChatSectionParams={setSelectedChatSectionParams}
-                  label_param={[course.id, course.title]}
+                  label_param={[room._id, room.name || room.fname]}
                 />
               ))}
           </Section>
 
+          {/* Comment out other sections */}
           {/* Group Messages */}
-          <Section
+          {/* <Section
             title={CHAT_SECTION_MAP.groupMessages.title}
             addIcon
             onCreateGroup={() => setIsCreateGroupModalOpen(true)}
@@ -169,10 +194,10 @@ function ListBody({
                 label_param={label}
               />
             ))}
-          </Section>
+          </Section> */}
 
           {/* Topic Classification */}
-          <Section title={CHAT_SECTION_MAP.topicClassification.title} addIcon>
+          {/* <Section title={CHAT_SECTION_MAP.topicClassification.title} addIcon>
             {['TCP mode measurement', 'TCP mode measurement', 'TCP mode measurement']
               .map((label, i) => (
                 <Item
@@ -186,10 +211,10 @@ function ListBody({
                   label_param={label}
                 />
               ))}
-          </Section>
+          </Section> */}
 
           {/* Post */}
-          <Section title={CHAT_SECTION_MAP.post.title}>
+          {/* <Section title={CHAT_SECTION_MAP.post.title}>
             <Item
               id="post-0"
               type={CHAT_SECTION_MAP.post.id}
@@ -200,12 +225,13 @@ function ListBody({
               setSelectedChatSectionParams={setSelectedChatSectionParams}
               label_param="[CS01]Computer Science..."
             />
-          </Section>
+          </Section> */}
         </>
       ) : (
-        /* members view */
+        /* members view - commented out */
         <>
-          {['ai', 'announcement', 'friends'].map((key) => (
+          {/* Comment out members view sections */}
+          {/* {['ai', 'announcement', 'friends'].map((key) => (
             <Item
               key={CHAT_SECTION_MAP[key].id}
               id={CHAT_SECTION_MAP[key].id}
@@ -216,9 +242,9 @@ function ListBody({
               setSelectedChatSection={setSelectedChatSection}
               setSelectedChatSectionParams={setSelectedChatSectionParams}
             />
-          ))}
+          ))} */}
 
-          <CollapsibleSection title="Direct Messages">
+          {/* <CollapsibleSection title="Direct Messages">
             {DIRECT_MESSAGES.map((n, i) => (
               <Item key={`dm-${i}`} id={`dm-${i}`} type="dm"
                 icon="/icons/chat/announcement/_Avatar item.png" label={n}
@@ -227,9 +253,9 @@ function ListBody({
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
             ))}
-          </CollapsibleSection>
+          </CollapsibleSection> */}
 
-          <CollapsibleSection title="Instructor">
+          {/* <CollapsibleSection title="Instructor">
             {INSTRUCTORS.map((n, i) => (
               <Item key={`inst-${i}`} id={`inst-${i}`} type="inst"
                 icon="/icons/chat/announcement/_Avatar item.png" label={n}
@@ -237,9 +263,9 @@ function ListBody({
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
             ))}
-          </CollapsibleSection>
+          </CollapsibleSection> */}
 
-          <CollapsibleSection title="Student">
+          {/* <CollapsibleSection title="Student">
             {STUDENTS.map((n, i) => (
               <Item key={`stu-${i}`} id={`stu-${i}`} type="stu"
                 icon="/icons/chat/announcement/_Avatar item.png" label={n}
@@ -247,7 +273,13 @@ function ListBody({
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
             ))}
-          </CollapsibleSection>
+          </CollapsibleSection> */}
+          
+          {/* Show message that members view is not available */}
+          <div className="text-center text-gray-500 mt-8">
+            <p>Members view not available</p>
+            <p className="text-xs mt-1">Switch to Message view to see chat rooms</p>
+          </div>
         </>
       )}
 

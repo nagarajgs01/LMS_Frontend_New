@@ -112,13 +112,44 @@ export default function LoginView() {
         password, 
         role: 'USER'
       });
-      console.log(response,"res");
+      // console.log(response,"res");
       if (response.data.data && response.data.data.accessToken) {
         console.log(response);
         setToken(response.data.data.accessToken)
         setSuccess(response.data.message);
         setError('');
-        login(response.data.data)
+        
+        // Authenticate with Rocket.Chat after successful LMS login
+        try {
+          console.log('Authenticating with Rocket.Chat...');
+          const rcResponse = await axios.post('/api/chat/bootstrap', {
+            email: emailid,
+            password: password
+          });
+          
+          if (rcResponse.data.success) {
+            console.log('Rocket.Chat authentication successful');
+            // Store Rocket.Chat session data with user data
+            console.log(rcResponse);
+            const userDataWithRC = {
+              ...response.data.data,
+              rocketChat: {
+                userId: rcResponse.data.user.id,
+                // authToken: rcResponse.data.user.authToken,
+                authenticated: true
+              }
+            };
+            login(userDataWithRC);
+          } else {
+            console.warn('Rocket.Chat authentication failed:', rcResponse.data.error);
+            // Still login to LMS even if Rocket.Chat fails
+            login(response.data.data);
+          }
+        } catch (rcError) {
+          console.warn('Rocket.Chat authentication error:', rcError);
+          // Still login to LMS even if Rocket.Chat fails
+          login(response.data.data);
+        }
 
 //        setAccount((prev) => { // Commented out AccountContext usage
 //          const updatedAccount = {
