@@ -133,9 +133,14 @@ function ListBody({
   /* modals that belong to the list body */
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
   const [showAutoAssign, setShowAutoAssign] = useState(false);
+  const [isCreateChannelModalOpen, setIsCreateChannelModalOpen] = useState(false);
   const handleOpenAutoAssign = () => { setIsCreateGroupModalOpen(false); setShowAutoAssign(true); };
   const handleCloseAutoAssign = () => { setShowAutoAssign(false); setIsCreateGroupModalOpen(true); };
   const handleAutoAssignComplete = () => setShowAutoAssign(false);
+  const handleNewChannel = () => {
+    console.log('New Channel clicked');
+    setIsCreateChannelModalOpen(true);
+  };
 
   return (
     <>
@@ -160,7 +165,7 @@ function ListBody({
           {/* <hr className="border-t border-[rgba(203,213,224,1)] my-2" /> */}
 
           {/* Rocket.Chat Rooms (replacing Course Group) */}
-          <Section title="Chat Rooms" addIcon>
+          <Section title="Chat Rooms" addIcon onNewChannel={handleNewChannel}>
             {rocketChatRooms.map((room, i) => (
                 <Item
                   key={`room-${room._id}`} id={`room-${room._id}`}
@@ -294,6 +299,10 @@ function ListBody({
         onClose={handleCloseAutoAssign}
         onAssign={handleAutoAssignComplete}
       />
+      <CreateChannelModal
+        isOpen={isCreateChannelModalOpen}
+        onClose={() => setIsCreateChannelModalOpen(false)}
+      />
     </>
   );
 }
@@ -322,7 +331,7 @@ function CollapsibleSection({ title, children }) {
 }
 
 // Section Title Component
-function Section({ title, children, addIcon = false, onCreateGroup }) {
+function Section({ title, children, addIcon = false, onCreateGroup, onNewChannel }) {
   // Define menu items per section title
   const dropdownRef = useRef(null);
   const menuItems =
@@ -339,7 +348,11 @@ function Section({ title, children, addIcon = false, onCreateGroup }) {
           { label: 'Invite to' },
           { label: 'Copy Link' },
         ]
-        : [];
+        : title === 'Chat Rooms'
+          ? [
+            { label: 'New Channel', onClick: onNewChannel },
+          ]
+          : [];
 
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
@@ -361,7 +374,7 @@ function Section({ title, children, addIcon = false, onCreateGroup }) {
           <span className="ml-3">{title}</span>
           <img src="/icons/chat/sidebar-arrow-down.png" className="ml-1" alt="Arrow Down" />
         </div>
-        {addIcon && (
+        {/* {addIcon && (
           <div className="relative">
             <button
               className="text-gray-400 mr-4 cursor-pointer hover:text-black text-sm"
@@ -371,7 +384,7 @@ function Section({ title, children, addIcon = false, onCreateGroup }) {
             </button>
             {menuOpen && menuItems.length > 0 && <DropdownMenu items={menuItems} className="left-[28px] top-[-8px]" dropdownRef={dropdownRef} setMenuOpen={setMenuOpen} />}
           </div>
-        )}
+        )} */}
       </div>
       <div className="space-y-1">{children}</div>
     </div>
@@ -479,4 +492,129 @@ function Item2({ id, type, icon, label, selected, setSelected, setSelectedChatSe
       </div>
     );
   }
+}
+
+// Create Channel Modal Component
+function CreateChannelModal({ isOpen, onClose }) {
+  const [channelName, setChannelName] = useState('');
+  const [description, setDescription] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!channelName.trim()) {
+      setError('Channel name is required');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      console.log('Creating channel:', channelName);
+      const response = await axios.post('/api/chat/channels/create', {
+        name: channelName.trim(),
+        description: description.trim(),
+        type: 'public',
+        readOnly: false,
+        members: []
+      });
+
+      if (response.data.success) {
+        console.log('Channel created successfully:', response.data.channel);
+        setChannelName('');
+        setDescription('');
+        onClose();
+        // Refresh the page to show new channel
+        window.location.reload();
+      } else {
+        setError(response.data.error || 'Failed to create channel');
+      }
+    } catch (err) {
+      console.error('Channel creation error:', err);
+      setError(err.response?.data?.error || 'Failed to create channel');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleClose = () => {
+    setChannelName('');
+    setDescription('');
+    setError('');
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 backdrop-blur-md flex items-center justify-center z-50" style={{backgroundColor: 'rgba(0, 0, 0, 0.1)'}}>
+      <div className="bg-white bg-opacity-90 backdrop-blur-lg rounded-lg p-6 w-96 max-w-md mx-4 shadow-2xl border border-gray-200">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-lg font-semibold">Create New Channel</h2>
+          <button
+            onClick={handleClose}
+            className="text-gray-400 hover:text-gray-600 text-xl"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Channel Name *
+            </label>
+            <input
+              type="text"
+              value={channelName}
+              onChange={(e) => setChannelName(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Enter channel name"
+              disabled={isLoading}
+            />
+          </div>
+
+          {/* <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Topic 
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Enter channel description"
+              rows="3"
+              disabled={isLoading}
+            />
+          </div> */}
+
+          {error && (
+            <div className="mb-4 text-red-600 text-sm">
+              {error}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={handleClose}
+              className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+              disabled={isLoading}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+              disabled={isLoading || !channelName.trim()}
+            >
+              {isLoading ? 'Creating...' : 'Create Channel'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }

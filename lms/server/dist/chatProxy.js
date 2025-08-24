@@ -31,17 +31,6 @@ function saveCredentials() {
         console.error('Failed to save credentials:', e);
     }
 }
-// Get or generate password for user
-function getUserPassword(username) {
-    if (userCredentials[username]) {
-        return userCredentials[username];
-    }
-    // Generate new password for first-time user
-    const newPassword = `lms_${username}_${Date.now()}_${Math.random().toString(36).substring(2)}`;
-    userCredentials[username] = newPassword;
-    saveCredentials();
-    return newPassword;
-}
 r.post("/bootstrap", async (req, res, next) => {
     try {
         const { email, password } = req.body;
@@ -98,6 +87,7 @@ r.get("/rooms", async (req, res, next) => {
         console.log('=== CHANNELS RETRIEVED ===');
         console.log('User ID:', userId);
         console.log('Total channels:', data.channels?.length || 0);
+        console.log('Channels:', data);
         if (data.channels && data.channels.length > 0) {
             console.log('Channel details:');
             data.channels.forEach((channel, index) => {
@@ -127,24 +117,24 @@ r.get("/rooms/:rid/messages", async (req, res, next) => {
             headers: { "X-User-Id": userId, "X-Auth-Token": authToken }
         }).then(j);
         // Console logging for testing - message information
-        console.log('=== MESSAGES RETRIEVED ===');
-        console.log('Room ID:', rid);
-        console.log('User ID:', userId);
-        console.log('Total messages:', data.messages?.length || 0);
+        // console.log('=== MESSAGES RETRIEVED ===');
+        // console.log('Room ID:', rid);
+        // console.log('User ID:', userId);
+        // console.log('Total messages:', data.messages?.length || 0);
         if (data.messages && data.messages.length > 0) {
-            console.log('Recent messages:');
+            // console.log('Recent messages:');
             data.messages.slice(0, 5).forEach((msg, index) => {
-                console.log(`  ${index + 1}. From: ${msg.u?.username || 'unknown'}`);
-                console.log(`     Text: "${msg.msg?.substring(0, 100)}${msg.msg?.length > 100 ? '...' : ''}"`);
-                console.log(`     Time: ${new Date(msg.ts).toLocaleString()}`);
-                console.log(`     ID: ${msg._id}`);
-                console.log('     ---');
+                // console.log(`  ${index + 1}. From: ${msg.u?.username || 'unknown'}`);
+                // console.log(`     Text: "${msg.msg?.substring(0, 100)}${msg.msg?.length > 100 ? '...' : ''}"`);
+                // console.log(`     Time: ${new Date(msg.ts).toLocaleString()}`);
+                // console.log(`     ID: ${msg._id}`);
+                // console.log('     ---');
             });
         }
         else {
-            console.log('No messages found in this room');
+            // console.log('No messages found in this room');
         }
-        console.log('==========================');
+        // console.log('==========================');
         res.json(data);
     }
     catch (e) {
@@ -176,6 +166,61 @@ r.post("/rooms/:rid/message", async (req, res, next) => {
         res.json(data);
     }
     catch (e) {
+        next(e);
+    }
+});
+r.post("/channels/create", async (req, res, next) => {
+    try {
+        const { userId, authToken } = req.session.rc;
+        const { name, description, type, readOnly, members } = req.body;
+        // Console logging for testing - channel creation
+        console.log('=== CHANNEL CREATE REQUEST ===');
+        console.log('User ID:', userId);
+        console.log('Channel name:', name);
+        console.log('Channel type:', type || 'public');
+        console.log('Description:', description || 'none');
+        console.log('Read only:', readOnly || false);
+        console.log('Members:', members?.length || 0);
+        console.log('===============================');
+        if (!name) {
+            return res.status(400).json({ error: "Channel name is required" });
+        }
+        // Create the channel using Rocket.Chat API
+        const createData = await fetch(`${RC_URL}/api/v1/channels.create`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-User-Id": userId,
+                "X-Auth-Token": authToken
+            },
+            body: JSON.stringify({
+                name: name.toLowerCase().replace(/[^a-z0-9-_]/g, ''), // Sanitize channel name
+                description: description || '',
+                readOnly: readOnly || false,
+                members: members || []
+            })
+        }).then(j);
+        // Console logging for testing - channel creation result
+        console.log('=== CHANNEL CREATE RESULT ===');
+        console.log('Success:', createData.success || false);
+        console.log('Channel ID:', createData.channel?._id || 'unknown');
+        console.log('Channel name:', createData.channel?.name || 'unknown');
+        console.log('Error:', createData.error || 'none');
+        console.log('==============================');
+        if (!createData.success) {
+            return res.status(400).json({
+                error: createData.error || 'Failed to create channel',
+                details: createData.errorType || 'Unknown error'
+            });
+        }
+        res.json({
+            success: true,
+            channel: createData.channel,
+            message: 'Channel created successfully'
+        });
+    }
+    catch (e) {
+        console.error('❌ Channel creation error:', e);
         next(e);
     }
 });

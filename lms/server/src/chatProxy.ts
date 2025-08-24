@@ -179,6 +179,128 @@ r.post("/rooms/:rid/message", async (req: Request, res: Response, next: NextFunc
   } catch (e) { next(e); }
 });
 
+r.post("/channels/create", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { userId, authToken } = (req.session as any).rc;
+    const { name, description, type, readOnly, members } = req.body;
+    
+    // Console logging for testing - channel creation
+    console.log('=== CHANNEL CREATE REQUEST ===');
+    console.log('User ID:', userId);
+    console.log('Channel name:', name);
+    console.log('Channel type:', type || 'public');
+    console.log('Description:', description || 'none');
+    console.log('Read only:', readOnly || false);
+    console.log('Members:', members?.length || 0);
+    console.log('===============================');
+    
+    if (!name) {
+      return res.status(400).json({ error: "Channel name is required" });
+    }
+    
+    // Create the channel using Rocket.Chat API
+    const createData = await fetch(`${RC_URL}/api/v1/channels.create`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-User-Id": userId, 
+        "X-Auth-Token": authToken
+      },
+      body: JSON.stringify({
+        name: name.toLowerCase().replace(/[^a-z0-9-_]/g, ''), // Sanitize channel name
+        description: description || '',
+        readOnly: readOnly || false,
+        members: members || []
+      })
+    }).then(j);
+    
+    // Console logging for testing - channel creation result
+    console.log('=== CHANNEL CREATE RESULT ===');
+    console.log('Success:', createData.success || false);
+    console.log('Channel ID:', createData.channel?._id || 'unknown');
+    console.log('Channel name:', createData.channel?.name || 'unknown');
+    console.log('Error:', createData.error || 'none');
+    console.log('==============================');
+    
+    if (!createData.success) {
+      return res.status(400).json({ 
+        error: createData.error || 'Failed to create channel',
+        details: createData.errorType || 'Unknown error'
+      });
+    }
+    
+    res.json({
+      success: true,
+      channel: createData.channel,
+      message: 'Channel created successfully'
+    });
+  } catch (e) { 
+    console.error('❌ Channel creation error:', e);
+    next(e); 
+  }
+});
+
+r.get("/users", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { userId, authToken } = (req.session as any).rc;
+    
+    // Console logging for testing - users retrieval
+    console.log('=== USERS RETRIEVAL REQUEST ===');
+    console.log('User ID:', userId);
+    console.log('Auth Token:', authToken ? 'SET' : 'NOT SET');
+    console.log('===============================');
+    
+    // Get all users using Rocket.Chat API
+    const usersData = await fetch(`${RC_URL}/api/v1/users.list`, {
+      headers: {
+        "X-User-Id": userId,
+        "X-Auth-Token": authToken
+      }
+    }).then(j);
+    
+    // Console logging for testing - users retrieval result
+    console.log('=== USERS RETRIEVAL RESULT ===');
+    console.log('Success:', usersData.success || false);
+    console.log('Total users:', usersData.users?.length || 0);
+    
+    if (usersData.users && usersData.users.length > 0) {
+      console.log('User details:');
+      usersData.users.slice(0, 5).forEach((user: any, index: number) => {
+        console.log(`  ${index + 1}. Username: "${user.username || 'unknown'}"`);
+        console.log(`     Name: ${user.name || 'unknown'}`);
+        console.log(`     Email: ${user.emails?.[0]?.address || 'unknown'}`);
+        console.log(`     ID: ${user._id}`);
+        console.log(`     Status: ${user.status || 'unknown'}`);
+        console.log(`     Active: ${user.active ? 'yes' : 'no'}`);
+        console.log('     ---');
+      });
+      if (usersData.users.length > 5) {
+        console.log(`  ... and ${usersData.users.length - 5} more users`);
+      }
+    } else {
+      console.log('No users found');
+    }
+    console.log('==============================');
+    
+    if (!usersData.success) {
+      return res.status(400).json({ 
+        error: usersData.error || 'Failed to retrieve users',
+        details: usersData.errorType || 'Unknown error'
+      });
+    }
+    
+    res.json({
+      success: true,
+      users: usersData.users || [],
+      count: usersData.count || 0,
+      total: usersData.total || 0
+    });
+  } catch (e) { 
+    console.error('❌ Users retrieval error:', e);
+    next(e); 
+  }
+});
+
 // Health check endpoint to test RC server connectivity
 r.get("/health", async (req: Request, res: Response, next: NextFunction) => {
   try {
