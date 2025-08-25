@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import axios from 'axios';
 import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
 import CreateGroupModal from './creategroupmodal';
 import AutoAssignModal from './AutoAssignModal';
 import { useAuth } from '../../contexts/AuthContext';
+import rocketChatAPI from '../../utils/rocketChatApi';
 
 /* dummy data for the Members view */
 const DIRECT_MESSAGES = ['Eleanor Pena', 'Cameron Williamson', 'Mia Watson'];
@@ -23,17 +23,27 @@ export default function SidebarList({
   const [courseList, setCourseList] = useState([]);
   const [rocketChatRooms, setRocketChatRooms] = useState([]);
   
-  // Fetch Rocket.Chat rooms instead of courses
+  // Fetch Rocket.Chat rooms directly instead of courses
   useEffect(() => {
     const fetchRocketChatRooms = async () => {
       try {
-        console.log('🔄 Fetching Rocket.Chat rooms for sidebar...');
-        const response = await axios.get('/api/chat/rooms');
-        const rooms = response.data.channels || [];
-        console.log('📋 Sidebar rooms loaded:', rooms);
+        console.log('🔄 Fetching Rocket.Chat rooms directly for sidebar...');
+        
+        // Login first if not already authenticated
+        if (!rocketChatAPI.authToken && user?.email && user?.password) {
+          if (user.rocketChat?.authenticated) {
+            console.log('✅ Using existing RC authentication from login');
+          } else {
+            await rocketChatAPI.login(user.email, user.password);
+          }
+        }
+        
+        const response = await rocketChatAPI.getRooms();
+        const rooms = response.channels || [];
+        console.log('📋 Sidebar rooms loaded directly:', rooms);
         setRocketChatRooms(rooms);
       } catch (error) {
-        console.error('❌ Failed to fetch Rocket.Chat rooms for sidebar:', error);
+        console.error('❌ Failed to fetch Rocket.Chat rooms directly for sidebar:', error);
       }
     };
     
@@ -512,28 +522,27 @@ function CreateChannelModal({ isOpen, onClose }) {
     setError('');
 
     try {
-      console.log('Creating channel:', channelName);
-      const response = await axios.post('/api/chat/channels/create', {
-        name: channelName.trim(),
-        description: description.trim(),
-        type: 'public',
-        readOnly: false,
-        members: []
-      });
+      console.log('Creating channel directly:', channelName);
+      const response = await rocketChatAPI.createChannel(
+        channelName.trim(),
+        description.trim(),
+        false, // readOnly
+        [] // members
+      );
 
-      if (response.data.success) {
-        console.log('Channel created successfully:', response.data.channel);
+      if (response.success) {
+        console.log('Channel created successfully:', response.channel);
         setChannelName('');
         setDescription('');
         onClose();
         // Refresh the page to show new channel
         window.location.reload();
       } else {
-        setError(response.data.error || 'Failed to create channel');
+        setError('Failed to create channel');
       }
     } catch (err) {
       console.error('Channel creation error:', err);
-      setError(err.response?.data?.error || 'Failed to create channel');
+      setError(err.message || 'Failed to create channel');
     } finally {
       setIsLoading(false);
     }

@@ -7,16 +7,12 @@
 // export default defineConfig({
 //   plugins: [react(), tailwindcss()],
 //   resolve: {
-//     alias: {
-//       src: path.resolve(__dirname, './src'), 
-//     },
-//   },
-// })
 import { defineConfig } from 'vite'
 import path from 'path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+// https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -33,6 +29,12 @@ export default defineConfig({
         secure: false,
         // If your proxy mounts routes at "/", uncomment:
         // rewrite: p => p.replace(/^\/api\/chat/, '')
+      },
+      '/api/rocketchat': {
+        target: 'http://ec2.dev.xlearnedu.com:4000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/rocketchat/, '/api/v1'),
+        secure: false
       }
     }
   }

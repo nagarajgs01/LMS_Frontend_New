@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import rocketChatAPI from '../../utils/rocketChatApi';
 import axios from 'axios';
-import { useEffect } from 'react';
 import { Icon } from '@iconify/react';
-import { useAuth } from "../../contexts/AuthContext";
 
 export default function LoginView() {
   const [emailid, setEmail] = useState('');
@@ -119,36 +119,42 @@ export default function LoginView() {
         setSuccess(response.data.message);
         setError('');
         
-        // Authenticate with Rocket.Chat after successful LMS login
+        // Auto-login to Rocket.Chat after successful LMS login
         try {
-          console.log('Authenticating with Rocket.Chat...');
-          const rcResponse = await axios.post('/api/chat/bootstrap', {
-            email: emailid,
-            password: password
-          });
+          console.log('🚀 Auto-authenticating with Rocket.Chat...');
+          const rcResponse = await rocketChatAPI.login(emailid, password);
           
-          if (rcResponse.data.success) {
-            console.log('Rocket.Chat authentication successful');
-            // Store Rocket.Chat session data with user data
-            console.log(rcResponse);
+          if (rcResponse.success) {
+            console.log('✅ Rocket.Chat auto-login successful');
             const userDataWithRC = {
               ...response.data.data,
+              email: emailid,
+              password: password,
               rocketChat: {
-                userId: rcResponse.data.user.id,
-                // authToken: rcResponse.data.user.authToken,
+                userId: rcResponse.user.id,
+                username: rcResponse.user.username,
                 authenticated: true
               }
             };
             login(userDataWithRC);
           } else {
-            console.warn('Rocket.Chat authentication failed:', rcResponse.data.error);
-            // Still login to LMS even if Rocket.Chat fails
-            login(response.data.data);
+            console.warn('⚠️ Rocket.Chat auto-login failed, proceeding with LMS login only');
+            const userDataWithRC = {
+              ...response.data.data,
+              email: emailid,
+              password: password,
+            };
+            login(userDataWithRC);
           }
         } catch (rcError) {
-          console.warn('Rocket.Chat authentication error:', rcError);
-          // Still login to LMS even if Rocket.Chat fails
-          login(response.data.data);
+          console.warn('⚠️ Rocket.Chat auto-login error:', rcError.message);
+          // Still proceed with LMS login even if RC fails
+          const userDataWithRC = {
+            ...response.data.data,
+            email: emailid,
+            password: password,
+          };
+          login(userDataWithRC);
         }
 
 //        setAccount((prev) => { // Commented out AccountContext usage

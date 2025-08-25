@@ -1,48 +1,9 @@
-// Commented out existing chat implementation - preserving for future reference
 import { useState, useRef, useEffect } from 'react';
-import axios from 'axios';
 import SidebarList from './sidebarList';
 import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
 import AnnouncementManager from 'src/sections/chat/announcement-main-component';
 import { useAuth } from '../../contexts/AuthContext';
-
-// --- NEW: optional types (safe to inline) ---
-// type RcRoom = { _id: string; name: string; fname?: string };
-// type RcMessage = { _id: string; msg: string; ts: string; u?: { username?: string } };
-
-// --- NEW: small RC client that talks to your backend proxy (/api/chat/*) ---
-const CHAT_API_BASE = '/api/chat';
-// async function rcBootstrap(user: { email: string; password: string }) {
-async function rcBootstrap(user) {
-  const response = await fetch(`${CHAT_API_BASE}/bootstrap`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: user.email, password: user.password }),
-  });
-  
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.error || 'Login failed');
-  }
-  
-  return response.json();
-}
-// async function rcListRooms(): Promise<{ channels?: RcRoom[] }> {
-async function rcListRooms() {
-  return fetch(`${CHAT_API_BASE}/rooms`).then((r) => r.json());
-}
-// async function rcRoomMessages(rid: string): Promise<{ messages?: RcMessage[] }> {
-async function rcRoomMessages(rid) {
-  return fetch(`${CHAT_API_BASE}/rooms/${rid}/messages`).then((r) => r.json());
-}
-// async function rcSendMessage(rid: string, text: string) {
-async function rcSendMessage(rid, text) {
-  return fetch(`${CHAT_API_BASE}/rooms/${rid}/message`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
-  }).then((r) => r.json());
-}
+import rocketChatAPI from '../../utils/rocketChatApi';
 
 // Helper function to render different message types
 function renderMessageContent(message) {
@@ -186,11 +147,17 @@ function RocketChatPane({ selectedChatSectionParams }) {
           return;
         }
 
-        console.log('User already authenticated with Rocket.Chat');
+        // Check if already authenticated from login, otherwise authenticate
+        if (appUser.rocketChat?.authenticated && rocketChatAPI.authToken) {
+          console.log('✅ Already authenticated with Rocket.Chat from login');
+        } else {
+          await rocketChatAPI.login(appUser.email, appUser.password);
+          console.log('✅ Direct RC authentication successful');
+        }
         
-        // Load rooms using chatproxy
-        await loadRoomsFromProxy();
-        console.log('Rooms loaded successfully from chatproxy');
+        // Load rooms directly from Rocket.Chat
+        await loadRoomsDirectly();
+        console.log('✅ Rooms loaded directly from RC');
         
       } catch (err) {
         console.error('Failed to initialize Rocket.Chat:', err);
@@ -211,14 +178,14 @@ function RocketChatPane({ selectedChatSectionParams }) {
     }
   }, [selectedRoomId, selectedRoomName]);
 
-  const loadRoomsFromProxy = async () => {
+  const loadRoomsDirectly = async () => {
     try {
-      console.log('🔄 Calling chatproxy to fetch rooms...');
-      const response = await axios.get('/api/chat/rooms');
-      console.log('📋 Chatproxy rooms response:', response.data);
+      console.log('🔄 Fetching rooms directly from RC...');
+      const response = await rocketChatAPI.getRooms();
+      console.log('📋 Direct RC rooms response:', response);
       
-      const list = response.data.channels ?? [];
-      console.log('🏠 All rooms from chatproxy:', list);
+      const list = response.channels ?? [];
+      console.log('🏠 All rooms from RC:', list);
       
       setRooms(list);
       if (list[0]?._id) {
@@ -226,10 +193,10 @@ function RocketChatPane({ selectedChatSectionParams }) {
         setRid(list[0]._id);
       }
       setError(null);
-      console.log('✅ Chatproxy rooms loaded successfully!');
+      console.log('✅ RC rooms loaded successfully!');
     } catch (e) {
-      console.error('❌ Chatproxy rooms loading error:', e);
-      setError(e?.message || 'Failed to load rooms from chatproxy.');
+      console.error('❌ RC rooms loading error:', e);
+      setError(e?.message || 'Failed to load rooms from RC.');
     }
   };
 
@@ -241,7 +208,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
     const tick = async () => {
       if (stop) return;
       try {
-        const r = await rcRoomMessages(rid);
+        const r = await rocketChatAPI.getRoomMessages(rid);
         if (!stop) setMessages(r.messages ?? []);
       } catch (e) {
         // swallow to keep polling
@@ -267,7 +234,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
       ...prev,
     ]);
     try {
-      await rcSendMessage(rid, t);
+      await rocketChatAPI.sendMessage(rid, t);
     } catch (e) {
       setError('Failed to send. Check connection.');
     }
