@@ -157,8 +157,6 @@ function ListBody({
       {mode === 'message' ? (
         /* message view */
         <>
-          {/* {['ai', 'announcement'].map((key) => (*/}
-          {['ai'].map((key) => (
           {/* Comment out individual chat options - using Rocket.Chat as default */}
           {/* {['ai', 'announcement', 'rocketchat'].map((key) => (
             <Item
@@ -247,9 +245,8 @@ function ListBody({
       ) : (
         /* members view - commented out */
         <>
-          {/* {['ai', 'announcement', 'friends'].map((key) => ( */}
-          {['ai', 'friends'].map((key) => (
-
+          {/* Comment out members view sections */}
+          {/* {['ai', 'announcement', 'friends'].map((key) => (
             <Item
               key={CHAT_SECTION_MAP[key].id}
               id={CHAT_SECTION_MAP[key].id}
