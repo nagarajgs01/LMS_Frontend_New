@@ -2,13 +2,16 @@ import React, { useState, useEffect } from 'react';
 import styles from './styles.module.scss';
 import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
+import AssignmentModalStudent from './assignmentModuleStudent';
 import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
-const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseContent }) => {
-    const [assignments, setAssignments] = useState([]);
+import { useAuth } from "../../../../contexts/AuthContext";
+const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseContent, courseId }) => {
+    const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isModalStudentOpen, setIsModalStudentOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
     const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: 'assignment', contents: [] });
-
+    const { user } = useAuth();
     useEffect(() => {
         setAssignments(value);
     }, [value]);
@@ -29,8 +32,17 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
         setIsModalOpen(true);
     };
 
+    const openStudentModal = () => {
+        setIsModalStudentOpen(true);
+    };
+
+
     const closeModal = () => {
         setIsModalOpen(false);
+    };
+
+    const closeStudentModal = () => {
+        setIsModalStudentOpen(false);
     };
 
     const handleModalSave = (assignment) => {
@@ -50,7 +62,13 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
         }
         // reset index after saving
         setActiveIndex(null);
-      };
+    };
+
+    const handleModalStudentSave = (assignment) => {
+        console.log("assignment", assignment);
+        // if assignment submission id is null, add new assignment submission
+        // else delete the existing assignment submission and add new one
+    };
 
     const handleAddNewAssignment = () => {
         setActiveIndex(null);
@@ -72,6 +90,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                     className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
                     onClick={() => {
                         setActiveIndex(index);
+                        setInitialDetails(a);
                         openModal();
                     }}
                 >
@@ -85,13 +104,24 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                             {a.weekLabel ? `(${a.weekLabel}) ` : ''}{a.title}
                         </span>
                     </div>
-                    <button className="text-gray-400 hover:text-gray-600">
-                    {/* <img src="/icons/course/more.png" alt="more" /> */}
-                    </button>
+                    {user.level === "STUDENT" && (
+                        <button
+                            className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveIndex(index);
+                                setInitialDetails(a);
+                                openStudentModal();
+                            }}
+                    >
+                            Submit
+                        </button>
+                    )}
                 </div>
                 ))}
             </div>
-            <AssignmentModal isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} isViewMode={isViewMode} />
+            <AssignmentModal key={Date.now() + '1'} isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} isViewMode={isViewMode} />
+            <AssignmentModalStudent key={Date.now() + '2'} isOpen={isModalStudentOpen} onClose={closeStudentModal} onSave={handleModalStudentSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} isViewMode={isViewMode} courseId={courseId} />
         </div>
     );
 };

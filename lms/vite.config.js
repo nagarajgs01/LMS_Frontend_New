@@ -20,7 +20,7 @@ export default defineConfig({
   },
   server: {
     host: true,                   // serve on 0.0.0.0 (handy on EC2)
-    port: 5173,
+    port: 13008,
     allowedHosts: ['ec2.dev.xlearnedu.com'], // avoids "host not allowed" error
     proxy: {
       '/api/chat': {

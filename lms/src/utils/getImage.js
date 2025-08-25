@@ -3,7 +3,7 @@ import axios from 'axios';
 export default async function getProfileImageUrl(filePath, token) {
   const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
   try {
-    const response = await axios.get(`${API_DOMAIN}/common/readFile/`, {
+    const response = await axios.get(`${API_DOMAIN}/common/readFile`, {
       headers: {
         'token': token
       },

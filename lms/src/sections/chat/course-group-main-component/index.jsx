@@ -95,6 +95,7 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
             {/* Main Content */}
             {/* <iframe src="http://coursistant.com:4000" width="100%" height="800px"></iframe> */}
             {/* <iframe src="http://localhost:5173" width="100%" height="800px"></iframe> */}
+            
             <div className="h-full flex">
                 <div className="flex-1 flex flex-col border-r border-gray-300">
                 {/* Left Column: Chat */}

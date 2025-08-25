@@ -3,7 +3,7 @@ export default function RoosterRightColumn ({users}) {
     const [selectedUser, setSelectedUser] = useState(null);
     const [panelPosition, setPanelPosition] = useState({ top: 0, left: 0 });
     const panelRef = useRef(null);
-  
+    
     // Close on outside click
     useEffect(() => {
       function handleClickOutside(event) {

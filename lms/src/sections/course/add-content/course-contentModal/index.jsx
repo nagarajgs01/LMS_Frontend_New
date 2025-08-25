@@ -65,8 +65,8 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
     };
 
     const handleSave = () => {
-        if (!details.title || details.title.trim() === '') {
-            setTitleError("Title is required.");
+        if (!details.name || details.name.trim() === '') {
+            setTitleError("Name is required.");
             return;
         }
 
@@ -108,12 +108,36 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                     {/* Title Input */}
                     <input
                         type="text"
-                        value={details ? details.title : ""}
+                        value={details ? details.name : ""}
                         onChange={(e) => {
-                            handleChange('title', e.target.value);
-                            if (titleError) setTitleError(""); // clear error while typing
+                            if (isCourseContent) {
+                            let val = e.target.value;
+                        
+                            // Ensure brackets exist at the start
+                            if (!val.startsWith("[")) {
+                                val = "[" + val;
+                                }
+                                // If closing bracket missing, insert after course code
+                                const closingIndex = val.indexOf("]");
+                                if (closingIndex === -1) {
+                                // Assume course code is first word
+                                const parts = val.replace(/^\[/, "").split(" ");
+                                const code = parts.shift();
+                                const name = parts.join(" ");
+                                val = `[${code || ""}] ${name}`;
+                                }
+                                handleChange('name', val);
+                            if (titleError) setTitleError("");
+                            } else {
+                                handleChange('name', e.target.value);
+                                if (titleError) setTitleError(""); // clear error while typing
+                            }
                         }}
-                        placeholder={isCourseContent ? "Name your course" : "Untitled Page"}
+                        // onChange={(e) => {
+                        //     handleChange('name', e.target.value);
+                        //     if (titleError) setTitleError(""); // clear error while typing
+                        // }}
+                        placeholder={isCourseContent ? "[Course Code] Course Name" : "Untitled Page"}
                         className={styles.titleInput}
                     />
                     {titleError && (

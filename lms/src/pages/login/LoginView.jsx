@@ -18,9 +18,9 @@ export default function LoginView() {
   const getFieldError = (field) => fieldErrors[field] || '';
   const [rememberMe, setRememberMe] = useState(false);
   const [trigger, setTrigger] = useState(false);
-  const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+  const API_DOMAIN = import.meta.env.VITE_SIGNUP_API_DOMAIN_NAME;
   const { user, login, logout } = useAuth();
-  const API_DOMAIN_SOCIALMEDIA = import.meta.env.VITE_THIRDPARTY_SIGNUP_API_DOMAIN_NAME
+  
 
   const navigate = useNavigate();
 
@@ -62,7 +62,7 @@ export default function LoginView() {
 
   const handleMicrosoftLogin = async () => {
     try {
-      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/microsoft`;
+      window.location.href = `${API_DOMAIN}/thirdParty/microsoft`;
     } catch (err) {
       console.error("Error getting Micorsoft login URL:", error);
       setError("Failed to initiate Microsoft login.");
@@ -84,7 +84,7 @@ export default function LoginView() {
 
   const handleGoogleLogin = async () => {
     try {
-      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/google`;
+      window.location.href = `${API_DOMAIN}/thirdParty/google`;
     } catch (err) {
       console.error("Error getting Google login URL:", error);
       setError("Failed to initiate Google login.");
@@ -93,7 +93,7 @@ export default function LoginView() {
 
   const handleFacebookLogin = async () => {
     try {
-      window.location.href = `${API_DOMAIN_SOCIALMEDIA}/thirdParty/facebook`;
+      window.location.href = `${API_DOMAIN}/thirdParty/facebook`;
     } catch (err) {
       console.error("Error getting Google login URL:", error);
       setError("Failed to initiate Google login.");
