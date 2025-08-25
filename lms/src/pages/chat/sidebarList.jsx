@@ -4,7 +4,7 @@ import CreateGroupModal from './creategroupmodal';
 import AutoAssignModal from './AutoAssignModal';
 import { useAuth } from '../../contexts/AuthContext';
 import rocketChatAPI from '../../services/rocketChatApi';
-
+import axios from 'axios';
 /* dummy data for the Members view */
 const DIRECT_MESSAGES = ['Eleanor Pena', 'Cameron Williamson', 'Mia Watson'];
 const INSTRUCTORS = ['Eleanor Pena', 'Cameron Williamson'];
@@ -22,6 +22,21 @@ export default function SidebarList({
   const { user } = useAuth();
   const [courseList, setCourseList] = useState([]);
 
+
+    const fetchCourseList = async () => {
+      const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
+        headers: {
+            'token': `${user.accessToken}`
+        }
+    });
+    if (response.data.code === "200" || response.data.code === 200) {
+            const transformedCourses = response.data.data.map(course => ({
+              id: course.id,
+              title: course.name,
+            }));
+          setCourseList(transformedCourses);
+    }
+  }
 //  useEffect(() => {
 //    const fetchCourseList = async () => {
 //      const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
