@@ -176,7 +176,7 @@ function ListBody({
           </Section>
 
           {/* Group Messages */}
-          <Section
+          {/* <Section
             title={CHAT_SECTION_MAP.groupMessages.title}
             addIcon
             onCreateGroup={() => setIsCreateGroupModalOpen(true)}
@@ -193,10 +193,10 @@ function ListBody({
                 label_param={label}
               />
             ))}
-          </Section>
+          </Section> */}
 
           {/* Topic Classification */}
-          <Section title={CHAT_SECTION_MAP.topicClassification.title} addIcon>
+          {/* <Section title={CHAT_SECTION_MAP.topicClassification.title} addIcon>
             {['TCP mode measurement', 'TCP mode measurement', 'TCP mode measurement']
               .map((label, i) => (
                 <Item
@@ -210,10 +210,10 @@ function ListBody({
                   label_param={label}
                 />
               ))}
-          </Section>
+          </Section> */}
 
           {/* Post */}
-          <Section title={CHAT_SECTION_MAP.post.title}>
+          {/* <Section title={CHAT_SECTION_MAP.post.title}>
             <Item
               id="post-0"
               type={CHAT_SECTION_MAP.post.id}
@@ -224,7 +224,7 @@ function ListBody({
               setSelectedChatSectionParams={setSelectedChatSectionParams}
               label_param="[CS01]Computer Science..."
             />
-          </Section>
+          </Section> */}
         </>
       ) : (
         /* members view */
@@ -244,7 +244,7 @@ function ListBody({
             />
           ))}
 
-          <CollapsibleSection title="Direct Messages">
+          {/* <CollapsibleSection title="Direct Messages">
             {DIRECT_MESSAGES.map((n, i) => (
               <Item key={`dm-${i}`} id={`dm-${i}`} type="dm"
                 icon="/icons/chat/announcement/_Avatar item.png" label={n}
@@ -253,8 +253,8 @@ function ListBody({
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
             ))}
-          </CollapsibleSection>
-
+          </CollapsibleSection> */}
+{/* 
           <CollapsibleSection title="Instructor">
             {INSTRUCTORS.map((n, i) => (
               <Item key={`inst-${i}`} id={`inst-${i}`} type="inst"
@@ -263,9 +263,9 @@ function ListBody({
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
             ))}
-          </CollapsibleSection>
+          </CollapsibleSection> */}
 
-          <CollapsibleSection title="Student">
+          {/* <CollapsibleSection title="Student">
             {STUDENTS.map((n, i) => (
               <Item key={`stu-${i}`} id={`stu-${i}`} type="stu"
                 icon="/icons/chat/announcement/_Avatar item.png" label={n}
@@ -273,7 +273,7 @@ function ListBody({
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
             ))}
-          </CollapsibleSection>
+          </CollapsibleSection> */}
         </>
       )}
 
