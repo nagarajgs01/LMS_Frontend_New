@@ -25,7 +25,7 @@ const MessageInput = ({ onSend }) => {
   
         {/* Input on top */}
         <textarea
-            placeholder="Message General"
+            placeholder="Group chat is being developed..."
             className="flex-1 bg-transparent mt-2 focus:outline-none text-gray-700 placeholder-gray-400 mb-3 resize-none"
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -35,6 +35,7 @@ const MessageInput = ({ onSend }) => {
                 handleSend();
                 }
             }}
+            disabled={true}
         />
   
         {/* Icons + Send button below */}
