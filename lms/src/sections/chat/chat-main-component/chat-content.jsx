@@ -34,6 +34,7 @@ const ChatContent = forwardRef(
     const fileInputRef = useRef(null);
     const [isWriting, setIsWriting] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
+    const [isImgClicked, setIsImgClicked] = useState(false);
     const chatIcons = [
         { src: "/icons/chat/cut.png", alt: "cut" },
         { src: "/icons/chat/gallery.png", alt: "gallery" },
@@ -535,9 +536,29 @@ const ChatContent = forwardRef(
                                 className={`max-w-[70%] px-4 py-2 rounded-xl text-base whitespace-pre-wrap break-words ${msg.sender === 'user' ? 'self-end bg-blue-100' : 'self-start bg-[rgb(203,209,241)]'
                                     }`}
                             >
+                                {/* text / typing animation */}
+                                {isWriting && index === messages.length - 1 ? (
+                                    <TypingText text={msg.text} speed={5} onDone={() => setIsWriting(false)} />
+                                ) : (
+                                    <div className="whitespace-pre-line text-base text-gray-900">
+                                        {renderMessageText(msg.text)}
+                                    </div>
+                                )}
                                 {/* image preview */}
                                 {msg.imageSrc && (
-                                    <img src={msg.imageSrc} alt="attached" className="mb-2 max-w-full rounded" />
+                                    <img src={msg.imageSrc} alt="attached" className="mb-2 max-w-full rounded" onClick={() => setIsImgClicked(true)} />
+                                )}
+                                 {isImgClicked && (
+                                    <div
+                                    className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-70"
+                                    onClick={() => setIsImgClicked(false)}
+                                    >
+                                    <img
+                                        src={msg.imageSrc}
+                                        alt="popup"
+                                        className="max-w-[90%] max-h-[90%] rounded shadow-lg"
+                                    />
+                                    </div>
                                 )}
 
                                 {/* file preview */}
@@ -550,14 +571,7 @@ const ChatContent = forwardRef(
                                     </div>
                                 )}
 
-                                {/* text / typing animation */}
-                                {isWriting && index === messages.length - 1 ? (
-                                    <TypingText text={msg.text} speed={5} onDone={() => setIsWriting(false)} />
-                                ) : (
-                                    <div className="whitespace-pre-line text-base text-gray-900">
-                                        {renderMessageText(msg.text)}
-                                    </div>
-                                )}
+                                
                             </div>
                         ))}
 
@@ -642,7 +656,7 @@ const ChatContent = forwardRef(
                                     handleSend();
                                 }
                             }}
-                            placeholder="Ask AI anything..."
+                            placeholder="Please note that the AI system is not yet fully developed, and some of its responses may be inaccurate or incomplete."
                             rows={3}
                         />
                     </div>
