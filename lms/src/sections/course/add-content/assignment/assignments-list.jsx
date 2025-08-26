@@ -53,7 +53,7 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete,isCourseContent }
 
     const handleAddNewAssignment = () => {
         setActiveIndex(null);
-        setInitialDetails({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
+        setInitialDetails({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [], status: "N" });
         setTimeout(() => {
             openModal();
         }, 0);
@@ -89,7 +89,7 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete,isCourseContent }
             </div>
             {assignments.length === 0 && !isCourseContent && (
                 <div className={styles.dashedPlaceholder} onClick={() => {
-                        setInitialDetails({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
+                        setInitialDetails({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [], status: "N" });
                         openModal();
                     }}>
                     <div className={styles.placeholderInner}>
