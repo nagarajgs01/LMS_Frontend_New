@@ -80,6 +80,7 @@ const App = () => {
               <Route path="post" element={<Post />} />
               <Route path="post/:postId" element={<PostDetail />} />
               <Route path="roster" element={<Roster />} />
+              <Route path="roster/:courseId" element={<Roster />} />
               <Route path="grading" element={<Grading />} />
               <Route path="profile" element={<Profile />} />
               <Route path="course/add-content/:courseId?" element={<AddContent />} /> 

@@ -18,7 +18,7 @@ const Layout = () => {
   }, [user, navigate]);
   
   // Hide layout only for course content pages
-  const hideLayout = /^\/(course\/\d+\/\d+|course\/\d+|post\/\d+|course\/add-content(\/\d+)?|create\/[a-zA-Z]+|roster\/?|roster\/create|course\/\d+\/file-management)$/.test(location.pathname);
+  const hideLayout = /^\/(course\/\d+\/\d+|course\/\d+|post\/\d+|course\/add-content(\/\d+)?|create\/[a-zA-Z]+|roster+|roster\/[0-9]+|roster\/create|course\/\d+\/file-management)$/.test(location.pathname);
 
 
   // const [searchTerm, setSearchTerm] = useState("");

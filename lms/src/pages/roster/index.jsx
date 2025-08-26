@@ -1,10 +1,10 @@
-import { useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import GroupMenu from "../../sections/roster/menu";
 import styles from"./styles.module.scss";
 import {useAuth} from "../../contexts/AuthContext"
 import SendMessageModal from "./sendMessageModal"; 
-
+import axios from "axios";
 const Roster = () => {
     const navigate = useNavigate();
     const [selectedStudentIds, setSelectedStudentIds] = useState([]);
@@ -16,11 +16,14 @@ const Roster = () => {
     const [rightMenuOpenIndex, setRightMenuOpenIndex] = useState(null);
     const [groupDropdownOpen, setGroupDropdownOpen] = useState(false);
     const {user} = useAuth();
+    const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [isModalOpen, setIsModalOpen] = useState(false);
     const userRole = user?.level;
     const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
     const groupButtonRef = useRef(null);
     console.log("use",userRole)
+    const params = useParams();
+    const courseId = params.courseId;
     const rosterClassTemplate = {
             id: 1,
             title: "[CS01]Computer Science",
@@ -47,6 +50,20 @@ const Roster = () => {
                 : [...prev, studentId]
         );
     };
+    const [courseInfo, setCourseInfo] = useState(null);
+
+    useEffect(() => {
+        const fetchCourseInfo = async () => {
+            const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectById/${courseId}`, {
+                headers: {
+                    "token": user.accessToken
+                }
+            });
+            setCourseInfo(response.data.data);
+            console.log("courseInfo", response.data.data);
+        };
+        fetchCourseInfo();
+    }, [courseId]);
 
     const rosterStudentList = [{
             id: 1,
@@ -179,17 +196,22 @@ const Roster = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    [CS01]Computer programming - Roster
+                    {courseInfo?.name}
                     <img src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
                 {/* Next Button */}
-                <button className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1"
-                    onClick={() => navigate("/roster/create")}
-                >
-                    Create group
-                    <img src="/icons/course/arrow-right-v2.png" alt="arrow-right" />
-                </button>
+                <div className="flex items-center gap-2">
+                    {userRole === "TEACHER" && (
+                    <button className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1"
+                        onClick={() => navigate("/roster/create")}
+                    >
+                        Create group
+                        <img src="/icons/course/arrow-right-v2.png" alt="arrow-right" />
+                    </button>
+                    )}
+                </div>
+                
             </div>
             <div className={styles.horizontalDivider}></div>
 
@@ -310,7 +332,7 @@ const Roster = () => {
                             <span>Students Name</span>
                             </div>
                             <div className={styles.stuId}> 
-                            <span mr-5>Student ID</span>
+                            <span className="mr-5">Student ID</span>
                             </div>
                             <div className={styles.progress}> 
                                 Progress
@@ -430,8 +452,8 @@ const Roster = () => {
                         </div>
                         )}
 
-                    <div className={styles.paginationContainer}>
-                        <img className={styles.arrowLeftIcon} src="icons/course/arrow-left.png" alt="arrow-left" />
+                    {/* <div className={styles.paginationContainer}>
+                        <img className={styles.arrowLeftIcon} src="/icons/course/arrow-left.png" alt="arrow-left" />
                         {[1, 2].map(pageNumber => (
                             <span
                                 key={pageNumber}
@@ -444,7 +466,7 @@ const Roster = () => {
                             </span>
                         ))}
                         
-                        <img className={styles.moreIcon} src="icons/course/more.png" alt="more" />
+                        <img className={styles.moreIcon} src="/icons/course/more.png" alt="more" />
                         {[9, 10].map(pageNumber => (
                             <span
                                 key={pageNumber}
@@ -456,8 +478,8 @@ const Roster = () => {
                                 {pageNumber}
                             </span>
                         ))}
-                        <img className={styles.arrowRightIcon} src="icons/course/arrow-right_v2.png" alt="arrow-right" />
-                    </div>
+                        <img className={styles.arrowRightIcon} src="/icons/course/arrow-right_v2.png" alt="arrow-right" />
+                    </div> */}
                     </div>
                 </div>
             </div>
