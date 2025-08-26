@@ -157,6 +157,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
   // Use real user data - we'll need to handle authentication differently
   const appUser = authUser ? {
     email: authUser.email || 'user@example.com',
+    name: authUser.name || '',
     // Note: We'll need to implement proper RC authentication flow
     // For now, we'll check if already authenticated with RC
   } : null;
@@ -196,9 +197,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
           } else {
             console.log('📋 Using cached rooms, skipping API call');
             setRooms(cachedRooms.channels ?? []);
-            if (cachedRooms.channels?.[0]?._id) {
-              setRid(cachedRooms.channels[0]._id);
-            }
+            // Don't auto-select first room - let user choose
           }
         } else if (appUser?.email) {
           // Show authentication modal
@@ -250,10 +249,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
       console.log('🏠 All rooms from RC:', list);
       
       setRooms(list);
-      if (list[0]?._id) {
-        console.log('🎯 Setting default room:', list[0]._id);
-        setRid(list[0]._id);
-      }
+      // Don't auto-select first room - let user choose
       setError(null);
       console.log('✅ RC rooms loaded successfully!');
     } catch (e) {
@@ -389,6 +385,16 @@ function RocketChatPane({ selectedChatSectionParams }) {
         <div className="flex-1 overflow-auto p-4">
           {loading ? (
             <div className="text-slate-500">Connecting…</div>
+          ) : !rid ? (
+            <div className="flex flex-col items-center justify-center h-full text-center">
+              <h1 className="text-2xl font-bold text-gray-800 mb-2">
+                Welcome back, {appUser?.name || appUser?.email?.split('@')[0]}! 👋
+              </h1>
+              <p className="text-gray-600">
+                Every small step forward brings you closer<br />
+                to your big dream.
+              </p>
+            </div>
           ) : (
             (() => {
               // Separate initial loaded messages from new messages (user-typed + sync updates)
@@ -450,7 +456,7 @@ const Chat = () => {
     // Commented out existing state and logic - preserving for future reference
     const [menuOpen, setMenuOpen] = useState(false);
     const dropdownRef = useRef(null);
-    const [selectedChatSection, setSelectedChatSection] = useState('ai'); // ai, announcement, course group, group messages, etc
+    const [selectedChatSection, setSelectedChatSection] = useState('rocketchat'); // ai, announcement, course group, group messages, etc
     const [selectedChatSectionParams, setSelectedChatSectionParams] = useState({});
     const [selectedChatType, setSelectedChatType] = useState('Message'); // Message, Members
     const Section = CHAT_SECTION_MAP[selectedChatSection];
@@ -492,7 +498,11 @@ const Chat = () => {
             </div>
 
             <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl overflow-y-auto">
-                {ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />}
+                {/* Show Rocket.Chat pane when the section key is 'rocketchat'; otherwise fall back to existing content component */}
+                {selectedChatSection === 'rocketchat'
+                  ? <RocketChatPane selectedChatSectionParams={selectedChatSectionParams} />
+                  : (ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />)
+                }
             </div>
             <AnnouncementManager
                 selectedChatSection={selectedChatSection}
