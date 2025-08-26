@@ -1,12 +1,22 @@
 import axios from 'axios';
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useAuth } from "../contexts/AuthContext"
 import ProgressBar from './ProgressBar';
 import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const qs = new URLSearchParams(location.search);
+  const forcedFromQuery = qs.get('forced') === '1';
+  const emailFromQuery = qs.get('email') || '';
+
+  const forcedState = location.state?.forced === true || forcedFromQuery;
+  const forcedEmail = location.state?.email || emailFromQuery;
+
+
 
   const [inputUsername, setInputUsername] = useState('');
   const [nickname, setnickname] = useState('');
@@ -33,6 +43,17 @@ export default function ForgotPassword() {
   const [passwordError, setPasswordError] = useState('');
   const [confirmPasswordError, setConfirmPasswordError] = useState('');
 
+
+
+  useEffect(() => {
+    if (forcedState && forcedEmail) {
+      setEmail(forcedEmail);
+      setShowOtpScreen(true);
+      setError('');
+      setOtpError(false);
+    }
+  }, [forcedState, forcedEmail]);
+
   // Determine the current progress step based on which screen is showing
   let currentStep = 1;
   if (showSuccessPasswordScreen) {
@@ -48,7 +69,7 @@ export default function ForgotPassword() {
   const handleChange = (setter) => (e) => {
     setter(e.target.value);
   };
-  
+
   const handlePasswordChange = (e) => {
     setPassword(e.target.value);
   };
@@ -56,7 +77,7 @@ export default function ForgotPassword() {
   const handlePasswordChangeNew = (e) => {
     setPasswordNew(e.target.value);
   };
-  
+
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -76,7 +97,7 @@ export default function ForgotPassword() {
     setVerificationCode(''); // Clear OTP input
     setOtpError(false); // Clear OTP error state
     setError(''); // Clear any error messages
-    }
+  }
 
   const backtootpscreen = async () => {
     setShowOtpScreen(true)
@@ -100,12 +121,12 @@ export default function ForgotPassword() {
     setLoading(true);
     setError('');
     setSuccess('');
-  
+
     try {
       // Prepare the JSON payload
       const payload = {
-        email: emailid,          
-        code: verificationCode,  
+        email: emailid,
+        code: verificationCode,
       };
 
       const response = await axios.post(`${API_DOMAIN}/resetPasswordValidation`, payload);
@@ -113,17 +134,17 @@ export default function ForgotPassword() {
       // Check the response. Only if it is "Success" do we move on
       if (response.data.msg === 'Success') {
         // Switch the UI from the OTP screen to the new password screen
-        const tokenFromServer = response.data.data; 
+        const tokenFromServer = response.data.data;
         if (tokenFromServer) {
-            setResetToken(tokenFromServer); // Store it in state
+          setResetToken(tokenFromServer); // Store it in state
         }
         setNewPasswordScreen(true);
         setShowOtpScreen(false);
-      } 
-      else if (response.data.msg === "Incorrect Verification Code" ){
+      }
+      else if (response.data.msg === "Incorrect Verification Code") {
         alert("Incorrect Verification Code. Please enter valid code")
       }
-      else{
+      else {
         // If we have an error message from the server, set it
         setError(response.data.msg || 'Invalid code. Please try again.');
       }
@@ -134,31 +155,31 @@ export default function ForgotPassword() {
       setLoading(false);
     }
   };
-  
+
   const handleSuccessScreen = async (e) => {
     e.preventDefault();
-    
+
     // Clear previous errors
     setPasswordError('');
     setConfirmPasswordError('');
-    
+
     // Check if passwords are empty
     if (!passwordfield || passwordfield.trim() === "") {
       setPasswordError("Enter password");
       return;
     }
-    
+
     // Check password length first
     if (passwordfield.length < 8) {
       setPasswordError("Password must be at least 8 characters long.");
       return;
     }
-    
+
     if (!passwordfieldnew || passwordfieldnew.trim() === "") {
       setConfirmPasswordError("Confirm password");
       return;
     }
-    
+
     // Check if passwords match
     if (passwordfield !== passwordfieldnew) {
       setConfirmPasswordError("Passwords do not match!");
@@ -192,14 +213,14 @@ export default function ForgotPassword() {
           token: resetToken,
         },
       });
-      console.log("res",response)
+      console.log("res", response)
 
       // Evaluate response and update UI
       if (response.data.msg === 'Success') {
         console.log("hi, ")
         setNewPasswordScreen(false);
         setSuccessPasswordScreen(true);
-        
+
       } else {
         setError(response.data.msg || 'Failed to update password. Please try again.');
       }
@@ -210,18 +231,18 @@ export default function ForgotPassword() {
       setLoading(false);
     }
   };
-    
+
   const handleResetButton = async () => {
     // Reset any previous messages and start loading
     if (!emailid || emailid.trim() === "") {
       setError("Please enter email");
       return;
     }
-    
+
     // Reset OTP state when resending
     setVerificationCode(''); // Clear OTP input
     setOtpError(false); // Clear OTP error state
-    
+
     setLoading(true);
     setError('');
     setSuccess('');
@@ -251,7 +272,7 @@ export default function ForgotPassword() {
       setLoading(false);
     }
   };
-  
+
   const renderForm = (
     <form onSubmit={handleSubmit}>
       <div className="flex flex-col items-start justify-center">
@@ -262,7 +283,7 @@ export default function ForgotPassword() {
           No worries, we'll send you reset instructions.
         </p>
       </div>
-      
+
       <div className="space-y-4 mt-6">
         <div>
           <input
@@ -272,6 +293,8 @@ export default function ForgotPassword() {
             value={emailid}
             onChange={handleChange(setEmail)}
             required
+            readOnly={forcedState}
+            disabled={forcedState}
             className={
               "w-full px-3 py-3 text-sm border rounded-2xl focus:outline-none focus:ring-1 focus:ring-[#566FE8] focus:border-transparent " +
               (error ? "border-[#F56565]" : "border-gray-300")
@@ -306,257 +329,259 @@ export default function ForgotPassword() {
   );
 
   return (
-        <div>
-          <div className="min-h-screen flex flex-col items-center justify-center bg-white text-gray-900 px-4">
-      <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden">
-        {/* Left Section */}
-        <div className="sp-2 flex flex-col items-center justify-center">
-          <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-[95%] object-cover rounded-2xl" />
-        </div>
-    
-              {/* Right Section */}
-              <div className="flex-1 flex flex-col items-center justify-between bg-white mt-12 p-12">
-                <div className="w-full max-w-md">
-                    
-                  {!showOtpScreen && !showNewPasswordScreen && !showSuccessPasswordScreen && (
-                    <>
+    <div>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-white text-gray-900 px-4">
+        <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden">
+          {/* Left Section */}
+          <div className="sp-2 flex flex-col items-center justify-center">
+            <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-[95%] object-cover rounded-2xl" />
+          </div>
+
+          {/* Right Section */}
+          <div className="flex-1 flex flex-col items-center justify-between bg-white mt-12 p-12">
+            <div className="w-full max-w-md">
+
+              {!forcedState && !showOtpScreen && !showNewPasswordScreen && !showSuccessPasswordScreen && (
+                <>
+                  <a
+                    href="/login"
+                    className="block mb-12 text-[#A0AEC0] cursor-pointer hover:text-gray-400 text-sm"
+                  >
+                    ← Back to
+                  </a>
+                  {renderForm}
+                  <p className="text-sm text-center text-[#A0AEC0] mt-4 mb-12">
+                    New to Coursistant?
                     <a
-                          href="/login"
-                          className="block mb-12 text-[#A0AEC0] cursor-pointer hover:text-gray-400 text-sm"
-                        >
-                          ← Back to
+                      href="/signup"
+                      className="ml-1 text-[#566FE8] underline hover:text-red font-medium"
+                    >
+                      Create account
                     </a>
-                      {renderForm}
-                      <p className="text-sm text-center text-[#A0AEC0] mt-4 mb-12">
-                        New to Coursistant?
-                        <a
-                          href="/signup"
-                          className="ml-1 text-[#566FE8] underline hover:text-red font-medium"
-                        >
-                          Create account
-                        </a>
-                      </p>
-                    </>
-                  )}
-    
-                  {showOtpScreen && (
-                    <>
-                      <div className="flex flex-col items-start justify-center">
-                        <button
-                          onClick={backtoresetpassword}
-                          className="block mb-12 hover:text-gray-400 text-sm text-[#A0AEC0] cursor-pointer"
-                        >
-                          ← Back to
-                        </button>
-                        <h1 className="text-3xl lg:text-4xl font-medium mb-2">
-                          Password Reset
-                        </h1>
-                        <p className="text-[#718096] text-sm mb-6 w-4/5">
-                          We sent a code to <span className='text-[#2D3748]'>{emailid}</span>
-                        </p>
-                      </div>
-    
-                      <div className="flex justify-start gap-3 mb-3">
-                        {[...Array(6)].map((_, index) => (
-                          <input
-                            key={index}
-                            ref={(el) => {
-                              inputRefs.current[index] = el;
-                            }}
-                            type="text"
-                            maxLength={1}
-                            className={
-                              `w-15 h-19 text-center text-xl border rounded-lg focus:outline-none focus:ring-1 focus:border-transparent
+                  </p>
+                </>
+              )}
+
+              {showOtpScreen && (
+                <>
+                  <div className="flex flex-col items-start justify-center">
+                    {!forcedState && (
+                      <button
+                        onClick={backtoresetpassword}
+                        className="block mb-12 hover:text-gray-400 text-sm text-[#A0AEC0] cursor-pointer"
+                      >
+                        ← Back to
+                      </button>
+                    )}
+                    <h1 className="text-3xl lg:text-4xl font-medium mb-2">
+                      Password Reset
+                    </h1>
+                    <p className="text-[#718096] text-sm mb-6 w-4/5">
+                      We sent a code to <span className='text-[#2D3748]'>{emailid}</span>
+                    </p>
+                  </div>
+
+                  <div className="flex justify-start gap-3 mb-3">
+                    {[...Array(6)].map((_, index) => (
+                      <input
+                        key={index}
+                        ref={(el) => {
+                          inputRefs.current[index] = el;
+                        }}
+                        type="text"
+                        maxLength={1}
+                        className={
+                          `w-15 h-19 text-center text-xl border rounded-lg focus:outline-none focus:ring-1 focus:border-transparent
                               ${otpError ? 'border-[#F56565]' : verificationCode[index] ? 'border-[#566FE8]' : 'border-[#E2E8F0]'}
                               ${verificationCode[index] ? 'focus:ring-[#566FE8]' : 'focus:ring-[#566FE8]'}`
-                            }
-                            value={verificationCode[index] || ""}
-                            onChange={(e) => {
-                              const newCodeArray = verificationCode.split("");
-                              newCodeArray[index] = e.target.value;
-                              setVerificationCode(newCodeArray.join(""));
-                              
-                              if (e.target.value) {
-                                setError('');
-                                setOtpError(false);
-                              }
-                              
-                              if (e.target.value && index < inputRefs.current.length - 1) {
-                                inputRefs.current[index + 1].focus();
-                              }
-                            }}
-                            onFocus={() => {
-                              setError('');
-                              setOtpError(false);
-                            }}
-                            onKeyDown={(e) => handleKeyDown(e, index)}
-                          />
-                        ))}
-                      </div>
-                      {error && (
-                        <p className="text-[#F56565] text-sm mb-4 mr-8 text-right">
-                            {error}
-                        </p>
-                        )}
-                      <button
-                        onClick={handleVerifyEmail}
-                        disabled={loading}
-                        className="w-[95%] py-3 px-4 mt-4 bg-[#566FE8] cursor-pointer hover:bg-[#7F9CF5] active:bg-indigo-500 text-white font-medium rounded-2xl transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {loading ? (
-                          <div className="flex items-center justify-center">
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                            Loading...
-                          </div>
-                        ) : (
-                          "Verify Email"
-                        )}
-                      </button>
-    
-                      <p className="text-sm text-[#A0AEC0] text-center mt-4 mb-12">
-                        Didn't receive the email?
-                        <button
-                          onClick={handleResetButton}
-                          className="ml-1 text-[#566FE8] underline hover:text-[#718096] font-medium cursor-pointer"
-                        >
-                          Click to resend
-                        </button>
-                      </p>
-                    </>
+                        }
+                        value={verificationCode[index] || ""}
+                        onChange={(e) => {
+                          const newCodeArray = verificationCode.split("");
+                          newCodeArray[index] = e.target.value;
+                          setVerificationCode(newCodeArray.join(""));
+
+                          if (e.target.value) {
+                            setError('');
+                            setOtpError(false);
+                          }
+
+                          if (e.target.value && index < inputRefs.current.length - 1) {
+                            inputRefs.current[index + 1].focus();
+                          }
+                        }}
+                        onFocus={() => {
+                          setError('');
+                          setOtpError(false);
+                        }}
+                        onKeyDown={(e) => handleKeyDown(e, index)}
+                      />
+                    ))}
+                  </div>
+                  {error && (
+                    <p className="text-[#F56565] text-sm mb-4 mr-8 text-right">
+                      {error}
+                    </p>
                   )}
-    
-                  {showNewPasswordScreen && (
-                    <>
-                      <div className="flex flex-col items-start justify-center">
-                        <button
-                          onClick={backtootpscreen}
-                          className="block mb-12 text-[#A0AEC0] cursor-pointer hover:text-gray-400 text-sm"
-                        >
-                          ← Back to
-                        </button>
-                        <h1 className="text-3xl lg:text-4xl font-medium mb-2">
-                          Set new password
-                        </h1>
-                        <p className="text-[#718096] text-sm mt-2 mb-10 w-4/5">
-                          Must be atleast 8 characters
-                        </p>
+                  <button
+                    onClick={handleVerifyEmail}
+                    disabled={loading}
+                    className="w-[95%] py-3 px-4 mt-4 bg-[#566FE8] cursor-pointer hover:bg-[#7F9CF5] active:bg-indigo-500 text-white font-medium rounded-2xl transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading ? (
+                      <div className="flex items-center justify-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Loading...
                       </div>
-    
-                      <div className="space-y-6">
-                        <div className="relative">
-                          <input
-                            type={showPassword ? "text" : "password"}
-                            name="password"
-                            placeholder="Enter new password"
-                            value={passwordfield}
-                            onChange={handlePasswordChange}
-                            required
-                            className={
-                              "w-full px-3 py-3 text-sm border rounded-2xl focus:outline-none focus:ring-1 focus:ring-[#566FE8] focus:border-transparent pr-12 " +
-                              (passwordError ? "border-[#F56565]" : "border-gray-300")
-                            }
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                          >
-                            <Icon className="cursor-pointer" icon={showPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} width={20} height={20} />
-                          </button>
-                        </div>
-                        {passwordError && (
-                        <p className="text-[#F56565] mt-[-16px] text-sm text-right">
+                    ) : (
+                      "Verify Email"
+                    )}
+                  </button>
+
+                  <p className="text-sm text-[#A0AEC0] text-center mt-4 mb-12">
+                    Didn't receive the email?
+                    <button
+                      onClick={handleResetButton}
+                      className="ml-1 text-[#566FE8] underline hover:text-[#718096] font-medium cursor-pointer"
+                    >
+                      Click to resend
+                    </button>
+                  </p>
+                </>
+              )}
+
+              {showNewPasswordScreen && (
+                <>
+                  <div className="flex flex-col items-start justify-center">
+                    <button
+                      onClick={backtootpscreen}
+                      className="block mb-12 text-[#A0AEC0] cursor-pointer hover:text-gray-400 text-sm"
+                    >
+                      ← Back to
+                    </button>
+                    <h1 className="text-3xl lg:text-4xl font-medium mb-2">
+                      Set new password
+                    </h1>
+                    <p className="text-[#718096] text-sm mt-2 mb-10 w-4/5">
+                      Must be atleast 8 characters
+                    </p>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div className="relative">
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        name="password"
+                        placeholder="Enter new password"
+                        value={passwordfield}
+                        onChange={handlePasswordChange}
+                        required
+                        className={
+                          "w-full px-3 py-3 text-sm border rounded-2xl focus:outline-none focus:ring-1 focus:ring-[#566FE8] focus:border-transparent pr-12 " +
+                          (passwordError ? "border-[#F56565]" : "border-gray-300")
+                        }
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                      >
+                        <Icon className="cursor-pointer" icon={showPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} width={20} height={20} />
+                      </button>
+                    </div>
+                    {passwordError && (
+                      <p className="text-[#F56565] mt-[-16px] text-sm text-right">
                         {passwordError}
-                        </p>
+                      </p>
                     )}
-    
-                        <div className="relative">
-                          <input
-                            type={showConfirmPassword ? "text" : "password"}
-                            name="confirmPassword"
-                            placeholder="Confirm Password"
-                            value={passwordfieldnew}
-                            onChange={handleChange(setPasswordNew)}
-                            required
-                            className={
-                              "w-full px-3 py-3 text-sm border rounded-2xl focus:outline-none focus:ring-1 focus:ring-[#566FE8] focus:border-transparent pr-12 " +
-                              (confirmPasswordError ? "border-[#F56565]" : "border-gray-300")
-                            }
-                            onFocus={() => {
-                              // Clear errors when focusing
-                              setPasswordError('');
-                              setConfirmPasswordError('');
-                              
-                              // Validate password length when moving to confirm field
-                              if (passwordfield && passwordfield.length >= 8) {
-                                setPasswordError('');
-                              }
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                          >
-                            <Icon className="cursor-pointer" icon={showConfirmPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} width={20} height={20} />
-                          </button>
-                        </div>
+
+                    <div className="relative">
+                      <input
+                        type={showConfirmPassword ? "text" : "password"}
+                        name="confirmPassword"
+                        placeholder="Confirm Password"
+                        value={passwordfieldnew}
+                        onChange={handleChange(setPasswordNew)}
+                        required
+                        className={
+                          "w-full px-3 py-3 text-sm border rounded-2xl focus:outline-none focus:ring-1 focus:ring-[#566FE8] focus:border-transparent pr-12 " +
+                          (confirmPasswordError ? "border-[#F56565]" : "border-gray-300")
+                        }
+                        onFocus={() => {
+                          // Clear errors when focusing
+                          setPasswordError('');
+                          setConfirmPasswordError('');
+
+                          // Validate password length when moving to confirm field
+                          if (passwordfield && passwordfield.length >= 8) {
+                            setPasswordError('');
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                      >
+                        <Icon className="cursor-pointer" icon={showConfirmPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} width={20} height={20} />
+                      </button>
+                    </div>
+                  </div>
+                  {confirmPasswordError && (
+                    <p className="text-[#F56565] mt-2 text-sm text-right">
+                      {confirmPasswordError}
+                    </p>
+                  )}
+                  <button
+                    onClick={handleSuccessScreen}
+                    disabled={loading}
+                    className="w-full mt-8 py-3 px-4 bg-[#566FE8] cursor-pointer hover:bg-[#7F9CF5] active:bg-indigo-500 text-white font-medium rounded-2xl transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading ? (
+                      <div className="flex items-center justify-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Loading...
                       </div>
-                      {confirmPasswordError && (
-                        <p className="text-[#F56565] mt-2 text-sm text-right">
-                        {confirmPasswordError}
-                        </p>
+                    ) : (
+                      "Reset Password"
                     )}
-                      <button
-                        onClick={handleSuccessScreen}
-                        disabled={loading}
-                        className="w-full mt-8 py-3 px-4 bg-[#566FE8] cursor-pointer hover:bg-[#7F9CF5] active:bg-indigo-500 text-white font-medium rounded-2xl transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {loading ? (
-                          <div className="flex items-center justify-center">
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                            Loading...
-                          </div>
-                        ) : (
-                          "Reset Password"
-                        )}
-                      </button>
-                    </>
-                  )}
-    
-                  {showSuccessPasswordScreen && (
-                    <>
-                      <div className="flex flex-col items-start justify-center">
-                        
-                        <h1 className="text-3xl lg:text-4xl font-medium mb-2">
-                          Successful 🙌<br /> password reset!
-                        </h1>
-                        <p className="text-[#718096] text-sm mt-2 mb-4">
-                          You can now use your new password to log in to your account!
-                        </p>
+                  </button>
+                </>
+              )}
+
+              {showSuccessPasswordScreen && (
+                <>
+                  <div className="flex flex-col items-start justify-center">
+
+                    <h1 className="text-3xl lg:text-4xl font-medium mb-2">
+                      Successful 🙌<br /> password reset!
+                    </h1>
+                    <p className="text-[#718096] text-sm mt-2 mb-4">
+                      You can now use your new password to log in to your account!
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => navigate("/login")}
+                    disabled={loading}
+                    className="w-full mt-8 py-3 px-4 bg-[#566FE8] hover:bg-[#7F9CF5] cursor-pointer active:bg-indigo-500 text-white font-medium rounded-2xl transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {loading ? (
+                      <div className="flex items-center justify-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Loading...
                       </div>
-    
-                      <button
-                        onClick={() => navigate("/login")}
-                        disabled={loading}
-                        className="w-full mt-8 py-3 px-4 bg-[#566FE8] hover:bg-[#7F9CF5] cursor-pointer active:bg-indigo-500 text-white font-medium rounded-2xl transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {loading ? (
-                          <div className="flex items-center justify-center">
-                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                            Loading...
-                          </div>
-                        ) : (
-                          "Log in"
-                        )}
-                      </button>
-                    </>
-                  )}
-                </div>
-                <ProgressBar step={currentStep} />
-              </div>
+                    ) : (
+                      "Log in"
+                    )}
+                  </button>
+                </>
+              )}
             </div>
+            <ProgressBar step={currentStep} />
           </div>
         </div>
-      );
-    }
+      </div>
+    </div>
+  );
+}

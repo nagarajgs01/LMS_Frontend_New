@@ -171,6 +171,39 @@ export default function LoginView() {
 //          return updatedAccount;
 //        });
         navigate('/');
+      console.log('login HTTP 200 payload =', JSON.stringify(response?.data, null, 2));
+
+      if (response?.data?.data) {
+        const rawMustChange = response?.data?.data?.mustChangePassword ?? response?.data?.mustChangePassword;
+        console.log('login raw mustChangePassword =', rawMustChange);
+        const mustChange = rawMustChange === true;
+        console.log('LOGIN RESP:', response.data);
+        console.log('mustChangePassword:', response?.data?.data?.mustChangePassword);
+
+        if (mustChange) {
+          console.log('login mustChange === TRUE, sending OTP…');
+          const formData = new FormData();
+          formData.append('email', emailid);
+          await axios.post(`${API_DOMAIN}/sendResetEmailVerification`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+          console.log('login OTP sent, clearing session and navigating to /forgotpassword');
+          try { localStorage.removeItem('account'); } catch { }
+          try { logout?.(); } catch { }
+
+          navigate('/forgotpassword?forced=1&email=' + encodeURIComponent(emailid), { replace: true });
+          return;
+        }
+
+        if (response.data.data.accessToken) {
+          console.log('login normal login path, got accessToken');
+          setToken(response.data.data.accessToken);
+          setSuccess(response.data.message);
+          setError('');
+          login(response.data.data);
+          navigate('/');
+          return;
+        }
       }
       else if (response.data.code === "6001") {
         setFieldErrors({ password: 'Your account is locked. Please try again later.' });
