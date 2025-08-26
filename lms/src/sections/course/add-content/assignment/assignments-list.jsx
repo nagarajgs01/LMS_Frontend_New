@@ -4,7 +4,7 @@ import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
 import { getBadgeColor } from './assignment_CRUD_utils';
 import { ASSIGNMENT_TYPES } from './assignment_CRUD_utils';
-const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
+const AssignmentsList = ({ ref, value = [], onChange, onDelete,isCourseContent }) => {
     const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
@@ -65,6 +65,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isCourseContent }) => {
         if (confirm) {
             const updatedAssignments = assignments.filter((_, i) => i !== index);
             update(updatedAssignments);
+            onDelete && onDelete(assignments[index].id);
         }
  
     };

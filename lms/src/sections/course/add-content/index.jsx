@@ -181,7 +181,8 @@ const AddContent = () => {
                 title: assignment.title,
                 type: assignment.criteria,        // rename
                 dueTime: assignment.due,
-                contents: normalized ?? []
+                contents: normalized ?? [],
+                status: 'L' // L: Loaded, D: Deleted, E: Edited
                 };
             })
             );
@@ -426,6 +427,8 @@ const AddContent = () => {
             updateCourseInfo("units", courseDetails.length - 1);
         }
     }
+
+    console.log("initialCourseContents", initialCourseContents);
     return (
 
         <div className="w-full">
@@ -619,7 +622,19 @@ const AddContent = () => {
                                   }));
                                 setCourseDetails(grouped);
                             }
-                          }}
+                        }}
+                        onDelete={(assignmentId) => {
+                            if (!isCourseContent) {
+                                const updated = [...initialCourseContents];
+                                const index = updated[activeIndex].assignments.findIndex(a => a.id === assignmentId);
+                                if (index !== -1) {
+                                    if (updated[activeIndex].assignments[index].status === 'L') {
+                                        updated[activeIndex].assignments[index].status = 'D';
+                                    }
+                                }
+                                setCourseDetails(updated);
+                            }
+                        }}
                         isCourseContent={isCourseContent}
                     />
                     {/* <Assignments /> */}
