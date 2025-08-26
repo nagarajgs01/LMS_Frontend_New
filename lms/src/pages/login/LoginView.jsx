@@ -118,59 +118,6 @@ export default function LoginView() {
         role: 'USER'
       });
       console.log(response,"res");
-      if (response.data.data && response.data.data.accessToken) {
-        console.log(response);
-        setToken(response.data.data.accessToken)
-        setSuccess(response.data.message);
-        setError('');
-
-        login(response.data.data)
-        
-        // Optionally authenticate with Rocket.Chat after successful LMS login
-        // Users can also authenticate later through the chat interface
-        try {
-          console.log('Attempting Rocket.Chat authentication...');
-          const rcResult = await rocketChatAPI.login(emailid, password);
-          
-          if (rcResult.success) {
-            console.log('✅ Rocket.Chat authentication successful');
-            const userDataWithRC = {
-              ...response.data.data,
-              rocketChat: {
-                authenticated: true,
-                user: rcResult.user
-              }
-            };
-            login(userDataWithRC);
-          } else {
-            console.warn('❌ Rocket.Chat authentication failed');
-            // Still login to LMS even if Rocket.Chat fails
-            login(response.data.data);
-          }
-        } catch (rcError) {
-          console.warn('❌ Rocket.Chat authentication error:', rcError.message);
-          // Still login to LMS even if Rocket.Chat fails
-          login(response.data.data);
-        }
-
-
-//        setAccount((prev) => { // Commented out AccountContext usage
-//          const updatedAccount = {
-//            ...prev,
-//            userName: response.data.data.username,
-//            official_name: response.data.data.name,
-//            email: response.data.data.email,
-//            role: "USER",
-//            level: response.data.data.level || '',
-//            id: response.data.data.id,
-//            token: response.data.data.accessToken
-//          };
-//      
-//          localStorage.setItem('account', JSON.stringify(updatedAccount));
-//      
-//          return updatedAccount;
-//        });
-        navigate('/');
       console.log('login HTTP 200 payload =', JSON.stringify(response?.data, null, 2));
 
       if (response?.data?.data) {
@@ -216,6 +163,61 @@ export default function LoginView() {
       } else {
         setError('An unexpected error occurred. Please try again.');
       }
+      
+      // if (response.data.data && response.data.data.accessToken) {
+      //   console.log(response);
+      //   setToken(response.data.data.accessToken)
+      //   setSuccess(response.data.message);
+      //   setError('');
+
+      //   login(response.data.data)
+        
+      //   // Optionally authenticate with Rocket.Chat after successful LMS login
+      //   // Users can also authenticate later through the chat interface
+      //   try {
+      //     console.log('Attempting Rocket.Chat authentication...');
+      //     const rcResult = await rocketChatAPI.login(emailid, password);
+          
+      //     if (rcResult.success) {
+      //       console.log('✅ Rocket.Chat authentication successful');
+      //       const userDataWithRC = {
+      //         ...response.data.data,
+      //         rocketChat: {
+      //           authenticated: true,
+      //           user: rcResult.user
+      //         }
+      //       };
+      //       login(userDataWithRC);
+      //     } else {
+      //       console.warn('❌ Rocket.Chat authentication failed');
+      //       // Still login to LMS even if Rocket.Chat fails
+      //       login(response.data.data);
+      //     }
+      //   } catch (rcError) {
+      //     console.warn('❌ Rocket.Chat authentication error:', rcError.message);
+      //     // Still login to LMS even if Rocket.Chat fails
+      //     login(response.data.data);
+      //   }
+
+
+//        setAccount((prev) => { // Commented out AccountContext usage
+//          const updatedAccount = {
+//            ...prev,
+//            userName: response.data.data.username,
+//            official_name: response.data.data.name,
+//            email: response.data.data.email,
+//            role: "USER",
+//            level: response.data.data.level || '',
+//            id: response.data.data.id,
+//            token: response.data.data.accessToken
+//          };
+//      
+//          localStorage.setItem('account', JSON.stringify(updatedAccount));
+//      
+//          return updatedAccount;
+//        });
+    navigate('/');
+      
     } catch (err) {
       console.log("Login Failed");
       setFieldErrors({ password: 'An unexpected error occurred. Please try again.' });
@@ -224,6 +226,7 @@ export default function LoginView() {
       setLoading(false);
     }
   };
+  
 
   return (
     // <div className="min-h-screen flex items-center justify-center bg-white text-gray-900 px-4">
