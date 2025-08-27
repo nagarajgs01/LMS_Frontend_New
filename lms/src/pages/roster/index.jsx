@@ -5,6 +5,7 @@ import styles from"./styles.module.scss";
 import {useAuth} from "../../contexts/AuthContext"
 import SendMessageModal from "./sendMessageModal"; 
 import axios from "axios";
+import CreateGroupModal from "./createGroup";
 const Roster = () => {
     const navigate = useNavigate();
     const [selectedStudentIds, setSelectedStudentIds] = useState([]);
@@ -17,11 +18,10 @@ const Roster = () => {
     const [groupDropdownOpen, setGroupDropdownOpen] = useState(false);
     const {user} = useAuth();
     const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
     const userRole = user?.level;
     const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
     const groupButtonRef = useRef(null);
-    console.log("use",userRole)
     const params = useParams();
     const courseId = params.courseId;
     const rosterClassTemplate = {
@@ -51,126 +51,63 @@ const Roster = () => {
         );
     };
     const [courseInfo, setCourseInfo] = useState(null);
-
+    const [rosterStudentList, setRosterStudentList] = useState([]);
+    const rosterStudentListTemplate = [{
+        id: 1,
+        name: "Mia Watson",
+        student_id:8547921,
+        email: "mia@mercure.studio",
+        type: "TAs",
+        profile_image: "/icons/roster/avatar_base.png",
+        progress: 30,
+        progress_color: "#F56565",
+        group: "Alpha",
+        ai_status: "Attention",
+        ai_status_color: "#28A745",
+    }
+    ] 
+    const [isOpenModal, setIsOpenModal] = useState(false);
     useEffect(() => {
-        const fetchCourseInfo = async () => {
-            const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectById/${courseId}`, {
-                headers: {
-                    "token": user.accessToken
-                }
-            });
-            setCourseInfo(response.data.data);
-            console.log("courseInfo", response.data.data);
-        };
-        fetchCourseInfo();
+        fetchInformation();
     }, [courseId]);
 
-    const rosterStudentList = [{
-            id: 1,
-            name: "Mia Watson",
-            student_id:8547921,
-            email: "mia@mercure.studio",
-            type: "TAs",
-            profile_image: "/icons/roster/avatar_base.png",
-            progress: 30,
-            progress_color: "#F56565",
-            group: "Alpha",
-            ai_status: "Attention",
-            ai_status_color: "#F56565",
+    const fetchInformation = async () => {
+        fetchCourseInfo();
+        fetchStudentList();
+    }
 
-        }, 
-        {
-            id: 2,
-            name: "Mia Watson",
-            student_id:8547921,
-            email: "mia@mercure.studio",
-            type: "TAs",
-            profile_image: "/icons/roster/avatar_base_without_circle.png",
-            progress: 80,
-            progress_color: "#566FE8",
-            group: "Alpha",
+    const fetchCourseInfo = async () => {
+        const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectById/${courseId}`, {
+            headers: {
+                "token": user.accessToken
+            }
+        });
+        setCourseInfo(response.data.data);
+    };
+
+    const fetchStudentList = async () => {
+        const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/learn/selectByCourseId/${courseId}`, {
+            headers: {
+                "token": user.accessToken
+            }
+        });
+        console.log("studentList", response.data.data);
+        const normalizedStudentList = response.data.data.map(student => ({
+            id: student.id,
+            name: student.name,
+            student_id: student.id,
+            email: student.email,
+            type: student.level,
+            profile_image: student.avatar || "/icons/default_avatar.jpg",
+            progress: 0,
+            progress_color: "#F56565",
+            group: "",
             ai_status: "Normal",
-            ai_status_color: "#48BB78",
-        }, 
-        {
-            id: 3,
-            name: "Mia Watson",
-            student_id:8547921,
-            email: "mia@mercure.studio",
-            type: "none",
-            profile_image: "/icons/roster/avatar_base_without_circle.png",
-            progress: 70,
-            progress_color: "#566FE8",
-            group: "Alpha",
-            ai_status: "Normal",
-            ai_status_color: "#48BB78",
-        },
-        {
-            id: 4,
-            name: "Mia Watson",
-            student_id:8547921,
-            email: "mia@mercure.studio",
-            type: "none",
-            profile_image: "/icons/roster/avatar_base_without_circle.png",
-            progress: 70,
-            progress_color: "#566FE8",
-            group: "Alpha",
-            ai_status: "Normal",
-            ai_status_color: "#48BB78",
-        },
-        {
-            id: 5,
-            name: "Mia Watson",
-            student_id:8547921,
-            email: "mia@mercure.studio",
-            type: "none",
-            profile_image: "/icons/roster/avatar_base_without_circle.png",
-            progress: 70,
-            progress_color: "#566FE8",
-            group: "Alpha",
-            ai_status: "Normal",
-            ai_status_color: "#48BB78",
-        },
-        {
-            id: 6,
-            name: "Mia Watson",
-            student_id:8547921,
-            email: "mia@mercure.studio",
-            type: "none",
-            profile_image: "/icons/roster/avatar_base_without_circle.png",
-            progress: 70,
-            progress_color: "#566FE8",
-            group: "Alpha",
-            ai_status: "Normal",
-            ai_status_color: "#48BB78",
-        },
-        {
-            id: 7,
-            name: "Mia Watson",
-            student_id:8547921,
-            email: "mia@mercure.studio",
-            type: "none",
-            profile_image: "/icons/roster/avatar_base_without_circle.png",
-            progress: 70,
-            progress_color: "#566FE8",
-            group: "Alpha",
-            ai_status: "Normal",
-            ai_status_color: "#48BB78",
-        },
-        {
-            id: 8,
-            name: "Mia Watson",
-            student_id:8547921,
-            email: "mia@mercure.studio",
-            type: "none",
-            profile_image: "/icons/roster/avatar_base_without_circle.png",
-            progress: 70,
-            progress_color: "#566FE8",
-            group: "Alpha",
-            ai_status: "Normal",
-            ai_status_color: "#48BB78",
-        }
-    ]
+            ai_status_color: "#28A745"
+        }));
+        setRosterStudentList(normalizedStudentList);
+    }
+
     
     const studentGroupMenuDropdown = [
         "Exit Group",
@@ -204,7 +141,7 @@ const Roster = () => {
                 <div className="flex items-center gap-2">
                     {userRole === "TEACHER" && (
                     <button className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1"
-                        onClick={() => navigate("/roster/create")}
+                        onClick={() => setIsCreateGroupModalOpen(true)}
                     >
                         Create group
                         <img src="/icons/course/arrow-right-v2.png" alt="arrow-right" />
@@ -334,9 +271,9 @@ const Roster = () => {
                             <div className={styles.stuId}> 
                             <span className="mr-5">Student ID</span>
                             </div>
-                            <div className={styles.progress}> 
+                            {/* <div className={styles.progress}> 
                                 Progress
-                            </div>
+                            </div> */}
                             <div className={styles.group}>
                             Group
                             </div>
@@ -378,15 +315,15 @@ const Roster = () => {
                                     </label>
                                     )}
                                     <div className={styles.student}>
-                                        <img className={styles.profileImage} src={item.profile_image} alt="profile" />
+                                        <img className="w-12 h-12 rounded-full" src={item.profile_image} alt="profile" />
                                         <div className={styles.studentInfo}>
                                             <div className={styles.studentInfoHeader}>
                                                 <h1>{item.name}</h1>
-                                                {item.type !== "none" && (
+                                                {/* {item.type !== "none" && (
                                                     <p className="inline-block ml-2 px-4 py-0 rounded-full bg-[#B2DFCC] text-[#2FB88F]">
                                                         {item.type}
                                                     </p>
-                                                )}
+                                                )} */}
                                             </div>
                                             <p>{item.email}</p>
                                         </div>
@@ -394,13 +331,13 @@ const Roster = () => {
                                     <div className={styles.stuId}>
                                         {item.student_id}
                                     </div>
-                                    <div className={styles.progress}>
+                                    {/* <div className={styles.progress}>
                                         <div className={styles.progressBar}>    
                                             <div className={styles.progressBarFill} style={{ width: `${item.progress}%`, backgroundColor: `${item.progress_color}` }} />
                                         </div>
-                                    </div>
+                                    </div> */}
                                     <div className={styles.group}>
-                                        Alpha
+                                        {item.group || "None"}
                                     </div>
                                     <div className={styles.AIStatus}>
                                         <div style={{backgroundColor: `${item.ai_status_color}`}} className={styles.statusBox}>
@@ -529,9 +466,9 @@ const Roster = () => {
       </div>
     )}
 
-            <button onClick={() => setIsModalOpen(true)}  className={`flex items-center space-x-2 px-4 py-2 rounded-lg ${
-    isModalOpen ? "bg-[#E2E8F0]" : "hover:bg-gray-100"
-  } text-[14px] mr-1 cursor-pointer`}>
+            {/* <button onClick={() => setIsModalOpen(true)}  className={`flex items-center space-x-2 px-4 py-2 rounded-lg ${ */}
+            <button className={`flex items-center space-x-2 px-4 py-2 rounded-lg ${ isModalOpen ? "bg-[#E2E8F0]" : "hover:bg-gray-100"} 
+            text-[14px] mr-1 cursor-pointer`}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M1.33301 5.66732C1.33301 3.33398 2.66634 2.33398 4.66634 2.33398H11.333C13.333 2.33398 14.6663 3.33398 14.6663 5.66732V10.334C14.6663 12.6673 13.333 13.6673 11.333 13.6673H4.66634" stroke="#2D3748" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M11.3337 6L9.24699 7.66667C8.56032 8.21333 7.43366 8.21333 6.74699 7.66667L4.66699 6" stroke="#2D3748" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
@@ -556,7 +493,8 @@ const Roster = () => {
             </button>
         </div>
         )}
-        <SendMessageModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+        {/* <SendMessageModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} /> */}
+        <CreateGroupModal open={isCreateGroupModalOpen} onClose={() => setIsCreateGroupModalOpen(false)} />
         </div>
     )
 }
