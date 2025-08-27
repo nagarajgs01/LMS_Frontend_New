@@ -116,6 +116,66 @@ class RocketChatAPI {
     }
   }
 
+  async getRocketUserInfo(email) {
+
+    const url = `${this.baseURL}/api/v1/users.info?username=${email}`;
+    const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-User-Id': this.credentials.userId,
+          'X-Auth-Token': this.credentials.authToken
+        },
+      });
+      if(!response.ok) {
+        const errorText = await response.text();
+        console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+        throw new Error(`${response.status} ${response.statusText}`);
+      }
+      const data = await response.json();
+      return data;
+  }
+
+  async register(email, password) {
+    const url = `${this.baseURL}/api/v1/users.register`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Id': this.credentials.userId,
+        'X-Auth-Token': this.credentials.authToken
+      },
+      body: JSON.stringify({ email, password })
+    });
+    if(!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+      throw new Error(`${response.status} ${response.statusText}`);
+    }
+    const data = await response.json();
+    return data;
+  }
+
+  async changePassword(oldPassword, newPassword) {
+    const url = `${this.baseURL}/api/v1/users.updateOwnBasicInfo`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-User-Id': this.credentials.userId,
+        'X-Auth-Token': this.credentials.authToken
+      },
+      body: JSON.stringify({ 'currentPassword':crypto.createHash('sha256').update(oldPassword).digest('hex'), 'newPassword':newPassword })
+    });
+    if(!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+      throw new Error(`${response.status} ${response.statusText}`);
+    }
+    const data = await response.json();
+    return data;
+  }
+
   // Check if user is authenticated
   isAuthenticated() {
     return !!(this.credentials?.userId && this.credentials?.authToken);
