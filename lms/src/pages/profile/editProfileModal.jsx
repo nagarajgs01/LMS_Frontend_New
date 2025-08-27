@@ -13,6 +13,7 @@ const EditProfileModal = ({ isOpen, onClose }) => {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedImage, setCroppedImage] = useState(null);
+  
 
   useEffect(() => {
     console.log("Modal open:", isOpen, "User:", user);
@@ -21,7 +22,7 @@ const EditProfileModal = ({ isOpen, onClose }) => {
         console.log("Fetching profile for userId:", user.id);
         try {
           const res = await axios.get(
-            `${import.meta.env.VITE_API_DOMAIN_NAME || 'http://localhost:8085/api'}/profile/user/${user.id}`
+            `${import.meta.env.VITE_API_DOMAIN_NAME}/profile/user/${user.id}`
           );
           setProfileData(res.data);
         } catch (err) {
@@ -90,10 +91,11 @@ const EditProfileModal = ({ isOpen, onClose }) => {
     }
     try {
       const res = await axios.post(
-        `${import.meta.env.VITE_API_DOMAIN_NAME || 'http://localhost:8085/api'}/profile/update`,
+        `${import.meta.env.VITE_API_DOMAIN_NAME}/profile/update`,
         formData,
         { headers: { "Content-Type": "multipart/form-data" } }
       );
+      
       onClose();
     } catch (err) {
       alert("Error updating profile");

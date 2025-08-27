@@ -16,6 +16,7 @@ const Profile = () => {
     const [activeTab, setActiveTab] = useState("About");
     const { user } = useAuth();
     const VITE_PROFILE_API_DOMAIN = import.meta.env.VITE_PROFILE_API_DOMAIN_NAME;
+    const VITE_PROFILE_API_AVATAR_DOMAIN_NAME=import.meta.env.VITE_PROFILE_API_AVATAR_DOMAIN_NAME
     const [isCropModalOpen, setCropModalOpen] = useState(false);
     const [imageSrc, setImageSrc] = useState(null);
     const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
@@ -26,22 +27,48 @@ const Profile = () => {
     const navigate = useNavigate();
 
     useEffect(() => {
-      axios.get(`${VITE_PROFILE_API_DOMAIN}/profile/avatar/${user.id}`, { headers: { 'token': user.accessToken } })
-        .then((res) => {
-          console.log("Avatar GET response:", res);
-          if (res.data) {
-            // have to do result.data.data because the response is like this: {data: "path/to/avatar.jpg"}
+      const fetchAvatar = async () => {
+        try {
+          // 1️⃣ Get the file path from your profile API
+          const res = await axios.get(`${VITE_PROFILE_API_AVATAR_DOMAIN_NAME}/profile/avatar/${user.id}`, {
+            headers: { 'token': user.accessToken }
+          });
+    
+          if (res.data && res.data.data) {
             const filePath = res.data.data;
-            getProfileImageUrl(filePath).then(setAvatarUrl);
+    
+            // 2️⃣ Fetch the actual image bytes
+            const imageResponse = await axios.get(`${import.meta.env.VITE_API_DOMAIN_NAME}/common/readFile`, {
+              headers: { 'token': user.accessToken },
+              params: { filePath },
+              responseType: 'arraybuffer', // important to get raw bytes
+            });
+    
+            // 3️⃣ Convert bytes to base64
+            const base64 = btoa(
+              new Uint8Array(imageResponse.data).reduce((data, byte) => data + String.fromCharCode(byte), '')
+            );
+    
+            // 4️⃣ Set the avatar URL as a data URL
+            setAvatarUrl(`data:image/png;base64,${base64}`);
           } else {
             setAvatarUrl("/icons/default_avatar.jpg");
           }
-        })
-        .catch((err) => {
+        } catch (err) {
           console.error("Avatar GET error:", err);
           setAvatarUrl("/icons/default_avatar.jpg");
-        });
+        }
+      };
+    
+      fetchAvatar();
     }, [user]);
+    
+    
+    useEffect(() => {
+      if (avatarUrl) {
+        console.log("Avatar updated:", avatarUrl);
+      }
+    }, [avatarUrl]);
 
     const name = user?.name;
 
@@ -63,13 +90,33 @@ const Profile = () => {
     const showCroppedImage = async () => {
       try {
         const croppedImg = await getCroppedImg(imageSrc, croppedAreaPixels);
+    
+        // 1️⃣ Upload the cropped image to the backend
         const formData = new FormData();
         formData.append("userId", user.id);
         formData.append("profile", JSON.stringify({ userId: user.id }));
         formData.append("avatar", croppedImg, "avatar.jpg");
+    
         console.log("Uploading avatar for user:", user.id);
-        const uploadRes = await axios.post(`${VITE_PROFILE_API_DOMAIN}/profile/update`, formData, { headers: { "Content-Type": "multipart/form-data" ,'token': user.accessToken} });
+        const uploadRes = await axios.post(
+          `${VITE_PROFILE_API_DOMAIN}/profile/update`,
+          formData,
+          { headers: { "Content-Type": "multipart/form-data", 'token': user.accessToken } }
+        );
+    
         console.log("Avatar upload response:", uploadRes);
+    
+        // ✅ Only update UI if upload succeeded
+        if (uploadRes.status === 200 || uploadRes.data.success) {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            setAvatarUrl(reader.result); // Update avatar immediately
+          };
+          reader.readAsDataURL(croppedImg);
+        } else {
+          alert('Failed to update avatar');
+        }
+    
         setCropModalOpen(false);
       } catch (e) {
         alert('Failed to update avatar');
@@ -77,6 +124,7 @@ const Profile = () => {
         console.error("Avatar upload error:", e);
       }
     };
+    
 
     return (
     <div className="max-w-[1400px] mx-auto flex flex-col items-center p-8">
