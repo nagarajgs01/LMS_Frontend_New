@@ -578,10 +578,10 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       if (isVisuallyEmpty) {
         setCommandMenu({ index: null, type: null });
           // single block
-          if (blocks.length === 1) {
+          if (blocks.length >= 1) {
             setTimeout(() => {
           
-              if (block.type === 'image') {
+              if (block.type === 'image' || block.type === 'file' || ASSIGNMENT_TYPES.includes(block.type) || FILE_TYPES.includes(block.type)) {
                 const updated = [...blocks];
                 updated[0] = {
                   id: block.id,
