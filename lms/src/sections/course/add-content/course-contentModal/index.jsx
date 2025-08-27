@@ -77,7 +77,8 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
     
         const updatedDetails = {
             ...details,
-            contents: blocks
+            contents: blocks,
+            status: details.status === "L" ? "E" : details.status
         };
     
         onSave(updatedDetails);

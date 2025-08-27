@@ -38,6 +38,25 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       .filter(Boolean); // discard null
   
     setFiles(fileBlocks);
+    if (blocks.filter(b => b.type === 'text').length === 0) {
+      const firstBlock = blocks[0];
+      if (firstBlock.type === 'image' || firstBlock.type === 'file' || ASSIGNMENT_TYPES.includes(firstBlock.type) || FILE_TYPES.includes(firstBlock.type)) {
+        setTimeout(() => {
+          
+          if (firstBlock.type === 'image' || firstBlock.type === 'file' || ASSIGNMENT_TYPES.includes(firstBlock.type) || FILE_TYPES.includes(firstBlock.type)) {
+            const updated = [
+              {
+                id: uuidv4(),
+                type: 'text',
+                content: '',
+              },
+              ...blocks
+            ];
+            setBlocks(updated);
+          }
+        }, 0);
+      }
+    }
   }, [blocks]);
 
   // to read  and manage blocks from parent component
@@ -246,7 +265,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
           {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
             ? fileBlock.size
             : (fileBlock.size / (1024)).toFixed(1) + " MB"}
-        </span>
+          </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {isAssignment ? (
@@ -578,16 +597,18 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       if (isVisuallyEmpty) {
         setCommandMenu({ index: null, type: null });
           // single block
-          if (blocks.length === 1) {
+          if (blocks.filter(b => b.type === 'text').length === 0) {
             setTimeout(() => {
-          
-              if (block.type === 'image') {
-                const updated = [...blocks];
-                updated[0] = {
-                  id: block.id,
-                  type: 'text',
-                  content: '',
-                };
+              const firstBlock = blocks[0];
+              if (firstBlock.type === 'image' || firstBlock.type === 'file' || ASSIGNMENT_TYPES.includes(firstBlock.type) || FILE_TYPES.includes(firstBlock.type)) {
+                const updated = [
+                  {
+                    id: uuidv4(),
+                    type: 'text',
+                    content: '',
+                  },
+                  ...blocks
+                ];
                 setBlocks(updated);
               }
             }, 0);

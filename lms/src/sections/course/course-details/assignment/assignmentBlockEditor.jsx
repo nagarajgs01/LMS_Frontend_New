@@ -2,24 +2,31 @@ import React, { useImperativeHandle, forwardRef, useState, useRef, useEffect } f
 import { v4 as uuidv4 } from 'uuid';
 import FileUploadBox from '../../add-content/course-contentModal/FileUploadBox_Component';
 import { FILE_TYPES } from "../../add-content/course_CRUD_utils";
+import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
+import axios from 'axios';
+import { useAuth } from '../../../../contexts/AuthContext';
+
+const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
 
 const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignmentType }, ref) => {
+  const { user } = useAuth();
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
   const [blocks, setBlocks] = useState([{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]);
   useEffect(() => {
+    console.log("initialBlocks", initialBlocks);
     if (initialBlocks && Array.isArray(initialBlocks)) {
       setBlocks(initialBlocks);
     }
   }, [initialBlocks]);
   const [isReadOnly, setIsReadOnly] = useState(readOnly);
   const [files, setFiles] = useState([]);
-
   useEffect(() => {
     const fileBlocks = blocks
       .map((block, index) => {
-        if (FILE_TYPES.includes(block.type) || block.type === 'file') {
+        if (FILE_TYPES.includes(block.type) || ASSIGNMENT_TYPES.includes(block.type) || block.type === 'file') {
           return { ...block, blockIndex: index };
         }
         return null;
@@ -118,54 +125,35 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
     const ext = fileBlock.name.split('.').pop().toUpperCase();
     const handleFileOpen = () => {
       const blob = fileBlock.content;
-      
-      // Create a new blob with proper MIME type based on file extension
-      let mimeType = 'application/octet-stream'; // default
-      
-      switch (ext.toLowerCase()) {
-        case 'pdf':
-          mimeType = 'application/pdf';
-          break;
-        case 'jpg':
-        case 'jpeg':
-          mimeType = 'image/jpeg';
-          break;
-        case 'png':
-          mimeType = 'image/png';
-          break;
-        case 'gif':
-          mimeType = 'image/gif';
-          break;
-        case 'txt':
-          mimeType = 'text/plain';
-          break;
-        case 'doc':
-          mimeType = 'application/msword';
-          break;
-        case 'docx':
-          mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-          break;
-        case 'ppt':
-          mimeType = 'application/vnd.ms-powerpoint';
-          break;
-        case 'pptx':
-          mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-          break;
-        default:
-          mimeType = 'application/octet-stream';
-      }
-      
-      const blobWithType = new Blob([blob], { type: mimeType });
-      const url = URL.createObjectURL(blobWithType);
-  
-      // Open file in a new tab instead of downloading
-      window.open(url, '_blank');
-  
-      // Clean up the URL object after a delay to prevent memory leaks
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-      }, 1000);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileBlock.name;
+      a.click();
+      URL.revokeObjectURL(url);
     };
+    const handleDelete = async (e) => {
+      e.stopPropagation(); // prevent file opening
+      const confirmDelete = window.confirm(`Are you sure you want to delete "${fileBlock.name}"?`);
+      if (confirmDelete) {
+        try {
+          if (fileBlock.id && fileBlock.fileId) {
+            // Delete sumbission content item
+            await axios.delete(
+              `${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/delete/${fileBlock.id}`,
+              {
+                headers: { token: user.accessToken },
+              }
+            );
+          }
+          // Remove from local state
+          setBlocks(prevBlocks => prevBlocks.filter(block => block.id !== fileBlock.id));
+        } catch (error) {
+          console.error("Error deleting file:", error);
+          alert("Failed to delete file. Please try again.");
+        }
+      }
+    }
     return (
       <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white cursor-pointer"
            onClick={handleFileOpen}
@@ -173,9 +161,14 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
           <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
-          <span className="text-xs text-gray-500">{fileBlock.size}</span>
+          {/* <span className="text-xs text-gray-500">{fileBlock.size}KB</span> */}
+          <span className="text-xs text-gray-500">
+          {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
+            ? fileBlock.size
+            : (fileBlock.size / (1024)).toFixed(1) + " MB"}
+          </span>
         </div>
-        {isAssignment ? (
+        {/* {isAssignment ? (
           <span className="ml-auto text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
             {assignmentType}
         </span>
@@ -201,7 +194,17 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
             ))}
           </select>
         )
-        } 
+        }  */}
+        <div className="flex-1"/>
+        <button
+              onClick={handleDelete}
+              className="cursor-pointer text-red-500 hover:text-red-700 p-1 rounded"
+              title="Delete file"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+        </button>
       </div>
     );
   };

@@ -16,6 +16,7 @@ import AddNewContent from "../sections/dashboard/new-content";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 //import UploadAssignmentsModal from "./uploadassignment/UploadAssignmentsModal";
+import AnnouncementManager from "../sections/Notification";//for notification
 
 const LMSHome = () => {
   // const [isModalAssignmentModalOpen, setIsAssignmentModalOpen] = useState(false);
@@ -34,6 +35,9 @@ const LMSHome = () => {
     isMedium: false, // 1280px - 1599px
     isSmall: false   // < 1280px
   });
+
+  const [selectedChatSection, setSelectedChatSection] = useState('ai');
+
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
@@ -77,13 +81,13 @@ const LMSHome = () => {
         setIsEditingWidget(false);
       }
     };
-  
+
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isEditingWidget]);
-  
+
   // Course List
   const courseList1 = [
     {
@@ -109,7 +113,7 @@ const LMSHome = () => {
           }
         });
 
-        if(response.data.data) {
+        if (response.data.data) {
           const transformedCourses = response.data.data.map(course => ({
             id: course.id,
             instructor: course.instructorName,
@@ -163,7 +167,7 @@ const LMSHome = () => {
   // },
   // add more posts as needed
   ];
-  
+
   const [showModal, setShowModal] = useState(false);
   const widgetConfigs = [
     { key: "chat", ref: chatRef, component: <ChatComponent /> },
@@ -173,7 +177,7 @@ const LMSHome = () => {
     { key: "posts", ref: postsRef, component: <PostComponent posts={posts} /> },
     ...(showSkillGraph ? [{ key: "skill-graph", ref: skillGraphRef, component: <SkillGraphComponent /> }] : [])
   ];
-  
+
   const calculateGridSize = ({
     desiredMinWidthPx,
     desiredMinHeightPx,
@@ -187,10 +191,10 @@ const LMSHome = () => {
     }
     const totalMarginX = marginX * (cols - 1);
     const columnWidth = (gridLayoutWidth - totalMarginX) / cols;
-  
+
     const minW = Math.ceil(desiredMinWidthPx / columnWidth);
     const minH = Math.ceil(desiredMinHeightPx / rowHeight);
-  
+
     return { minW, minH };
   };
   const chatConstraints = calculateGridSize({
@@ -201,7 +205,7 @@ const LMSHome = () => {
     rowHeight,
     marginX,
   });
-  
+
   const assignmentConstraints = calculateGridSize({
     desiredMinWidthPx: 500,
     desiredMinHeightPx: 200,
@@ -316,7 +320,7 @@ const LMSHome = () => {
     const totalRows = calculateTotalRows();
     // Calculate the actual height in pixels that totalRows represents
     const actualHeight = totalRows * rowHeight;
-    
+
     // Calculate widget heights in rows and pixels
     const chatHeight = totalRows;
     const assignmentsHeight = screenSize.isSmall ? 7 : 8.5;
@@ -324,27 +328,27 @@ const LMSHome = () => {
     const learningScheduleHeight = getLearningScheduleHeight();
     const postsHeight = getPostsHeight();
     const skillGraphHeight = 7.5;
-    
+
     // Log all widget heights for debugging
 
 
     return [
-      { 
-        i: 'chat', 
-        x: 0, 
-        y: 0, 
-        w: 4, 
+      {
+        i: 'chat',
+        x: 0,
+        y: 0,
+        w: 4,
         h: (totalRows / 12) * 7,
         ...chatConstraints,
         // Lock the height to match container exactly
         static: true
       },
-      { 
-        i: 'assignments', 
-        x: 4, 
-        y: 6, 
-        w: screenSize.isSmall ? 4.5 : 5, 
-        h: (totalRows / 12) * 2.5, 
+      {
+        i: 'assignments',
+        x: 4,
+        y: 6,
+        w: screenSize.isSmall ? 4.5 : 5,
+        h: (totalRows / 12) * 2.5,
         ...assignmentConstraints
       },
       { 
@@ -356,28 +360,28 @@ const LMSHome = () => {
         minH: 20, 
         // ...courseConstraints
       },
-      { 
-        i: 'learning-schedule', 
-        x: 9, 
-        y: 0, 
-        w: screenSize.isSmall ? 3.5 : 3, 
-        h: (totalRows / 12) * 5, 
+      {
+        i: 'learning-schedule',
+        x: 9,
+        y: 0,
+        w: screenSize.isSmall ? 3.5 : 3,
+        h: (totalRows / 12) * 5,
         ...learningScheduleConstraints
       },
-      { 
-        i: 'posts', 
-        x: 4, 
-        y: 11, 
-        w: screenSize.isSmall ? 4.5 : 5, 
-        h: (totalRows / 12) * 2.5, 
+      {
+        i: 'posts',
+        x: 4,
+        y: 11,
+        w: screenSize.isSmall ? 4.5 : 5,
+        h: (totalRows / 12) * 2.5,
         ...postConstraints
       },
-      ...(showSkillGraph ? [{ 
-        i: 'skill-graph', 
-        x: skillGraphPos.x, 
-        y: skillGraphPos.y, 
-        w: 3.5, 
-        h: (totalRows / 12) * 2, 
+      ...(showSkillGraph ? [{
+        i: 'skill-graph',
+        x: skillGraphPos.x,
+        y: skillGraphPos.y,
+        w: 3.5,
+        h: (totalRows / 12) * 2,
         ...skillGraphConstraints
       }] : [])
     ];
@@ -448,32 +452,32 @@ const LMSHome = () => {
       </div>
       <div className="grid-layout-container" ref={gridLayoutRef}>
         <div className={isEditingWidget ? "grid-edit-mode" : "grid-view-mode"}>
-          <GridLayout 
-            layout={layout} 
-            cols={cols} 
-            rowHeight={rowHeight} 
+          <GridLayout
+            layout={layout}
+            cols={cols}
+            rowHeight={rowHeight}
             width={gridLayoutWidth}
             height={containerHeight}
-            isDraggable={isEditingWidget} 
-            isResizable={isEditingWidget} 
-            margin={[marginX, marginY]} 
+            isDraggable={isEditingWidget}
+            isResizable={isEditingWidget}
+            margin={[marginX, marginY]}
             draggableCancel=".no-drag"
             style={{
               height: '100%',
               minHeight: '100%'
             }}
           >
-          {widgetConfigs.map(({ key, ref, component }) => (
-            <div key={key}>
-              <div className={key} ref={ref}>
-                <WidgetWrapper
-                  isEditing={isEditingWidget}
-                  setIsEditing={setIsEditingWidget}
-                  children={component}
-                />
+            {widgetConfigs.map(({ key, ref, component }) => (
+              <div key={key}>
+                <div className={key} ref={ref}>
+                  <WidgetWrapper
+                    isEditing={isEditingWidget}
+                    setIsEditing={setIsEditingWidget}
+                    children={component}
+                  />
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
           </GridLayout>
         </div>
       </div>
@@ -482,6 +486,10 @@ const LMSHome = () => {
         isOpen={isModalAssignmentModalOpen} 
         onClose={() => setIsAssignmentModalOpen(false)} 
       />*/}
+      <AnnouncementManager
+        selectedChatSection={selectedChatSection}
+        setSelectedChatSection={setSelectedChatSection}
+      />
     </div>
   );
 };

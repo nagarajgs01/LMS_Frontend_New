@@ -30,7 +30,7 @@ export default function SignUpView() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!showOtpScreen) {
       // If validation fails, the browser will show errors and this function won't run.
       // If we get here, the required fields are valid.
@@ -48,18 +48,18 @@ export default function SignUpView() {
         email: emailid,
         password: passwordfield,
         role: 'USER',
-        level: 'TEACHER',  
+        level: 'STUDENT',
         name: nickname,
         invitation: invitationCode,
-        verification: verificationCode 
+        verification: verificationCode
       });
-     console.log(inputUsername,
-      emailid,
-      passwordfield,
-        inputLevel,  
-      nickname,
-     invitationCode,
-      verificationCode)
+      console.log(inputUsername,
+        emailid,
+        passwordfield,
+        inputLevel,
+        nickname,
+        invitationCode,
+        verificationCode)
 
       console.log("regiter response", response)
       if (response.data.msg === 'Invitation Not Exist') {
@@ -73,7 +73,7 @@ export default function SignUpView() {
           navigate('/login');
         }, 1500);
       } else if (response.data?.msg) {
-        alert(response.data.msg,"Please try again!!");
+        alert(response.data.msg, "Please try again!!");
         setSuccess('');
       } else {
         alert('Signup failed. Please try again.');
@@ -140,13 +140,13 @@ export default function SignUpView() {
       setLoading(true);
       const formData = new FormData();
       formData.append('email', emailid);
-      
+
       const response = await axios.post(`${API_DOMAIN}/sendRegisterEmailVerification`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
       });
-      
+
       console.log("Hi,", response);
       setCountdown(60);
       if (response.data.code === "200") {
@@ -161,7 +161,7 @@ export default function SignUpView() {
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to send verification code');
-      setSuccess(''); 
+      setSuccess('');
     } finally {
       setLoading(false);
     }
@@ -230,7 +230,7 @@ export default function SignUpView() {
     setLoading(true);
     setError('');
     setSuccess('');
-  
+
     try {
       const response = await axios.post(`${API_DOMAIN}/validateRegisterEmailVerification`, null, {
         params: {
@@ -238,11 +238,11 @@ export default function SignUpView() {
           code: verificationCode,
         },
       });
-  
+
       console.log('API Response:', response.data);
-  
+
       if (response.data.msg === 'Success') {
-       setShowOtpScreen(true)
+        setShowOtpScreen(true)
       } else {
         setError(response.data.msg || 'Verification failed. Please try again.');
       }
@@ -299,44 +299,44 @@ export default function SignUpView() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-            <button 
-              type="button"
-              onClick={handleGoogleSignup} 
-              className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
-            >
-              <Icon icon="flat-color-icons:google" className="w-5 h-5" />
-              Sign up with Google
-            </button>
-            <button 
-              type="button"
-              onClick={handleMicrosoftSignup} 
-              className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] cursor-pointer"
-            >
-              <Icon icon="logos:microsoft-icon" className="w-5 h-5" />
-              Sign up with Microsoft
-            </button>
-            <button 
-              type="button"
-              onClick={handleLinkedInSignup} 
-              className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
-            >
-              <Icon icon="logos:linkedin-icon" className="w-5 h-5" />
-              Sign up with Linkedin
-            </button>
-            <button 
-              type="button"
-              onClick={handleFacebookSignup} 
-              className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
-            >
-              <Icon icon="logos:facebook" className="w-5 h-5" />
-              Sign up with Facebook
-            </button>
-          </div>
-          <div className="flex items-center gap-2 my-10">
-            <div className="flex-1 border-t border-[#E2E8F0]"></div>
-            <p className="text-xs text-[#2D3748]">Or Sign Up With Coursistant</p>
-            <div className="flex-1 border-t border-[#E2E8F0]"></div>
-          </div>
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignup}
+                      className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
+                    >
+                      <Icon icon="flat-color-icons:google" className="w-5 h-5" />
+                      Sign up with Google
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleMicrosoftSignup}
+                      className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] cursor-pointer"
+                    >
+                      <Icon icon="logos:microsoft-icon" className="w-5 h-5" />
+                      Sign up with Microsoft
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleLinkedInSignup}
+                      className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
+                    >
+                      <Icon icon="logos:linkedin-icon" className="w-5 h-5" />
+                      Sign up with Linkedin
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleFacebookSignup}
+                      className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
+                    >
+                      <Icon icon="logos:facebook" className="w-5 h-5" />
+                      Sign up with Facebook
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2 my-10">
+                    <div className="flex-1 border-t border-[#E2E8F0]"></div>
+                    <p className="text-xs text-[#2D3748]">Or Sign Up With Coursistant</p>
+                    <div className="flex-1 border-t border-[#E2E8F0]"></div>
+                  </div>
                   <div className="space-y-6">
                     <div className="relative">
                       <input
@@ -409,7 +409,7 @@ export default function SignUpView() {
                   <button
                     type="button"
                     className="w-full py-3 rounded-[15px] bg-[#566FE8] hover:bg-[#7F9CF5] text-white text-sm mt-8 cursor-pointer"
-                    disabled={loading}  
+                    disabled={loading}
                     onClick={handleContinue}
                   >
                     {loading ? 'Loading...' : 'Continue'}

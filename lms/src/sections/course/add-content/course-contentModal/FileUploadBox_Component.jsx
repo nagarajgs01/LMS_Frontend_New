@@ -38,6 +38,18 @@ export default function FileUploadBox({
   const handleFiles = (files) => {
     const file = files[0];
     if (!file) return;
+    if (blocks.length === 0) {
+      const fileBlock = {
+        id: uuidv4(),
+        type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
+        content: file,
+        name: file.name,
+        size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
+        mime: file.type,
+      }
+      setBlocks([fileBlock]);
+      return;
+    }
     const lastBlock = blocks[blocks.length - 1].content.length > 0 ? blocks.length : blocks.length - 1;
     const fileBlock = {
       id: uuidv4(),

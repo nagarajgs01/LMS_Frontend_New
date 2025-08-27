@@ -4,6 +4,7 @@ import axios from 'axios';
 import { useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { useAuth } from "../../contexts/AuthContext";
+import rocketChatAPI from '../../services/rocketChatApi';
 
 export default function LoginView() {
   const [emailid, setEmail] = useState('');
@@ -100,6 +101,10 @@ export default function LoginView() {
     }
   };
 
+  
+
+
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -113,12 +118,87 @@ export default function LoginView() {
         role: 'USER'
       });
       console.log(response,"res");
-      if (response.data.data && response.data.data.accessToken) {
-        console.log(response);
-        setToken(response.data.data.accessToken)
-        setSuccess(response.data.message);
-        setError('');
-        login(response.data.data)
+      console.log('login HTTP 200 payload =', JSON.stringify(response?.data, null, 2));
+
+      if (response?.data?.data) {
+        const rawMustChange = response?.data?.data?.mustChangePassword ?? response?.data?.mustChangePassword;
+        console.log('login raw mustChangePassword =', rawMustChange);
+        const mustChange = rawMustChange === true;
+        console.log('LOGIN RESP:', response.data);
+        console.log('mustChangePassword:', response?.data?.data?.mustChangePassword);
+
+        if (mustChange) {
+          console.log('login mustChange === TRUE, sending OTP…');
+          const formData = new FormData();
+          formData.append('email', emailid);
+          await axios.post(`${API_DOMAIN}/sendResetEmailVerification`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+          console.log('login OTP sent, clearing session and navigating to /forgotpassword');
+          try { localStorage.removeItem('account'); } catch { }
+          try { logout?.(); } catch { }
+
+          navigate('/forgotpassword?forced=1&email=' + encodeURIComponent(emailid), { replace: true });
+          return;
+        }
+
+        if (response.data.data.accessToken) {
+          console.log('login normal login path, got accessToken');
+          setToken(response.data.data.accessToken);
+          setSuccess(response.data.message);
+          setError('');
+          login(response.data.data);
+          navigate('/');
+          return;
+        }
+      }
+      else if (response.data.code === "6001") {
+        setFieldErrors({ password: 'Your account is locked. Please try again later.' });
+      } 
+      else if (response.data.code === "4021") {
+        setFieldErrors({ email: 'User Does Not Exist. Please Signup' });
+      }      
+      else if (response.data.code === "6003") {
+        setFieldErrors({ password: 'Please, make sure your passwords match.' });
+      } else {
+        setError('An unexpected error occurred. Please try again.');
+      }
+      
+      // if (response.data.data && response.data.data.accessToken) {
+      //   console.log(response);
+      //   setToken(response.data.data.accessToken)
+      //   setSuccess(response.data.message);
+      //   setError('');
+
+      //   login(response.data.data)
+        
+      //   // Optionally authenticate with Rocket.Chat after successful LMS login
+      //   // Users can also authenticate later through the chat interface
+      //   try {
+      //     console.log('Attempting Rocket.Chat authentication...');
+      //     const rcResult = await rocketChatAPI.login(emailid, password);
+          
+      //     if (rcResult.success) {
+      //       console.log('✅ Rocket.Chat authentication successful');
+      //       const userDataWithRC = {
+      //         ...response.data.data,
+      //         rocketChat: {
+      //           authenticated: true,
+      //           user: rcResult.user
+      //         }
+      //       };
+      //       login(userDataWithRC);
+      //     } else {
+      //       console.warn('❌ Rocket.Chat authentication failed');
+      //       // Still login to LMS even if Rocket.Chat fails
+      //       login(response.data.data);
+      //     }
+      //   } catch (rcError) {
+      //     console.warn('❌ Rocket.Chat authentication error:', rcError.message);
+      //     // Still login to LMS even if Rocket.Chat fails
+      //     login(response.data.data);
+      //   }
+
 
 //        setAccount((prev) => { // Commented out AccountContext usage
 //          const updatedAccount = {
@@ -136,19 +216,8 @@ export default function LoginView() {
 //      
 //          return updatedAccount;
 //        });
-        navigate('/');
-      }
-      else if (response.data.code === "6001") {
-        setFieldErrors({ password: 'Your account is locked. Please try again later.' });
-      } 
-      else if (response.data.code === "4021") {
-        setFieldErrors({ email: 'User Does Not Exist. Please Signup' });
-      }      
-      else if (response.data.code === "6003") {
-        setFieldErrors({ password: 'Please, make sure your passwords match.' });
-      } else {
-        setError('An unexpected error occurred. Please try again.');
-      }
+    navigate('/');
+      
     } catch (err) {
       console.log("Login Failed");
       setFieldErrors({ password: 'An unexpected error occurred. Please try again.' });
@@ -157,6 +226,7 @@ export default function LoginView() {
       setLoading(false);
     }
   };
+  
 
   return (
     // <div className="min-h-screen flex items-center justify-center bg-white text-gray-900 px-4">

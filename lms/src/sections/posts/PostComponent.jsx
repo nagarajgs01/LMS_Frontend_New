@@ -1,3 +1,4 @@
+//Changed to Announcement per request
 import React from "react";
 
 import { useNavigate } from "react-router-dom";
@@ -21,36 +22,26 @@ const PostComponent = ({ posts }) => {
         </div>
         <div className="horizontal-line" />
         <div className="posts-list">
-        {posts.length > 0 ? (
-            posts.map((post, idx) => (
-                <div className="post-item" key={idx}>
-                <div className="post-item-content">
-                    <div className="post-item-content-header">
+        {posts.map((post, idx) => (
+            <div className="post-item" key={idx}>
+            <div className="post-item-content">
+                <div className="post-item-content-header">
                     <h2 className="text-primary-color font-semibold">{post.title}</h2>
                     <span className="brand-color ml-2 px-3 py-0.5 rounded-md font-medium text-[0.8rem]">
                         {post.category}
                     </span>
                     <div className="spacer" />
                     <p>{post.time}</p>
-                    </div>
-                    <div className="post-item-content-body">
-                    <p>
-                        {truncateText(post.body, 95)}
-                        <a
-                        className="text-brand-primary ml-1 whitespace-nowrap cursor-pointer"
-                        onClick={() => navigate(`/post/${post.postId}`)}
-                        >
-                        Learn more
-                        </a>
-                    </p>
-                    </div>
                 </div>
+                <div className="post-item-content-body">
+                <p>
+                    {truncateText(post.body, 95)}
+                    <a className="text-brand-primary ml-1 whitespace-nowrap cursor-pointer" onClick={() => navigate(`/post/${post.postId}`)}> Learn more</a>
+                </p>
                 </div>
-            ))
-            ) : (
-            <p className="ml-3 text-gray-500 ">Developing...</p>
-            )}
-
+            </div>
+            </div>
+        ))}
         </div>
     </div>
   );

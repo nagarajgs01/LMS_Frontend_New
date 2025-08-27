@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
-import axios from 'axios';
 import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
 import CreateGroupModal from './creategroupmodal';
 import AutoAssignModal from './AutoAssignModal';
 import { useAuth } from '../../contexts/AuthContext';
-
+import rocketChatAPI from '../../services/rocketChatApi';
+import axios from 'axios';
 /* dummy data for the Members view */
 const DIRECT_MESSAGES = ['Eleanor Pena', 'Cameron Williamson', 'Mia Watson'];
 const INSTRUCTORS = ['Eleanor Pena', 'Cameron Williamson'];
@@ -21,19 +21,57 @@ export default function SidebarList({
 }) {
   const { user } = useAuth();
   const [courseList, setCourseList] = useState([]);
-  useEffect(() => {
+
+
     const fetchCourseList = async () => {
       const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
         headers: {
             'token': `${user.accessToken}`
         }
     });
-      if (response.data.code === "200" || response.data.code === 200) {
-        const transformedCourses = response.data.data.map(course => ({
-          id: course.id,
-          title: course.name,
-        }));
-        setCourseList(transformedCourses);
+    if (response.data.code === "200" || response.data.code === 200) {
+            const transformedCourses = response.data.data.map(course => ({
+              id: course.id,
+              title: course.name,
+            }));
+          setCourseList(transformedCourses);
+    }
+  }
+//  useEffect(() => {
+//    const fetchCourseList = async () => {
+//      const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`, {
+//        headers: {
+//            'token': `${user.accessToken}`
+//        }
+//    });
+//      if (response.data.code === "200" || response.data.code === 200) {
+//        const transformedCourses = response.data.data.map(course => ({
+//          id: course.id,
+//          title: course.name,
+//        }));
+//       setCourseList(transformedCourses);
+
+
+  const [rocketChatRooms, setRocketChatRooms] = useState([]);
+  
+  // Fetch Rocket.Chat rooms directly
+  useEffect(() => {
+    const fetchRocketChatRooms = async () => {
+      try {
+        console.log('🔄 Fetching Rocket.Chat rooms for sidebar...');
+        
+        if (!rocketChatAPI.isAuthenticated()) {
+          console.log('❌ Not authenticated with Rocket.Chat');
+          return;
+        }
+        
+        const response = await rocketChatAPI.getRooms();
+        const rooms = response.channels || [];
+        console.log('📋 Sidebar rooms loaded:', rooms);
+        setRocketChatRooms(rooms);
+      } catch (error) {
+        console.error('❌ Failed to fetch Rocket.Chat rooms for sidebar:', error);
+
       }
     };
     fetchCourseList();
@@ -153,7 +191,7 @@ function ListBody({
           </Section>
 
           {/* Group Messages */}
-          <Section
+          {/* <Section
             title={CHAT_SECTION_MAP.groupMessages.title}
             addIcon
             onCreateGroup={() => setIsCreateGroupModalOpen(true)}
@@ -170,10 +208,10 @@ function ListBody({
                 label_param={label}
               />
             ))}
-          </Section>
+          </Section> */}
 
           {/* Topic Classification */}
-          <Section title={CHAT_SECTION_MAP.topicClassification.title} addIcon>
+          {/* <Section title={CHAT_SECTION_MAP.topicClassification.title} addIcon>
             {['TCP mode measurement', 'TCP mode measurement', 'TCP mode measurement']
               .map((label, i) => (
                 <Item
@@ -187,10 +225,10 @@ function ListBody({
                   label_param={label}
                 />
               ))}
-          </Section>
+          </Section> */}
 
           {/* Post */}
-          <Section title={CHAT_SECTION_MAP.post.title}>
+          {/* <Section title={CHAT_SECTION_MAP.post.title}>
             <Item
               id="post-0"
               type={CHAT_SECTION_MAP.post.id}
@@ -201,7 +239,7 @@ function ListBody({
               setSelectedChatSectionParams={setSelectedChatSectionParams}
               label_param="[CS01]Computer Science..."
             />
-          </Section>
+          </Section> */}
         </>
       ) : (
         /* members view */
@@ -221,7 +259,7 @@ function ListBody({
             />
           ))}
 
-          <CollapsibleSection title="Direct Messages">
+          {/* <CollapsibleSection title="Direct Messages">
             {DIRECT_MESSAGES.map((n, i) => (
               <Item key={`dm-${i}`} id={`dm-${i}`} type="dm"
                 icon="/icons/chat/announcement/_Avatar item.png" label={n}
@@ -230,8 +268,8 @@ function ListBody({
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
             ))}
-          </CollapsibleSection>
-
+          </CollapsibleSection> */}
+{/* 
           <CollapsibleSection title="Instructor">
             {INSTRUCTORS.map((n, i) => (
               <Item key={`inst-${i}`} id={`inst-${i}`} type="inst"
@@ -240,9 +278,9 @@ function ListBody({
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
             ))}
-          </CollapsibleSection>
+          </CollapsibleSection> */}
 
-          <CollapsibleSection title="Student">
+          {/* <CollapsibleSection title="Student">
             {STUDENTS.map((n, i) => (
               <Item key={`stu-${i}`} id={`stu-${i}`} type="stu"
                 icon="/icons/chat/announcement/_Avatar item.png" label={n}
@@ -250,7 +288,7 @@ function ListBody({
                 setSelectedChatSection={setSelectedChatSection}
                 setSelectedChatSectionParams={setSelectedChatSectionParams} />
             ))}
-          </CollapsibleSection>
+          </CollapsibleSection> */}
         </>
       )}
 
@@ -450,4 +488,129 @@ function Item2({ id, type, icon, label, selected, setSelected, setSelectedChatSe
       </div>
     );
   }
+}
+
+
+// Create Channel Modal Component
+function CreateChannelModal({ isOpen, onClose }) {
+  const [channelName, setChannelName] = useState('');
+  const [description, setDescription] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!channelName.trim()) {
+      setError('Channel name is required');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      console.log('Creating channel:', channelName);
+      const response = await rocketChatAPI.createChannel(
+        channelName.trim(),
+        description.trim(),
+        false, // readOnly
+        [] // members
+      );
+
+      if (response.success) {
+        console.log('Channel created successfully:', response.channel);
+        setChannelName('');
+        setDescription('');
+        onClose();
+        // Refresh the page to show new channel
+        window.location.reload();
+      } else {
+        setError('Failed to create channel');
+      }
+    } catch (err) {
+      console.error('Channel creation error:', err);
+      setError(err.message || 'Failed to create channel');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleClose = () => {
+    setChannelName('');
+    setDescription('');
+    setError('');
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 backdrop-blur-md flex items-center justify-center z-50" style={{backgroundColor: 'rgba(0, 0, 0, 0.1)'}}>
+      <div className="bg-white bg-opacity-90 backdrop-blur-lg rounded-lg p-6 w-96 max-w-md mx-4 shadow-2xl border border-gray-200">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-lg font-semibold">Create New Channel</h2>
+          <button
+            onClick={handleClose}
+            className="text-gray-400 hover:text-gray-600 text-xl"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Channel Name *
+            </label>
+            <input
+              type="text"
+              value={channelName}
+              onChange={(e) => setChannelName(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Enter channel name"
+              disabled={isLoading}
+            />
+          </div>
+
+          {/* <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Topic 
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Enter channel description"
+              rows="3"
+              disabled={isLoading}
+            />
+          </div> */}
+
+          {error && (
+            <div className="mb-4 text-red-600 text-sm">
+              {error}
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={handleClose}
+              className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+              disabled={isLoading}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+              disabled={isLoading || !channelName.trim()}
+            >
+              {isLoading ? 'Creating...' : 'Create Channel'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }

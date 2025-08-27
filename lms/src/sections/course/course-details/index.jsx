@@ -78,7 +78,6 @@ const CourseDetailsPage = () => {
 
     const setInitialCourseInfo = async (courseId) => {
         const courseInfo = await getCourseInfo(courseId, user.accessToken);
-        console.log("🧾 courseInfo", courseInfo);
         setCourseInfo(prev => ({
             ...prev,
             courseCode: courseInfo.courseCode ?? "",
@@ -157,68 +156,6 @@ const CourseDetailsPage = () => {
         const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);
         setScheduleEvents(scheduleEvents);
     };
-    // const setInitialCourseDetails = async (courseId) => {
-    //     const courseDetails = await getCourseDetails(courseId, user.accessToken);
-    //     console.log("🧾 courseDetails", courseDetails);
-    //     setCourseDetails(
-    //         courseDetails.map(detail => ({
-    //             id: detail.id,
-    //             name: detail.name ? detail.name : "",
-    //             title: detail.title ? detail.title : "",
-    //             description: detail.description ? detail.description : "",
-    //             contents: [],
-    //             assignments: []
-    //         }))
-    //       );
-    //     // normalize all items in parallel
-    //     const normalizedContentsArray = await Promise.all(
-    //     courseDetails.map(detail =>
-    //         normalizeCourseContentItems(detail.items ?? [], user.accessToken)
-    //     )
-    //     );
-    //     setCourseDetails(prev =>
-    //     prev.map((detail, index) => ({
-    //         ...detail,
-    //         contents: normalizedContentsArray[index] ?? detail.contents
-    //     }))
-    //     );
-    // }
-
-    // const setCourseDetailsWithAssignmentsList = async (courseId) => {
-    //     const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
-        
-    //     // console.log("🧾 courseDetails", courseDetails);
-    //     // const updatedCourseDetails = [...courseDetails]; 
-
-    //     // assignmentsListResponse.forEach(({ courseContentId, assignments }) => {
-    //     // const matchingIndex = updatedCourseDetails.findIndex(
-    //     //     (course) => course.id === courseContentId
-    //     // );
-
-    //     // if (matchingIndex !== -1) {
-    //     //     updatedCourseDetails[matchingIndex] = {
-    //     //     ...updatedCourseDetails[matchingIndex],
-    //     //     assignments,
-    //     //     };
-    //     // }
-    //     // });
-    //     // console.log("🧾 updatedCourseDetails", updatedCourseDetails);
-    //     // setCourseDetails(updatedCourseDetails);
-    //     // setAssignmentsList(assignmentsList);
-
-    // }
-
-    // const setInitialAssignmentsList = async (courseId) => {
-    //     const assignmentsListDetails = await getAssignmentInfo(courseId, user.accessToken);
-    //     // console.log("🧾 assignmentsListDetails", assignmentsListDetails);
-    //     setAssignmentsList(assignmentsListDetails.map(assignment => ({
-    //         id: assignment.id,
-    //         title: assignment.title ?? "",
-    //         contents: [{ content: assignment.description ?? "", type: "text", id: assignment.id }],
-    //         dueTime: assignment.due ?? "", // or format if needed
-    //         type: assignment.criteria ?? "assignment"
-    //     })));
-    // }
     
     let content = "";
     let block = null;
@@ -251,24 +188,6 @@ const CourseDetailsPage = () => {
     const courseContentModealRef = useRef(null); // for course content modal
     const assignmentsListRef = useRef(null); // for assignments list
 
-    // const [assignmentGroups, setAssignmentGroups] = useState([]);
-
-    // handle click outside
-    // useEffect(() => {
-    //     const handleClickOutside = (event) => {
-    //         if (courseUnitsRef.current && !courseUnitsRef.current.contains(event.target)
-    //             && courseContentRef.current && !courseContentRef.current.contains(event.target) && !isModalOpen
-    //             && assignmentsListRef.current && !assignmentsListRef.current.contains(event.target)) {
-    //             setActiveIndex(null);
-    //             setIsCourseContent(true);
-    //         }
-    //     };
-
-    //     document.addEventListener("mousedown", handleClickOutside);
-    //     return () => {
-    //         document.removeEventListener("mousedown", handleClickOutside);
-    //     };
-    // }, [isModalOpen]);
     
     const handleClickCourseTitle = () => {
         setActiveIndex(null);
@@ -489,6 +408,7 @@ const CourseDetailsPage = () => {
                           }}
                         isViewMode={isViewMode}
                         isCourseContent={isCourseContent}
+                        courseId={courseId}
                     />
                     <AssignmentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/>
                     {/* <Assignments /> */} 

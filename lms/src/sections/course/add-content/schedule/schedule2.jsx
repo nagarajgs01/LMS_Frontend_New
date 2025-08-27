@@ -100,8 +100,6 @@ export default function Schedule({
         const weekStart = stripTime(new Date(monday));
         const weekEnd = new Date(weekStart);
         weekEnd.setDate(weekStart.getDate() + event.weekday - 1);
-
-        console.log("event", event);
       
         const parseLocalDate = (str) => {
           const [y, m, d] = str.split("-").map(Number);

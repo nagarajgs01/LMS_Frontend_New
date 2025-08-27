@@ -8,6 +8,7 @@ const Course = lazy(() => import("./pages/course"));
 const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
 // const CourseUnits = lazy(() => import("./sections/course/course-weeks"));
 const CourseDetailsPage = lazy(() => import("./sections/course/course-details"));
+const AssignmentSubmissionDetail = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetail"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
 const PostDetail = lazy(() => import("./sections/posts/post-detail"));
@@ -34,15 +35,15 @@ const App = () => {
       <Router>
         <Suspense>
           <Routes>
-            <Route path="/login" element={<Login/>}></Route>
-            <Route path="/signup" element={<Signup/>}></Route>
-            <Route path="/signupsocialmedia" element={<SignupSocialmedia/>}></Route>
-            <Route path="/forgotpassword" element={<ForgotPassword/>}></Route>
+            <Route path="/login" element={<Login />}></Route>
+            <Route path="/signup" element={<Signup />}></Route>
+            <Route path="/signupsocialmedia" element={<SignupSocialmedia />}></Route>
+            <Route path="/forgotpassword" element={<ForgotPassword />}></Route>
             <Route
               path="login/oauth2/code/microsoft"
               element={
                 <Suspense fallback={<div>Loading...</div>}>
-                  <MicrosoftRerouteHandler/>
+                  <MicrosoftRerouteHandler />
                 </Suspense>
               }
             />
@@ -50,7 +51,7 @@ const App = () => {
               path="login/oauth2/code/google"
               element={
                 <Suspense fallback={<div>Loading...</div>}>
-                  <GoogleReRouteHandler/>
+                  <GoogleReRouteHandler />
                 </Suspense>
               }
             />
@@ -58,7 +59,7 @@ const App = () => {
               path="login/oauth2/code/linkedin"
               element={
                 <Suspense fallback={<div>Loading...</div>}>
-                  <LinkedinReRouteHandler/>
+                  <LinkedinReRouteHandler />
                 </Suspense>
               }
             />
@@ -66,15 +67,16 @@ const App = () => {
               path="login/oauth2/code/facebook"
               element={
                 <Suspense fallback={<div>Loading...</div>}>
-                  <FacebookReRouteHandler/>
+                  <FacebookReRouteHandler />
                 </Suspense>
               }
             />
-            
+
             <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
               <Route index element={<LMSHome />} />
               <Route path="course" element={<Course />} />
               <Route path="course/:courseId" element={<CourseDetailsPage />} />
+              <Route path="course/:courseId/assignment/:assignmentId/submission" element={<AssignmentSubmissionDetail />} />
               <Route path="course/:courseId/file-management" element={<CourseFileManagement />} />
               <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail />} />
               <Route path="post" element={<Post />} />
@@ -82,7 +84,7 @@ const App = () => {
               <Route path="roster" element={<Roster />} />
               <Route path="grading" element={<Grading />} />
               <Route path="profile" element={<Profile />} />
-              <Route path="course/add-content/:courseId?" element={<AddContent />} /> 
+              <Route path="course/add-content/:courseId?" element={<AddContent />} />
               <Route path="create/:contentType" element={<CreateContent />} />
               <Route path="roster/create" element={<CreateGroup />} />
               <Route path="chat" element={<Chat />} />

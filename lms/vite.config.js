@@ -14,6 +14,21 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 13008,
-    allowedHosts: ['ec2.dev.xlearnedu.com']
+//    allowedHosts: ['ec2.dev.xlearnedu.com']
+    allowedHosts: ['ec2.dev.xlearnedu.com'], // avoids "host not allowed" error
+    proxy: {
+      '/rcapi': {
+        target: 'https://ec2.dev.xlearnedu.com:4000',
+        changeOrigin: true,
+        secure: false, // ignore self-signed certificates if needed
+        rewrite: (path) => path.replace(/^\/rcapi/, '/api/v1'),
+      },
+      '/websocket': {
+        target: 'wss://ec2.dev.xlearnedu.com:4000', // WebSocket proxy
+        ws: true,
+        changeOrigin: true,
+        secure: false
+      }
+    }
   }
 })

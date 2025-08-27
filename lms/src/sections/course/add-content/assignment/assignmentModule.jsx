@@ -68,7 +68,8 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         const updatedDetails = {
           ...details,
           type: selectedType,
-          contents: blocks
+          contents: blocks,
+          status: details.status === "L" ? "E" : details.status
         };
         onSave(updatedDetails);
         onClose();
