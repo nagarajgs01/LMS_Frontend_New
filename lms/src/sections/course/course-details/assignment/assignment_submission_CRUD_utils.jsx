@@ -45,7 +45,7 @@ export const getContentsBySubmissionId = async (submissionId, token) => {
   
   export const getAssignmentSubmission = async (assignmentId, userId, token) => {
     try {
-      const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&userId=${userId}`, {
+      const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&studentId=${userId}`, {
         headers: {
           'token': token,
           'X-Timezone': getBrowserTimeZone(),
