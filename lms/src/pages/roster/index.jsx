@@ -164,9 +164,9 @@ const Roster = () => {
                         <div className={`${styles.listView} ${activeView === "List" ? styles.active : ""}`} onClick={() => setActiveView("List")}>
                             <p>Self-grouping</p>
                         </div>
-                        <div className={`${styles.listView} ${activeView === "Group" ? styles.active : ""}`} onClick={() => setActiveView("Group")}>
+                        {/* <div className={`${styles.listView} ${activeView === "Group" ? styles.active : ""}`} onClick={() => setActiveView("Group")}>
                             <p>Random grouping</p>
-                        </div>
+                        </div> */}
                     </div>
                 </div>
                 <div className={styles.rosterBody}>
