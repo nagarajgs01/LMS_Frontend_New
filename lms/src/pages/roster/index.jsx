@@ -295,7 +295,7 @@ const Roster = () => {
   
 
                             <div className={styles.student}>
-                            <span>Students Name</span>
+                            <span>Name</span>
                             </div>
                             <div className={styles.stuId}> 
                             <span className="mr-5">Student ID</span>
@@ -390,7 +390,7 @@ const Roster = () => {
                             ))}
                         </div>
                         
-                        {userRole === "STUDENT" && (
+                        {/* {userRole === "STUDENT" && (
                         <div className="absolute left-0 ml-10">
                             <div className="flex items-center rounded-2xl border border-[#CBD5E0] mt-5 mb-5 p-4 w-[370px]">
                                
@@ -416,7 +416,7 @@ const Roster = () => {
                                 </div>
                             </div>
                         </div>
-                        )}
+                        )} */}
 
                     {/* <div className={styles.paginationContainer}>
                         <img className={styles.arrowLeftIcon} src="/icons/course/arrow-left.png" alt="arrow-left" />
