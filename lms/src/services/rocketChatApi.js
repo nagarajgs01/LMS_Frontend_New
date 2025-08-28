@@ -181,6 +181,129 @@ class RocketChatAPI {
     return !!(this.credentials?.userId && this.credentials?.authToken);
   }
 
+  // Check if email exists in the system
+  async checkEmailExists(email) {
+    try {
+      const url = `${this.baseURL}/users.info?username=${encodeURIComponent(email)}`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      console.log(`🔍 RC API Request: GET ${url}`);
+      
+      if (response.status === 200) {
+        // User exists
+        console.log("🔍 Email exists");
+        return { exists: true };
+      } else if (response.status === 400) {
+        console.log("🔍 Email does not exist");
+        // User doesn't exist
+        return { exists: false };
+      } else {
+        // Other error
+        const errorText = await response.text();
+        console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+        return { exists: false, error: `Server error: ${response.status}` };
+      }
+    } catch (error) {
+      console.error('❌ Failed to check email existence:', error);
+      return { exists: false, error: error.message };
+    }
+  }
+
+  // Sign up new user
+  async signup(email, password, username, name = '') {
+    console.log('🔐 RC Signup attempt for:', email);
+    
+    try {
+      const url = `${this.baseURL}/users.register`;
+      console.log("🔍 Signup URL:", url);
+      
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ 
+          email, 
+          pass: password, 
+          username: username || email.split('@')[0], // Use email prefix as username if not provided
+          name: name || username || email.split('@')[0]
+        })
+      });
+      
+      console.log(`🚀 RC API Request: POST ${url}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+        
+        // Parse specific error messages
+        let errorMessage = `Server error: ${response.status}`;
+        let errorType = null;
+        try {
+          const errorData = JSON.parse(errorText);
+          if (errorData.error) {
+            errorMessage = errorData.error;
+          }
+          if (errorData.errorType) {
+            errorType = errorData.errorType;
+          }
+          // Handle specific Rocket.Chat error cases
+          if (errorData.errorType === 'error-email-domain-blacklisted') {
+            errorMessage = 'Email domain is not allowed';
+          } else if (errorData.errorType === 'error-user-already-exists') {
+            errorMessage = 'User already exists with this email';
+          }
+        } catch (e) {
+          // Keep default error message if parsing fails
+        }
+        
+        return { 
+          success: false, 
+          error: errorMessage, 
+          errorType: errorType 
+        };
+      }
+      
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      console.log('🔍 Response Content-Type:', contentType);
+      
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('❌ Expected JSON but got:', contentType);
+        return { success: false, error: 'Server returned invalid response format' };
+      }
+      
+      const data = await response.json();
+      console.log('✅ RC API Success:', data);
+      
+      if (data.success && data.user) {
+        console.log('✅ RC Signup successful');
+        return { 
+          success: true, 
+          user: data.user,
+          message: 'Account created successfully! You can now log in.'
+        };
+      } else {
+        console.error('❌ RC Signup failed:', data);
+        return { success: false, error: data.error || 'Signup failed' };
+      }
+    } catch (error) {
+      console.error('❌ RC Signup failed:', error);
+      if (error.message.includes('Unexpected token')) {
+        return { success: false, error: 'Server configuration error - please check Rocket.Chat connection' };
+      }
+      return { success: false, error: error.message };
+    }
+  }
+
+
+
   // Get current user info
   getCurrentUser() {
     return this.credentials?.user || null;
@@ -353,47 +476,10 @@ class RocketChatAPI {
         success: data.success
       };
     } catch (error) {
-  }
-
-  try {
-    const url = `${this.baseURL}/channels.list.joined`;
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'X-User-Id': this.credentials.userId,
-        'X-Auth-Token': this.credentials.authToken
-      }
-    });
-    
-    console.log(`🚀 RC API Request: GET ${url}`);
-    
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`❌ RC API Error: ${response.status} ${errorText}`);
-      throw new Error(`${response.status} ${response.statusText}`);
+      console.error('❌ Failed to create channel:', error);
+      throw error;
     }
-    
-    const data = await response.json();
-    console.log('✅ RC API Success:', data);
-    
-    const result = {
-      channels: data.channels || [],
-      count: data.count || 0,
-      offset: data.offset || 0,
-      total: data.total || 0,
-      success: data.success
-    };
-
-    // Cache the result
-    this.cachedRooms = result;
-    this.roomsLastFetched = now;
-    
-    return result;
-  } catch (error) {
-    console.error('❌ Failed to get rooms:', error);
-    throw error;
   }
-}
   startPollingRoom(roomId, callback) {
     if (this.pollingIntervals.has(roomId)) {
       console.log('🔄 Already polling room:', roomId);
@@ -658,6 +744,7 @@ export default rocketChatAPI;
 // Export individual functions for convenience
 export const {
   login,
+  signup,
   logout,
   isAuthenticated,
   getCurrentUser,
@@ -665,6 +752,7 @@ export const {
   getRoomMessages,
   sendMessage,
   createChannel,
+  checkEmailExists,
   getUsers,
   testConnection
 } = rocketChatAPI;
