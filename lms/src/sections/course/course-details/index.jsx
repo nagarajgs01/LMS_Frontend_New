@@ -2,6 +2,7 @@ import styles from "./styles.module.scss";
 import { useNavigate } from "react-router-dom";
 // import axios from "axios";
 import { useState, useRef, useEffect } from "react";
+import axios from "axios";
 import AssignmentsList from "./assignment/assignments-list";
 import AssignmentDownloads from "./assignment/assignmentDownloads";
 import CourseContentDownloads from "./course-contentModal/courseContentDownloads";
@@ -21,6 +22,9 @@ const CourseDetailsPage = () => {
     const [activeIndex, setActiveIndex] = useState(null);
     // const [activeCourseContentMenuIndex, setActiveCourseContentMenuIndex] = useState(null);
     // const [editingCourseContentIndex, setEditingCourseContentIndex] = useState(null); // if it is null, it means the course content is not being edited
+    const [isCourseListOpen, setIsCourseListOpen] = useState(false);
+    const [courseOptions, setCourseOptions] = useState([]);
+    const dropdownRef = useRef(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
     const isViewMode = true;
@@ -37,6 +41,7 @@ const CourseDetailsPage = () => {
         title: "",
         contents: []
     })
+    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     // course details info (weeks)
     const [courseDetails, setCourseDetails] = useState([
         {
@@ -60,7 +65,19 @@ const CourseDetailsPage = () => {
           setAssignmentsList(combinedAssignments);
         }
       }, [courseDetails]);
+    useEffect(() => {
+        const fetchCourseOptions = async () => {
+            const courseOptions = await  axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
+                headers: {
+                    'token': user.accessToken,
+                    // 'X-Timezone': getBrowserTimeZone(),
 
+                }
+            });
+            setCourseOptions(courseOptions.data.data.map(course => { return {  courseName: course.name, courseId: course.id } }));
+        }
+        fetchCourseOptions();
+    }, []);
     const memoizedValue = useMemo(() => {
         return !isCourseContent
           ? courseDetails[activeIndex]?.assignments ?? []
@@ -156,7 +173,27 @@ const CourseDetailsPage = () => {
         const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);
         setScheduleEvents(scheduleEvents);
     };
+    const toggleDropdown = () => {
+        setIsCourseListOpen((prev) => !prev);
+    };
+    const handleSelect = async (item) => {
+        setIsCourseListOpen(false); // Close dropdown after selecting
+        navigate(`/course/${item.courseId}`);
+    };
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+          if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+            setIsOpen(false);
+          }
+        };
     
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+          document.removeEventListener("mousedown", handleClickOutside);
+        };
+      }, []);
+
     let content = "";
     let block = null;
     if (!isCourseContent) {
@@ -252,10 +289,24 @@ const CourseDetailsPage = () => {
                     <img src="/icons/course/arrow-left-v2.png" alt="arrow-left" />
                 </button>
                 {/* Title */}
-                <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
+                <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]" ref={dropdownRef}>
                     <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
-                    <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
+                    <img className="ml-2 cursor-pointer" src="/icons/course/arrow-down-v2.png" alt="arrow-down" onClick={toggleDropdown}/>
+                    {isCourseListOpen && (
+                         <div className="absolute mt-180 w-60 rounded-md shadow-lg bg-white ring-1 ring-black/5 z-10">
+                         {courseOptions.map((item, index) => (
+                             <div
+                             key={index}
+                             onClick={() => handleSelect(item)}
+                             className="cursor-pointer px-4 py-2 hover:bg-gray-100 text-primary-color"
+                             >
+                             {item.courseName}
+                             </div>
+                         ))}
+                         </div>
+                     )}
                 </div>
+                
 
                 {/* Publish Button */}
                 <div className="flex items-center gap-3">

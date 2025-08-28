@@ -1,6 +1,8 @@
 import React from "react";
+import { useNavigate } from 'react-router-dom';
 
 export default function Preferences() {
+  const navigate = useNavigate();
   return (
     <div className="w-[90%] mx-auto mt-8">
       {/* Language */}
@@ -32,7 +34,7 @@ export default function Preferences() {
             <span className="w-5 h-5 bg-white rounded-full shadow transform translate-x-6" />
           </button>
           {/* Settings icon */}
-          <button className="border border-[#CBD5E0] rounded-lg p-2 hover:bg-gray-100 bg-transparent">
+          <button className="border border-[#CBD5E0] rounded-lg p-2 hover:bg-gray-100 bg-transparent cursor-pointer" onClick={() => navigate('/settings')}>
             <img src="/icons/profile/setting.png" alt="settings" className="w-5 h-5" />
           </button>
         </div>
