@@ -14,6 +14,7 @@ const Roster = () => {
     const [activeClass, setActiveClass] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
     const [menuOpenIndex, setMenuOpenIndex] = useState(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
     const [rightMenuOpenIndex, setRightMenuOpenIndex] = useState(null);
     const [groupDropdownOpen, setGroupDropdownOpen] = useState(false);
     const {user} = useAuth();
