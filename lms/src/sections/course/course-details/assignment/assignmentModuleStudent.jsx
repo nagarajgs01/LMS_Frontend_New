@@ -59,16 +59,16 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
         }
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
-      
+
         const updatedDetails = {
-          ...details,
-          contents: blocks
+            ...details,
+            contents: blocks
         };
-        
+
         if (submissionId) {
             // delete the submission
             await deleteAssignmentSubmission(submissionId, user.accessToken);
-        } 
+        }
 
         // create the submission
         const newSubmission = await addAssignmentSubmission(updatedDetails, user.id, initialDetails.id, user.accessToken);
@@ -79,7 +79,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
         onSave(updatedDetails);
         onClose();
     };
-    
+
     const handleClose = () => {
         onClose();
     };
@@ -95,7 +95,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                 ref={modalContentRef}
                 onClick={e => e.stopPropagation()}
             >
-                 {/* <div className={styles.modalHeader}>
+                {/* <div className={styles.modalHeader}>
                     <h2>Sumbit Assignment</h2>
                     <button onClick={handleClose} className={styles.closeButton}>×</button>
                 </div> */}
@@ -119,7 +119,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                 </div>
                 {/* Publish Button */}
                 <div className={styles.modalFooterStudent}>
-                    <button className={styles.publishButtonDraft} onClick={handleClose}>Cancel</button> 
+                    <button className={styles.publishButtonDraft} onClick={handleClose}>Cancel</button>
                     <button className={styles.publishButton} onClick={handleSave}>Submit</button>
                 </div>
             </div>
