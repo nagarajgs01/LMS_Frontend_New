@@ -184,7 +184,7 @@ const CourseDetailsPage = () => {
     useEffect(() => {
         const handleClickOutside = (event) => {
           if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-            setIsOpen(false);
+            setIsCourseListOpen(false);
           }
         };
     
@@ -289,11 +289,11 @@ const CourseDetailsPage = () => {
                     <img src="/icons/course/arrow-left-v2.png" alt="arrow-left" />
                 </button>
                 {/* Title */}
-                <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]" ref={dropdownRef}>
+                <div className="relative flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]" ref={dropdownRef}>
                     <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
                     <img className="ml-2 cursor-pointer" src="/icons/course/arrow-down-v2.png" alt="arrow-down" onClick={toggleDropdown}/>
                     {isCourseListOpen && (
-                         <div className="absolute mt-180 w-60 rounded-md shadow-lg bg-white ring-1 ring-black/5 z-10">
+                         <div className="absolute top-full mt-2 w-60 rounded-md shadow-lg bg-white ring-1 ring-black/5 z-10">
                          {courseOptions.map((item, index) => (
                              <div
                              key={index}
