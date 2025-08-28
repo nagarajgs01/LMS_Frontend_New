@@ -1,9 +1,14 @@
 import { useEffect, useState, useRef } from "react";
 import styles from "./modal.module.scss";
-
+import axios from "axios";
+import { useAuth } from "../../contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 const HOW_TO_JOIN = { FREE: "FREE", APPROVAL: "APPROVAL" };
 
-export default function CreateGroupModal({ open, onClose, onPublish }) {
+export default function CreateGroupModal({ open, onClose, courseId }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const GROUPING_API_DOMAIN = import.meta.env.VITE_GROUPING_API_DOMAIN_NAME;
   const [summary, setSummary] = useState("");
   const [howToJoin, setHowToJoin] = useState(HOW_TO_JOIN.FREE);
   const [desc, setDesc] = useState("");
@@ -24,6 +29,9 @@ export default function CreateGroupModal({ open, onClose, onPublish }) {
   useEffect(() => {
     if (!open) return;
     setDesc("");
+    setSummary("");
+    setNumStudents(0);
+    setHowToJoin(HOW_TO_JOIN.FREE);
     const onEsc = (e) => e.key === "Escape" && onClose?.();
     document.addEventListener("keydown", onEsc);
     const prev = document.body.style.overflow;
@@ -40,9 +48,27 @@ export default function CreateGroupModal({ open, onClose, onPublish }) {
 
   if (!open) return null;
 
-  const publish = () => {
-    onPublish?.({ summary, howToJoin, desc, autoAssign });
+  const publish = async () => {
+    // onPublish?.({ summary, howToJoin, desc, autoAssign });
+    const confirm = window.confirm("Are you sure you want to create this group?");
+    if (!confirm) return;
+    const payload = {
+      assignmentId: -1,
+      courseId: parseInt(courseId),
+      title: summary,
+      description: desc,
+      group_name: summary,
+      max_student: 300,
+      join_mode: howToJoin === HOW_TO_JOIN.FREE ? 1 : 0
+    }
+    const response = await axios.post(`${GROUPING_API_DOMAIN}/grouping/teacher/add`, payload, {
+      headers: {
+        'token': user.accessToken,
+      }
+    });
+    // console.log(response);
     onClose?.();
+    window.location.reload();
   };
   return (
     
@@ -69,8 +95,7 @@ export default function CreateGroupModal({ open, onClose, onPublish }) {
             <div className="mt-4 grid grid-cols-[220px_1fr] items-center gap-y-4 gap-x-6 text-sm text-slate-600">
 
               {/* Number of students */}
-              <div className="flex items-center gap-2 text-slate-400">
-                {/* <img src="/icons/users.svg" alt="" className="h-4 w-4" /> */}
+              {/* <div className="flex items-center gap-2 text-slate-400">
                 <span>Number of students</span>
               </div>
               <div>
@@ -82,14 +107,14 @@ export default function CreateGroupModal({ open, onClose, onPublish }) {
                   className="h-9 w-40 rounded-xl border border-slate-200 bg-white px-3 text-slate-900 
                             outline-none focus:ring-2 focus:ring-indigo-200"
                 />
-              </div>
+              </div> */}
 
              {/* How to join */}
-            <div className="flex items-center gap-2 text-slate-400">
+            <div className="mt-[-1.5rem] flex items-center gap-2 text-slate-400">
               {/* <img src="/icons/user-add.svg" alt="" className="h-4 w-4" /> */}
               <span>How to join</span>
             </div>
-            <div className="flex items-center gap-6" onClick= { () => console.log(howToJoin)}>
+            <div className="mt-[-1.5rem] flex items-center gap-6">
               <div
               className={`flex cursor-pointer items-center gap-2 w-30 h-10 select-none 
                 ${howToJoin === HOW_TO_JOIN.FREE ? 'text-indigo-600' : 'text-slate-500'}`}
@@ -135,7 +160,7 @@ export default function CreateGroupModal({ open, onClose, onPublish }) {
               </div>
             </div>
           </div>
-          <div className="mt-4 border-t border-slate-200"></div>
+          <div className="mt-4 mb-4 border-t border-slate-200"></div>
             {/* Description Input */}
             <div className="flex flex-col items-start relative">
                 {/* Description Textarea */}

@@ -8,42 +8,25 @@ import axios from "axios";
 import CreateGroupModal from "./createGroup";
 const Roster = () => {
     const navigate = useNavigate();
+    const VITE_GROUPING_API_DOMAIN = import.meta.env.VITE_GROUPING_API_DOMAIN_NAME;
     const [selectedStudentIds, setSelectedStudentIds] = useState([]);
-    const [activeTab, setActiveTab] = useState("Students");
-    const [activeView, setActiveView] = useState("List");
-    const [activeClass, setActiveClass] = useState(0);
+    // const [activeTab, setActiveTab] = useState("Students");
+    // const [activeView, setActiveView] = useState("List");
+    const [activeIndex, setActiveIndex] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
     const [menuOpenIndex, setMenuOpenIndex] = useState(null);
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    // const [isModalOpen, setIsModalOpen] = useState(false);
     const [rightMenuOpenIndex, setRightMenuOpenIndex] = useState(null);
     const [groupDropdownOpen, setGroupDropdownOpen] = useState(false);
     const {user} = useAuth();
     const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
     const userRole = user?.level;
-    const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
-    const groupButtonRef = useRef(null);
+    // const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
+    // const footerOptionRef = useRef(null);
     const params = useParams();
     const courseId = params.courseId;
-    const rosterClassTemplate = {
-            id: 1,
-            title: "[CS01]Computer Science",
-            students: 45,
-            tas: 2,
-            instructor_profile: "/icons/roster/avatar_base.png",
-            instructor_name: "Sylvia Reyes",
-            instructor_role: "Instructor",
-            group_profiles: [
-                "/icons/roster/avatar_base_0.png",
-                "/icons/roster/avatar_base_1.png",
-                "/icons/roster/avatar_base_2.png",
-                "/icons/roster/avatar_base_3.png",
-                "/icons/roster/avatar_base_4.png",
-                "/icons/roster/avatar_base_5.png",
-            ]
-    }
-    const rosterClassList = Array(3).fill(null).map(() => ({...rosterClassTemplate}));
-    const groupNames = rosterClassList.map((_, index) => `Alpha`);
+    const [groupList, setGroupList] = useState([]);
     const toggleStudentSelection = (studentId) => {
         setSelectedStudentIds(prev =>
             prev.includes(studentId)
@@ -53,20 +36,20 @@ const Roster = () => {
     };
     const [courseInfo, setCourseInfo] = useState(null);
     const [rosterStudentList, setRosterStudentList] = useState([]);
-    const rosterStudentListTemplate = [{
-        id: 1,
-        name: "Mia Watson",
-        student_id:8547921,
-        email: "mia@mercure.studio",
-        type: "TAs",
-        profile_image: "/icons/roster/avatar_base.png",
-        progress: 30,
-        progress_color: "#F56565",
-        group: "Alpha",
-        ai_status: "Attention",
-        ai_status_color: "#28A745",
-    }
-    ] 
+    // const rosterStudentListTemplate = [{
+    //     id: 1,
+    //     name: "Mia Watson",
+    //     student_id:8547921,
+    //     email: "mia@mercure.studio",
+    //     type: "TAs",
+    //     profile_image: "/icons/roster/avatar_base.png",
+    //     progress: 30,
+    //     progress_color: "#F56565",
+    //     group: "Alpha",
+    //     ai_status: "Attention",
+    //     ai_status_color: "#28A745",
+    // }
+    // ] 
     const [isOpenModal, setIsOpenModal] = useState(false);
     useEffect(() => {
         fetchInformation();
@@ -75,6 +58,8 @@ const Roster = () => {
     const fetchInformation = async () => {
         fetchCourseInfo();
         fetchStudentList();
+        fetchGroupList();
+        fetchGroupStudentList();
     }
 
     const fetchCourseInfo = async () => {
@@ -85,6 +70,16 @@ const Roster = () => {
         });
         setCourseInfo(response.data.data);
     };
+
+    const fetchGroupList = async () => {
+        const response = await axios.get(`${VITE_GROUPING_API_DOMAIN}/grouping/selectByCourse/${courseId}`, {
+            headers: {
+                "token": user.accessToken
+            }
+        });
+        console.log("groupList", response.data.data);
+        setGroupList(response.data.data);
+    }
 
     const fetchStudentList = async () => {
         const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/learn/selectByCourseId/${courseId}`, {
@@ -109,21 +104,53 @@ const Roster = () => {
         setRosterStudentList(normalizedStudentList);
     }
 
+    const fetchGroupStudentList = async () => {
+        console.log(groupList);
+        // const response = await axios.get(`${VITE_GROUPING_API_DOMAIN}/grouping/selectByCourse/${courseId}`, {
+        //     headers: {
+        //         "token": user.accessToken
+        //     }
+        // });
+        // console.log("groupStudentList", response.data.data);
+    }
+
     
     const studentGroupMenuDropdown = [
         "Exit Group",
         "Invite students"
     ];
     const teacherRosterMenuDropdown =[
-        "Invite students",
+        // "Invite students",
         "Delete Group"
     ];
 
     const rightGroup = [
-        "Upgrade TAs",
-        "Cancel TAs",
+        // "Upgrade TAs",
+        // "Cancel TAs",
         "Remove"
     ];
+
+    const handleGroupSelect = async (groupId) => {
+        console.log(groupId);
+        console.log(selectedStudentIds);
+        const confirm = window.confirm("Are you sure you want to add selected students to this group?");
+        if (!confirm) return;
+        for (const studentId of selectedStudentIds) {
+            const payload = {
+                groupId: groupId,
+                studentId: studentId,
+                assignmentId: -1
+            }
+            const response = await axios.post(`${VITE_GROUPING_API_DOMAIN}/grouping/teacher/addStudent`, payload, {
+                headers: {
+                    "token": user.accessToken
+                }
+            });
+            console.log(response);
+        }
+        // console.log(response);
+        window.location.reload();
+    }
     
     return (
         <div className="w-full">
@@ -160,25 +187,25 @@ const Roster = () => {
                         <img src="/icons/roster/search.png" alt="search" />
                         <input type="text" placeholder="Search" />
                     </div>
-                    <div className={styles.listViewBox}>
+                    {/* <div className={styles.listViewBox}>
                         <div className={`${styles.listView} ${activeView === "List" ? styles.active : ""}`} onClick={() => setActiveView("List")}>
                             <p>Self-grouping</p>
                         </div>
-                        {/* <div className={`${styles.listView} ${activeView === "Group" ? styles.active : ""}`} onClick={() => setActiveView("Group")}>
+                        <div className={`${styles.listView} ${activeView === "Group" ? styles.active : ""}`} onClick={() => setActiveView("Group")}>
                             <p>Random grouping</p>
-                        </div> */}
-                    </div>
+                        </div>
+                    </div> */}
                 </div>
                 <div className={styles.rosterBody}>
                     <div className={styles.rosterBodyList}>
                         <div className={styles.rosterBodyListItems}>
                             {
-                                rosterClassList.map((classItem, index) => (
-                                    <div className={`${styles.rosterBodyListItem} ${activeClass === index ? "active" : ""}`} key={index} onClick={() => setActiveClass(index)}>
+                                groupList.map((classItem, index) => (
+                                    <div className={`${styles.rosterBodyListItem} ${activeIndex === index ? "active" : ""}`} key={index} onClick={() => setActiveIndex(index)}>
                                         <div className="flex items-center justify-between mb-5 relative">
                                             <div className="flex items-center gap-2">
                                                 <div className="w-3 h-3 bg-sky-400 rounded-full" />
-                                                <span className="text-gray-800 font-medium text-lg">Alpha</span>
+                                                <span className="text-gray-800 font-medium text-lg">{classItem.groupName}</span>
                                             </div>
                                             {/* ⋯ Button */}
                                             <div
@@ -195,6 +222,7 @@ const Roster = () => {
                                             <GroupMenu
                                                 group={userRole === "TEACHER" ? teacherRosterMenuDropdown : studentGroupMenuDropdown}
                                                 setMenuOpen={() => setMenuOpenIndex(null)}
+                                                groupId={classItem.id}
                                             />
                                             )}
 
@@ -211,11 +239,11 @@ const Roster = () => {
                                             </div>
                                         </div>
                                         <div className={styles.rosterBodyListItemFooter}>
-                                            <div className={styles.groupProfiles}>
+                                            {/* <div className={styles.groupProfiles}>
                                                 {classItem.group_profiles.map((profile, index) => (
                                                         <img src={profile} alt="profile" key={index} />
                                                 ))}
-                                            </div>
+                                            </div> */}
                                         </div>
                                         
                                     </div>
@@ -437,38 +465,38 @@ const Roster = () => {
             <button onClick={() => setGroupDropdownOpen(prev => !prev)}  className={`flex items-center space-x-2 px-4 mr-1 py-2 rounded-lg text-gray-800 text-[14px] cursor-pointer ${
     groupDropdownOpen ? 'bg-[#E2E8F0]' : 'hover:bg-gray-100'
   }`}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12.3337 13H9.66699" stroke="#2D3748" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M11 14.3327V11.666" stroke="#2D3748" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M8.10673 7.24732C8.04006 7.24065 7.96006 7.24065 7.88673 7.24732C6.30006 7.19398 5.04006 5.89398 5.04006 4.29398C5.0334 2.66065 6.36006 1.33398 7.9934 1.33398C9.62673 1.33398 10.9534 2.66065 10.9534 4.29398C10.9534 5.89398 9.68673 7.19398 8.10673 7.24732Z" stroke="#2D3748" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M7.99336 14.5404C6.78003 14.5404 5.57336 14.2338 4.65336 13.6204C3.04003 12.5404 3.04003 10.7804 4.65336 9.70711C6.48669 8.48044 9.49336 8.48044 11.3267 9.70711" stroke="#2D3748" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12.3337 13H9.66699" stroke="#2D3748" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M11 14.3327V11.666" stroke="#2D3748" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8.10673 7.24732C8.04006 7.24065 7.96006 7.24065 7.88673 7.24732C6.30006 7.19398 5.04006 5.89398 5.04006 4.29398C5.0334 2.66065 6.36006 1.33398 7.9934 1.33398C9.62673 1.33398 10.9534 2.66065 10.9534 4.29398C10.9534 5.89398 9.68673 7.19398 8.10673 7.24732Z" stroke="#2D3748" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M7.99336 14.5404C6.78003 14.5404 5.57336 14.2338 4.65336 13.6204C3.04003 12.5404 3.04003 10.7804 4.65336 9.70711C6.48669 8.48044 9.49336 8.48044 11.3267 9.70711" stroke="#2D3748" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
 
-            <span>Add to Group</span>
+                <span>Add to Group</span>
             </button>
             {groupDropdownOpen && (
       <div className="absolute z-50 bg-white border-1 pt-[6px] pb-[6px] pl-[6px] border-[#E2E8F0] rounded-[16px] bottom-[62px] shadow-lg w-35 ml-33 max-h-60 overflow-y-auto">
         
-        {groupNames.map((groupName, index) => (
+        {groupList.map((group, index) => (
           <div
             key={index}
-            onClick={() => handleGroupSelect(index)} // You can use index to identify group
+            onClick={() => handleGroupSelect(group.id)} // You can use index to identify group
             className="px-4 py-2 hover:bg-gray-100 cursor-pointer"
           >
             <div className="flex items-center gap-2">
-  <div
-    className="w-3 h-3 rounded-full bg-[#22CCEE]"
-    
-  />
-  <span className="text-[#2D3748] text-[14px]">{groupName}</span>
-</div>
-          </div>
+        <div
+            className="w-3 h-3 rounded-full bg-[#22CCEE]"
+            
+        />
+        <span className="text-[#2D3748] text-[14px]">{group.groupName}</span>
+        </div>
+                </div>
         ))}
       </div>
     )}
 
             {/* <button onClick={() => setIsModalOpen(true)}  className={`flex items-center space-x-2 px-4 py-2 rounded-lg ${ */}
-            <button className={`flex items-center space-x-2 px-4 py-2 rounded-lg ${ isModalOpen ? "bg-[#E2E8F0]" : "hover:bg-gray-100"} 
+            {/* <button className={`flex items-center space-x-2 px-4 py-2 rounded-lg ${ isModalOpen ? "bg-[#E2E8F0]" : "hover:bg-gray-100"} 
             text-[14px] mr-1 cursor-pointer`}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M1.33301 5.66732C1.33301 3.33398 2.66634 2.33398 4.66634 2.33398H11.333C13.333 2.33398 14.6663 3.33398 14.6663 5.66732V10.334C14.6663 12.6673 13.333 13.6673 11.333 13.6673H4.66634" stroke="#2D3748" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
@@ -478,7 +506,7 @@ const Roster = () => {
             </svg>
 
             <span>Send Message</span>
-            </button>
+            </button> */}
             
 
             <button className="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 cursor-pointer text-[14px]">
@@ -495,7 +523,7 @@ const Roster = () => {
         </div>
         )}
         {/* <SendMessageModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} /> */}
-        <CreateGroupModal open={isCreateGroupModalOpen} onClose={() => setIsCreateGroupModalOpen(false)} />
+        <CreateGroupModal open={isCreateGroupModalOpen} onClose={() => setIsCreateGroupModalOpen(false)} courseId={courseId} />
         </div>
     )
 }
