@@ -109,9 +109,9 @@ const AssignmentModal = ({
                 return x === 'file' || fileTypeList.includes(x);
             };
 
-            let filesToPreview = [];
-
             if (user?.level === 'STUDENT') {
+
+                let filesToPreview = [];
                 const submissions = await getAssignmentSubmission(
                     initialDetails.id,
                     user.id,
@@ -129,7 +129,6 @@ const AssignmentModal = ({
                 if (latest?.id) {
                     const raw = await getContentsBySubmissionId(latest.id, user.accessToken);
                     const normalized = await normalizeCourseContentItems(raw, user.accessToken);
-
                     filesToPreview = (normalized || [])
                         .filter((b) => isFileLike(b?.type))
                         .map((b, i) => ({
@@ -148,31 +147,23 @@ const AssignmentModal = ({
                     },
                 });
             } else {
-                filesToPreview = (initialDetails?.contents || [])
-                    .filter((b) => isFileLike(b?.type))
-                    .map((b, i) => ({
-                        id: b.id ?? `f${i}`,
-                        name: b.name || `file-${i + 1}`,
-                        content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
-                        mime: b.mime || '',
-                        type: b.type || 'file',
-                    }));
-
                 navigate(
                     `/course/${courseId}/assignment/${initialDetails.id}/submission/teacher`,
                     {
                         state: {
                             title: initialDetails?.title || 'Assignment',
-                            files: filesToPreview,
+
                         },
                     }
                 );
             }
+
         } catch (err) {
             console.error('open detail failed:', err);
             alert('Failed to open detail.');
         }
     };
+
 
     const handleSubmitOrResubmit = () => {
         onOpenStudent?.();

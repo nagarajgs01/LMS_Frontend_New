@@ -3,10 +3,17 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useAuth } from "../../../../contexts/AuthContext";
 import AssignmentModalStudent from "./assignmentModuleStudent";
 
+import {
+    getAssignmentSubmission,
+    getContentsBySubmissionId,
+    selectAllSubmissions,
+    getAssignmentById,
+} from "./assignment_submission_CRUD_utils";
+import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
+
 function pdfBlobFromBytes(bytes) {
     return new Blob([bytes], { type: "application/pdf" });
 }
-
 async function toPdfBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
@@ -122,6 +129,13 @@ const looksLikePdf = (f) => {
     return name.endsWith(".pdf") || mime.includes("application/pdf");
 };
 
+function toBool(v) {
+    if (typeof v === "boolean") return v;
+    if (typeof v === "number") return v === 1;
+    if (typeof v === "string") return ["true", "1", "yes", "y", "on"].includes(v.toLowerCase());
+    return false;
+}
+
 const AssignmentSubmissionDetail = () => {
     const navigate = useNavigate();
     const { courseId, assignmentId } = useParams();
@@ -133,16 +147,53 @@ const AssignmentSubmissionDetail = () => {
 
     const incoming = Array.isArray(location.state?.files) ? location.state.files : [];
 
+    const [autoFiles, setAutoFiles] = useState([]);
+    useEffect(() => {
+        if (incoming.length || !user?.id) return;
+        (async () => {
+            try {
+                const list = await getAssignmentSubmission(Number(assignmentId), user.id, user.accessToken);
+                const latest =
+                    (Array.isArray(list) ? [...list] : [])
+                        .sort(
+                            (a, b) =>
+                                new Date(a.updatedAt || a.createdAt || 0) -
+                                new Date(b.updatedAt || b.createdAt || 0)
+                        )
+                        .pop() || null;
+                if (!latest?.id) {
+                    setAutoFiles([]);
+                    return;
+                }
+                const raw = await getContentsBySubmissionId(latest.id, user.accessToken);
+                const normalized = await normalizeCourseContentItems(raw, user.accessToken);
+                const filesToPreview = (normalized || [])
+                    .filter((b) => (b?.type || "").toLowerCase() === "file")
+                    .map((b, i) => ({
+                        id: b.id ?? `f${i}`,
+                        name: b.name || `file-${i + 1}`,
+                        content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
+                        mime: b.mime || "",
+                        type: "file",
+                    }));
+                setAutoFiles(filesToPreview);
+            } catch (e) {
+                console.warn("auto load latest submission failed:", e);
+                setAutoFiles([]);
+            }
+        })();
+    }, [incoming.length, assignmentId, user?.id, user?.accessToken]);
+
     const files = useMemo(() => {
-        if (!incoming.length) return [];
-        return incoming.map((b, i) => ({
+        const src = incoming.length ? incoming : autoFiles;
+        return (src || []).map((b, i) => ({
             id: b.id ?? `f${i}`,
             name: b.name || `file-${i + 1}`,
             content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
             mime: b.mime || "",
             type: b.type || "file",
         }));
-    }, [incoming]);
+    }, [incoming, autoFiles]);
 
     const [menuOpen, setMenuOpen] = useState(false);
     const [selIdx, setSelIdx] = useState(0);
@@ -150,6 +201,88 @@ const AssignmentSubmissionDetail = () => {
 
     const [previewUrl, setPreviewUrl] = useState("");
     const [downloadUrl, setDownloadUrl] = useState("");
+
+    const [gradePublished, setGradePublished] = useState(false);
+    const [myGrade, setMyGrade] = useState(null);
+    const [maxGrade, setMaxGrade] = useState(null);
+
+    useEffect(() => {
+        if (!user?.id || !assignmentId) return;
+        (async () => {
+            try {
+                const a = await getAssignmentById(Number(assignmentId), user.accessToken);
+                console.log("[Student] assignment raw:", a);
+                console.log(
+                    "[Student] assignment.gradePublish raw =", a?.gradePublish,
+                    "parsed =", toBool(a?.gradePublish)
+                );
+
+                setIsPublished(toBool(a?.gradePublish));
+                if (typeof a?.highestGrade === "number") setMaxPoints(a.highestGrade);
+
+                const list = await selectAllSubmissions(
+                    { assignmentId: Number(assignmentId), final: true },
+                    user.accessToken
+                );
+                console.log("[Student] selectAll(final) len =", Array.isArray(list) ? list.length : 0);
+                const mine = Array.isArray(list)
+                    ? list.find((x) => Number(x.studentId) === Number(user.id))
+                    : null;
+                console.log("[Student] my submission =", mine);
+
+                if (toBool(a?.gradePublish) && typeof mine?.grade === "number") {
+                    setMyGrade(mine.grade);
+                } else {
+                    setMyGrade(null);
+                }
+            } catch (e) {
+                console.warn("student detail load failed:", e);
+                setIsPublished(false);
+                setMyGrade(null);
+            }
+        })();
+    }, [assignmentId, user?.id, user?.accessToken]);
+
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            if (!assignmentId || !user?.id) return;
+
+            const meta = await getAssignmentById(Number(assignmentId), user?.accessToken);
+            console.log("[Student] assignment meta:", meta);
+
+            const published =
+                meta?.gradePublish === true ||
+                meta?.gradePublish === 1 ||
+                meta?.gradePublish === "true";
+            if (!cancelled) {
+                setGradePublished(!!published);
+                setMaxGrade(
+                    typeof meta?.highestGrade === "number" ? meta.highestGrade : meta?.highestGrade ?? null
+                );
+            }
+
+            if (published) {
+                const list = await selectAllSubmissions(
+                    { assignmentId: Number(assignmentId), final: true },
+                    user?.accessToken
+                );
+                console.log("[Student] selectAll(final) len =", list?.length);
+                const mine = Array.isArray(list)
+                    ? list.find(r => Number(r.studentId) === Number(user.id))
+                    : null;
+                console.log("[Student] my submission =", mine);
+                if (!cancelled) {
+                    setMyGrade(typeof mine?.grade === "number" ? mine.grade : null);
+                }
+            } else {
+                if (!cancelled) setMyGrade(null);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [assignmentId, user?.id, user?.accessToken]);
+
 
     useEffect(() => {
         let alive = true;
@@ -181,7 +314,6 @@ const AssignmentSubmissionDetail = () => {
 
     const [hasSubmitted, setHasSubmitted] = useState(false);
     const [showStudentModal, setShowStudentModal] = useState(false);
-
     useEffect(() => {
         if (user?.level !== "STUDENT" || !assignmentId) {
             setHasSubmitted(false);
@@ -189,15 +321,9 @@ const AssignmentSubmissionDetail = () => {
         }
         (async () => {
             try {
-                const mod = await import("./assignment_submission_CRUD_utils");
-                const list = await mod.getAssignmentSubmission(
-                    Number(assignmentId),
-                    user.id,
-                    user.accessToken
-                );
+                const list = await getAssignmentSubmission(Number(assignmentId), user.id, user.accessToken);
                 setHasSubmitted(Array.isArray(list) && list.length > 0);
-            } catch (e) {
-                console.warn("check submission failed:", e);
+            } catch {
                 setHasSubmitted(false);
             }
         })();
@@ -308,9 +434,13 @@ const AssignmentSubmissionDetail = () => {
                 <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
                     <div className="flex items-start justify-between mb-2">
                         <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">
-                            Ungraded
+                        <span
+                            className={`text-[11px] px-2 py-0.5 rounded-full ${gradePublished ? "bg-green-200 text-green-800" : "bg-gray-200 text-gray-700"
+                                }`}
+                        >
+                            {gradePublished ? "Graded" : "Ungraded"}
                         </span>
+
                     </div>
 
                     <div className="text-sm text-gray-700 space-y-4 mt-4">
@@ -320,8 +450,15 @@ const AssignmentSubmissionDetail = () => {
                         </div>
                         <div>
                             <div className="font-medium">Total Points</div>
-                            <div>- / 16 pts</div>
+                            <div>
+                                {gradePublished
+                                    ? (myGrade != null
+                                        ? `${myGrade} / ${maxGrade ?? "-"} pts`
+                                        : `- / ${maxGrade ?? "-"} pts`)
+                                    : "-"}
+                            </div>
                         </div>
+
                     </div>
                 </aside>
             </div>
