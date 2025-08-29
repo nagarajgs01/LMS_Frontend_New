@@ -60,7 +60,6 @@ const Roster = () => {
         await fetchCourseInfo();
         const studentList = await fetchStudentList();
         const {groupInfoList, groupedStudentList} = await fetchGroupList();
-        console.log(groupedStudentList);
         const updatedStudentList = studentList.map(student => {
             // find match by id
             const match = groupedStudentList.find(
@@ -74,8 +73,14 @@ const Roster = () => {
             return { ...student, group: "None" }; // unchanged if not in groupedStudentList
           });
           setGroupList(groupInfoList);
-          setRosterStudentList(updatedStudentList);
           setInitialRosterStudentList(updatedStudentList);
+          if (activeIndex === null) {
+            setRosterStudentList(updatedStudentList);
+          } else {
+            const activeGroupName = groupList[activeIndex].groupName;
+            setRosterStudentList(updatedStudentList.filter(student => student.group === activeGroupName));
+          }
+          
     }
 
     const fetchCourseInfo = async () => {
@@ -191,8 +196,35 @@ const Roster = () => {
         fetchInformation();
         setGroupDropdownOpen(false);
         setSelectedStudentIds([]);
+        if (groupList[activeIndex]) {
+            const activeGroupName = groupList[activeIndex].groupName;
+
+            setRosterStudentList(
+                initialRosterStudentList.filter(student => student.group === activeGroupName)
+            );
+        }
     }
-    
+
+    const handleDelete = async () => {
+        const confirm = window.confirm("Are you sure you want to delete students from this group?");
+        if (!confirm) return;
+        for (const studentId of selectedStudentIds) {
+            const payload = {
+                groupId: parseInt(groupList[activeIndex].id),
+                studentId: parseInt(studentId),
+                assignmentId: -1
+            }
+            const response = await axios.delete(`${VITE_GROUPING_API_DOMAIN}/grouping/teacher/deleteStudent`, {
+                headers: {
+                    "token": user.accessToken
+                },
+                data: payload
+            });
+        }
+        fetchInformation();
+        setGroupDropdownOpen(false);
+        setSelectedStudentIds([]);
+    }
     return (
         <div className="w-full">
             <div className="w-full flex items-center justify-between px-6 py-3">
@@ -563,7 +595,9 @@ const Roster = () => {
             </button> */}
             
             {activeIndex !== null && (
-            <button className="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 cursor-pointer text-[14px]">
+            <button className="flex items-center space-x-2 px-4 py-2 rounded-lg hover:bg-gray-100 cursor-pointer text-[14px]"
+                onClick={() => handleDelete()}
+            >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M14 3.98763C11.78 3.76763 9.54667 3.6543 7.32 3.6543C6 3.6543 4.68 3.72096 3.36 3.8543L2 3.98763" stroke="#2D3748" />
             <path d="M5.66699 3.31398L5.81366 2.44065C5.92033 1.80732 6.00033 1.33398 7.12699 1.33398H8.87366C10.0003 1.33398 10.087 1.83398 10.187 2.44732L10.3337 3.31398" stroke="#2D3748" />
