@@ -31,7 +31,6 @@ export const getContentsBySubmissionId = async (submissionId, token) => {
         'token': token,
         'X-Timezone': getBrowserTimeZone(),
       }
-<<<<<<< HEAD
       const responseData = response.data.data;
       return responseData;
     } catch (error) {
@@ -56,12 +55,6 @@ export const getContentsBySubmissionId = async (submissionId, token) => {
       return responseData;
     } catch (error) {
       console.error("Error fetching assignment submission:", error);
-=======
-    });
-    if (response.data.code !== "200") {
-      alert("Error fetching contents by submission id");
-      return;
->>>>>>> origin/temp-grading
     }
     const responseData = response.data.data;
     return responseData;
