@@ -175,7 +175,7 @@ export const addAssignmentSubmission = async (submission, userId, assignmentId, 
 
 
 const ASSIGN_BASE = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
-
+const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Los_Angeles";
 
 export async function selectAllSubmissions(query = {}, token) {
   try {
