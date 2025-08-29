@@ -101,6 +101,44 @@ const formatToDateTimeString = (input) => {
       for (const assignment of assignments) {
         if (!assignment.status || (assignment.status !== "D" && assignment.status !== "L")) {
           if (assignment.status === "E") {
+            const { dueTime, type, title, contents } = assignment;
+            const due = formatToDateTimeString(dueTime);
+            const start = formatToDateTimeString(new Date());
+
+            const payload = {
+                id: assignment.id,
+                allowedSubmissionTimes: 3,
+                averageGrade: 50,
+                courseId,
+                courseContentId,
+                criteria: type,
+                description: "",
+                due,
+                gradePublish: 3,
+                groupMode: "",
+                groupSize: 1,
+                highestGrade: 100,
+                lowestGrade: 80,
+                start,
+                submissionNum: 5,
+                title,
+                userId
+            };
+
+            const response = await axios.put(
+                `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/update`,
+                payload,
+                {
+                headers: {
+                    token,
+                    'X-Timezone': getBrowserTimeZone(),
+                } 
+                }
+            );
+            if (response.data.code !== "200") {
+                console.error("❌ Failed to add assignment:", title, response.data);
+                continue; 
+            }
             await handleAssignmentContentUpload(courseId, assignment.id, assignment.contents, userId, token);
           } else {
             const { dueTime, type, title, contents } = assignment;

@@ -32,36 +32,32 @@ export const getContentsBySubmissionId = async (submissionId, token) => {
         'X-Timezone': getBrowserTimeZone(),
       }
     });
-    if (response.data.code !== "200") {
-      alert("Error fetching contents by submission id");
-      return;
-    }
     const responseData = response.data.data;
     return responseData;
-  } catch (error) {
-    console.error("Error fetching contents by submission id:", error);
+    } catch (error) {
+      console.error("Error fetching contents by submission id:", error);
+    }
   }
-}
-
-export const getAssignmentSubmission = async (assignmentId, userId, token) => {
-  try {
-    const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&userId=${userId}`, {
-      headers: {
-        'token': token,
-        'X-Timezone': getBrowserTimeZone(),
+  
+  
+  export const getAssignmentSubmission = async (assignmentId, userId, token) => {
+    try {
+      const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&studentId=${userId}`, {
+        headers: {
+          'token': token,
+          'X-Timezone': getBrowserTimeZone(),
+        }
+      });
+      if (response.data.code !== "200") {
+        alert("Error fetching assignment submission");
+        return;
       }
-    });
-    if (response.data.code !== "200") {
-      alert("Error fetching assignment submission");
-      return;
+      const responseData = response.data.data;
+      return responseData;
+    } catch (error) {
+      console.error("Error fetching assignment submission:", error);
     }
-    const responseData = response.data.data;
-    //   console.log("responseData", responseData);
-    return responseData;
-  } catch (error) {
-    console.error("Error fetching assignment submission:", error);
   }
-}
 
 // handle upload course details content
 export const handleAssignmentSubmissionContentUpload = async (courseId, assignmentSubmissionId, contents, userId, token) => {
