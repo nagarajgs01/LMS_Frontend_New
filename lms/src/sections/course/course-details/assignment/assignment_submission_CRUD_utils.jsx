@@ -9,33 +9,29 @@ export const ASSIGNMENT_TYPES = [
 ];
 
 function formatDateForApi(date = new Date()) {
-    const pad = (n) => String(n).padStart(2, "0");
-  
-    const year = date.getFullYear();
-    const month = pad(date.getMonth() + 1); // months are 0-based
-    const day = pad(date.getDate());
-    const hours = pad(date.getHours());
-    const minutes = pad(date.getMinutes());
-    const seconds = pad(date.getSeconds());
-  
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-  }
+  const pad = (n) => String(n).padStart(2, "0");
+
+  const year = date.getFullYear();
+  const month = pad(date.getMonth() + 1); // months are 0-based
+  const day = pad(date.getDate());
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  const seconds = pad(date.getSeconds());
+
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
 
 
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 
 export const getContentsBySubmissionId = async (submissionId, token) => {
-    try {
-      const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/selectBySubmissionId/${submissionId}`, {
-        headers: {
-          'token': token,
-          'X-Timezone': getBrowserTimeZone(),
-        }
-      });
-      if (response.data.code !== "200") {
-        alert("Error fetching contents by submission id");
-        return;
+  try {
+    const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/selectBySubmissionId/${submissionId}`, {
+      headers: {
+        'token': token,
+        'X-Timezone': getBrowserTimeZone(),
       }
+<<<<<<< HEAD
       const responseData = response.data.data;
       return responseData;
     } catch (error) {
@@ -60,13 +56,44 @@ export const getContentsBySubmissionId = async (submissionId, token) => {
       return responseData;
     } catch (error) {
       console.error("Error fetching assignment submission:", error);
+=======
+    });
+    if (response.data.code !== "200") {
+      alert("Error fetching contents by submission id");
+      return;
+>>>>>>> origin/temp-grading
     }
+    const responseData = response.data.data;
+    return responseData;
+  } catch (error) {
+    console.error("Error fetching contents by submission id:", error);
   }
+}
 
-  // handle upload course details content
+export const getAssignmentSubmission = async (assignmentId, userId, token) => {
+  try {
+    const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&userId=${userId}`, {
+      headers: {
+        'token': token,
+        'X-Timezone': getBrowserTimeZone(),
+      }
+    });
+    if (response.data.code !== "200") {
+      alert("Error fetching assignment submission");
+      return;
+    }
+    const responseData = response.data.data;
+    //   console.log("responseData", responseData);
+    return responseData;
+  } catch (error) {
+    console.error("Error fetching assignment submission:", error);
+  }
+}
+
+// handle upload course details content
 export const handleAssignmentSubmissionContentUpload = async (courseId, assignmentSubmissionId, contents, userId, token) => {
   contents.forEach(async (block, index) => {
-    if (["image", "video", "file"].includes(block.type) || ASSIGNMENT_TYPES.includes(block.type))  {
+    if (["image", "video", "file"].includes(block.type) || ASSIGNMENT_TYPES.includes(block.type)) {
       // file upload 
       const formData = new FormData();
       formData.append("file", block.content);
@@ -128,48 +155,155 @@ export const handleAssignmentSubmissionContentUpload = async (courseId, assignme
   });
 };
 
-  export const deleteAssignmentSubmission = async (submissionId, token) => {
-    try {
-      const response = await axios.delete(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/delete/${submissionId}`, {
-        headers: {
-          'token': token,
-          'X-Timezone': getBrowserTimeZone(),
-        }
-      });
-      if (response.data.code !== "200") {
-        alert("Error deleting assignment submission");
-        return;
+export const deleteAssignmentSubmission = async (submissionId, token) => {
+  try {
+    const response = await axios.delete(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/delete/${submissionId}`, {
+      headers: {
+        'token': token,
+        'X-Timezone': getBrowserTimeZone(),
       }
-      return response.data.data;
-    } catch (error) {
-      console.error("Error deleting assignment submission:", error);
+    });
+    if (response.data.code !== "200") {
+      alert("Error deleting assignment submission");
+      return;
     }
+    return response.data.data;
+  } catch (error) {
+    console.error("Error deleting assignment submission:", error);
   }
+}
 
-  export const addAssignmentSubmission = async (submission, userId, assignmentId, token) => {
-    try {
+export const addAssignmentSubmission = async (submission, userId, assignmentId, token) => {
+  try {
     const payload = {
-        assignmentId,         // shorthand for assignmentId: assignmentId
-        studentId: userId,
-        date: formatDateForApi(), // include if your API expects it
-        status: "submit",
-        grade: 0,
-        comment: "",
-        final: true,
+      assignmentId,
+      studentId: userId,
+      date: formatDateForApi(),
+      status: "submit",
+      grade: 0,
+      comment: "",
+      final: true,
     };
-      const response = await axios.post(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/add`, payload, {
-        headers: {
-          'token': token,
-          'X-Timezone': getBrowserTimeZone(),
-        }
-      });
-      if (response.data.code !== "200") {
-        alert("Error creating assignment submission");
-        return;
+    const response = await axios.post(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/add`, payload, {
+      headers: {
+        'token': token,
+        'X-Timezone': getBrowserTimeZone(),
       }
-      return response.data.data;
-    } catch (error) {
-      console.error("Error creating assignment submission:", error);
+    });
+    if (response.data.code !== "200") {
+      alert("Error creating assignment submission");
+      return;
     }
+    return response.data.data;
+  } catch (error) {
+    console.error("Error creating assignment submission:", error);
   }
-  
+}
+
+
+const ASSIGN_BASE = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
+
+
+export async function selectAllSubmissions(query = {}, token) {
+  try {
+    const res = await axios.get(
+      `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll`,
+      {
+        params: query,
+        headers: {
+          token,
+          "X-Timezone": getBrowserTimeZone(),
+        },
+      }
+    );
+    console.log(
+      "[selectAll] URL",
+      `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll`,
+      "params:",
+      query,
+      "status:",
+      res.status,
+      "data:",
+      res.data
+    );
+
+    if (res.data?.code !== "200") {
+      throw new Error(res.data?.msg || "selectAll failed");
+    }
+    return res.data?.data ?? [];
+  } catch (err) {
+    console.error("selectAllSubmissions error:", err);
+    return [];
+  }
+}
+
+export async function updateSubmissionGrade(payload, token) {
+  // {
+  //   id: submissionId,
+  //   assignmentId, studentId, graderId,
+  //   status: "graded",
+  //   grade: 88,
+  //   comment: "",
+  //   final: true
+  // }
+  try {
+    const res = await axios.put(
+      `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/updateGrade`,
+      payload,
+      {
+        headers: {
+          token,
+          "X-Timezone": getBrowserTimeZone(),
+        },
+      }
+    );
+    console.log("[updateGrade] payload:", payload, "status:", res.status, "data:", res.data);
+    if (res.data?.code !== "200") {
+      throw new Error(res.data?.msg || "updateGrade failed");
+    }
+    return res.data?.data ?? {};
+  } catch (err) {
+    console.error("updateSubmissionGrade error:", err);
+    throw err;
+  }
+}
+
+export async function getAssignmentById(assignmentId, token) {
+  try {
+    if (!assignmentId) throw new Error("assignmentId missing");
+    const url = `${ASSIGN_BASE}/assignment/select/${assignmentId}`;
+    console.log(`[assignment/select/${assignmentId}] URL:`, url);
+    const res = await axios.get(url, {
+      headers: {
+        token,
+        "X-Timezone": getBrowserTimeZone(),
+      },
+    });
+    console.log("[assignment/select] status:", res.status, "data:", res.data);
+    if (res?.data?.code !== "200") return null;
+    return res.data?.data ?? null;
+  } catch (e) {
+    console.error("[assignment/select/{id}] failed:", e);
+    return null;
+  }
+}
+
+export async function updateAssignmentPublish(assignmentId, publish, token) {
+  try {
+    const url = `${ASSIGN_BASE}/assignment/update`;
+    const payload = { id: Number(assignmentId), gradePublish: !!publish };
+    console.log("[assignment/update] payload:", payload);
+    const res = await axios.put(url, payload, {
+      headers: {
+        token,
+        "X-Timezone": getBrowserTimeZone(),
+      },
+    });
+    console.log("[assignment/update] status:", res.status, "data:", res.data);
+    if (res?.data?.code !== "200") throw new Error("assignment/update failed");
+    return res.data?.data ?? null;
+  } catch (e) {
+    console.error("[assignment/update] failed:", e);
+    throw e;
+  }
+}

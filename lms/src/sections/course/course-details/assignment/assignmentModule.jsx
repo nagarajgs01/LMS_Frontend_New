@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './modal.module.scss';
 import BlockEditor from '../course-contentModal/BlockEditor';
-import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
+import { getBadgeColor, ASSIGNMENT_TYPES } from '../../add-content/assignment/assignment_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { getAssignmentSubmission } from './assignment_submission_CRUD_utils';
-import { ASSIGNMENT_TYPES } from '../../add-content/assignment/assignment_CRUD_utils';
+
+import {
+    getAssignmentSubmission,
+    getContentsBySubmissionId,
+} from './assignment_submission_CRUD_utils';
+import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 
 const AssignmentModal = ({
     isOpen,
@@ -15,21 +19,22 @@ const AssignmentModal = ({
     isCourseInfo,
     isViewMode,
     courseId,
-    onOpenStudent, //open submission popup
+    onOpenStudent,
 }) => {
     const navigate = useNavigate();
     const { user } = useAuth();
 
-    const [details, setDetails] = useState(initialDetails);
+    const [details, setDetails] = useState(initialDetails || { title: '', contents: [] });
     const [savedBlocks, setSavedBlocks] = useState(
-        initialDetails?.contents?.length > 0 ? initialDetails.contents : null
+        initialDetails?.contents?.length ? initialDetails.contents : null
     );
     const [hasSubmitted, setHasSubmitted] = useState(false);
 
     useEffect(() => {
         if (!isOpen) return;
-        setDetails(initialDetails);
-        setSavedBlocks(initialDetails?.contents?.length > 0 ? initialDetails.contents : null);
+
+        setDetails(initialDetails || { title: '', contents: [] });
+        setSavedBlocks(initialDetails?.contents?.length ? initialDetails.contents : null);
 
         if (user?.level === 'STUDENT' && initialDetails?.id) {
             (async () => {
@@ -53,56 +58,40 @@ const AssignmentModal = ({
     const blockEditorRef = useRef(null);
     const modalContentRef = useRef(null);
 
-    const handleChange = (field, value) => {
-        setDetails(prev => ({ ...prev, [field]: value }));
-    };
-
-    const formatDate = (dateStr) => {
-        if (!dateStr) return 'No due time';
-        const d = new Date(dateStr);
-        return d.toLocaleString('en-US', {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-            hour12: true
-        });
-    };
+    const handleChange = (field, value) =>
+        setDetails((prev) => ({ ...prev, [field]: value }));
 
     const handleSave = () => {
-        const blocks = blockEditorRef.current.getBlocks();
+        const blocks = blockEditorRef.current?.getBlocks?.() ?? [];
         setSavedBlocks(blocks);
-        const updatedDetails = { ...details, contents: blocks };
-        onSave(updatedDetails);
-        onClose();
+        const updated = { ...details, contents: blocks };
+        onSave?.(updated);
+        onClose?.();
     };
 
-    const handleClose = () => onClose();
+    const handleClose = () => onClose?.();
 
     const handleDownloadAll = () => {
-        const files = (savedBlocks ?? details?.contents ?? []).filter(b => {
+        const fileTypeList = ASSIGNMENT_TYPES.map((x) => (x || '').toLowerCase());
+        const files = (savedBlocks ?? []).filter((b) => {
             const t = (b?.type || '').toLowerCase();
-            const name = b?.name || '';
-            const mime = (b?.mime || '').toLowerCase();
-            return (
-                t === 'file' ||
-                ASSIGNMENT_TYPES.includes(b.type) ||
-                mime === 'application/pdf' ||
-                /\.pdf$/i.test(name)
-            );
+            return t === 'file' || fileTypeList.includes(t);
         });
 
         if (!files.length) {
-            alert('No files to download yet.');
+            alert('No files to download.');
             return;
         }
 
-        files.forEach(f => {
-            const name = f.name || 'file.pdf';
-            const blob = f.content instanceof Blob
-                ? f.content
-                : new Blob([`placeholder for ${name}`], { type: 'application/octet-stream' });
+        files.forEach((f) => {
+            const name = f.name || 'file';
+            const blob =
+                f.content instanceof Blob
+                    ? f.content
+                    : new Blob([`placeholder for ${name}`], {
+                        type: 'application/octet-stream',
+                    });
+
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -112,30 +101,72 @@ const AssignmentModal = ({
         });
     };
 
-    const handleDetail = () => {
-        const blocks = (savedBlocks ?? details?.contents ?? initialDetails?.contents ?? []);
-        const files = blocks.filter(b => {
-            const t = (b?.type || '').toLowerCase();
-            const name = b?.name || '';
-            const mime = (b?.mime || '').toLowerCase();
-            return (
-                t === 'file' ||
-                ASSIGNMENT_TYPES.includes(b.type) ||
-                mime === 'application/pdf' ||
-                /\.pdf$/i.test(name)
-            );
-        });
+    const handleDetail = async () => {
+        try {
+            const fileTypeList = ASSIGNMENT_TYPES.map((x) => (x || '').toLowerCase());
+            const isFileLike = (t = '') => {
+                const x = (t || '').toLowerCase();
+                return x === 'file' || fileTypeList.includes(x);
+            };
 
-        navigate(`/course/${courseId}/assignment/${initialDetails?.id ?? details?.id}/submission`, {
-            state: {
-                title: details?.title ?? initialDetails?.title ?? 'Assignment',
-                files,
-            },
-        });
+            if (user?.level === 'STUDENT') {
+
+                let filesToPreview = [];
+                const submissions = await getAssignmentSubmission(
+                    initialDetails.id,
+                    user.id,
+                    user.accessToken
+                );
+                const latest =
+                    (Array.isArray(submissions) ? [...submissions] : [])
+                        .sort(
+                            (a, b) =>
+                                new Date(a.updatedAt || a.createdAt || 0) -
+                                new Date(b.updatedAt || b.createdAt || 0)
+                        )
+                        .pop() || null;
+
+                if (latest?.id) {
+                    const raw = await getContentsBySubmissionId(latest.id, user.accessToken);
+                    const normalized = await normalizeCourseContentItems(raw, user.accessToken);
+                    filesToPreview = (normalized || [])
+                        .filter((b) => isFileLike(b?.type))
+                        .map((b, i) => ({
+                            id: b.id ?? `f${i}`,
+                            name: b.name || `file-${i + 1}`,
+                            content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
+                            mime: b.mime || '',
+                            type: b.type || 'file',
+                        }));
+                }
+
+                navigate(`/course/${courseId}/assignment/${initialDetails.id}/submission`, {
+                    state: {
+                        title: initialDetails?.title || 'Assignment',
+                        files: filesToPreview,
+                    },
+                });
+            } else {
+                navigate(
+                    `/course/${courseId}/assignment/${initialDetails.id}/submission/teacher`,
+                    {
+                        state: {
+                            title: initialDetails?.title || 'Assignment',
+
+                        },
+                    }
+                );
+            }
+
+        } catch (err) {
+            console.error('open detail failed:', err);
+            alert('Failed to open detail.');
+        }
     };
 
+
     const handleSubmitOrResubmit = () => {
-        if (typeof onOpenStudent === 'function') onOpenStudent();
+        onOpenStudent?.();
     };
 
     if (!isOpen) return null;
@@ -145,11 +176,13 @@ const AssignmentModal = ({
             <div
                 className={styles.modalContent}
                 ref={modalContentRef}
-                onClick={e => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
             >
                 <div className={styles.modalHeader}>
-                    <h2>{isCourseInfo ? "All Assignments" : "Weekly Assignments"}</h2>
-                    <button onClick={handleClose} className={styles.closeButton}>×</button>
+                    <h2>{isCourseInfo ? 'All Assignments' : 'Weekly Assignments'}</h2>
+                    <button onClick={handleClose} className={styles.closeButton}>
+                        ×
+                    </button>
                 </div>
 
                 <div className={styles.modalBody}>
@@ -163,8 +196,8 @@ const AssignmentModal = ({
                         className={styles.titleInput}
                     />
 
+                    {/* meta + editor */}
                     <div className="space-y-4">
-                        {/* Due time */}
                         <div className="flex items-center gap-4">
                             <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
                                 <img src="/icons/assignments/clock.png" className="w-4 h-4" />
@@ -181,21 +214,23 @@ const AssignmentModal = ({
                             </div>
                         </div>
 
-                        {/* Type */}
                         <div className="flex items-center gap-4 border-b border-gray-300 pb-5 mb-8">
-                            <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm ">
+                            <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
                                 <img src="/icons/assignments/document-text.png" className="w-4 h-4" />
                                 <span>Type</span>
                             </div>
                             <div>
-                                <span className={`px-3 py-1 text-xs rounded-full ${getBadgeColor(details?.type)} text-white font-medium`}>
+                                <span
+                                    className={`px-3 py-1 text-xs rounded-full ${getBadgeColor(
+                                        details?.type
+                                    )} text-white font-medium`}
+                                >
                                     {details?.type}
                                 </span>
                             </div>
                         </div>
                     </div>
 
-                    {/* Description/Blocks */}
                     <div className="flex flex-col items-start relative">
                         <div className="flex items-start w-full mt-[-1.2rem] min-h-[20rem]">
                             <BlockEditor
@@ -209,24 +244,27 @@ const AssignmentModal = ({
                     </div>
                 </div>
 
-                {/* Student footer: Download/Detail/Submit|Resubmit */}
-                {user?.level === 'STUDENT' && (
-                    <div className={styles.modalFooter}>
-                        <button className={styles.publishButtonDraft} onClick={handleDownloadAll}>
-                            Download
-                        </button>
-                        <div className="flex-1" />
-                        <button className={styles.publishButtonDraft} onClick={handleDetail}>
-                            Detail
-                        </button>
+                <div className={styles.modalFooter}>
+                    <button className={styles.publishButtonDraft} onClick={handleDownloadAll}>
+                        Download
+                    </button>
+
+                    <div className="flex-1" />
+
+                    <button className={styles.publishButtonDraft} onClick={handleDetail}>
+                        Detail
+                    </button>
+
+                    {user?.level === 'STUDENT' && (
                         <button className={styles.publishButton} onClick={handleSubmitOrResubmit}>
                             {hasSubmitted ? 'Resubmit' : 'Submit'}
                         </button>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
         </div>
     );
 };
 
 export default AssignmentModal;
+
