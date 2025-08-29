@@ -97,56 +97,100 @@ const formatToDateTimeString = (input) => {
 }
 
   export const handleAssignmentsPerWeekAdd = async (courseId, courseContentId, assignments, userId, token) => {
-    
+      console.log("🧾 assignments", assignments);
       for (const assignment of assignments) {
-        const { dueTime, type, title, contents } = assignment;
+        if (!assignment.status || (assignment.status !== "D" && assignment.status !== "L")) {
+          if (assignment.status === "E") {
+            const { dueTime, type, title, contents } = assignment;
+            const due = formatToDateTimeString(dueTime);
+            const start = formatToDateTimeString(new Date());
 
-        try {
-        const due = formatToDateTimeString(dueTime);
-        const start = formatToDateTimeString(new Date());
+            const payload = {
+                id: assignment.id,
+                allowedSubmissionTimes: 3,
+                averageGrade: 50,
+                courseId,
+                courseContentId,
+                criteria: type,
+                description: "",
+                due,
+                gradePublish: 3,
+                groupMode: "",
+                groupSize: 1,
+                highestGrade: 100,
+                lowestGrade: 80,
+                start,
+                submissionNum: 5,
+                title,
+                userId
+            };
 
-        const payload = {
-            allowedSubmissionTimes: 3,
-            averageGrade: 50,
-            courseId,
-            courseContentId,
-            criteria: type,
-            description: "",
-            due,
-            gradePublish: 3,
-            groupMode: "",
-            groupSize: 1,
-            highestGrade: 100,
-            lowestGrade: 80,
-            start,
-            submissionNum: 5,
-            title,
-            userId
-        };
-
-        const response = await axios.post(
-            `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/add`,
-            payload,
-            {
-            headers: {
-                token,
-                'X-Timezone': getBrowserTimeZone(),
+            const response = await axios.put(
+                `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/update`,
+                payload,
+                {
+                headers: {
+                    token,
+                    'X-Timezone': getBrowserTimeZone(),
+                } 
+                }
+            );
+            if (response.data.code !== "200") {
+                console.error("❌ Failed to add assignment:", title, response.data);
+                continue; 
             }
+            await handleAssignmentContentUpload(courseId, assignment.id, assignment.contents, userId, token);
+          } else {
+            const { dueTime, type, title, contents } = assignment;
+
+            try {
+              const due = formatToDateTimeString(dueTime);
+              const start = formatToDateTimeString(new Date());
+
+              const payload = {
+                  allowedSubmissionTimes: 3,
+                  averageGrade: 50,
+                  courseId,
+                  courseContentId,
+                  criteria: type,
+                  description: "",
+                  due,
+                  gradePublish: 3,
+                  groupMode: "",
+                  groupSize: 1,
+                  highestGrade: 100,
+                  lowestGrade: 80,
+                  start,
+                  submissionNum: 5,
+                  title,
+                  userId
+              };
+
+              const response = await axios.post(
+                  `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/add`,
+                  payload,
+                  {
+                  headers: {
+                      token,
+                      'X-Timezone': getBrowserTimeZone(),
+                  }
+                  }
+              );
+
+              if (response.data.code !== "200") {
+                  console.error("❌ Failed to add assignment:", title, response.data);
+                  continue; // 다음 assignment로 넘어감
+              }
+              const assignmentId = response.data.data.assignmentId;
+
+              // assignment.contents 와 handleAssignmentContentUpload 호출
+              await handleAssignmentContentUpload(courseId, assignmentId, contents, userId, token);
+
+            } catch (err) {
+              console.error(`❌ Error while processing assignment "${assignment.title}":`, err);
             }
-        );
-
-        if (response.data.code !== "200") {
-            console.error("❌ Failed to add assignment:", title, response.data);
-            continue; // 다음 assignment로 넘어감
-        }
-        const assignmentId = response.data.data.assignmentId;
-
-        // assignment.contents 와 handleAssignmentContentUpload 호출
-        await handleAssignmentContentUpload(courseId, assignmentId, contents, userId, token);
-
-        } catch (err) {
-        console.error(`❌ Error while processing assignment "${assignment.title}":`, err);
-        }
+          }
+      }
     }
 };
 
@@ -222,60 +266,96 @@ export const handleAssignmentsDelete = async (initialCourseDetails, token) => {
   const deletePromises = initialCourseDetails
     .flatMap(detail => detail.assignments ?? [])
     .map(async (assignment) => {
-      try {
-        // Step 1: delete contents under this assignment
-        const contents = assignment.contents ?? [];
+        if (assignment.status && assignment.status === "E") {
+          // delete contents under this assignment
+          const contents = assignment.contents ?? [];
+          for (const content of contents) {
+            if (!content.id) continue;
 
-        for (const content of contents) {
-          if (!content.id) continue;
-
-          // delete course content
-          const contentRes = await axios.delete(
-            `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${content.id}`,
-            {
-              headers: { token },
-            }
-          );
-
-          if (contentRes.data.code !== "200") {
-            console.error(`❌ Failed to delete content with id ${content.id}`);
-          }
-          // delete file if exists
-          if (content.fileId) {
-            const fileRes = await axios.delete(
-              `${VITE_ASSIGNMENT_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
+            // delete course content
+            const contentRes = await axios.delete(
+              `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${content.id}`,
               {
                 headers: { token },
               }
             );
 
+            if (contentRes.data.code !== "200") {
+              console.error(`❌ Failed to delete content with id ${content.id}`);
+            }
+
+            // delete file if exists
+            if (content.fileId) {
+              const fileRes = await axios.delete(
+                `${VITE_ASSIGNMENT_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
+                {
+                  headers: { token },
+                }
+              );
+              
             if (fileRes.data.code !== "200") {
               console.error(`❌ Failed to delete file with id ${content.fileId}`);
             }
           }
         }
+        }
+        else if (assignment.status && assignment.status === "D") {
+        try {
+          // Step 1: delete contents under this assignment
+          const contents = assignment.contents ?? [];
 
-        // Step 2: delete the assignment itself
-        const assignmentRes = await axios.delete(
-          `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${assignment.id}`,
-          {
-            headers: {
-              token,
-              'X-Timezone': getBrowserTimeZone(),
-            },
+          for (const content of contents) {
+            if (!content.id) continue;
+            
+            // delete course content
+            const contentRes = await axios.delete(
+              `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${content.id}`,
+              {
+                headers: { token },
+              }
+            );
+
+            if (contentRes.data.code !== "200") {
+              console.error(`❌ Failed to delete content with id ${content.id}`);
+            }
+            // delete file if exists
+            if (content.fileId) {
+              const fileRes = await axios.delete(
+                `${VITE_ASSIGNMENT_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
+                {
+                  headers: { token },
+                }
+              );
+
+              if (fileRes.data.code !== "200") {
+                console.error(`❌ Failed to delete file with id ${content.fileId}`);
+              }
+            }
           }
-        );
 
-        const isSuccess = assignmentRes.data.code === "200";
-        if (!isSuccess) {
-          console.error(`❌ Failed to delete assignment ${assignment.id}:`, assignmentRes.data);
-        } 
+          // Step 2: delete the assignment itself
+          const assignmentRes = await axios.delete(
+            `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${assignment.id}`,
+            {
+              headers: {
+                token,
+                'X-Timezone': getBrowserTimeZone(),
+              },
+            }
+          );
 
-        return { id: assignment.id, success: isSuccess, data: assignmentRes.data };
-      } catch (error) {
-        console.error(`⚠️ Error deleting assignment ${assignment.id}:`, error);
-        return { id: assignment.id, success: false, error };
+          const isSuccess = assignmentRes.data.code === "200";
+          if (!isSuccess) {
+            console.error(`❌ Failed to delete assignment ${assignment.id}:`, assignmentRes.data);
+          } 
+
+          return { id: assignment.id, success: isSuccess, data: assignmentRes.data };
+        } catch (error) {
+          console.error(`⚠️ Error deleting assignment ${assignment.id}:`, error);
+          return { id: assignment.id, success: false, error };
+        }
       }
+
     });
 
   const results = await Promise.all(deletePromises);
