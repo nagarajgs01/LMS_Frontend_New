@@ -9,6 +9,7 @@ const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/f
 // const CourseUnits = lazy(() => import("./sections/course/course-weeks"));
 const CourseDetailsPage = lazy(() => import("./sections/course/course-details"));
 const AssignmentSubmissionDetail = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetail"));
+const AssignmentSubmissionDetailTeacher = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetailTeacher"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
 const PostDetail = lazy(() => import("./sections/posts/post-detail"));
@@ -77,6 +78,7 @@ const App = () => {
               <Route path="course" element={<Course />} />
               <Route path="course/:courseId" element={<CourseDetailsPage />} />
               <Route path="course/:courseId/assignment/:assignmentId/submission" element={<AssignmentSubmissionDetail />} />
+              <Route path="/course/:courseId/assignment/:assignmentId/submission/teacher" element={<AssignmentSubmissionDetailTeacher />} />
               <Route path="course/:courseId/file-management" element={<CourseFileManagement />} />
               <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail />} />
               <Route path="post" element={<Post />} />
