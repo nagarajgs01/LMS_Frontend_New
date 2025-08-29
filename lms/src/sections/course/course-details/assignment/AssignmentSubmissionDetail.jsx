@@ -208,78 +208,48 @@ const AssignmentSubmissionDetail = () => {
 
     useEffect(() => {
         if (!user?.id || !assignmentId) return;
+        let cancelled = false;
+
         (async () => {
             try {
-                const a = await getAssignmentById(Number(assignmentId), user.accessToken);
-                console.log("[Student] assignment raw:", a);
-                console.log(
-                    "[Student] assignment.gradePublish raw =", a?.gradePublish,
-                    "parsed =", toBool(a?.gradePublish)
-                );
+                const meta = await getAssignmentById(Number(assignmentId), user.accessToken);
+                console.log("[Student] assignment meta:", meta);
 
-                setIsPublished(toBool(a?.gradePublish));
-                if (typeof a?.highestGrade === "number") setMaxPoints(a.highestGrade);
+                const published = toBool(meta?.gradePublish);
+                if (!cancelled) {
+                    setGradePublished(published);
+                    setMaxGrade(
+                        typeof meta?.highestGrade === "number"
+                            ? meta.highestGrade
+                            : meta?.highestGrade ?? null
+                    );
+                }
 
-                const list = await selectAllSubmissions(
-                    { assignmentId: Number(assignmentId), final: true },
-                    user.accessToken
-                );
-                console.log("[Student] selectAll(final) len =", Array.isArray(list) ? list.length : 0);
-                const mine = Array.isArray(list)
-                    ? list.find((x) => Number(x.studentId) === Number(user.id))
-                    : null;
-                console.log("[Student] my submission =", mine);
+                if (published) {
+                    const list = await selectAllSubmissions(
+                        { assignmentId: Number(assignmentId), final: true },
+                        user.accessToken
+                    );
+                    console.log("[Student] selectAll(final) len =", Array.isArray(list) ? list.length : 0);
 
-                if (toBool(a?.gradePublish) && typeof mine?.grade === "number") {
-                    setMyGrade(mine.grade);
+                    const mine = Array.isArray(list)
+                        ? list.find(x => Number(x.studentId) === Number(user.id))
+                        : null;
+                    console.log("[Student] my submission =", mine);
+
+                    if (!cancelled) setMyGrade(typeof mine?.grade === "number" ? mine.grade : null);
                 } else {
-                    setMyGrade(null);
+                    if (!cancelled) setMyGrade(null);
                 }
             } catch (e) {
-                console.warn("student detail load failed:", e);
-                setIsPublished(false);
-                setMyGrade(null);
-            }
-        })();
-    }, [assignmentId, user?.id, user?.accessToken]);
-
-
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            if (!assignmentId || !user?.id) return;
-
-            const meta = await getAssignmentById(Number(assignmentId), user?.accessToken);
-            console.log("[Student] assignment meta:", meta);
-
-            const published =
-                meta?.gradePublish === true ||
-                meta?.gradePublish === 1 ||
-                meta?.gradePublish === "true";
-            if (!cancelled) {
-                setGradePublished(!!published);
-                setMaxGrade(
-                    typeof meta?.highestGrade === "number" ? meta.highestGrade : meta?.highestGrade ?? null
-                );
-            }
-
-            if (published) {
-                const list = await selectAllSubmissions(
-                    { assignmentId: Number(assignmentId), final: true },
-                    user?.accessToken
-                );
-                console.log("[Student] selectAll(final) len =", list?.length);
-                const mine = Array.isArray(list)
-                    ? list.find(r => Number(r.studentId) === Number(user.id))
-                    : null;
-                console.log("[Student] my submission =", mine);
+                console.warn("[Student] load meta/grade failed:", e);
                 if (!cancelled) {
-                    setMyGrade(typeof mine?.grade === "number" ? mine.grade : null);
+                    setGradePublished(false);
+                    setMyGrade(null);
                 }
-            } else {
-                if (!cancelled) setMyGrade(null);
             }
         })();
+
         return () => { cancelled = true; };
     }, [assignmentId, user?.id, user?.accessToken]);
 

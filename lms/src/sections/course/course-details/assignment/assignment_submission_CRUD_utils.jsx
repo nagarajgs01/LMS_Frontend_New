@@ -171,7 +171,7 @@ export const addAssignmentSubmission = async (submission, userId, assignmentId, 
 
 
 const ASSIGN_BASE = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
-
+const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Los_Angeles";
 
 export async function selectAllSubmissions(query = {}, token) {
   try {
@@ -237,24 +237,36 @@ export async function updateSubmissionGrade(payload, token) {
   }
 }
 
-export async function getAssignmentById(assignmentId, token) {
-  try {
-    if (!assignmentId) throw new Error("assignmentId missing");
-    const url = `${ASSIGN_BASE}/assignment/select/${assignmentId}`;
-    console.log(`[assignment/select/${assignmentId}] URL:`, url);
-    const res = await axios.get(url, {
-      headers: {
-        token,
-        "X-Timezone": getBrowserTimeZone(),
-      },
-    });
-    console.log("[assignment/select] status:", res.status, "data:", res.data);
-    if (res?.data?.code !== "200") return null;
-    return res.data?.data ?? null;
-  } catch (e) {
-    console.error("[assignment/select/{id}] failed:", e);
-    return null;
+export async function getAssignmentById(id, token) {
+  const headers = { token, "X-Timezone": tz() };
+  const candidates = [
+    `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/select/${id}`,
+    `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/select?id=${id}`,
+    `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectById/${id}`,
+    `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/get/${id}`,
+  ];
+
+  for (const url of candidates) {
+    try {
+      console.log(`[getAssignmentById] try: ${url}`);
+      const r = await axios.get(url, { headers });
+      console.log("[getAssignmentById] resp:", r?.status, r?.data);
+
+      if (r?.data?.code === "200" && r?.data?.data != null) {
+        const d = r.data.data;
+        if (Array.isArray(d)) {
+          const found = d.find(x => Number(x?.id) === Number(id)) ?? d[0];
+          if (found) return found;
+        } else {
+          return d;
+        }
+      }
+    } catch (e) {
+      console.warn("[getAssignmentById] fail:", url, e?.response?.status || "", e?.message || "");
+
+    }
   }
+  return null;
 }
 
 export async function updateAssignmentPublish(assignmentId, publish, token) {
