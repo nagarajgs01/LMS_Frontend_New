@@ -31,30 +31,10 @@ export const getContentsBySubmissionId = async (submissionId, token) => {
         'token': token,
         'X-Timezone': getBrowserTimeZone(),
       }
-      const responseData = response.data.data;
-      return responseData;
-    } catch (error) {
-      console.error("Error fetching contents by submission id:", error);
-    }
-  }
-  
-  export const getAssignmentSubmission = async (assignmentId, userId, token) => {
-    try {
-      const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&studentId=${userId}`, {
-        headers: {
-          'token': token,
-          'X-Timezone': getBrowserTimeZone(),
-        }
-      });
-      if (response.data.code !== "200") {
-        alert("Error fetching assignment submission");
-        return;
-      }
-      const responseData = response.data.data;
-    //   console.log("responseData", responseData);
-      return responseData;
-    } catch (error) {
-      console.error("Error fetching assignment submission:", error);
+    });
+    if (response.data.code !== "200") {
+      alert("Error fetching contents by submission id");
+      return;
     }
     const responseData = response.data.data;
     return responseData;
