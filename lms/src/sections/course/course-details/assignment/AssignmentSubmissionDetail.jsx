@@ -205,6 +205,7 @@ const AssignmentSubmissionDetail = () => {
     const [gradePublished, setGradePublished] = useState(false);
     const [myGrade, setMyGrade] = useState(null);
     const [maxGrade, setMaxGrade] = useState(null);
+    const [isGraded, setIsGraded] = useState(false);
 
     useEffect(() => {
         if (!user?.id || !assignmentId) return;
@@ -213,7 +214,7 @@ const AssignmentSubmissionDetail = () => {
         (async () => {
             try {
                 const meta = await getAssignmentById(Number(assignmentId), user.accessToken);
-                console.log("[Student] assignment meta:", meta);
+                //console.log("[Student] assignment meta:", meta);
 
                 const published = toBool(meta?.gradePublish);
                 if (!cancelled) {
@@ -230,16 +231,23 @@ const AssignmentSubmissionDetail = () => {
                         { assignmentId: Number(assignmentId), final: true },
                         user.accessToken
                     );
-                    console.log("[Student] selectAll(final) len =", Array.isArray(list) ? list.length : 0);
+                    //console.log("[Student] selectAll(final) len =", Array.isArray(list) ? list.length : 0);
 
                     const mine = Array.isArray(list)
                         ? list.find(x => Number(x.studentId) === Number(user.id))
                         : null;
-                    console.log("[Student] my submission =", mine);
+                    //console.log("[Student] my submission =", mine);
 
-                    if (!cancelled) setMyGrade(typeof mine?.grade === "number" ? mine.grade : null);
+                    const graded = mine?.status === "graded";
+                    if (!cancelled) {
+                        setIsGraded(!!graded);
+                        setMyGrade(typeof mine?.grade === "number" ? mine.grade : null);
+                    }
                 } else {
-                    if (!cancelled) setMyGrade(null);
+                    if (!cancelled) {
+                        setIsGraded(false);
+                        setMyGrade(null);
+                    }
                 }
             } catch (e) {
                 console.warn("[Student] load meta/grade failed:", e);
@@ -404,12 +412,17 @@ const AssignmentSubmissionDetail = () => {
                 <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
                     <div className="flex items-start justify-between mb-2">
                         <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
-                        <span
-                            className={`text-[11px] px-2 py-0.5 rounded-full ${gradePublished ? "bg-green-200 text-green-800" : "bg-gray-200 text-gray-700"
-                                }`}
-                        >
-                            {gradePublished ? "Graded" : "Ungraded"}
-                        </span>
+                        {(() => {
+                            const showAsGraded = gradePublished && isGraded;
+                            return (
+                                <span
+                                    className={`text-[11px] px-2 py-0.5 rounded-full ${showAsGraded ? "bg-green-200 text-green-800" : "bg-gray-200 text-gray-700"
+                                        }`}
+                                >
+                                    {showAsGraded ? "Graded" : "Ungraded"}
+                                </span>
+                            );
+                        })()}
 
                     </div>
 
@@ -422,7 +435,7 @@ const AssignmentSubmissionDetail = () => {
                             <div className="font-medium">Total Points</div>
                             <div>
                                 {gradePublished
-                                    ? (myGrade != null
+                                    ? (isGraded && myGrade != null
                                         ? `${myGrade} / ${maxGrade ?? "-"} pts`
                                         : `- / ${maxGrade ?? "-"} pts`)
                                     : "-"}
