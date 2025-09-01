@@ -107,20 +107,12 @@ const formatToDateTimeString = (input) => {
 
             const payload = {
                 id: assignment.id,
-                allowedSubmissionTimes: 3,
-                averageGrade: 50,
                 courseId,
                 courseContentId,
                 criteria: type,
                 description: "",
                 due,
-                gradePublish: 3,
-                groupMode: "",
-                groupSize: 1,
-                highestGrade: 100,
-                lowestGrade: 80,
                 start,
-                submissionNum: 5,
                 title,
                 userId
             };
@@ -148,20 +140,16 @@ const formatToDateTimeString = (input) => {
               const start = formatToDateTimeString(new Date());
 
               const payload = {
-                  allowedSubmissionTimes: 3,
-                  averageGrade: 50,
+                  allowedSubmissionTimes: 20,
                   courseId,
                   courseContentId,
                   criteria: type,
                   description: "",
                   due,
-                  gradePublish: 3,
+                  gradePublish: false,
                   groupMode: "",
                   groupSize: 1,
-                  highestGrade: 100,
-                  lowestGrade: 80,
                   start,
-                  submissionNum: 5,
                   title,
                   userId
               };
