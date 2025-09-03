@@ -38,6 +38,7 @@ function UserAvatar({ username }) {
   );
 }
 
+
 // Helper function to render different message types
 function renderMessageContent(message) {
   // Handle file attachments
@@ -47,10 +48,10 @@ function renderMessageContent(message) {
     const fileType = message.file.type || message.attachments?.[0]?.type;
     const isUploading = message.file.uploading;
     
-    // For all file types (including images), show as downloadable links
     return (
       <div className="mt-2">
         {fileUrl && !isUploading ? (
+          // Download link for all files
           <a 
             href={fileUrl} 
             download={fileName}
@@ -81,10 +82,12 @@ function renderMessageContent(message) {
         {message.attachments.map((attachment, index) => {
           const fileUrl = attachment.image_url || attachment.title_link;
           const fileName = attachment.title || 'File';
+          const fileType = attachment.type;
           
           if (fileUrl) {
             return (
               <div key={index} className="mt-2">
+                {/* Download link for all files */}
                 <a 
                   href={fileUrl} 
                   download={fileName}
@@ -1067,13 +1070,13 @@ const Chat = () => {
         {showCreateChannelModal && (
           <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-              <h2 className="text-xl font-semibold mb-4">Create New Channel</h2>
+              <h2 className="text-xl font-semibold mb-4">Create New Class</h2>
               
               <div className="space-y-4">
                 {/* Channel Name */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Channel Name *
+                    Class Name *
                   </label>
                   <input
                     type="text"
