@@ -436,6 +436,298 @@ class RocketChatAPI {
     }
   }
 
+  // Send file upload via REST API
+  async sendFile(roomId, file, description = '') {
+    if (!this.isAuthenticated()) {
+      throw new Error('Not authenticated');
+    }
+
+    try {
+      const url = `${this.baseURL}/rooms.upload/${roomId}`;
+      const formData = new FormData();
+      formData.append('file', file);
+      if (description) {
+        formData.append('description', description);
+      }
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'X-User-Id': this.credentials.userId,
+          'X-Auth-Token': this.credentials.authToken
+          // Don't set Content-Type for FormData, let browser set it with boundary
+        },
+        body: formData
+      });
+      
+      console.log(`🚀 RC API File Upload: POST ${url}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`❌ RC API File Upload Error: ${response.status} ${errorText}`);
+        throw new Error(`${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('✅ RC API File Upload Success:', data);
+      
+      return {
+        message: data.message,
+        success: data.success
+      };
+    } catch (error) {
+      console.error('❌ Failed to send file:', error);
+      throw error;
+    }
+  }
+
+  // Get channel members
+  async getChannelMembers(roomId) {
+    if (!this.isAuthenticated()) {
+      throw new Error('Not authenticated');
+    }
+
+    try {
+      const url = `${this.baseURL}/channels.members?roomId=${encodeURIComponent(roomId)}`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'X-User-Id': this.credentials.userId,
+          'X-Auth-Token': this.credentials.authToken
+        }
+      });
+      
+      console.log(`🚀 RC API Request: GET ${url}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+        throw new Error(`${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('✅ RC API Success:', data);
+      
+      return {
+        members: data.members || [],
+        count: data.count || 0,
+        total: data.total || 0,
+        success: data.success !== false
+      };
+    } catch (error) {
+      console.error('❌ Failed to get channel members:', error);
+      throw error;
+    }
+  }
+
+  // Get all users
+  async getAllUsers() {
+    if (!this.isAuthenticated()) {
+      throw new Error('Not authenticated');
+    }
+
+    try {
+      const url = `${this.baseURL}/users.list?count=100&sort={"name": 1}`;
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'X-User-Id': this.credentials.userId,
+          'X-Auth-Token': this.credentials.authToken
+        }
+      });
+      
+      console.log(`🚀 RC API Request: GET ${url}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+        throw new Error(`${response.status} ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log('✅ RC API Success:', data);
+      
+      return {
+        users: data.users || [],
+        count: data.count || 0,
+        total: data.total || 0,
+        success: data.success !== false
+      };
+    } catch (error) {
+      console.error('❌ Failed to get all users:', error);
+      throw error;
+    }
+  }
+
+  // Invite members to a channel
+  async inviteToChannel(roomId, userIds) {
+    if (!this.isAuthenticated()) {
+      throw new Error('Not authenticated');
+    }
+
+    try {
+      const url = `${this.baseURL}/channels.invite`;
+      
+      // Handle both single user and multiple users
+      const usersToInvite = Array.isArray(userIds) ? userIds : [userIds];
+      
+      const results = [];
+      
+      // Invite each user individually (Rocket.Chat API typically handles one at a time)
+      for (const userId of usersToInvite) {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-User-Id': this.credentials.userId,
+            'X-Auth-Token': this.credentials.authToken
+          },
+          body: JSON.stringify({
+            roomId: roomId,
+            userId: userId
+          })
+        });
+        
+        console.log(`🚀 RC API Request: POST ${url} (userId: ${userId})`);
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error(`❌ RC API Error for user ${userId}: ${response.status} ${errorText}`);
+          results.push({
+            userId,
+            success: false,
+            error: `${response.status} ${response.statusText}`
+          });
+          continue;
+        }
+        
+        const data = await response.json();
+        console.log(`✅ RC API Success for user ${userId}:`, data);
+        
+        results.push({
+          userId,
+          success: data.success !== false,
+          data: data
+        });
+      }
+      
+      const successCount = results.filter(r => r.success).length;
+      const totalCount = results.length;
+      
+      return {
+        success: successCount > 0,
+        results: results,
+        summary: {
+          total: totalCount,
+          successful: successCount,
+          failed: totalCount - successCount
+        }
+      };
+    } catch (error) {
+      console.error('❌ Failed to invite members to channel:', error);
+      throw error;
+    }
+  }
+
+  // Request password reset email
+  async requestPasswordReset(email) {
+    try {
+      const url = `${this.baseURL}/users.forgotPassword`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email })
+      });
+      
+      console.log(`🚀 RC API Request: POST ${url}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+        let errorMessage = `Server error: ${response.status}`;
+        try {
+          const errorData = JSON.parse(errorText);
+          if (errorData.error) {
+            errorMessage = errorData.error;
+          }
+        } catch (e) {
+          // Keep default error message if parsing fails
+        }
+        return {
+          success: false,
+          error: errorMessage
+        };
+      }
+      
+      const data = await response.json();
+      console.log('✅ RC API Success:', data);
+      
+      return {
+        success: data.success !== false,
+        message: 'Password reset email sent successfully'
+      };
+    } catch (error) {
+      console.error('❌ Failed to request password reset:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
+  // Reset password with token
+  async resetPassword(token, newPassword) {
+    try {
+      const url = `${this.baseURL}/users.resetPassword`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ 
+          token,
+          password: newPassword
+        })
+      });
+      
+      console.log(`🚀 RC API Request: POST ${url}`);
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+        let errorMessage = `Server error: ${response.status}`;
+        try {
+          const errorData = JSON.parse(errorText);
+          if (errorData.error) {
+            errorMessage = errorData.error;
+          }
+        } catch (e) {
+          // Keep default error message if parsing fails
+        }
+        return {
+          success: false,
+          error: errorMessage
+        };
+      }
+      
+      const data = await response.json();
+      console.log('✅ RC API Success:', data);
+      
+      return {
+        success: data.success !== false,
+        message: 'Password reset successfully'
+      };
+    } catch (error) {
+      console.error('❌ Failed to reset password:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
+  }
+
   // Create a new channel
   async createChannel(name, description = '', readOnly = false, members = []) {
     if (!this.isAuthenticated()) {
@@ -751,6 +1043,12 @@ export const {
   getRooms,
   getRoomMessages,
   sendMessage,
+  sendFile,
+  getChannelMembers,
+  getAllUsers,
+  inviteToChannel,
+  requestPasswordReset,
+  resetPassword,
   createChannel,
   checkEmailExists,
   getUsers,

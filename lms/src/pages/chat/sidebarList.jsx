@@ -18,6 +18,7 @@ export default function SidebarList({
   chatType,
   setSelectedChatSection,
   setSelectedChatSectionParams,
+  onCreateChannel,
 }) {
   const { user } = useAuth();
   const [courseList, setCourseList] = useState([]);
@@ -92,6 +93,7 @@ export default function SidebarList({
         setSelectedChatSectionParams={setSelectedChatSectionParams}
         courseList={courseList}
         rocketChatRooms={rocketChatRooms}
+        onCreateChannel={onCreateChannel}
       />
     </div>
   );
@@ -144,6 +146,7 @@ function ListBody({
   setSelectedChatSectionParams,
   courseList,
   rocketChatRooms,
+  onCreateChannel,
 }) {
   const [selected, setSelected] = useState(null);
   useEffect(() => setSelected(null), [mode]);
@@ -161,7 +164,7 @@ function ListBody({
         /* message view */
         <>
           {/* Course Group */}
-          <Section title={CHAT_SECTION_MAP.courseGroup.title} addIcon>
+          <Section title={CHAT_SECTION_MAP.courseGroup.title} addIcon onCreateChannel={onCreateChannel}>
             {/* {['[CS01]Computer Science...', '[CS02]Computer Science...', '[CS03]Computer Science...'] */}
             {courseList.map((course, i) => (
                 <Item
@@ -334,16 +337,17 @@ function CollapsibleSection({ title, children }) {
 }
 
 // Section Title Component
-function Section({ title, children, addIcon = false, onCreateGroup }) {
+function Section({ title, children, addIcon = false, onCreateGroup, onCreateChannel }) {
   // Define menu items per section title
   const dropdownRef = useRef(null);
   const menuItems =
     title === 'Course Group'
       ? [
-        { label: 'Create Course' },
-        { label: 'Invite to' },
-        { label: 'Copy Link' },
-        { label: 'Disband group' },
+        // { label: 'Create Course' },
+        { label: 'Create Course', onClick: onCreateChannel },
+        // { label: 'Invite to' },
+        // { label: 'Copy Link' },
+        // { label: 'Disband group' },
       ]
       : title === 'Group Messages'
         ? [
