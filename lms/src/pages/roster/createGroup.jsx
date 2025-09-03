@@ -14,7 +14,7 @@ export default function CreateGroupModal({ open, onClose, courseId }) {
   const [desc, setDesc] = useState("");
   const [autoAssign, setAutoAssign] = useState(false);
   const containerRef = useRef(null);
-  const [numStudents, setNumStudents] = useState(0);
+  const [numStudents, setNumStudents] = useState(20);
   const commonProps = {
     contentEditable: true,
     suppressContentEditableWarning: true,
@@ -30,7 +30,7 @@ export default function CreateGroupModal({ open, onClose, courseId }) {
     if (!open) return;
     setDesc("");
     setSummary("");
-    setNumStudents(0);
+    setNumStudents(20);
     setHowToJoin(HOW_TO_JOIN.FREE);
     const onEsc = (e) => e.key === "Escape" && onClose?.();
     document.addEventListener("keydown", onEsc);
@@ -58,7 +58,7 @@ export default function CreateGroupModal({ open, onClose, courseId }) {
       title: summary,
       description: desc,
       group_name: summary,
-      max_student: 300,
+      max_student: numStudents > 0 ? numStudents : 300,
       join_mode: howToJoin === HOW_TO_JOIN.FREE ? 1 : 0
     }
     const response = await axios.post(`${GROUPING_API_DOMAIN}/grouping/teacher/add`, payload, {
@@ -92,29 +92,30 @@ export default function CreateGroupModal({ open, onClose, courseId }) {
                 className={styles.titleInput}
             />
             {/* Meta rows */}
-            <div className="mt-4 grid grid-cols-[220px_1fr] items-center gap-y-4 gap-x-6 text-sm text-slate-600">
+            <div className="mt-4 grid grid-cols-[220px_1fr] items-center gap-y-1 gap-x-6 text-sm text-slate-600">
 
-              {/* Number of students */}
-              {/* <div className="flex items-center gap-2 text-slate-400">
-                <span>Number of students</span>
-              </div>
-              <div>
-                <input
-                  type="number"
-                  min={0}
-                  value={numStudents}
-                  onChange={(e) => setNumStudents(Number(e.target.value))}
-                  className="h-9 w-40 rounded-xl border border-slate-200 bg-white px-3 text-slate-900 
-                            outline-none focus:ring-2 focus:ring-indigo-200"
-                />
-              </div> */}
+            {/* Number of students */}
+            <div className="flex items-center gap-2 text-slate-400">
+              <span>Number of students</span>
+            </div>
+            <div>
+              <input
+                type="number"
+                min={1}
+                value={numStudents}
+                onChange={(e) => setNumStudents(Number(e.target.value))}
+                className="h-9 w-40 rounded-xl border border-slate-200 bg-white px-3 text-slate-900 
+                          outline-none focus:ring-2 focus:ring-indigo-200"
+              />
+            </div>
 
-             {/* How to join */}
-            <div className="mt-[-1.5rem] flex items-center gap-2 text-slate-400">
+            {/* How to join */}
+            <div className="mt-2 flex items-center gap-2 text-slate-400">
               {/* <img src="/icons/user-add.svg" alt="" className="h-4 w-4" /> */}
               <span>How to join</span>
             </div>
-            <div className="mt-[-1.5rem] flex items-center gap-6">
+            <div className="mt-2 flex items-center gap-6">
+
               <div
               className={`flex cursor-pointer items-center gap-2 w-30 h-10 select-none 
                 ${howToJoin === HOW_TO_JOIN.FREE ? 'text-indigo-600' : 'text-slate-500'}`}
