@@ -11,6 +11,13 @@ import {
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 
+//keep 99.99 as grade, but display 100.00 as 100
+const fmtScore = (n) => {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return "-";
+    return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(num);
+};
+
 function pdfBlobFromBytes(bytes) {
     return new Blob([bytes], { type: "application/pdf" });
 }
@@ -219,11 +226,12 @@ const AssignmentSubmissionDetail = () => {
                 const published = toBool(meta?.gradePublish);
                 if (!cancelled) {
                     setGradePublished(published);
-                    setMaxGrade(
-                        typeof meta?.highestGrade === "number"
-                            ? meta.highestGrade
-                            : meta?.highestGrade ?? null
-                    );
+                    const fm = Number(meta?.fullMark);
+                    const hg = Number(meta?.highestGrade);
+                    const max = Number.isFinite(fm)
+                        ? fm
+                        : (Number.isFinite(hg) ? hg : null);
+                    setMaxGrade(max);
                 }
 
                 if (published) {
@@ -436,8 +444,8 @@ const AssignmentSubmissionDetail = () => {
                             <div>
                                 {gradePublished
                                     ? (isGraded && myGrade != null
-                                        ? `${myGrade} / ${maxGrade ?? "-"} pts`
-                                        : `- / ${maxGrade ?? "-"} pts`)
+                                        ? `${fmtScore(myGrade)} / ${fmtScore(maxGrade)} pts`
+                                        : `- / ${fmtScore(maxGrade)} pts`)
                                     : "-"}
                             </div>
                         </div>
