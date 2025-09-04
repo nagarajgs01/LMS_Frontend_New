@@ -6,6 +6,7 @@ import {
     updateSubmissionGrade,
     updateAssignmentPublish,
     getContentsBySubmissionId,
+    getAssignmentById,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
@@ -110,6 +111,14 @@ const looksLikePdf = (f) => {
     return name.endsWith(".pdf") || mime.includes("application/pdf");
 };
 
+const formatScore = (v) => {
+    if (v == null || v === "") return "-";
+    const n = Number(v);
+    if (!Number.isFinite(n)) return String(v);
+    if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+    return n.toFixed(2).replace(/\.?0+$/, "");
+};
+
 const AssignmentSubmissionDetailTeacher = () => {
     const navigate = useNavigate();
     const { assignmentId } = useParams();
@@ -131,9 +140,9 @@ const AssignmentSubmissionDetailTeacher = () => {
 
     const [showGradeModal, setShowGradeModal] = useState(false);
     const [gradeInput, setGradeInput] = useState("");
-    const [totalInput, setTotalInput] = useState("");
     const [savedGrade, setSavedGrade] = useState(null);
-    const [savedTotal, setSavedTotal] = useState("");
+
+    const [fullMark, setFullMark] = useState(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -143,13 +152,33 @@ const AssignmentSubmissionDetailTeacher = () => {
                     { assignmentId: Number(assignmentId), final: true },
                     user?.accessToken
                 );
-                console.log("selectAllSubmissions data:", list);
                 if (cancelled) return;
                 setSubs(Array.isArray(list) ? list : []);
                 setStuIdx(0);
             } catch (e) {
-                console.warn("selectAll failed:", e);
                 if (!cancelled) setSubs([]);
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [assignmentId, user?.accessToken]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const meta = await getAssignmentById(Number(assignmentId), user?.accessToken);
+                if (cancelled) return;
+                const fm =
+                    meta?.fullMark != null
+                        ? Number(meta.fullMark)
+                        : meta?.highestGrade != null
+                            ? Number(meta.highestGrade)
+                            : null;
+                setFullMark(Number.isFinite(fm) ? fm : null);
+            } catch {
+                if (!cancelled) setFullMark(null);
             }
         })();
         return () => {
@@ -176,14 +205,10 @@ const AssignmentSubmissionDetailTeacher = () => {
                 const raw = await getContentsBySubmissionId(currentSub.id, user?.accessToken);
                 const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
 
-                const allowedTypes = new Set(
-                    ["file", ...ASSIGNMENT_TYPES.map((t) => (t || "").toLowerCase())]
-                );
+                const allowedTypes = new Set(["file", ...ASSIGNMENT_TYPES.map((t) => (t || "").toLowerCase())]);
                 const isFileLike = (t = "") => allowedTypes.has((t || "").toLowerCase());
 
                 const fileItems = (normalized || []).filter((b) => isFileLike(b?.type));
-
-
 
                 if (cancelled) return;
                 setFiles(
@@ -196,9 +221,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                     }))
                 );
                 setSavedGrade(typeof currentSub.grade === "number" ? currentSub.grade : null);
-                setSavedTotal("");
             } catch (e) {
-                console.warn("load contents failed:", e);
                 if (!cancelled) setFiles([]);
             }
         })();
@@ -206,7 +229,6 @@ const AssignmentSubmissionDetailTeacher = () => {
             cancelled = true;
         };
     }, [currentSub, user?.accessToken]);
-
 
     useEffect(() => {
         let alive = true;
@@ -240,18 +262,15 @@ const AssignmentSubmissionDetailTeacher = () => {
         };
     }, [selected, user?.accessToken]);
 
-
     const openGradeModal = () => {
         setGradeInput(savedGrade != null ? String(savedGrade) : "");
-        setTotalInput(savedTotal || "100");
         setShowGradeModal(true);
     };
 
     const saveGrade = async () => {
         const g = Number(gradeInput);
-        const t = String(totalInput).trim();
-        if (Number.isNaN(g) || t === "") {
-            alert("Please input a valid grade and total.");
+        if (!Number.isFinite(g)) {
+            alert("Please input a valid grade.");
             return;
         }
         if (!currentSub?.id || !currentSub?.studentId) {
@@ -274,7 +293,6 @@ const AssignmentSubmissionDetailTeacher = () => {
                 user?.accessToken
             );
             setSavedGrade(g);
-            setSavedTotal(t);
             setShowGradeModal(false);
             setSubs((prev) => {
                 const arr = [...prev];
@@ -293,7 +311,6 @@ const AssignmentSubmissionDetailTeacher = () => {
             await updateAssignmentPublish(assignmentId, true, user?.accessToken);
             alert("Published.");
         } catch (e) {
-            console.warn(e);
             alert("Publish failed.\n" + (e?.message || ""));
         }
     };
@@ -340,11 +357,7 @@ const AssignmentSubmissionDetailTeacher = () => {
 
                     {selected ? (
                         looksLikePdf(selected) && previewUrl ? (
-                            <object
-                                data={previewUrl}
-                                type="application/pdf"
-                                className="w-full h-[640px] rounded bg-white"
-                            >
+                            <object data={previewUrl} type="application/pdf" className="w-full h-[640px] rounded bg-white">
                                 <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
                                     PDF preview not supported.&nbsp;
                                     <a className="underline" href={previewUrl} target="_blank" rel="noreferrer">
@@ -371,7 +384,6 @@ const AssignmentSubmissionDetailTeacher = () => {
                         </div>
                     )}
 
-
                     <div className="flex items-center justify-between mt-3">
                         <button
                             className="px-3 py-1 rounded bg-gray-100 text-gray-600 text-sm disabled:opacity-50"
@@ -393,7 +405,6 @@ const AssignmentSubmissionDetailTeacher = () => {
                     </div>
                 </div>
 
-
                 <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
                     <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
 
@@ -411,17 +422,14 @@ const AssignmentSubmissionDetailTeacher = () => {
                                 </button>
                             </div>
                             <div>
-                                {savedGrade != null && savedTotal
-                                    ? `${savedGrade} / ${savedTotal} pts`
-                                    : savedGrade != null
-                                        ? `${savedGrade} pts`
-                                        : "- / - pts"}
+                                {savedGrade != null
+                                    ? `${formatScore(savedGrade)} / ${formatScore(fullMark)} pts`
+                                    : `- / ${formatScore(fullMark)} pts`}
                             </div>
                         </div>
                     </div>
                 </aside>
             </div>
-
 
             {showGradeModal && (
                 <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
@@ -434,16 +442,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                                     className="flex-1 border rounded px-2 py-1 text-sm"
                                     value={gradeInput}
                                     onChange={(e) => setGradeInput(e.target.value)}
-                                    placeholder="e.g. 88"
-                                />
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <label className="w-24 text-sm text-gray-600">Total</label>
-                                <input
-                                    className="flex-1 border rounded px-2 py-1 text-sm"
-                                    value={totalInput}
-                                    onChange={(e) => setTotalInput(e.target.value)}
-                                    placeholder="e.g. 100"
+                                    placeholder="e.g. 88 or 99.5"
                                 />
                             </div>
                         </div>
