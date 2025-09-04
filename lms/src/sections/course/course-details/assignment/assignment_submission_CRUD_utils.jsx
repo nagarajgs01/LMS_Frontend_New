@@ -265,6 +265,18 @@ export async function getAssignmentById(id, token) {
 
     }
   }
+  try {
+    const r = await axios.get(
+      `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectAll`,
+      { params: { assignmentId: id }, headers }
+    );
+    if (r?.data?.code === "200" && Array.isArray(r?.data?.data)) {
+      const found = r.data.data.find(x => Number(x?.id) === Number(id)) || null;
+      if (found) return found;
+    }
+  } catch (e) {
+    console.warn("[getAssignmentById] fallback selectAll failed:", e?.response?.status || "", e?.message || "");
+  }
   return null;
 }
 
