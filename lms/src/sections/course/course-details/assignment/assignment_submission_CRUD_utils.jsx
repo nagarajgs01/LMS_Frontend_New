@@ -34,30 +34,30 @@ export const getContentsBySubmissionId = async (submissionId, token) => {
     });
     const responseData = response.data.data;
     return responseData;
-    } catch (error) {
-      console.error("Error fetching contents by submission id:", error);
-    }
+  } catch (error) {
+    console.error("Error fetching contents by submission id:", error);
   }
-  
-  
-  export const getAssignmentSubmission = async (assignmentId, userId, token) => {
-    try {
-      const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&studentId=${userId}`, {
-        headers: {
-          'token': token,
-          'X-Timezone': getBrowserTimeZone(),
-        }
-      });
-      if (response.data.code !== "200") {
-        alert("Error fetching assignment submission");
-        return;
+}
+
+
+export const getAssignmentSubmission = async (assignmentId, userId, token) => {
+  try {
+    const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&studentId=${userId}`, {
+      headers: {
+        'token': token,
+        'X-Timezone': getBrowserTimeZone(),
       }
-      const responseData = response.data.data;
-      return responseData;
-    } catch (error) {
-      console.error("Error fetching assignment submission:", error);
+    });
+    if (response.data.code !== "200") {
+      alert("Error fetching assignment submission");
+      return;
     }
+    const responseData = response.data.data;
+    return responseData;
+  } catch (error) {
+    console.error("Error fetching assignment submission:", error);
   }
+}
 
 // handle upload course details content
 export const handleAssignmentSubmissionContentUpload = async (courseId, assignmentSubmissionId, contents, userId, token) => {
@@ -151,7 +151,6 @@ export const addAssignmentSubmission = async (submission, userId, assignmentId, 
       status: "submit",
       grade: 0,
       comment: "",
-      final: true,
     };
     const response = await axios.post(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/add`, payload, {
       headers: {
@@ -266,6 +265,18 @@ export async function getAssignmentById(id, token) {
 
     }
   }
+  try {
+    const r = await axios.get(
+      `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectAll`,
+      { params: { assignmentId: id }, headers }
+    );
+    if (r?.data?.code === "200" && Array.isArray(r?.data?.data)) {
+      const found = r.data.data.find(x => Number(x?.id) === Number(id)) || null;
+      if (found) return found;
+    }
+  } catch (e) {
+    console.warn("[getAssignmentById] fallback selectAll failed:", e?.response?.status || "", e?.message || "");
+  }
   return null;
 }
 
@@ -287,4 +298,20 @@ export async function updateAssignmentPublish(assignmentId, publish, token) {
     console.error("[assignment/update] failed:", e);
     throw e;
   }
+}
+
+export function ensureDownloadName(item) {
+  const base =
+    item?.originalName ||
+    item?.originName ||
+    item?.fileName ||
+    item?.filename ||
+    item?.name ||
+    fileNameFromUrl(item?.url || item?.src || "") ||
+    "download";
+
+  if (/\.[a-z0-9]{1,8}$/i.test(base)) return base;
+
+  const ext = guessExt(item?.mime || "");
+  return ext ? `${base}.${ext}` : base;
 }

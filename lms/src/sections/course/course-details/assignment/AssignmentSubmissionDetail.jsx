@@ -8,12 +8,32 @@ import {
     getContentsBySubmissionId,
     selectAllSubmissions,
     getAssignmentById,
+    ensureDownloadName,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
+
+
+
+//keep 99.99 as grade, but display 100.00 as 100
+const fmtScore = (n) => {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return "-";
+    return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(num);
+};
 
 function pdfBlobFromBytes(bytes) {
     return new Blob([bytes], { type: "application/pdf" });
 }
+
+function mimeFromDataUrl(s) {
+    const m = /^data:([^;]+)/i.exec(s);
+    return m ? m[1] : "application/octet-stream";
+}
+
+function buildAuthHeaders(token) {
+    return token ? { token: token, Authorization: `Bearer ${token}` } : undefined;
+}
+
 async function toPdfBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
@@ -38,38 +58,28 @@ async function toPdfBlobUrl(item, token) {
         }
     }
     if (typeof c === "string" && /^https?:\/\//i.test(c)) {
-        const res = await fetch(c, {
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        });
-        const buf = await res.arrayBuffer();
-        return URL.createObjectURL(pdfBlobFromBytes(buf));
-    }
-    if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
         try {
-            const bin = atob(c.trim());
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            return URL.createObjectURL(pdfBlobFromBytes(bytes));
+            const res = await fetch(c, { headers: buildAuthHeaders(token) });
+            const blob = await res.blob();
+            return URL.createObjectURL(new Blob([await blob.arrayBuffer()], { type: "application/pdf" }));
         } catch {
             return "";
         }
+    }
+    if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
+        const bin = atob(c.trim());
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(pdfBlobFromBytes(bytes));
     }
     if (typeof c === "string" && c.startsWith("%PDF-")) {
         const bytes = new Uint8Array(c.length);
         for (let i = 0; i < c.length; i++) bytes[i] = c.charCodeAt(i) & 0xff;
         return URL.createObjectURL(pdfBlobFromBytes(bytes));
     }
-    if (typeof c === "string") {
-        const enc = new TextEncoder();
-        return URL.createObjectURL(pdfBlobFromBytes(enc.encode(c)));
-    }
     return "";
 }
 
-function mimeFromDataUrl(s) {
-    const m = /^data:([^;]+)/i.exec(s);
-    return m ? m[1] : "application/octet-stream";
-}
 async function toAnyBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
@@ -96,32 +106,19 @@ async function toAnyBlobUrl(item, token) {
     }
     if (typeof c === "string" && /^https?:\/\//i.test(c)) {
         try {
-            const res = await fetch(c, {
-                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            });
+            const res = await fetch(c, { headers: buildAuthHeaders(token) });
             const blob = await res.blob();
             return URL.createObjectURL(blob);
         } catch {
             return c;
         }
     }
-    if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
-        const bin = atob(c.trim());
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-    }
-    if (typeof c === "string" && c.startsWith("%PDF-")) {
-        const bytes = new Uint8Array(c.length);
-        for (let i = 0; i < c.length; i++) bytes[i] = c.charCodeAt(i) & 0xff;
-        return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-    }
-    if (typeof c === "string") {
-        const enc = new TextEncoder();
-        return URL.createObjectURL(new Blob([enc.encode(c)], { type: "application/octet-stream" }));
+    if (typeof c === "string" && (c.startsWith("%PDF-") || c.trim().startsWith("JVBERi0"))) {
+        return toPdfBlobUrl({ content: c }, token);
     }
     return "";
 }
+
 
 const looksLikePdf = (f) => {
     const name = (f?.name || "").toLowerCase();
@@ -171,7 +168,13 @@ const AssignmentSubmissionDetail = () => {
                     .filter((b) => (b?.type || "").toLowerCase() === "file")
                     .map((b, i) => ({
                         id: b.id ?? `f${i}`,
-                        name: b.name || `file-${i + 1}`,
+                        name: ensureDownloadName({
+                            name: b.name,
+                            mime: b.mime,
+                            url: b.url || b.src,
+                            originalName: b.originalName || b.originName || b.fileName || b.filename,
+                        }),
+
                         content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
                         mime: b.mime || "",
                         type: "file",
@@ -188,7 +191,13 @@ const AssignmentSubmissionDetail = () => {
         const src = incoming.length ? incoming : autoFiles;
         return (src || []).map((b, i) => ({
             id: b.id ?? `f${i}`,
-            name: b.name || `file-${i + 1}`,
+            name: ensureDownloadName({
+                name: b.name,
+                mime: b.mime,
+                url: b.url || b.src,
+                originalName: b.originalName || b.originName || b.fileName || b.filename,
+            }),
+
             content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
             mime: b.mime || "",
             type: b.type || "file",
@@ -205,6 +214,7 @@ const AssignmentSubmissionDetail = () => {
     const [gradePublished, setGradePublished] = useState(false);
     const [myGrade, setMyGrade] = useState(null);
     const [maxGrade, setMaxGrade] = useState(null);
+    const [isGraded, setIsGraded] = useState(false);
 
     useEffect(() => {
         if (!user?.id || !assignmentId) return;
@@ -213,16 +223,17 @@ const AssignmentSubmissionDetail = () => {
         (async () => {
             try {
                 const meta = await getAssignmentById(Number(assignmentId), user.accessToken);
-                console.log("[Student] assignment meta:", meta);
+                //console.log("[Student] assignment meta:", meta);
 
                 const published = toBool(meta?.gradePublish);
                 if (!cancelled) {
                     setGradePublished(published);
-                    setMaxGrade(
-                        typeof meta?.highestGrade === "number"
-                            ? meta.highestGrade
-                            : meta?.highestGrade ?? null
-                    );
+                    const fm = Number(meta?.fullMark);
+                    const hg = Number(meta?.highestGrade);
+                    const max = Number.isFinite(fm)
+                        ? fm
+                        : (Number.isFinite(hg) ? hg : null);
+                    setMaxGrade(max);
                 }
 
                 if (published) {
@@ -230,16 +241,23 @@ const AssignmentSubmissionDetail = () => {
                         { assignmentId: Number(assignmentId), final: true },
                         user.accessToken
                     );
-                    console.log("[Student] selectAll(final) len =", Array.isArray(list) ? list.length : 0);
+                    //console.log("[Student] selectAll(final) len =", Array.isArray(list) ? list.length : 0);
 
                     const mine = Array.isArray(list)
                         ? list.find(x => Number(x.studentId) === Number(user.id))
                         : null;
-                    console.log("[Student] my submission =", mine);
+                    //console.log("[Student] my submission =", mine);
 
-                    if (!cancelled) setMyGrade(typeof mine?.grade === "number" ? mine.grade : null);
+                    const graded = mine?.status === "graded";
+                    if (!cancelled) {
+                        setIsGraded(!!graded);
+                        setMyGrade(typeof mine?.grade === "number" ? mine.grade : null);
+                    }
                 } else {
-                    if (!cancelled) setMyGrade(null);
+                    if (!cancelled) {
+                        setIsGraded(false);
+                        setMyGrade(null);
+                    }
                 }
             } catch (e) {
                 console.warn("[Student] load meta/grade failed:", e);
@@ -369,29 +387,12 @@ const AssignmentSubmissionDetail = () => {
                                 className="w-full h-[640px] rounded bg-white"
                             >
                                 <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
-                                    PDF preview not supported.&nbsp;
-                                    <a className="underline" href={previewUrl} target="_blank" rel="noreferrer">
-                                        Open in new tab
-                                    </a>
+                                    PDF preview not supported.
                                 </div>
                             </object>
                         ) : (
                             <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm text-center px-4">
                                 Only PDF review is supported.
-                                {downloadUrl && (
-                                    <>
-                                        &nbsp;
-                                        <a
-                                            className="underline"
-                                            href={downloadUrl}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            title="Open original file"
-                                        >
-                                            Open original in a new tab
-                                        </a>
-                                    </>
-                                )}
                             </div>
                         )
                     ) : (
@@ -399,17 +400,35 @@ const AssignmentSubmissionDetail = () => {
                             No file selected
                         </div>
                     )}
+                    {selected && downloadUrl && (
+                        <div className="mt-2 flex items-center gap-4 text-sm">
+                            <a
+                                className="underline"
+                                href={downloadUrl}
+                                download={ensureDownloadName(selected)}
+                                title={`Download ${ensureDownloadName(selected)}`}
+                            >
+                                Download {ensureDownloadName(selected)}
+                            </a>
+                        </div>
+                    )}
+
                 </div>
 
                 <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
                     <div className="flex items-start justify-between mb-2">
                         <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
-                        <span
-                            className={`text-[11px] px-2 py-0.5 rounded-full ${gradePublished ? "bg-green-200 text-green-800" : "bg-gray-200 text-gray-700"
-                                }`}
-                        >
-                            {gradePublished ? "Graded" : "Ungraded"}
-                        </span>
+                        {(() => {
+                            const showAsGraded = gradePublished && isGraded;
+                            return (
+                                <span
+                                    className={`text-[11px] px-2 py-0.5 rounded-full ${showAsGraded ? "bg-green-200 text-green-800" : "bg-gray-200 text-gray-700"
+                                        }`}
+                                >
+                                    {showAsGraded ? "Graded" : "Ungraded"}
+                                </span>
+                            );
+                        })()}
 
                     </div>
 
@@ -422,9 +441,9 @@ const AssignmentSubmissionDetail = () => {
                             <div className="font-medium">Total Points</div>
                             <div>
                                 {gradePublished
-                                    ? (myGrade != null
-                                        ? `${myGrade} / ${maxGrade ?? "-"} pts`
-                                        : `- / ${maxGrade ?? "-"} pts`)
+                                    ? (isGraded && myGrade != null
+                                        ? `${fmtScore(myGrade)} / ${fmtScore(maxGrade)} pts`
+                                        : `- / ${fmtScore(maxGrade)} pts`)
                                     : "-"}
                             </div>
                         </div>
@@ -433,23 +452,25 @@ const AssignmentSubmissionDetail = () => {
                 </aside>
             </div>
 
-            {user?.level === "STUDENT" && (
-                <AssignmentModalStudent
-                    isOpen={showStudentModal}
-                    onClose={closeSubmitModal}
-                    onSave={handleStudentSaved}
-                    initialDetails={{
-                        id: Number(assignmentId) || assignmentId,
-                        title: assignmentTitle,
-                        type: "assignment",
-                        contents: [],
-                    }}
-                    isCourseInfo={false}
-                    isViewMode={false}
-                    courseId={courseId}
-                />
-            )}
-        </div>
+            {
+                user?.level === "STUDENT" && (
+                    <AssignmentModalStudent
+                        isOpen={showStudentModal}
+                        onClose={closeSubmitModal}
+                        onSave={handleStudentSaved}
+                        initialDetails={{
+                            id: Number(assignmentId) || assignmentId,
+                            title: assignmentTitle,
+                            type: "assignment",
+                            contents: [],
+                        }}
+                        isCourseInfo={false}
+                        isViewMode={false}
+                        courseId={courseId}
+                    />
+                )
+            }
+        </div >
     );
 };
 
