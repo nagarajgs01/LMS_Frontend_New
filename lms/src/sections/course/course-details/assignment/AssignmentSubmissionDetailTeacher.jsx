@@ -7,14 +7,17 @@ import {
     updateAssignmentPublish,
     getContentsBySubmissionId,
     getAssignmentById,
+    ensureDownloadName,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
+
 
 function pdfBlobFromBytes(bytes) { return new Blob([bytes], { type: "application/pdf" }); }
 async function toPdfBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
+
     if (c instanceof Blob || c instanceof File) {
         const buf = await c.arrayBuffer();
         return URL.createObjectURL(pdfBlobFromBytes(buf));
@@ -30,14 +33,18 @@ async function toPdfBlobUrl(item, token) {
             const bytes = new Uint8Array(bin.length);
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
             return URL.createObjectURL(pdfBlobFromBytes(bytes));
-        } catch { return ""; }
+        } catch {
+            return "";
+        }
     }
     if (typeof c === "string" && /^https?:\/\//i.test(c)) {
         try {
-            const res = await fetch(c, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+            const res = await fetch(c, { headers: buildAuthHeaders(token) });
             const blob = await res.blob();
             return URL.createObjectURL(new Blob([await blob.arrayBuffer()], { type: "application/pdf" }));
-        } catch { return ""; }
+        } catch {
+            return "";
+        }
     }
     if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
         const bin = atob(c.trim());
@@ -52,10 +59,11 @@ async function toPdfBlobUrl(item, token) {
     }
     return "";
 }
-function mimeFromDataUrl(s) { const m = /^data:([^;]+)/i.exec(s); return m ? m[1] : "application/octet-stream"; }
+
 async function toAnyBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
+
     if (c instanceof Blob || c instanceof File) {
         const buf = await c.arrayBuffer();
         return URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
@@ -72,20 +80,25 @@ async function toAnyBlobUrl(item, token) {
             const bytes = new Uint8Array(bin.length);
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
             return URL.createObjectURL(new Blob([bytes], { type: mime }));
-        } catch { return ""; }
+        } catch {
+            return "";
+        }
     }
     if (typeof c === "string" && /^https?:\/\//i.test(c)) {
         try {
-            const res = await fetch(c, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+            const res = await fetch(c, { headers: buildAuthHeaders(token) });
             const blob = await res.blob();
             return URL.createObjectURL(blob);
-        } catch { return c; }
+        } catch {
+            return c;
+        }
     }
     if (typeof c === "string" && (c.startsWith("%PDF-") || c.trim().startsWith("JVBERi0"))) {
         return toPdfBlobUrl({ content: c }, token);
     }
     return "";
 }
+
 const looksLikePdf = (f) => {
     const name = (f?.name || "").toLowerCase();
     const mime = (f?.mime || "").toLowerCase();
@@ -331,21 +344,41 @@ const AssignmentSubmissionDetailTeacher = () => {
 
                     {selected ? (
                         looksLikePdf(selected) && previewUrl ? (
-                            <object data={previewUrl} type="application/pdf" className="w-full h-[640px] rounded bg-white">
+                            <object
+                                data={previewUrl}
+                                type="application/pdf"
+                                className="w-full h-[640px] rounded bg-white"
+                            >
                                 <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
-                                    PDF preview not supported.&nbsp;
-                                    <a className="underline" href={previewUrl} target="_blank" rel="noreferrer">Open in new tab</a>
+                                    PDF preview not supported.
                                 </div>
                             </object>
                         ) : (
                             <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm text-center px-4">
                                 Only PDF review is supported.
-                                {downloadUrl && (<>&nbsp;<a className="underline" href={downloadUrl} target="_blank" rel="noreferrer">Open original in a new tab</a></>)}
                             </div>
                         )
                     ) : (
-                        <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-400">No file selected</div>
+                        <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-400">
+                            No file selected
+                        </div>
                     )}
+
+                    {selected && downloadUrl && (
+                        <div className="mt-2 flex items-center gap-4 text-sm">
+                            <a
+                                className="underline"
+                                href={downloadUrl}
+                                download={ensureDownloadName(selected)}
+                                title={`Download ${ensureDownloadName(selected)}`}
+                            >
+                                Download {ensureDownloadName(selected)}
+                            </a>
+
+                        </div>
+                    )}
+
+
 
                     <div className="flex items-center justify-between mt-3">
                         <button className="px-3 py-1 rounded bg-gray-100 text-gray-600 text-sm disabled:opacity-50" onClick={() => setStuIdx((i) => Math.max(0, i - 1))} disabled={stuIdx <= 0}>‹ Previous Student</button>

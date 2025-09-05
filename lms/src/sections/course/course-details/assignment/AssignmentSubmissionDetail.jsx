@@ -8,8 +8,11 @@ import {
     getContentsBySubmissionId,
     selectAllSubmissions,
     getAssignmentById,
+    ensureDownloadName,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
+
+
 
 //keep 99.99 as grade, but display 100.00 as 100
 const fmtScore = (n) => {
@@ -21,6 +24,16 @@ const fmtScore = (n) => {
 function pdfBlobFromBytes(bytes) {
     return new Blob([bytes], { type: "application/pdf" });
 }
+
+function mimeFromDataUrl(s) {
+    const m = /^data:([^;]+)/i.exec(s);
+    return m ? m[1] : "application/octet-stream";
+}
+
+function buildAuthHeaders(token) {
+    return token ? { token: token, Authorization: `Bearer ${token}` } : undefined;
+}
+
 async function toPdfBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
@@ -45,38 +58,28 @@ async function toPdfBlobUrl(item, token) {
         }
     }
     if (typeof c === "string" && /^https?:\/\//i.test(c)) {
-        const res = await fetch(c, {
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        });
-        const buf = await res.arrayBuffer();
-        return URL.createObjectURL(pdfBlobFromBytes(buf));
-    }
-    if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
         try {
-            const bin = atob(c.trim());
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            return URL.createObjectURL(pdfBlobFromBytes(bytes));
+            const res = await fetch(c, { headers: buildAuthHeaders(token) });
+            const blob = await res.blob();
+            return URL.createObjectURL(new Blob([await blob.arrayBuffer()], { type: "application/pdf" }));
         } catch {
             return "";
         }
+    }
+    if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
+        const bin = atob(c.trim());
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(pdfBlobFromBytes(bytes));
     }
     if (typeof c === "string" && c.startsWith("%PDF-")) {
         const bytes = new Uint8Array(c.length);
         for (let i = 0; i < c.length; i++) bytes[i] = c.charCodeAt(i) & 0xff;
         return URL.createObjectURL(pdfBlobFromBytes(bytes));
     }
-    if (typeof c === "string") {
-        const enc = new TextEncoder();
-        return URL.createObjectURL(pdfBlobFromBytes(enc.encode(c)));
-    }
     return "";
 }
 
-function mimeFromDataUrl(s) {
-    const m = /^data:([^;]+)/i.exec(s);
-    return m ? m[1] : "application/octet-stream";
-}
 async function toAnyBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
@@ -103,32 +106,19 @@ async function toAnyBlobUrl(item, token) {
     }
     if (typeof c === "string" && /^https?:\/\//i.test(c)) {
         try {
-            const res = await fetch(c, {
-                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            });
+            const res = await fetch(c, { headers: buildAuthHeaders(token) });
             const blob = await res.blob();
             return URL.createObjectURL(blob);
         } catch {
             return c;
         }
     }
-    if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
-        const bin = atob(c.trim());
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-    }
-    if (typeof c === "string" && c.startsWith("%PDF-")) {
-        const bytes = new Uint8Array(c.length);
-        for (let i = 0; i < c.length; i++) bytes[i] = c.charCodeAt(i) & 0xff;
-        return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-    }
-    if (typeof c === "string") {
-        const enc = new TextEncoder();
-        return URL.createObjectURL(new Blob([enc.encode(c)], { type: "application/octet-stream" }));
+    if (typeof c === "string" && (c.startsWith("%PDF-") || c.trim().startsWith("JVBERi0"))) {
+        return toPdfBlobUrl({ content: c }, token);
     }
     return "";
 }
+
 
 const looksLikePdf = (f) => {
     const name = (f?.name || "").toLowerCase();
@@ -178,7 +168,13 @@ const AssignmentSubmissionDetail = () => {
                     .filter((b) => (b?.type || "").toLowerCase() === "file")
                     .map((b, i) => ({
                         id: b.id ?? `f${i}`,
-                        name: b.name || `file-${i + 1}`,
+                        name: ensureDownloadName({
+                            name: b.name,
+                            mime: b.mime,
+                            url: b.url || b.src,
+                            originalName: b.originalName || b.originName || b.fileName || b.filename,
+                        }),
+
                         content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
                         mime: b.mime || "",
                         type: "file",
@@ -195,7 +191,13 @@ const AssignmentSubmissionDetail = () => {
         const src = incoming.length ? incoming : autoFiles;
         return (src || []).map((b, i) => ({
             id: b.id ?? `f${i}`,
-            name: b.name || `file-${i + 1}`,
+            name: ensureDownloadName({
+                name: b.name,
+                mime: b.mime,
+                url: b.url || b.src,
+                originalName: b.originalName || b.originName || b.fileName || b.filename,
+            }),
+
             content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
             mime: b.mime || "",
             type: b.type || "file",
@@ -385,29 +387,12 @@ const AssignmentSubmissionDetail = () => {
                                 className="w-full h-[640px] rounded bg-white"
                             >
                                 <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
-                                    PDF preview not supported.&nbsp;
-                                    <a className="underline" href={previewUrl} target="_blank" rel="noreferrer">
-                                        Open in new tab
-                                    </a>
+                                    PDF preview not supported.
                                 </div>
                             </object>
                         ) : (
                             <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm text-center px-4">
                                 Only PDF review is supported.
-                                {downloadUrl && (
-                                    <>
-                                        &nbsp;
-                                        <a
-                                            className="underline"
-                                            href={downloadUrl}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            title="Open original file"
-                                        >
-                                            Open original in a new tab
-                                        </a>
-                                    </>
-                                )}
                             </div>
                         )
                     ) : (
@@ -415,6 +400,19 @@ const AssignmentSubmissionDetail = () => {
                             No file selected
                         </div>
                     )}
+                    {selected && downloadUrl && (
+                        <div className="mt-2 flex items-center gap-4 text-sm">
+                            <a
+                                className="underline"
+                                href={downloadUrl}
+                                download={ensureDownloadName(selected)}
+                                title={`Download ${ensureDownloadName(selected)}`}
+                            >
+                                Download {ensureDownloadName(selected)}
+                            </a>
+                        </div>
+                    )}
+
                 </div>
 
                 <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
@@ -454,23 +452,25 @@ const AssignmentSubmissionDetail = () => {
                 </aside>
             </div>
 
-            {user?.level === "STUDENT" && (
-                <AssignmentModalStudent
-                    isOpen={showStudentModal}
-                    onClose={closeSubmitModal}
-                    onSave={handleStudentSaved}
-                    initialDetails={{
-                        id: Number(assignmentId) || assignmentId,
-                        title: assignmentTitle,
-                        type: "assignment",
-                        contents: [],
-                    }}
-                    isCourseInfo={false}
-                    isViewMode={false}
-                    courseId={courseId}
-                />
-            )}
-        </div>
+            {
+                user?.level === "STUDENT" && (
+                    <AssignmentModalStudent
+                        isOpen={showStudentModal}
+                        onClose={closeSubmitModal}
+                        onSave={handleStudentSaved}
+                        initialDetails={{
+                            id: Number(assignmentId) || assignmentId,
+                            title: assignmentTitle,
+                            type: "assignment",
+                            contents: [],
+                        }}
+                        isCourseInfo={false}
+                        isViewMode={false}
+                        courseId={courseId}
+                    />
+                )
+            }
+        </div >
     );
 };
 
