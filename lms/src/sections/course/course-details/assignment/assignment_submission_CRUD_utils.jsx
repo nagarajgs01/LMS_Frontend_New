@@ -299,3 +299,19 @@ export async function updateAssignmentPublish(assignmentId, publish, token) {
     throw e;
   }
 }
+
+export function ensureDownloadName(item) {
+  const base =
+    item?.originalName ||
+    item?.originName ||
+    item?.fileName ||
+    item?.filename ||
+    item?.name ||
+    fileNameFromUrl(item?.url || item?.src || "") ||
+    "download";
+
+  if (/\.[a-z0-9]{1,8}$/i.test(base)) return base;
+
+  const ext = guessExt(item?.mime || "");
+  return ext ? `${base}.${ext}` : base;
+}
