@@ -315,3 +315,46 @@ export function ensureDownloadName(item) {
   const ext = guessExt(item?.mime || "");
   return ext ? `${base}.${ext}` : base;
 }
+
+export function parseApiDate(input) {
+  if (!input) return null;
+  if (input instanceof Date) return isNaN(input) ? null : input;
+  if (typeof input === "number") return new Date(input);
+  if (typeof input === "string") {
+    const s = input.includes("T") ? input : input.replace(" ", "T");
+    const d = new Date(s);
+    return isNaN(d) ? null : d;
+  }
+  return null;
+}
+
+export function formatShortDateTime(input) {
+  const d = parseApiDate(input);
+  if (!d) return "-";
+  const fmt = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(d);
+  return fmt.replace(",", " ·");
+}
+
+export function formatLateDuration(isoDuration) {
+  if (!isoDuration || typeof isoDuration !== "string") return "";
+  const m = /P(?:\d+Y)?(?:\d+M)?(?:\d+D)?T?(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?/i.exec(isoDuration);
+  if (!m) return isoDuration;
+
+  const h = Math.floor(parseFloat(m[1] || "0"));
+  const minFromM = Math.floor(parseFloat(m[2] || "0"));
+  const sec = Math.round(parseFloat(m[3] || "0"));
+  const mFromS = Math.floor(sec / 60);
+  const totalMin = minFromM + mFromS;
+
+  const parts = [];
+  if (h > 0) parts.push(`${h} hour${h > 1 ? "s" : ""}`);
+  if (totalMin > 0 && parts.length < 2) parts.push(`${totalMin} min`);
+  if (!parts.length) parts.push("less than 1 min");
+  return parts.join(" ");
+}

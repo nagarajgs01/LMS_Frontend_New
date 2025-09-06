@@ -8,10 +8,20 @@ import {
     getContentsBySubmissionId,
     getAssignmentById,
     ensureDownloadName,
+    formatShortDateTime,
+    formatLateDuration,
+    parseApiDate,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
 
+function mimeFromDataUrl(s) {
+    const m = /^data:([^;]+)/i.exec(s);
+    return m ? m[1] : "application/octet-stream";
+}
+function buildAuthHeaders(token) {
+    return token ? { token: token, Authorization: `Bearer ${token}` } : undefined;
+}
 
 function pdfBlobFromBytes(bytes) { return new Blob([bytes], { type: "application/pdf" }); }
 async function toPdfBlobUrl(item, token) {
@@ -326,6 +336,9 @@ const AssignmentSubmissionDetailTeacher = () => {
         return info?.username || info?.name || `Student #${sid}`;
     })();
 
+    const submittedAt = currentSub?.date || currentSub?.updatedAt || currentSub?.createdAt || null;
+
+
     return (
         <div className="w-full min-h-screen p-4">
             <div className="flex items-center justify-between mb-3">
@@ -406,6 +419,18 @@ const AssignmentSubmissionDetailTeacher = () => {
                                     ? `${formatScore(savedGrade)} / ${formatScore(fullMark)} pts`
                                     : `- / ${formatScore(fullMark)} pts`}
                             </div>
+                            <div>
+                                <div className="font-medium">Submit time</div>
+                                <div>{submittedAt ? formatShortDateTime(submittedAt) : "-"}</div>
+                            </div>
+
+                            {currentSub?.late && (
+                                <div>
+                                    <div className="font-medium">Late Submit time</div>
+                                    <div>{formatLateDuration(currentSub?.lateTime)}</div>
+                                </div>
+                            )}
+
                         </div>
                     </div>
                 </aside>
