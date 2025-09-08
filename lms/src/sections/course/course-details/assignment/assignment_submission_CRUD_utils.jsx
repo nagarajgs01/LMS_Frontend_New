@@ -316,45 +316,85 @@ export function ensureDownloadName(item) {
   return ext ? `${base}.${ext}` : base;
 }
 
+
 export function parseApiDate(input) {
   if (!input) return null;
-  if (input instanceof Date) return isNaN(input) ? null : input;
-  if (typeof input === "number") return new Date(input);
-  if (typeof input === "string") {
-    const s = input.includes("T") ? input : input.replace(" ", "T");
-    const d = new Date(s);
-    return isNaN(d) ? null : d;
+  if (input instanceof Date) return isNaN(input.getTime()) ? null : input;
+
+  const s = String(input).trim().replace("T", " ").replace("Z", "");
+  const m = s.match(
+    /^(\d{4})-(\d{2})-(\d{2})[ ](\d{2}):(\d{2})(?::(\d{2}))?$/
+  );
+  if (m) {
+    const [, Y, M, D, h, mi, se = "0"] = m;
+    return new Date(
+      Number(Y),
+      Number(M) - 1,
+      Number(D),
+      Number(h),
+      Number(mi),
+      Number(se)
+    );
   }
-  return null;
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
 }
 
-export function formatShortDateTime(input) {
-  const d = parseApiDate(input);
+export function formatShortDateTime(dateLike) {
+  const d = parseApiDate(dateLike);
   if (!d) return "-";
-  const fmt = new Intl.DateTimeFormat(undefined, {
+  const s = new Intl.DateTimeFormat(undefined, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    hourCycle: "h23",
+    hour12: false,
   }).format(d);
-  return fmt.replace(",", " ·");
+  return s.replace(",", " ·");
 }
 
-export function formatLateDuration(isoDuration) {
-  if (!isoDuration || typeof isoDuration !== "string") return "";
-  const m = /P(?:\d+Y)?(?:\d+M)?(?:\d+D)?T?(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?/i.exec(isoDuration);
-  if (!m) return isoDuration;
 
-  const h = Math.floor(parseFloat(m[1] || "0"));
-  const minFromM = Math.floor(parseFloat(m[2] || "0"));
-  const sec = Math.round(parseFloat(m[3] || "0"));
-  const mFromS = Math.floor(sec / 60);
-  const totalMin = minFromM + mFromS;
+function isoDurationToMinutes(str) {
+  if (!str) return null;
+  const m = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i
+    .exec(String(str).trim());
+  if (!m) return null;
+  const days = parseFloat(m[1] || "0");
+  const hours = parseFloat(m[2] || "0");
+  const mins = parseFloat(m[3] || "0");
+  const secs = parseFloat(m[4] || "0");
 
-  const parts = [];
-  if (h > 0) parts.push(`${h} hour${h > 1 ? "s" : ""}`);
-  if (totalMin > 0 && parts.length < 2) parts.push(`${totalMin} min`);
-  if (!parts.length) parts.push("less than 1 min");
-  return parts.join(" ");
+  return Math.round(days * 1440 + hours * 60 + mins + secs / 60);
+}
+
+export function formatLateDuration(value) {
+  if (value == null || value === "") return "-";
+
+  let totalMinutes = null;
+
+  if (typeof value === "string" && /^P/i.test(value)) {
+    totalMinutes = isoDurationToMinutes(value);
+  } else if (typeof value === "number" && isFinite(value)) {
+    totalMinutes = Math.round(value / 60);
+  } else if (typeof value === "string" && /^\d+(\.\d+)?$/.test(value)) {
+    totalMinutes = Math.round(parseFloat(value));
+  }
+
+  if (totalMinutes == null) return String(value);
+
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const mins = totalMinutes % 60;
+
+  const pad2 = (n) => String(n).padStart(2, "0");
+
+  if (days > 0) {
+    return mins > 0
+      ? `${days} day(s) ${pad2(hours)} hour(s) ${pad2(mins)} min(s)`
+      : `${days} day(s) ${pad2(hours)} hour(s)`;
+  }
+  if (hours > 0) {
+    return mins > 0 ? `${hours} hour(s) ${pad2(mins)} min(s)` : `${hours} hour(s)`;
+  }
+  return `${mins} min(s)`;
 }
