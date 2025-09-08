@@ -9,6 +9,9 @@ import {
     selectAllSubmissions,
     getAssignmentById,
     ensureDownloadName,
+    formatShortDateTime,
+    formatLateDuration,
+    parseApiDate,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 
@@ -216,6 +219,10 @@ const AssignmentSubmissionDetail = () => {
     const [maxGrade, setMaxGrade] = useState(null);
     const [isGraded, setIsGraded] = useState(false);
 
+    const [lastSubmitAt, setLastSubmitAt] = useState(null);
+    const [lastLateInfo, setLastLateInfo] = useState({ late: false, lateTime: null });
+
+
     useEffect(() => {
         if (!user?.id || !assignmentId) return;
         let cancelled = false;
@@ -305,17 +312,32 @@ const AssignmentSubmissionDetail = () => {
     useEffect(() => {
         if (user?.level !== "STUDENT" || !assignmentId) {
             setHasSubmitted(false);
+            setLastSubmitAt(null);
+            setLastLateInfo({ late: false, lateTime: null });
             return;
         }
         (async () => {
             try {
                 const list = await getAssignmentSubmission(Number(assignmentId), user.id, user.accessToken);
-                setHasSubmitted(Array.isArray(list) && list.length > 0);
+                const arr = Array.isArray(list) ? list : [];
+                setHasSubmitted(arr.length > 0);
+
+                const sorted = [...arr].sort((a, b) => {
+                    const ad = parseApiDate(a?.date || a?.updatedAt || a?.createdAt || 0) ?? 0;
+                    const bd = parseApiDate(b?.date || b?.updatedAt || b?.createdAt || 0) ?? 0;
+                    return ad - bd;
+                });
+                const latest = sorted[sorted.length - 1] || null;
+                setLastSubmitAt(latest?.date || latest?.updatedAt || latest?.createdAt || null);
+                setLastLateInfo({ late: !!latest?.late, lateTime: latest?.lateTime || null });
             } catch {
                 setHasSubmitted(false);
+                setLastSubmitAt(null);
+                setLastLateInfo({ late: false, lateTime: null });
             }
         })();
     }, [assignmentId, user]);
+
 
     const openSubmitModal = () => setShowStudentModal(true);
     const closeSubmitModal = () => setShowStudentModal(false);
@@ -446,6 +468,18 @@ const AssignmentSubmissionDetail = () => {
                                         : `- / ${fmtScore(maxGrade)} pts`)
                                     : "-"}
                             </div>
+                            <div>
+                                <div className="font-medium">Submit time</div>
+                                <div>{lastSubmitAt ? formatShortDateTime(lastSubmitAt) : "-"}</div>
+                            </div>
+
+                            {lastLateInfo.late && (
+                                <div>
+                                    <div className="font-medium">Late Submit time</div>
+                                    <div>{formatLateDuration(lastLateInfo.lateTime)}</div>
+                                </div>
+                            )}
+
                         </div>
 
                     </div>
