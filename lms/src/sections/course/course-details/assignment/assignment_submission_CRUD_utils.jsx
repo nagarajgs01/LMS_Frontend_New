@@ -60,10 +60,19 @@ export const getAssignmentSubmission = async (assignmentId, userId, token) => {
 }
 
 // handle upload course details content
-export const handleAssignmentSubmissionContentUpload = async (courseId, assignmentSubmissionId, contents, userId, token) => {
-  contents.forEach(async (block, index) => {
-    if (["image", "video", "file"].includes(block.type) || ASSIGNMENT_TYPES.includes(block.type)) {
-      // file upload 
+export const handleAssignmentSubmissionContentUpload = async (
+  courseId,
+  assignmentSubmissionId,
+  contents,
+  userId,
+  token
+) => {
+  const fileLikeTypes = ["image", "video", "file", ...ASSIGNMENT_TYPES];
+
+  const tasks = (contents || []).map((block, index) => {
+    const isFileLike = fileLikeTypes.includes(block.type);
+
+    if (isFileLike) {
       const formData = new FormData();
       formData.append("file", block.content);
       formData.append("submissionId", assignmentSubmissionId);
@@ -74,55 +83,64 @@ export const handleAssignmentSubmissionContentUpload = async (courseId, assignme
       formData.append("analysis", 0);
       formData.append("orderIndex", index);
 
-      try {
-        const response = await axios.post(
-          `${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/addWithFile`,
-          formData,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-              token: token,
-            },
+      return axios
+        .post(`${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/addWithFile`, formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+            token: token,
+          },
+        })
+        .then((res) => {
+          if (res?.data?.code !== "200") {
+            throw new Error(res?.data?.msg || "upload failed");
           }
-        );
-        if (response.data.code !== "200") {
-          alert("Error uploading file content");
-          return;
-        }
-      } catch (error) {
-        console.error("❌ Error uploading file content:", error);
-      }
-    } else {
-      // text upload
-      const payload = {
-        submissionId: assignmentSubmissionId,
-        type: block.type,
-        content: block.content,
-        uploadedBy: 10,
-        orderIndex: index,
-      };
-
-      try {
-        const response = await axios.post(
-          `${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/add`,
-          payload,
-          {
-            headers: {
-              token: token,
-            },
-          }
-        );
-        console.log("🧾 response text", response);
-        if (response.data.code !== "200") {
-          alert("Error uploading text content");
-          return;
-        }
-      } catch (error) {
-        console.error("❌ Error uploading text content:", error);
-      }
+          return { ok: true, index, type: block.type, id: res?.data?.data?.id ?? null };
+        })
+        .catch((err) => {
+          return {
+            ok: false,
+            index,
+            type: block.type,
+            error: err?.response?.data?.msg || err?.message || "network error",
+          };
+        });
     }
+
+    const payload = {
+      submissionId: assignmentSubmissionId,
+      type: block.type,
+      content: block.content,
+      uploadedBy: 10,
+      orderIndex: index,
+    };
+
+    return axios
+      .post(`${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/add`, payload, {
+        headers: { token: token },
+      })
+      .then((res) => {
+        if (res?.data?.code !== "200") {
+          throw new Error(res?.data?.msg || "text add failed");
+        }
+        return { ok: true, index, type: block.type, id: res?.data?.data?.id ?? null };
+      })
+      .catch((err) => {
+        return {
+          ok: false,
+          index,
+          type: block.type,
+          error: err?.response?.data?.msg || err?.message || "network error",
+        };
+      });
   });
+
+  const outcomes = await Promise.all(tasks);
+  const ok = outcomes.filter((x) => x.ok).length;
+  const fail = outcomes.length - ok;
+
+  return { total: outcomes.length, ok, fail, outcomes };
 };
+
 
 export const deleteAssignmentSubmission = async (submissionId, token) => {
   try {

@@ -54,31 +54,63 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
 
     const handleSave = async () => {
         const confirm = window.confirm("Are you sure you want to submit this assignment?");
-        if (!confirm) {
-            return;
-        }
-        const blocks = blockEditorRef.current.getBlocks();
-        setSavedBlocks(blocks);
+        if (!confirm) return;
 
-        const updatedDetails = {
-            ...details,
-            contents: blocks
-        };
+        try {
+            const blocks = blockEditorRef.current.getBlocks();
+            setSavedBlocks(blocks);
 
-        if (submissionId) {
-            // delete the submission
-            await deleteAssignmentSubmission(submissionId, user.accessToken);
-        }
+            const updatedDetails = {
+                ...details,
+                contents: blocks,
+            };
 
-        // create the submission
-        const newSubmission = await addAssignmentSubmission(updatedDetails, user.id, initialDetails.id, user.accessToken);
-        setSubmissionId(newSubmission.submissionId);
-        if (newSubmission.submissionId) {
-            await handleAssignmentSubmissionContentUpload(courseId, newSubmission.submissionId, blocks, user.id, user.accessToken);
+            if (submissionId) {
+                try {
+                    await deleteAssignmentSubmission(submissionId, user.accessToken);
+                } catch (e) {
+                    console.warn("delete old submission failed:", e);
+                }
+            }
+
+            const newSubmission = await addAssignmentSubmission(
+                updatedDetails,
+                user.id,
+                initialDetails.id,
+                user.accessToken
+            );
+
+            const newId = newSubmission?.submissionId;
+            if (!newId) {
+                alert("Submit failed: cannot create submission.");
+                return;
+            }
+            setSubmissionId(newId);
+
+            const result = await handleAssignmentSubmissionContentUpload(
+                courseId,
+                newId,
+                blocks,
+                user.id,
+                user.accessToken
+            );
+
+            if (result.fail === 0) {
+                alert("Upload succeeded.");
+            } else if (result.ok > 0) {
+                alert(`Upload partially failed: ${result.ok}/${result.total} succeeded, ${result.fail} failed.`);
+            } else {
+                alert("Upload failed.");
+            }
+
+            onSave?.(updatedDetails);
+            onClose?.();
+        } catch (e) {
+            console.error("submit error:", e);
+            alert(`Submit failed. ${e?.message || ""}`);
         }
-        onSave(updatedDetails);
-        onClose();
     };
+
 
     const handleClose = () => {
         onClose();
