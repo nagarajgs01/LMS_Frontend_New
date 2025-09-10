@@ -5,6 +5,7 @@ import ProgressBar from './ProgressBar';
 import { useNavigate } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
 import { Icon } from '@iconify/react';
+import rocketChatAPI from '../services/rocketChatApi';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -39,6 +40,7 @@ export default function ForgotPassword() {
   const inputRefs = useRef([]);
   const [countdown, setCountdown] = useState(0);
   const [resetToken, setResetToken] = useState(null);
+  const [rcResetToken, setRcResetToken] = useState('');
   const [otpError, setOtpError] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [confirmPasswordError, setConfirmPasswordError] = useState('');
@@ -217,7 +219,28 @@ export default function ForgotPassword() {
 
       // Evaluate response and update UI
       if (response.data.msg === 'Success') {
-        console.log("hi, ")
+        console.log('✅ LMS password updated successfully');
+        
+        // If user provided Rocket.Chat reset token, also update RC password
+        if (rcResetToken && rcResetToken.trim()) {
+          console.log('🚀 Updating Rocket.Chat password...');
+          try {
+            const rcResult = await rocketChatAPI.resetPassword(rcResetToken.trim(), passwordfield);
+            if (rcResult.success) {
+              console.log('✅ Rocket.Chat password updated successfully');
+              setSuccess('Both LMS and Chat passwords have been updated successfully!');
+            } else {
+              console.error('❌ Rocket.Chat password update failed:', rcResult.error);
+              setSuccess('LMS password updated. Note: Chat password update failed - you may need to reset it separately.');
+            }
+          } catch (rcError) {
+            console.error('❌ Rocket.Chat password update error:', rcError);
+            setSuccess('LMS password updated. Note: Chat password update failed - you may need to reset it separately.');
+          }
+        } else {
+          setSuccess('LMS password updated successfully!');
+        }
+        
         setNewPasswordScreen(false);
         setSuccessPasswordScreen(true);
 
@@ -248,7 +271,18 @@ export default function ForgotPassword() {
     setSuccess('');
 
     try {
-      // Prepare the form data if your API expects multipart/form-data
+      // First, request password reset from Rocket.Chat
+      console.log('🚀 Requesting Rocket.Chat password reset...');
+      const rcResetResult = await rocketChatAPI.requestPasswordReset(emailid);
+      
+      if (!rcResetResult.success) {
+        console.error('❌ Rocket.Chat password reset failed:', rcResetResult.error);
+        // Continue with LMS reset even if RC fails, but log the error
+      } else {
+        console.log('✅ Rocket.Chat password reset email sent');
+      }
+
+      // Then, send LMS verification email
       const formData = new FormData();
       formData.append('email', emailid);
 
@@ -259,8 +293,14 @@ export default function ForgotPassword() {
         },
       });
       console.log(response)
+      
       // Check the response. Only if it is successful, then show the OTP screen.
       if (response.data.msg === 'Success') {
+        if (rcResetResult.success) {
+          setSuccess('Password reset emails sent for both LMS and Chat accounts. Please check your email.');
+        } else {
+          setSuccess('LMS password reset email sent. Note: Chat account reset may have failed.');
+        }
         setShowOtpScreen(true);
       } else {
         setError(response.data.msg);

@@ -18,6 +18,7 @@ export default function SidebarList({
   chatType,
   setSelectedChatSection,
   setSelectedChatSectionParams,
+  onCreateChannel,
 }) {
   const { user } = useAuth();
   const [courseList, setCourseList] = useState([]);
@@ -71,10 +72,12 @@ export default function SidebarList({
         setRocketChatRooms(rooms);
       } catch (error) {
         console.error('❌ Failed to fetch Rocket.Chat rooms for sidebar:', error);
-
+        setRocketChatRooms([]); // Add this line to reset the state
       }
     };
+    
     fetchCourseList();
+    fetchRocketChatRooms();
   }, [user]);
   const mode = chatType.toLowerCase();
   console.log('[Sidebar] mode =', mode);
@@ -89,6 +92,8 @@ export default function SidebarList({
         setSelectedChatSection={setSelectedChatSection}
         setSelectedChatSectionParams={setSelectedChatSectionParams}
         courseList={courseList}
+        rocketChatRooms={rocketChatRooms}
+        onCreateChannel={onCreateChannel}
       />
     </div>
   );
@@ -140,6 +145,8 @@ function ListBody({
   setSelectedChatSection,
   setSelectedChatSectionParams,
   courseList,
+  rocketChatRooms,
+  onCreateChannel,
 }) {
   const [selected, setSelected] = useState(null);
   useEffect(() => setSelected(null), [mode]);
@@ -156,25 +163,8 @@ function ListBody({
       {mode === 'message' ? (
         /* message view */
         <>
-          {/* {['ai', 'announcement'].map((key) => (*/}
-          {['ai'].map((key) => (
-            <Item
-              key={CHAT_SECTION_MAP[key].id}
-              id={CHAT_SECTION_MAP[key].id}
-              type={CHAT_SECTION_MAP[key].id}
-              icon={CHAT_SECTION_MAP[key].icon}
-              label={CHAT_SECTION_MAP[key].title}
-              selected={selected}
-              setSelected={setSelected}
-              setSelectedChatSection={setSelectedChatSection}
-              setSelectedChatSectionParams={setSelectedChatSectionParams}
-            />
-          ))}
-
-          <hr className="border-t border-[rgba(203,213,224,1)] my-2" />
-
           {/* Course Group */}
-          <Section title={CHAT_SECTION_MAP.courseGroup.title} addIcon>
+          <Section title={CHAT_SECTION_MAP.courseGroup.title} addIcon onCreateChannel={onCreateChannel}>
             {/* {['[CS01]Computer Science...', '[CS02]Computer Science...', '[CS03]Computer Science...'] */}
             {courseList.map((course, i) => (
                 <Item
@@ -188,6 +178,22 @@ function ListBody({
                   label_param={[course.id, course.title]}
                 />
               ))}
+            
+            {/* Rocket.Chat Channels - show under Course Group */}
+            {rocketChatRooms.map((room, i) => (
+              <Item
+                key={`rc-room-${i}`}
+                id={`rc-room-${i}`}
+                type="rocketchat"
+                icon="/icons/chat/message-icon.svg"
+                label={room.name}
+                selected={selected}
+                setSelected={setSelected}
+                setSelectedChatSection={setSelectedChatSection}
+                setSelectedChatSectionParams={setSelectedChatSectionParams}
+                label_param={[room._id, room.name]}
+              />
+            ))}
           </Section>
 
           {/* Group Messages */}
@@ -331,16 +337,17 @@ function CollapsibleSection({ title, children }) {
 }
 
 // Section Title Component
-function Section({ title, children, addIcon = false, onCreateGroup }) {
+function Section({ title, children, addIcon = false, onCreateGroup, onCreateChannel }) {
   // Define menu items per section title
   const dropdownRef = useRef(null);
   const menuItems =
     title === 'Course Group'
       ? [
-        { label: 'Create Course' },
-        { label: 'Invite to' },
-        { label: 'Copy Link' },
-        { label: 'Disband group' },
+        // { label: 'Create Course' },
+        { label: 'Create Course', onClick: onCreateChannel },
+        // { label: 'Invite to' },
+        // { label: 'Copy Link' },
+        // { label: 'Disband group' },
       ]
       : title === 'Group Messages'
         ? [

@@ -38,6 +38,7 @@ function UserAvatar({ username }) {
   );
 }
 
+
 // Helper function to render different message types
 function renderMessageContent(message) {
   // Handle file attachments
@@ -45,38 +46,32 @@ function renderMessageContent(message) {
     const fileUrl = message.file.url || message.attachments?.[0]?.title_link;
     const fileName = message.file.name || message.attachments?.[0]?.title || 'File';
     const fileType = message.file.type || message.attachments?.[0]?.type;
+    const isUploading = message.file.uploading;
     
-    if (fileType?.startsWith('image/')) {
-      return (
-        <div className="mt-2">
-          <img 
-            src={fileUrl} 
-            alt={fileName}
-            className="max-w-xs max-h-64 rounded-lg border"
-            onError={(e) => {
-              e.target.style.display = 'none';
-              e.target.nextSibling.style.display = 'block';
-            }}
-          />
-          <div style={{display: 'none'}} className="text-blue-600 underline">
-            📁 {fileName}
-          </div>
-        </div>
-      );
-    } else {
-      return (
-        <div className="mt-2">
+    return (
+      <div className="mt-2">
+        {fileUrl && !isUploading ? (
+          // Download link for all files
           <a 
             href={fileUrl} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="text-blue-600 underline flex items-center gap-2"
+            download={fileName}
+            className="text-blue-600 hover:text-blue-800 underline flex items-center gap-2 cursor-pointer"
           >
             📁 {fileName}
           </a>
-        </div>
-      );
-    }
+        ) : (
+          <div className="flex items-center gap-2 text-gray-600">
+            📁 {fileName}
+            {isUploading && <span className="text-xs">(Uploading...)</span>}
+          </div>
+        )}
+        {message.file.size && (
+          <div className="text-xs text-slate-500 mt-1">
+            {(message.file.size / 1024 / 1024).toFixed(2)} MB
+          </div>
+        )}
+      </div>
+    );
   }
   
   // Handle attachments array
@@ -85,27 +80,20 @@ function renderMessageContent(message) {
       <div>
         {message.msg && <div className="mb-2">{message.msg}</div>}
         {message.attachments.map((attachment, index) => {
-          if (attachment.image_url) {
+          const fileUrl = attachment.image_url || attachment.title_link;
+          const fileName = attachment.title || 'File';
+          const fileType = attachment.type;
+          
+          if (fileUrl) {
             return (
               <div key={index} className="mt-2">
-                <img 
-                  src={attachment.image_url} 
-                  alt={attachment.title || 'Image'}
-                  className="max-w-xs max-h-64 rounded-lg border"
-                />
-                {attachment.title && <div className="text-sm text-gray-600 mt-1">{attachment.title}</div>}
-              </div>
-            );
-          } else if (attachment.title_link) {
-            return (
-              <div key={index} className="mt-2">
+                {/* Download link for all files */}
                 <a 
-                  href={attachment.title_link} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-blue-600 underline"
+                  href={fileUrl} 
+                  download={fileName}
+                  className="text-blue-600 hover:text-blue-800 underline flex items-center gap-2 cursor-pointer"
                 >
-                  📁 {attachment.title || 'File'}
+                  📁 {fileName}
                 </a>
               </div>
             );
@@ -149,6 +137,21 @@ function RocketChatPane({ selectedChatSectionParams }) {
   // const [error, setError] = useState<string | null>(null);
   const [error, setError] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [filePreview, setFilePreview] = useState(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [showMembers, setShowMembers] = useState(false);
+  const [members, setMembers] = useState([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
+  
+  // Invite members state
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteUsers, setInviteUsers] = useState([]);
+  const [loadingInviteUsers, setLoadingInviteUsers] = useState(false);
+  const [selectedInviteUsers, setSelectedInviteUsers] = useState([]);
+  const [isInviting, setIsInviting] = useState(false);
+
   const messagesEndRef = useRef(null);
 
   // Get the actual authenticated user from your LMS
@@ -157,6 +160,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
   // Use real user data - we'll need to handle authentication differently
   const appUser = authUser ? {
     email: authUser.email || 'user@example.com',
+    name: authUser.name || '',
     // Note: We'll need to implement proper RC authentication flow
     // For now, we'll check if already authenticated with RC
   } : null;
@@ -196,9 +200,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
           } else {
             console.log('📋 Using cached rooms, skipping API call');
             setRooms(cachedRooms.channels ?? []);
-            if (cachedRooms.channels?.[0]?._id) {
-              setRid(cachedRooms.channels[0]._id);
-            }
+            // Don't auto-select first room - let user choose
           }
         } else if (appUser?.email) {
           // Show authentication modal
@@ -250,10 +252,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
       console.log('🏠 All rooms from RC:', list);
       
       setRooms(list);
-      if (list[0]?._id) {
-        console.log('🎯 Setting default room:', list[0]._id);
-        setRid(list[0]._id);
-      }
+      // Don't auto-select first room - let user choose
       setError(null);
       console.log('✅ RC rooms loaded successfully!');
     } catch (e) {
@@ -281,7 +280,13 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
   // Subscribe to room messages via polling
   useEffect(() => {
-    if (!rid) return;
+    if (!rid) {
+      setMembers([]);
+      return;
+    }
+    
+    // Always load members when room is selected (needed for invite functionality)
+    loadMembers(rid);
     
     // Initial messages will be loaded by the polling system
     // Remove duplicate initial loading
@@ -349,17 +354,201 @@ function RocketChatPane({ selectedChatSectionParams }) {
     };
   }, [rid]);
 
+  // Handle file selection
+  const handleFileSelect = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setSelectedFile(file);
+    // No preview needed - just store the file
+    setFilePreview(null);
+  };
+
+  // Remove selected file
+  const removeFile = () => {
+    setSelectedFile(null);
+    setFilePreview(null);
+    setUploadProgress(0);
+  };
+
+  // Load channel members
+  const loadMembers = async (roomId) => {
+    if (!roomId || !rocketChatAPI.isAuthenticated()) return;
+    
+    setLoadingMembers(true);
+    try {
+      const result = await rocketChatAPI.getChannelMembers(roomId);
+      if (result.success) {
+        setMembers(result.members || []);
+        console.log('✅ Members loaded:', result.members?.length || 0);
+      } else {
+        console.error('❌ Failed to load members');
+        setMembers([]);
+      }
+    } catch (error) {
+      console.error('❌ Error loading members:', error);
+      setMembers([]);
+    } finally {
+      setLoadingMembers(false);
+    }
+  };
+
+  // Toggle members panel
+  const toggleMembers = () => {
+    setShowMembers(!showMembers);
+    if (!showMembers && rid) {
+      loadMembers(rid);
+    }
+  };
+
+  // Load users for invite functionality
+  const loadInviteUsers = async () => {
+    setLoadingInviteUsers(true);
+    try {
+      const response = await rocketChatAPI.getAllUsers();
+      if (response.success) {
+        // Filter out users who are already members
+        const existingMemberIds = members.map(member => member._id);
+        const availableUsers = response.users.filter(user => 
+          !existingMemberIds.includes(user._id)
+        );
+        setInviteUsers(availableUsers);
+      } else {
+        console.error('Failed to load users for invite');
+        alert('Failed to load users. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error loading users for invite:', error);
+      alert('Error loading users. Please try again.');
+    } finally {
+      setLoadingInviteUsers(false);
+    }
+  };
+
+  // Handle invite modal open
+  const handleInviteModalOpen = () => {
+    setShowInviteModal(true);
+    setSelectedInviteUsers([]);
+    loadInviteUsers();
+  };
+
+  // Handle invite user selection
+  const handleInviteUserSelect = (user) => {
+    setSelectedInviteUsers(prev => {
+      const isAlreadySelected = prev.some(selected => selected._id === user._id);
+      if (isAlreadySelected) {
+        return prev.filter(selected => selected._id !== user._id);
+      } else {
+        return [...prev, user];
+      }
+    });
+  };
+
+  // Remove selected invite user
+  const removeInviteUser = (userId) => {
+    setSelectedInviteUsers(prev => prev.filter(user => user._id !== userId));
+  };
+
+  // Handle invite members
+  const handleInviteMembers = async () => {
+    if (selectedInviteUsers.length === 0) {
+      alert('Please select at least one user to invite');
+      return;
+    }
+
+    if (!rid) {
+      alert('No channel selected');
+      return;
+    }
+
+    setIsInviting(true);
+    try {
+      const userIds = selectedInviteUsers.map(user => user._id);
+      const result = await rocketChatAPI.inviteToChannel(rid, userIds);
+      
+      if (result.success) {
+        const { successful, failed, total } = result.summary;
+        if (failed === 0) {
+          alert(`Successfully invited ${successful} user(s) to the channel!`);
+        } else {
+          alert(`Invited ${successful} out of ${total} users. ${failed} invitations failed.`);
+        }
+        setShowInviteModal(false);
+        setSelectedInviteUsers([]);
+        // Refresh members list
+        loadMembers(rid);
+      } else {
+        alert('Failed to invite users. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error inviting users:', error);
+      alert('Error inviting users. Please try again.');
+    } finally {
+      setIsInviting(false);
+    }
+  };
+
+
+
+  // Send file
+  const sendFile = async () => {
+    if (!rid || !selectedFile) return;
+
+    setIsUploading(true);
+    const currentUser = rocketChatAPI.getCurrentUser();
+    
+    // Add optimistic file message
+    const optimisticMsg = {
+      _id: `tmp-file-${Date.now()}`,
+      msg: `📎 ${selectedFile.name}`,
+      ts: new Date().toISOString(),
+      u: { username: currentUser?.username || appUser?.email?.split('@')[0] || 'user' },
+      file: {
+        name: selectedFile.name,
+        type: selectedFile.type,
+        size: selectedFile.size,
+        uploading: true
+      }
+    };
+    
+    setMessages((prev) => [...prev, optimisticMsg]);
+
+    try {
+      await rocketChatAPI.sendFile(rid, selectedFile, text.trim());
+      console.log('✅ File sent successfully');
+      removeFile();
+      setText('');
+      // The polling system will bring the real message
+    } catch (error) {
+      console.error('Failed to send file:', error);
+      setError('Failed to send file. Check connection.');
+      // Remove optimistic message on error
+      setMessages(prev => prev.filter(msg => msg._id !== optimisticMsg._id));
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   // const onSend = async (e: React.FormEvent) => {
   const onSend = async (e) => {
     e.preventDefault();
-    if (!rid || !text.trim()) return;
+    if (!rid) return;
+
+    // If there's a file, send file instead
+    if (selectedFile) {
+      await sendFile();
+      return;
+    }
+
+    // Send text message
+    if (!text.trim()) return;
     const t = text.trim();
     setText('');
     // optimistic UX
     const currentUser = rocketChatAPI.getCurrentUser();
     setMessages((prev) => [
       ...prev,
-      { _id: `tmp-${Date.now()}`, msg: t, ts: new Date().toISOString(), u: { username: currentUser?.username || appUser?.email?.split('@')[0] || 'user' } }
+      { _id: `tmp-${Date.now()}`, msg: t, ts: new Date().toISOString(), u:  { username: currentUser?.username || authUser?.name || appUser?.email?.split('@')[0] || 'user' } }
     ]);
     try {
       await rocketChatAPI.sendMessage(rid, t);
@@ -368,27 +557,58 @@ function RocketChatPane({ selectedChatSectionParams }) {
       // The polling system will handle deduplication
     } catch (e) {
       console.error('Failed to send message:', e);
-      setError('Failed to send. Check connection.');
+      // setError('Failed to send. Check connection.');
       // Remove optimistic message on error
-      setMessages(prev => prev.filter(msg => !msg._id.startsWith('tmp-')));
+      // setMessages(prev => prev.filter(msg => !msg._id.startsWith('tmp-')));
     }
   };
 
   return (
     <>
-      <div className="flex w-full h-full">
-        {/* Full width: messages + composer (rooms list removed - using sidebar instead) */}
-        <div className="flex-1 flex flex-col">
+      <div className="relative w-full h-full">
+        {/* Chat area */}
+        <div className="flex flex-col w-full h-full">
           <div className="border-b border-slate-200 px-4 py-3">
-            <div className="font-semibold">
-              {selectedRoomName || 'Select a room from sidebar'}
+            <div className="flex justify-between items-center">
+              <div className="font-semibold">
+                {selectedRoomName || 'Select a room from sidebar'}
+              </div>
+              {rid && rocketChatAPI.isAuthenticated() && (
+                <div className="flex items-center gap-2">
+                  {/* <button
+                    onClick={handleInviteModalOpen}
+                    className="px-3 py-1 text-sm border border-blue-300 rounded hover:bg-blue-50 transition-colors flex items-center gap-2 text-blue-600"
+                  >
+                    <span>➕</span>
+                    Invite Students
+                  </button> */}
+                  <button
+                    onClick={toggleMembers}
+                    className="px-3 py-1 text-sm border border-slate-300 rounded hover:bg-slate-50 transition-colors flex items-center gap-2"
+                  >
+                    <span>👥</span>
+                    {showMembers ? 'Hide Members' : 'Show Members'}
+                    {members.length > 0 && <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">{members.length}</span>}
+                  </button>
+                </div>
+              )}
             </div>
             {error && <div className="text-sm text-red-600 mt-1">{error}</div>}
           </div>
 
-        <div className="flex-1 overflow-auto p-4">
+        <div className="flex-1 overflow-auto p-4 relative">
           {loading ? (
             <div className="text-slate-500">Connecting…</div>
+          ) : !rid ? (
+            <div className="flex flex-col items-center justify-center h-full text-center">
+              <h1 className="text-2xl font-bold text-gray-800 mb-2">
+                Welcome back, {appUser?.name || appUser?.email?.split('@')[0]}! 👋
+              </h1>
+              <p className="text-gray-600">
+                Every small step forward brings you closer<br />
+                to your big dream.
+              </p>
+            </div>
           ) : (
             (() => {
               // Separate initial loaded messages from new messages (user-typed + sync updates)
@@ -421,20 +641,237 @@ function RocketChatPane({ selectedChatSectionParams }) {
               );
             })()
           )}
+          
         </div>
 
-        <form onSubmit={onSend} className="border-t border-slate-200 p-3 flex gap-2">
-          <input
-            className="flex-1 border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-            placeholder="Message…"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <button className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700">Send</button>
+        {/* Members Panel - Fixed Position Over Chat */}
+        {showMembers && (
+          <div className="absolute top-16 right-4 bottom-18 w-80 bg-white bg-opacity-20 backdrop-blur-md border border-slate-300 border-opacity-30 shadow-lg rounded-lg flex flex-col z-50">
+            <div className="border-b border-slate-300 border-opacity-30 px-4 py-3 bg-white bg-opacity-10 backdrop-blur-sm rounded-t-lg">
+              <h3 className="font-semibold text-slate-700 flex items-center gap-2">
+                <span>👥</span>
+                Members
+                {members.length > 0 && (
+                  <span className="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                    {members.length}
+                  </span>
+                )}
+              </h3>
+            </div>
+            
+            <div className="flex-1 overflow-auto p-4">
+              {loadingMembers ? (
+                <div className="text-center py-4 text-slate-500">
+                  Loading members...
+                </div>
+              ) : members.length === 0 ? (
+                <div className="text-center py-4 text-slate-500">
+                  No members found
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {members.map((member) => (
+                    <div
+                      key={member._id || member.username}
+                      className="flex items-center gap-3 p-2 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors"
+                    >
+                      <div className="w-8 h-8 bg-gradient-to-r from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
+                        {(member.name || member.username || 'U').charAt(0).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-slate-700 truncate">
+                          {member.name || member.username || 'Unknown User'}
+                        </div>
+                        {member.username && member.name && (
+                          <div className="text-xs text-slate-500 truncate">
+                            @{member.username}
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2 mt-1">
+                          <div className={`w-2 h-2 rounded-full ${
+                            member.status === 'online' ? 'bg-green-400' :
+                            member.status === 'away' ? 'bg-yellow-400' :
+                            member.status === 'busy' ? 'bg-red-400' :
+                            'bg-slate-300'
+                          }`}></div>
+                          <span className="text-xs text-slate-500 capitalize">
+                            {member.status || 'offline'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Selected File Info */}
+        {selectedFile && (
+          <div className="border-t border-slate-200 p-3 bg-slate-50">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-slate-200 rounded flex items-center justify-center">
+                <span className="text-xl">📎</span>
+              </div>
+              <div className="flex-1">
+                <p className="font-medium text-sm">{selectedFile.name}</p>
+                <p className="text-xs text-slate-500">
+                  {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                </p>
+                {isUploading && (
+                  <div className="w-full bg-slate-200 rounded-full h-2 mt-1">
+                    <div 
+                      className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                      style={{ width: `${uploadProgress}%` }}
+                    ></div>
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={removeFile}
+                disabled={isUploading}
+                className="text-red-500 hover:text-red-700 disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={onSend} className="border-t border-slate-200 p-3">
+          <div className="flex gap-2 items-end">
+            <div className="flex-1">
+              <input
+                className="w-full border border-slate-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                placeholder={selectedFile ? "Add a caption (optional)..." : "Message…"}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                disabled={isUploading}
+              />
+            </div>
+            <div className="flex gap-2">
+              <label className="cursor-pointer">
+                <input
+                  type="file"
+                  className="hidden"
+                  onChange={handleFileSelect}
+                  disabled={isUploading}
+                  accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip,.rar"
+                />
+                <div className="px-3 py-2 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition-colors">
+                  📎
+                </div>
+              </label>
+              <button 
+                type="submit"
+                disabled={isUploading || (!text.trim() && !selectedFile)}
+                className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                {isUploading ? 'Uploading...' : selectedFile ? 'Send File' : 'Send'}
+              </button>
+            </div>
+          </div>
         </form>
-      </div>
-    </div>
+        </div>
+        </div>
+
+
     
+    {/* Invite Members Modal */}
+    {showInviteModal && (
+      <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+          <h2 className="text-xl font-semibold mb-4">Invite Students to Channel</h2>
+          
+          <div className="space-y-4">
+            {/* Selected Users Display */}
+            {selectedInviteUsers.length > 0 && (
+              <div className="mb-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Selected Users ({selectedInviteUsers.length})
+                </label>
+                <div className="flex flex-wrap gap-2 max-h-32 overflow-auto">
+                  {selectedInviteUsers.map((user) => (
+                    <div
+                      key={user._id}
+                      className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm"
+                    >
+                      <span>{user.name || user.username}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeInviteUser(user._id)}
+                        className="text-blue-600 hover:text-blue-800 ml-1"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            {/* Users Dropdown */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Select Users to Invite
+              </label>
+              <select
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onChange={(e) => {
+                  const selectedUserId = e.target.value;
+                  if (selectedUserId) {
+                    const user = inviteUsers.find(u => u._id === selectedUserId);
+                    if (user) {
+                      handleInviteUserSelect(user);
+                      e.target.value = ''; // Reset selection
+                    }
+                  }
+                }}
+                disabled={loadingInviteUsers}
+              >
+                <option value="">
+                  {loadingInviteUsers ? 'Loading users...' : 'Select a user to invite'}
+                </option>
+                {inviteUsers
+                  .filter(user => !selectedInviteUsers.some(selected => selected._id === user._id))
+                  .map((user) => (
+                    <option key={user._id} value={user._id}>
+                      {user.name || user.username} ({user.username})
+                    </option>
+                  ))}
+              </select>
+              <p className="text-xs text-gray-500 mt-1">
+                Select users from the dropdown to invite them to this channel
+              </p>
+            </div>
+          </div>
+
+          {/* Modal Actions */}
+          <div className="flex justify-end gap-2 mt-6">
+            <button
+              onClick={() => {
+                setShowInviteModal(false);
+                setSelectedInviteUsers([]);
+              }}
+              disabled={isInviting}
+              className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleInviteMembers}
+              disabled={isInviting || selectedInviteUsers.length === 0}
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isInviting ? 'Inviting...' : `Invite ${selectedInviteUsers.length} User(s)`}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
     {/* Authentication Modal */}
     {showAuthModal && (
       <RocketChatAuth
@@ -442,7 +879,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
         onClose={handleAuthClose}
       />
     )}
-  </>
+    </>
   );
 }
 
@@ -450,11 +887,130 @@ const Chat = () => {
     // Commented out existing state and logic - preserving for future reference
     const [menuOpen, setMenuOpen] = useState(false);
     const dropdownRef = useRef(null);
-    const [selectedChatSection, setSelectedChatSection] = useState('ai'); // ai, announcement, course group, group messages, etc
+    const [selectedChatSection, setSelectedChatSection] = useState('rocketchat'); // ai, announcement, course group, group messages, etc
     const [selectedChatSectionParams, setSelectedChatSectionParams] = useState({});
     const [selectedChatType, setSelectedChatType] = useState('Message'); // Message, Members
+    
+    // Channel creation modal state
+    const [showCreateChannelModal, setShowCreateChannelModal] = useState(false);
+    const [channelForm, setChannelForm] = useState({
+      name: '',
+      description: '',
+      readOnly: false,
+      broadcast: false,
+      encrypted: false,
+      members: ''
+    });
+    const [isCreatingChannel, setIsCreatingChannel] = useState(false);
+    
+    // Users list and selection state for channel creation
+    const [allUsers, setAllUsers] = useState([]);
+    const [loadingUsers, setLoadingUsers] = useState(false);
+    const [selectedMembers, setSelectedMembers] = useState([]);
+    
+    // Handle create channel modal open
+    const handleCreateChannelModalOpen = () => {
+      setShowCreateChannelModal(true);
+      loadAllUsers(); // Load users when modal opens
+    };
+    
     const Section = CHAT_SECTION_MAP[selectedChatSection];
     const ContentComponent = Section.content;
+
+    // Handle channel form input changes
+    const handleChannelFormChange = (field, value) => {
+      setChannelForm(prev => ({
+        ...prev,
+        [field]: value
+      }));
+    };
+
+    // Load all users for member selection
+    const loadAllUsers = async () => {
+      setLoadingUsers(true);
+      try {
+        const response = await rocketChatAPI.getAllUsers();
+        if (response.success) {
+          setAllUsers(response.users || []);
+        } else {
+          console.error('Failed to load users');
+          alert('Failed to load users. Please try again.');
+        }
+      } catch (error) {
+        console.error('Error loading users:', error);
+        alert('Error loading users. Please try again.');
+      } finally {
+        setLoadingUsers(false);
+      }
+    };
+
+    // Reset channel form
+    const resetChannelForm = () => {
+      setChannelForm({
+        name: '',
+        description: '',
+        readOnly: false,
+        broadcast: false,
+        encrypted: false,
+        members: ''
+      });
+      setSelectedMembers([]);
+    };
+
+    // Handle member selection
+    const handleMemberSelect = (user) => {
+      setSelectedMembers(prev => {
+        const isAlreadySelected = prev.some(member => member._id === user._id);
+        if (isAlreadySelected) {
+          return prev.filter(member => member._id !== user._id);
+        } else {
+          return [...prev, user];
+        }
+      });
+    };
+
+    // Remove selected member
+    const removeMember = (userId) => {
+      setSelectedMembers(prev => prev.filter(member => member._id !== userId));
+    };
+
+    // Create new channel
+    const handleCreateChannel = async () => {
+      if (!channelForm.name.trim()) {
+        alert('Channel name is required');
+        return;
+      }
+
+      setIsCreatingChannel(true);
+      try {
+        // Use selected members usernames
+        const membersList = selectedMembers.map(member => member.username);
+
+        const result = await rocketChatAPI.createChannel(
+          channelForm.name,
+          channelForm.description,
+          channelForm.readOnly,
+          membersList
+        );
+
+        if (result.success) {
+          console.log('✅ Channel created successfully:', result.channel);
+          alert(`Channel "${channelForm.name}" created successfully!`);
+          setShowCreateChannelModal(false);
+          resetChannelForm();
+          
+          // Refresh the page to show new channel
+          window.location.reload();
+        } else {
+          alert('Failed to create channel. Please try again.');
+        }
+      } catch (error) {
+        console.error('❌ Failed to create channel:', error);
+        alert('Failed to create channel: ' + error.message);
+      } finally {
+        setIsCreatingChannel(false);
+      }
+    };
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -471,6 +1027,7 @@ const Chat = () => {
 
     //  Commented out existing UI - preserving for future reference
     return (
+        <>
         <div className="flex h-[calc(100vh-110px)] text-gray-700">
             <div className="w-72 border border border-[rgba(203,213,224,1)] rounded-l-xl space-y-6">
                 <div className="relative">
@@ -488,17 +1045,167 @@ const Chat = () => {
                         </div>
                     )}
                 </div>
-                <SidebarList chatType={selectedChatType} setSelectedChatSection={setSelectedChatSection} setSelectedChatSectionParams={setSelectedChatSectionParams} />
+                <SidebarList 
+                  chatType={selectedChatType} 
+                  setSelectedChatSection={setSelectedChatSection} 
+                  setSelectedChatSectionParams={setSelectedChatSectionParams}
+                  onCreateChannel={handleCreateChannelModalOpen}
+                />
             </div>
 
             <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl overflow-y-auto">
-                {ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />}
+                {/* Show Rocket.Chat pane when the section key is 'rocketchat'; otherwise fall back to existing content component */}
+                {selectedChatSection === 'rocketchat'
+                  ? <RocketChatPane selectedChatSectionParams={selectedChatSectionParams} />
+                  : (ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />)
+                }
             </div>
             <AnnouncementManager
                 selectedChatSection={selectedChatSection}
                 setSelectedChatSection={setSelectedChatSection}
             />
         </div>
+        
+        {/* Create Channel Modal */}
+        {showCreateChannelModal && (
+          <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+              <h2 className="text-xl font-semibold mb-4">Create New Class</h2>
+              
+              <div className="space-y-4">
+                {/* Channel Name */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Class Name *
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="e.g., general, random, team-alpha"
+                    value={channelForm.name}
+                    onChange={(e) => handleChannelFormChange('name', e.target.value)}
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Only lowercase letters, numbers, hyphens, and underscores allowed
+                  </p>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Description
+                  </label>
+                  <textarea
+                    className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="What is this channel about?"
+                    rows="2"
+                    value={channelForm.description}
+                    onChange={(e) => handleChannelFormChange('description', e.target.value)}
+                  />
+                </div>
+
+                {/* Members */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Initial Members
+                  </label>
+                  
+                  {/* Selected Members Display */}
+                  {selectedMembers.length > 0 && (
+                    <div className="mb-2 flex flex-wrap gap-2">
+                      {selectedMembers.map((member) => (
+                        <div
+                          key={member._id}
+                          className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm"
+                        >
+                          <span>{member.name || member.username}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeMember(member._id)}
+                            className="text-blue-600 hover:text-blue-800 ml-1"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  
+                  {/* Users Dropdown */}
+                  <div className="relative">
+                    <select
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      onChange={(e) => {
+                        const selectedUserId = e.target.value;
+                        if (selectedUserId) {
+                          const user = allUsers.find(u => u._id === selectedUserId);
+                          if (user) {
+                            handleMemberSelect(user);
+                            e.target.value = ''; // Reset selection
+                          }
+                        }
+                      }}
+                      disabled={loadingUsers}
+                    >
+                      <option value="">
+                        {loadingUsers ? 'Loading users...' : 'Select a user to add'}
+                      </option>
+                      {allUsers
+                        .filter(user => !selectedMembers.some(selected => selected._id === user._id))
+                        .map((user) => (
+                          <option key={user._id} value={user._id}>
+                            {user.name || user.username} ({user.username})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  
+                  <p className="text-xs text-gray-500 mt-1">
+                    Select users from the dropdown to add them as initial members (optional)
+                  </p>
+                </div>
+
+                {/* Channel Options */}
+                <div className="space-y-2">
+                  <label className="flex items-center">
+                    <input
+                      type="checkbox"
+                      className="mr-2"
+                      checked={channelForm.readOnly}
+                      onChange={(e) => handleChannelFormChange('readOnly', e.target.checked)}
+                    />
+                    <span className="text-sm">Read-only channel</span>
+                  </label>
+                  <p className="text-xs text-gray-500 ml-6">
+                    Only authorized users can post messages
+                  </p>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={() => {
+                    setShowCreateChannelModal(false);
+                    resetChannelForm();
+                  }}
+                  disabled={isCreatingChannel}
+                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleCreateChannel}
+                  disabled={isCreatingChannel || !channelForm.name.trim()}
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isCreatingChannel ? 'Creating...' : 'Create Channel'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        </>
     );
 }
 
