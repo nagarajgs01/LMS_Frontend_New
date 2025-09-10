@@ -416,3 +416,32 @@ export function formatLateDuration(value) {
   }
   return `${mins} min(s)`;
 }
+
+
+export async function sendSubmissionEmail(submissionId, token) {
+  const headers = {
+    token,
+    "X-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Los_Angeles",
+  };
+  const base = String(VITE_ASSIGNMENT_API_DOMAIN).replace(/\/+$/, "");
+  const url = `${base}/assignmentSubmission/sendSubmissionEmail/${submissionId}`;
+
+  try {
+    const res = await axios.post(url, null, { headers });
+    if (res?.data?.code === "200" || res?.status === 200) {
+      return res?.data?.data ?? true;
+    }
+    throw new Error(res?.data?.msg || "send email failed");
+  } catch (e) {
+    try {
+      const r2 = await axios.get(url, { headers });
+      if (r2?.data?.code === "200" || r2?.status === 200) {
+        return r2?.data?.data ?? true;
+      }
+      throw new Error(r2?.data?.msg || "send email failed (GET)");
+    } catch (e2) {
+      console.error("sendSubmissionEmail failed:", e2?.message || e?.message || e2);
+      throw e2;
+    }
+  }
+}

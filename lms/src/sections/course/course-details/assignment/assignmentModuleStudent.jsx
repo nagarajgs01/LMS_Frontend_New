@@ -3,7 +3,14 @@ import styles from './modal.module.scss';
 // import BlockEditor from '../course-contentModal/BlockEditor';
 import AssignmentBlockEditor from './assignmentBlockEditor';
 // import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
-import { getAssignmentSubmission, getContentsBySubmissionId, deleteAssignmentSubmission, addAssignmentSubmission, handleAssignmentSubmissionContentUpload } from './assignment_submission_CRUD_utils';
+import {
+    getAssignmentSubmission,
+    getContentsBySubmissionId,
+    deleteAssignmentSubmission,
+    addAssignmentSubmission,
+    handleAssignmentSubmissionContentUpload,
+    sendSubmissionEmail,
+} from './assignment_submission_CRUD_utils';
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
 const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId }) => {
@@ -48,7 +55,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
         submitted: false,
         description: false,
     });
-    const isCourseContent = isCourseInfo; // true if it is course info, false if it is course unit's content
+    const isCourseContent = isCourseInfo;
     const blockEditorRef = useRef(null);
     const modalContentRef = useRef(null);
 
@@ -79,8 +86,8 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                 initialDetails.id,
                 user.accessToken
             );
-
             const newId = newSubmission?.submissionId;
+
             if (!newId) {
                 alert("Submit failed: cannot create submission.");
                 return;
@@ -96,20 +103,31 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
             );
 
             if (result.fail === 0) {
-                alert("Upload succeeded.");
+                let emailOk = true;
+                try {
+                    await sendSubmissionEmail(newId, user.accessToken);
+                } catch (e) {
+                    emailOk = false;
+                    console.warn("sendSubmissionEmail error:", e);
+                }
+
+                alert(emailOk
+                    ? "Upload succeeded. Confirmation email sent."
+                    : "Upload succeeded, but sending email failed.");
+
+                onSave?.(updatedDetails);
+                onClose?.();
             } else if (result.ok > 0) {
                 alert(`Upload partially failed: ${result.ok}/${result.total} succeeded, ${result.fail} failed.`);
             } else {
                 alert("Upload failed.");
             }
-
-            onSave?.(updatedDetails);
-            onClose?.();
         } catch (e) {
             console.error("submit error:", e);
             alert(`Submit failed. ${e?.message || ""}`);
         }
     };
+
 
 
     const handleClose = () => {
