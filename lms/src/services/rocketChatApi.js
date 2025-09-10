@@ -55,7 +55,7 @@ class RocketChatAPI {
     console.log(' RC Login attempt for:', email);
     
     try {
-      const url = `${this.baseURL}/login`;
+      const url = `${this.baseURL}/login.bcrypt`;
       console.log("🔍 Login URL:", url);
       console.log("🔍 Base URL:", this.baseURL);
       console.log("🔍 Window location:", window.location.origin);
@@ -65,7 +65,7 @@ class RocketChatAPI {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ user: email, password: password })
       });
       
       console.log(`🚀 RC API Request: POST ${url}`);
@@ -93,7 +93,20 @@ class RocketChatAPI {
       const data = await response.json();
       console.log('✅ RC API Success:', data);
       
-      if (data.status === 'success' && data.data) {
+      // Handle new response format: { userId, authToken, success }
+      if (data.success && data.userId && data.authToken) {
+        const credentials = {
+          userId: data.userId,
+          authToken: data.authToken,
+          user: data.user || { email } // Use provided user data or create minimal user object
+        };
+        
+        this.saveCredentials(credentials);
+        console.log('✅ RC Login successful - New format');
+        return { success: true, user: credentials.user };
+      }
+      // Legacy format support (keep for backward compatibility)
+      else if (data.status === 'success' && data.data) {
         const credentials = {
           userId: data.data.userId,
           authToken: data.data.authToken,
@@ -101,10 +114,10 @@ class RocketChatAPI {
         };
         
         this.saveCredentials(credentials);
-        console.log(' RC Login successful');
+        console.log('✅ RC Login successful - Legacy format');
         return { success: true, user: data.data.me };
       } else {
-        console.error(' RC Login failed:', data);
+        console.error('❌ RC Login failed:', data);
         return { success: false, error: data.error || 'Login failed' };
       }
     } catch (error) {
@@ -849,7 +862,7 @@ class RocketChatAPI {
       const intervalId = setInterval(() => {
         console.log('⏰ Polling tick for room:', roomId);
         poll();
-      }, 2000);
+      }, 1000);
       this.pollingIntervals.set(roomId, intervalId);
     });
   }

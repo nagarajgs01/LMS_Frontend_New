@@ -30,7 +30,8 @@ function UserAvatar({ username }) {
   };
   
   const avatarColor = getAvatarColor(username || 'user');
-  
+  // console.log(avatarColor);
+
   return (
     <div className={`w-8 h-8 rounded-full ${avatarColor} flex items-center justify-center text-white text-sm font-semibold mr-2`}>
       {firstLetter}
@@ -237,7 +238,11 @@ function RocketChatPane({ selectedChatSectionParams }) {
   // Set room ID when selected from sidebar
   useEffect(() => {
     if (selectedRoomId) {
-      console.log('🎯 Setting room from sidebar selection:', selectedRoomId, selectedRoomName);
+      console.log('🎯 Setting room from sidebar selection:', {
+        roomId: selectedRoomId,
+        roomName: selectedRoomName,
+        selectedChatSectionParams: selectedChatSectionParams
+      });
       setRid(selectedRoomId);
     }
   }, [selectedRoomId, selectedRoomName]);
@@ -546,10 +551,12 @@ function RocketChatPane({ selectedChatSectionParams }) {
     setText('');
     // optimistic UX
     const currentUser = rocketChatAPI.getCurrentUser();
+
     setMessages((prev) => [
       ...prev,
-      { _id: `tmp-${Date.now()}`, msg: t, ts: new Date().toISOString(), u: { username: currentUser?.username || appUser?.email?.split('@')[0] || 'user' } }
+      { _id: `tmp-${Date.now()}`, msg: t, ts: new Date().toISOString(), u: { username: currentUser?.username || authUser?.name || appUser?.email?.split('@')[0] || 'user' } }
     ]);
+
     try {
       await rocketChatAPI.sendMessage(rid, t);
       console.log('✅ Message sent successfully');
@@ -557,9 +564,9 @@ function RocketChatPane({ selectedChatSectionParams }) {
       // The polling system will handle deduplication
     } catch (e) {
       console.error('Failed to send message:', e);
-      setError('Failed to send. Check connection.');
+      // setError('Failed to send. Check connection.');
       // Remove optimistic message on error
-      setMessages(prev => prev.filter(msg => !msg._id.startsWith('tmp-')));
+      // setMessages(prev => prev.filter(msg => !msg._id.startsWith('tmp-')));
     }
   };
 
@@ -575,13 +582,13 @@ function RocketChatPane({ selectedChatSectionParams }) {
               </div>
               {rid && rocketChatAPI.isAuthenticated() && (
                 <div className="flex items-center gap-2">
-                  <button
+                  {/* <button
                     onClick={handleInviteModalOpen}
                     className="px-3 py-1 text-sm border border-blue-300 rounded hover:bg-blue-50 transition-colors flex items-center gap-2 text-blue-600"
                   >
                     <span>➕</span>
                     Invite Students
-                  </button>
+                  </button> */}
                   <button
                     onClick={toggleMembers}
                     className="px-3 py-1 text-sm border border-slate-300 rounded hover:bg-slate-50 transition-colors flex items-center gap-2"
