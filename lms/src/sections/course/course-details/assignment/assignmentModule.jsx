@@ -11,6 +11,12 @@ import {
 } from './assignment_submission_CRUD_utils';
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 
+
+
+
+
+
+
 const AssignmentModal = ({
     isOpen,
     onClose,
@@ -241,6 +247,7 @@ const AssignmentModal = ({
                                 assignmentType={details?.type}
                             />
                         </div>
+
                     </div>
                 </div>
 
