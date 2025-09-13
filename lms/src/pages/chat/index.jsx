@@ -6,7 +6,6 @@ import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
 import AnnouncementManager from 'src/sections/chat/announcement-main-component';
 import { useAuth } from '../../contexts/AuthContext';
 import rocketChatAPI from '../../services/rocketChatApi';
-import RocketChatAuth from '../../components/RocketChatAuth';
 
 // Helper function to create avatar with first letter
 function UserAvatar({ username }) {
@@ -137,7 +136,6 @@ function RocketChatPane({ selectedChatSectionParams }) {
   const [loading, setLoading] = useState(true);
   // const [error, setError] = useState<string | null>(null);
   const [error, setError] = useState(null);
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -204,9 +202,9 @@ function RocketChatPane({ selectedChatSectionParams }) {
             // Don't auto-select first room - let user choose
           }
         } else if (appUser?.email) {
-          // Show authentication modal
-          setShowAuthModal(true);
-          console.log('❌ Not authenticated with Rocket.Chat - showing auth modal');
+          // Skip authentication modal - direct to chat without Rocket.Chat auth
+          console.log('⚠️ Not authenticated with Rocket.Chat - skipping auth modal');
+          setRooms([]);
         } else {
           setError('User not logged in');
         }
@@ -266,22 +264,6 @@ function RocketChatPane({ selectedChatSectionParams }) {
     }
   };
 
-  const handleAuthSuccess = async (user) => {
-    console.log('🎉 Authentication successful:', user);
-    setShowAuthModal(false);
-    setError(null);
-    try {
-      await loadRoomsDirectly();
-    } catch (err) {
-      console.error('Failed to load rooms after auth:', err);
-      setError('Failed to load chat rooms');
-    }
-  };
-
-  const handleAuthClose = () => {
-    setShowAuthModal(false);
-    setError('Authentication required to access chat');
-  };
 
   // Subscribe to room messages via polling
   useEffect(() => {
@@ -879,13 +861,6 @@ function RocketChatPane({ selectedChatSectionParams }) {
       </div>
     )}
 
-    {/* Authentication Modal */}
-    {showAuthModal && (
-      <RocketChatAuth
-        onAuthSuccess={handleAuthSuccess}
-        onClose={handleAuthClose}
-      />
-    )}
     </>
   );
 }
