@@ -20,8 +20,23 @@ export default defineConfig({
       '/rcapi': {
         target: 'https://ec2.dev.xlearnedu.com:4000',
         changeOrigin: true,
-        secure: false, // ignore self-signed certificates if needed
-        rewrite: (path) => path.replace(/^\/rcapi/, '/api/v1'),
+        secure: false,
+        rewrite: (path) => {
+          const newPath = path.replace(/^\/rcapi/, '');
+          console.log(`🔄 Proxy rewrite: ${path} → ${newPath}`);
+          return newPath;
+        },
+        configure: (proxy, options) => {
+          proxy.on('proxyReq', (proxyReq, req, res) => {
+            console.log(`🚀 Proxy request: ${req.method} ${req.url} → ${options.target}${req.url.replace(/^\/rcapi/, '')}`);
+          });
+          proxy.on('proxyRes', (proxyRes, req, res) => {
+            console.log(`📡 Proxy response: ${proxyRes.statusCode} for ${req.url}`);
+          });
+          proxy.on('error', (err, req, res) => {
+            console.error(`❌ Proxy error:`, err.message);
+          });
+        }
       },
       '/websocket': {
         target: 'wss://ec2.dev.xlearnedu.com:4000', // WebSocket proxy

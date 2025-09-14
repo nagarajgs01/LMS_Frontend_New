@@ -233,7 +233,7 @@ class CompleteSyncManager {
     });
 
     if (existingRoom) {
-      console.log(`  ⏭️  房间已存在: ${roomName}`);
+      console.log(`  ⏭️  房间已存在: ${roomName} (_id=${existingRoom._id})`);
       this.stats.roomsSkipped++;
       return existingRoom;
     }
@@ -280,8 +280,8 @@ class CompleteSyncManager {
       }
     };
 
-    await roomsCollection.insertOne(newRoom);
-    console.log(`  ✅ 创建房间: ${roomName}`);
+    const insertRes = await roomsCollection.insertOne(newRoom);
+    console.log(`  ✅ 创建房间: ${roomName} (_id=${newRoom._id}) ack=${insertRes.acknowledged}`);
     this.stats.roomsCreated++;
     return newRoom;
   }
@@ -296,6 +296,7 @@ class CompleteSyncManager {
     });
 
     if (user) {
+      console.log(`  🔎  已存在用户: ${email} (_id=${user._id}, username=${user.username})`);
       return user;
     }
 
@@ -367,14 +368,15 @@ class CompleteSyncManager {
       }
     };
 
-    await usersCollection.insertOne(newUser);
-    console.log(`  ✅ 创建用户: ${email}`);
+    const ures = await usersCollection.insertOne(newUser);
+    console.log(`  ✅ 创建用户: ${email} (_id=${newUser._id}, username=${newUser.username}) ack=${ures.acknowledged}`);
     return newUser;
   }
 
   async addUserToRoom(room, user, role = 'user') {
     const db = this.mongoClient.db(CONFIG.mongodb.database);
     const roomsCollection = db.collection('rocketchat_room');
+    const subsCollection = db.collection('rocketchat_subscription');
 
     // 检查用户是否已在房间中
     if (room.uids && room.uids.includes(user._id)) {
@@ -383,6 +385,7 @@ class CompleteSyncManager {
     }
 
     // 添加用户到房间
+    console.log(`    🔧 准备加入房间: rid=${room._id}, userId=${user._id}, username=${user.username}, role=${role}`);
     const updateData = {
       $addToSet: {
         uids: user._id,
@@ -397,12 +400,57 @@ class CompleteSyncManager {
       updateData.$addToSet['roles.teacher'] = user._id;
     }
 
-    await roomsCollection.updateOne(
+    const roomUpd = await roomsCollection.updateOne(
       { _id: room._id },
       updateData
     );
+    console.log(`    🧮 房间更新: matched=${roomUpd.matchedCount} modified=${roomUpd.modifiedCount}`);
 
-    console.log(`    ✅ 添加用户到房间: ${user.emails[0].address} (${role})`);
+    // Ensure a subscription exists so the room shows up in UI (channels.list.joined)
+    const now = new Date();
+    const baseSetOnInsert = {
+      rid: room._id,
+      t: room.t || 'c',
+      name: room.name,
+      fname: room.fname || room.name,
+      u: { _id: user._id, username: user.username },
+      open: true,
+      alert: false,
+      unread: 0,
+      ts: now,
+      ls: new Date(0),
+      _updatedAt: now,
+      roles: role === 'teacher' ? ['owner'] : []
+    };
+
+    const updateForExisting = {
+      $set: {
+        name: room.name,
+        fname: room.fname || room.name,
+        open: true,
+        _updatedAt: now
+      },
+      $setOnInsert: baseSetOnInsert
+    };
+
+    // If teacher, make sure owner is present
+    if (role === 'teacher') {
+      updateForExisting.$addToSet = { roles: 'owner' };
+    }
+
+    const subUpd = await subsCollection.updateOne(
+      { rid: room._id, 'u._id': user._id },
+      updateForExisting,
+      { upsert: true }
+    );
+    const upserted = subUpd.upsertedId ? JSON.stringify(subUpd.upsertedId) : 'null';
+    console.log(`    📬 订阅更新: matched=${subUpd.matchedCount} modified=${subUpd.modifiedCount} upserted=${upserted}`);
+
+    // 读取订阅回显一条（便于定位错库/错 rid）
+    const sub = await subsCollection.findOne({ rid: room._id, 'u._id': user._id }, { projection: { rid: 1, t: 1, name: 1, fname: 1, 'u._id': 1, 'u.username': 1, roles: 1 } });
+    console.log(`    🔎 订阅确认:`, sub);
+
+    console.log(`    ✅ 添加用户到房间并创建订阅: ${user.emails[0].address} (${role})`);
     return true;
   }
 
@@ -516,22 +564,33 @@ class CompleteSyncManager {
           room.uids && room.uids.includes(user._id)
         );
 
-        const roomIds = userRooms.map(room => room._id);
+        // 提取课程名字（去掉course-id-前缀）
+        const courseNames = userRooms.map(room => {
+          // 从房间名 course-123-course-name 中提取课程名
+          const parts = room.name.split('-');
+          if (parts.length >= 3) {
+            // 跳过 course 和 id，取剩余部分作为课程名
+            return parts.slice(2).join('-');
+          }
+          return room.name;
+        });
 
-        // 更新用户的__rooms字段（RocketChat实际使用的字段）
+        // 更新用户的__rooms字段，存储课程名字，并删除rooms字段
         await usersCollection.updateOne(
           { _id: user._id },
           { 
             $set: { 
-              __rooms: roomIds,
-              rooms: roomIds  // 同时更新rooms字段以保持一致性
-            } 
+              __rooms: courseNames
+            },
+            $unset: {
+              rooms: ""  // 删除rooms字段
+            }
           }
         );
 
-        if (roomIds.length > 0) {
+        if (courseNames.length > 0) {
           updatedCount++;
-          console.log(`  ✅ 更新用户房间列表: ${user.emails?.[0]?.address || user.username} (${roomIds.length} 个房间)`);
+          console.log(`  ✅ 更新用户房间列表: ${user.emails?.[0]?.address || user.username} (${courseNames.length} 个课程: ${courseNames.slice(0, 3).join(', ')}${courseNames.length > 3 ? '...' : ''})`);
         }
       } catch (error) {
         console.log(`  ❌ 更新用户房间列表失败: ${user.emails?.[0]?.address || user.username} - ${error.message}`);

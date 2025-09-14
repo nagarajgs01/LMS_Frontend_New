@@ -143,6 +143,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
   const [showMembers, setShowMembers] = useState(false);
   const [members, setMembers] = useState([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
+  const loadingMembersRef = useRef(false);
   
   // Invite members state
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -150,6 +151,15 @@ function RocketChatPane({ selectedChatSectionParams }) {
   const [loadingInviteUsers, setLoadingInviteUsers] = useState(false);
   const [selectedInviteUsers, setSelectedInviteUsers] = useState([]);
   const [isInviting, setIsInviting] = useState(false);
+  const [retryAuth, setRetryAuth] = useState(false);
+  const [authAttempted, setAuthAttempted] = useState(false);
+  const authAttemptedRef = useRef(false);
+  const lastAuthAttemptRef = useRef(0);
+  // Guards / throttles
+  const initOnceRef = useRef(false);
+  const loadingRoomsRef = useRef(false);
+  const lastRoomsFetchAtRef = useRef(0);
+  const minRoomsFetchIntervalMs = 2200;
 
   const messagesEndRef = useRef(null);
 
@@ -185,6 +195,11 @@ function RocketChatPane({ selectedChatSectionParams }) {
     console.log('👤 App User:', appUser);
     
     const initializeRocketChat = async () => {
+      if (initOnceRef.current) {
+        console.log('⏭️ Init already ran, skipping');
+        return;
+      }
+      initOnceRef.current = true;
       try {
         setLoading(true);
         console.log('⏳ Starting initialization process...');
@@ -201,10 +216,69 @@ function RocketChatPane({ selectedChatSectionParams }) {
             setRooms(cachedRooms.channels ?? []);
             // Don't auto-select first room - let user choose
           }
-        } else if (appUser?.email) {
-          // Skip authentication modal - direct to chat without Rocket.Chat auth
-          console.log('⚠️ Not authenticated with Rocket.Chat - skipping auth modal');
-          setRooms([]);
+        } else if (appUser?.email && !authAttemptedRef.current) {
+          // Check if enough time has passed since last attempt (prevent rate limiting)
+          const now = Date.now();
+          const timeSinceLastAttempt = now - lastAuthAttemptRef.current;
+          
+          if (timeSinceLastAttempt < 5000) { // 5 seconds cooldown
+            console.log('⏳ Too soon since last auth attempt, skipping...');
+            setError('请等待几秒钟后再重试');
+            return;
+          }
+          
+          // Try to authenticate with Rocket.Chat using LMS user credentials
+          console.log('🔐 Not authenticated with Rocket.Chat - attempting auto-login');
+          authAttemptedRef.current = true; // Prevent multiple attempts
+          lastAuthAttemptRef.current = now;
+          setAuthAttempted(true);
+          
+          try {
+            // Try to login first with default password
+            console.log('🔐 Attempting login with default password');
+            const loginResult = await rocketChatAPI.login(appUser.email, 'password123');
+            
+            if (loginResult.success) {
+              console.log('✅ Successfully logged into RocketChat');
+              await loadRoomsDirectly();
+            } else {
+              console.log('⚠️ Login failed, attempting to create new account');
+              // Login failed, try to create account
+              const signupResult = await rocketChatAPI.signup(
+                appUser.email, 
+                'password123', // Default password - should be synced from MySQL
+                appUser.email.split('@')[0], // username
+                appUser.name || appUser.email.split('@')[0]
+              );
+              
+              if (signupResult.success) {
+                console.log('✅ Successfully created RocketChat account');
+                // Now try to login
+                const loginResult2 = await rocketChatAPI.login(appUser.email, 'password123');
+                if (loginResult2.success) {
+                  console.log('✅ Successfully logged into RocketChat');
+                  await loadRoomsDirectly();
+                } else {
+                  console.error('❌ Failed to login after signup:', loginResult2.error);
+                  setError('Failed to login to RocketChat after account creation');
+                }
+              } else {
+                console.error('❌ Failed to create RocketChat account:', signupResult.error);
+                if (signupResult.error.includes('too many requests')) {
+                  setError('请求过于频繁，请等待60秒后再重试。系统正在处理中...');
+                  // Set a longer cooldown for rate limit errors
+                  lastAuthAttemptRef.current = Date.now() - 55000; // Allow retry after 60 seconds
+                } else if (signupResult.error.includes('already exists')) {
+                  setError('账户已存在但密码不匹配。请联系管理员同步密码。');
+                } else {
+                  setError(`Failed to create RocketChat account: ${signupResult.error}`);
+                }
+              }
+            }
+          } catch (error) {
+            console.error('❌ Authentication error:', error);
+            setError('Failed to authenticate with RocketChat. Please try again.');
+          }
         } else {
           setError('User not logged in');
         }
@@ -219,11 +293,10 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
     initializeRocketChat();
     
-    // Only cleanup on actual unmount, not on re-renders
     return () => {
       cancelled = true;
     };
-  }, [appUser]);
+  }, [appUser]); // run once per appUser
 
   // Separate cleanup effect for component unmount
   useEffect(() => {
@@ -247,8 +320,34 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
   const loadRoomsDirectly = async () => {
     try {
+      // throttle to avoid 429
+      const now = Date.now();
+      const since = now - lastRoomsFetchAtRef.current;
+      if (loadingRoomsRef.current) {
+        console.log('⏳ Rooms load in flight, skipping');
+        return;
+      }
+      if (since < minRoomsFetchIntervalMs) {
+        console.log(`⏳ Rooms load throttled (${since}ms since last). Skipping`);
+        return;
+      }
+      loadingRoomsRef.current = true;
+      lastRoomsFetchAtRef.current = now;
+
       console.log('🔄 Fetching rooms directly from Rocket.Chat...');
-      const response = await rocketChatAPI.getRooms();
+      let response;
+      try {
+        response = await rocketChatAPI.getRooms();
+      } catch (e) {
+        const msg = String(e?.message || e || '');
+        if (msg.includes('429')) {
+          console.warn('⏱️ Hit 429, waiting then retrying once...');
+          await new Promise(r => setTimeout(r, minRoomsFetchIntervalMs));
+          response = await rocketChatAPI.getRooms();
+        } else {
+          throw e;
+        }
+      }
       console.log('📋 Direct RC rooms response:', response);
       
       const list = response.channels ?? [];
@@ -261,6 +360,8 @@ function RocketChatPane({ selectedChatSectionParams }) {
     } catch (e) {
       console.error('❌ RC rooms loading error:', e);
       setError(e?.message || 'Failed to load rooms from Rocket.Chat.');
+    } finally {
+      loadingRoomsRef.current = false;
     }
   };
 
@@ -360,23 +461,43 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
   // Load channel members
   const loadMembers = async (roomId) => {
-    if (!roomId || !rocketChatAPI.isAuthenticated()) return;
-    
+    const currentRoomId = roomId || rid;
+    if (!currentRoomId || !rocketChatAPI.isAuthenticated()) return;
+
+    if (loadingMembersRef.current) {
+      console.log('⏳ Members load in flight, skipping');
+      return;
+    }
+    loadingMembersRef.current = true;
     setLoadingMembers(true);
     try {
-      const result = await rocketChatAPI.getChannelMembers(roomId);
-      if (result.success) {
+      // locate room object from cached rooms list
+      const room = (rooms || []).find(r => r._id === currentRoomId) || { _id: currentRoomId, name: selectedRoomName };
+      console.log('🔎 Loading members for room:', { id: room._id, t: room.t, name: room.name });
+
+      // smart fetch that tries roomId/roomName and channels/groups with count=200
+      const result = await rocketChatAPI.getRoomMembersSmart(room, { count: 200 });
+      if (result.success && (result.members?.length || 0) > 0) {
         setMembers(result.members || []);
-        console.log('✅ Members loaded:', result.members?.length || 0);
+        console.log('✅ Members loaded:', result.members?.length || 0, 'of', result.total ?? result.members?.length ?? 0);
       } else {
-        console.error('❌ Failed to load members');
-        setMembers([]);
+        // Fallback: use room.usernames when API returns empty
+        const fallbackUsernames = Array.isArray(room.usernames) ? room.usernames : [];
+        if (fallbackUsernames.length > 0) {
+          const pseudoMembers = fallbackUsernames.map((uname) => ({ username: uname }));
+          setMembers(pseudoMembers);
+          console.warn('↩️ Members fallback from room.usernames:', pseudoMembers.length);
+        } else {
+          console.error('❌ Failed to load members (smart) and no fallback usernames');
+          setMembers([]);
+        }
       }
     } catch (error) {
-      console.error('❌ Error loading members:', error);
+      console.error('❌ Error loading members (smart):', error);
       setMembers([]);
     } finally {
       setLoadingMembers(false);
+      loadingMembersRef.current = false;
     }
   };
 
@@ -582,7 +703,23 @@ function RocketChatPane({ selectedChatSectionParams }) {
                 </div>
               )}
             </div>
-            {error && <div className="text-sm text-red-600 mt-1">{error}</div>}
+            {error && (
+              <div className="text-sm text-red-600 mt-1">
+                {error}
+                <button 
+                  onClick={() => {
+                    setError(null);
+                    authAttemptedRef.current = false; // Reset ref flag
+                    lastAuthAttemptRef.current = 0; // Reset timestamp
+                    setAuthAttempted(false);
+                    setRetryAuth(prev => !prev);
+                  }}
+                  className="ml-2 px-2 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600"
+                >
+                  重试
+                </button>
+              </div>
+            )}
           </div>
 
         <div className="flex-1 overflow-auto p-4 relative">

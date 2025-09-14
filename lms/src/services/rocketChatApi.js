@@ -13,6 +13,9 @@ class RocketChatAPI {
     this.maxPollingInterval = 5000; // 5 seconds max
     this.minPollingInterval = 1000; // 1 second min
     this.backoffMultiplier = new Map(); // For exponential backoff
+    // Simple cache for room members to avoid spamming API
+    this.membersCache = new Map(); // roomId -> { members, count, total, ts }
+    this.membersCacheTTL = 60 * 1000; // 60s
     
     // Room caching to avoid repeated API calls
     this.cachedRooms = null;
@@ -55,7 +58,7 @@ class RocketChatAPI {
     console.log(' RC Login attempt for:', email);
     
     try {
-      const url = `${this.baseURL}/login.bcrypt`;
+      const url = `${this.baseURL}/api/v1/login`;
       console.log("🔍 Login URL:", url);
       console.log("🔍 Base URL:", this.baseURL);
       console.log("🔍 Window location:", window.location.origin);
@@ -149,24 +152,38 @@ class RocketChatAPI {
       return data;
   }
 
-  async register(email, password) {
+  async register(email, password, username = '', name = '') {
     const url = `${this.baseURL}/api/v1/users.register`;
+    console.log("🔍 Register URL:", url);
+
+    // Derive a username from email local part and sanitize to allowed characters
+    const usernameSanitized = (email || '')
+      .toLowerCase()
+      .split('@')[0]
+      .replace(/[^a-z0-9._-]/g, '_') || `user_${Date.now()}`;
+    
     const response = await fetch(url, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'X-User-Id': this.credentials.userId,
-        'X-Auth-Token': this.credentials.authToken
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({
+        // Use sanitized username; keep display name as full email
+        username: usernameSanitized,
+        email: email,
+        pass: password,
+        name: email
+      })
     });
-    if(!response.ok) {
-      const errorText = await response.text();
-      console.error(`❌ RC API Error: ${response.status} ${errorText}`);
-      throw new Error(`${response.status} ${response.statusText}`);
-    }
+    
     const data = await response.json();
-    return data;
+    console.log("🔍 Register response:", data);
+    
+    if (!response.ok || data.success === false) {
+      throw new Error(data.error || 'Registration failed');
+    }
+    
+    return data.user;
   }
 
   async changePassword(oldPassword, newPassword) {
@@ -197,7 +214,7 @@ class RocketChatAPI {
   // Check if email exists in the system
   async checkEmailExists(email) {
     try {
-      const url = `${this.baseURL}/users.info?username=${encodeURIComponent(email)}`;
+      const url = `${this.baseURL}/api/v1/users.info?username=${encodeURIComponent(email)}`;
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -232,8 +249,14 @@ class RocketChatAPI {
     console.log('🔐 RC Signup attempt for:', email);
     
     try {
-      const url = `${this.baseURL}/users.register`;
+      const url = `${this.baseURL}/api/v1/users.register`;
       console.log("🔍 Signup URL:", url);
+
+      // Derive a username from email local part and sanitize to allowed characters
+      const usernameSanitized = (email || '')
+        .toLowerCase()
+        .split('@')[0]
+        .replace(/[^a-z0-9._-]/g, '_') || `user_${Date.now()}`;
       
       const response = await fetch(url, {
         method: 'POST',
@@ -243,8 +266,9 @@ class RocketChatAPI {
         body: JSON.stringify({ 
           email, 
           pass: password, 
-          username: username || email.split('@')[0], // Use email prefix as username if not provided
-          name: name || username || email.split('@')[0]
+          // Use sanitized username; keep display name as full email
+          username: usernameSanitized,
+          name: email
         })
       });
       
@@ -337,7 +361,7 @@ class RocketChatAPI {
     }
 
     try {
-      const url = `${this.baseURL}/channels.list.joined`;
+      const url = `${this.baseURL}/api/v1/channels.list.joined`;
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -380,7 +404,7 @@ class RocketChatAPI {
     }
 
     try {
-      const url = `${this.baseURL}/channels.history?roomId=${roomId}&count=${count}`;
+      const url = `${this.baseURL}/api/v1/channels.history?roomId=${roomId}&count=${count}`;
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -417,7 +441,7 @@ class RocketChatAPI {
     }
 
     try {
-      const url = `${this.baseURL}/chat.postMessage`;
+      const url = `${this.baseURL}/api/v1/chat.postMessage`;
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -456,7 +480,7 @@ class RocketChatAPI {
     }
 
     try {
-      const url = `${this.baseURL}/rooms.upload/${roomId}`;
+      const url = `${this.baseURL}/api/v1/rooms.upload/${roomId}`;
       const formData = new FormData();
       formData.append('file', file);
       if (description) {
@@ -501,7 +525,7 @@ class RocketChatAPI {
     }
 
     try {
-      const url = `${this.baseURL}/channels.members?roomId=${encodeURIComponent(roomId)}`;
+      const url = `${this.baseURL}/api/v1/channels.members?roomId=${encodeURIComponent(roomId)}`;
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -533,6 +557,83 @@ class RocketChatAPI {
     }
   }
 
+  // Smart members fetch: supports public/private, roomId/roomName, 429 retry and caching
+  async getRoomMembersSmart(room, options = {}) {
+    if (!this.isAuthenticated()) {
+      throw new Error('Not authenticated');
+    }
+    const count = options.count || 200;
+    const roomId = room?._id || room?.rid || room;
+    const roomName = room?.name;
+    const roomType = room?.t; // 'c' or 'p'
+
+    // Cache check
+    const cached = this.membersCache.get(roomId);
+    const now = Date.now();
+    if (cached && (now - cached.ts) < this.membersCacheTTL) {
+      return { ...cached, success: true };
+    }
+
+    const tryFetch = async (endpoint, query) => {
+      const url = `${this.baseURL}/api/v1/${endpoint}?${query}`;
+      const resp = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'X-User-Id': this.credentials.userId,
+          'X-Auth-Token': this.credentials.authToken
+        }
+      });
+      console.log(`🚀 RC API Request: GET ${url}`);
+      if (resp.status === 429) {
+        const resetHeader = resp.headers.get('x-ratelimit-reset');
+        const waitMs = resetHeader ? Math.max(0, Number(resetHeader) - Date.now()) + 200 : 2200;
+        console.warn(`⏳ 429 on ${endpoint}. Waiting ${waitMs}ms then retrying once...`);
+        await new Promise(r => setTimeout(r, waitMs));
+        return tryFetch(endpoint, query); // single retry via recursion
+      }
+      if (!resp.ok) {
+        const t = await resp.text();
+        console.warn(`❌ RC API Error: ${resp.status} ${t}`);
+        return { ok: false, status: resp.status, body: t };
+      }
+      const data = await resp.json();
+      return { ok: true, data };
+    };
+
+    // Order of attempts
+    const endpoints = [];
+    if (roomType === 'p') {
+      if (roomId) endpoints.push(['groups.members', `roomId=${encodeURIComponent(roomId)}&count=${count}`]);
+      if (roomName) endpoints.push(['groups.members', `roomName=${encodeURIComponent(roomName)}&count=${count}`]);
+      // fallback to channels in case of inconsistent type
+      if (roomId) endpoints.push(['channels.members', `roomId=${encodeURIComponent(roomId)}&count=${count}`]);
+      if (roomName) endpoints.push(['channels.members', `roomName=${encodeURIComponent(roomName)}&count=${count}`]);
+    } else {
+      if (roomId) endpoints.push(['channels.members', `roomId=${encodeURIComponent(roomId)}&count=${count}`]);
+      if (roomName) endpoints.push(['channels.members', `roomName=${encodeURIComponent(roomName)}&count=${count}`]);
+      // fallback to groups in case type mismatch
+      if (roomId) endpoints.push(['groups.members', `roomId=${encodeURIComponent(roomId)}&count=${count}`]);
+      if (roomName) endpoints.push(['groups.members', `roomName=${encodeURIComponent(roomName)}&count=${count}`]);
+    }
+
+    for (const [ep, q] of endpoints) {
+      const res = await tryFetch(ep, q);
+      if (res.ok && res.data) {
+        const m = res.data.members || [];
+        const result = {
+          members: m,
+          count: res.data.count || m.length,
+          total: res.data.total || m.length,
+          success: res.data.success !== false
+        };
+        // Cache
+        this.membersCache.set(roomId, { ...result, ts: Date.now() });
+        return result;
+      }
+    }
+    return { members: [], count: 0, total: 0, success: false };
+  }
+
   // Get all users
   async getAllUsers() {
     if (!this.isAuthenticated()) {
@@ -540,7 +641,7 @@ class RocketChatAPI {
     }
 
     try {
-      const url = `${this.baseURL}/users.list?count=100&sort={"name": 1}`;
+      const url = `${this.baseURL}/api/v1/users.list?count=100&sort={"name": 1}`;
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -579,7 +680,7 @@ class RocketChatAPI {
     }
 
     try {
-      const url = `${this.baseURL}/channels.invite`;
+      const url = `${this.baseURL}/api/v1/channels.invite`;
       
       // Handle both single user and multiple users
       const usersToInvite = Array.isArray(userIds) ? userIds : [userIds];
@@ -645,7 +746,7 @@ class RocketChatAPI {
   // Request password reset email
   async requestPasswordReset(email) {
     try {
-      const url = `${this.baseURL}/users.forgotPassword`;
+      const url = `${this.baseURL}/api/v1/users.forgotPassword`;
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -693,7 +794,7 @@ class RocketChatAPI {
   // Reset password with token
   async resetPassword(token, newPassword) {
     try {
-      const url = `${this.baseURL}/users.resetPassword`;
+      const url = `${this.baseURL}/api/v1/users.resetPassword`;
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -749,7 +850,7 @@ class RocketChatAPI {
 
     try {
       const sanitizedName = name.toLowerCase().replace(/[^a-z0-9-_]/g, '');
-      const url = `${this.baseURL}/channels.create`;
+      const url = `${this.baseURL}/api/v1/channels.create`;
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -887,7 +988,7 @@ class RocketChatAPI {
     }
 
     try {
-      const url = `${this.baseURL}/chat.syncMessages?roomId=${encodeURIComponent(roomId)}&lastUpdate=${encodeURIComponent(lastUpdate)}`;
+      const url = `${this.baseURL}/api/v1/chat.syncMessages?roomId=${encodeURIComponent(roomId)}&lastUpdate=${encodeURIComponent(lastUpdate)}`;
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -1015,7 +1116,7 @@ class RocketChatAPI {
     
     if (this.isAuthenticated()) {
       try {
-        const url = `${this.baseURL}/logout`;
+        const url = `${this.baseURL}/api/v1/logout`;
         const response = await fetch(url, {
           method: 'POST',
           headers: {
