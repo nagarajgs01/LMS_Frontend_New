@@ -117,24 +117,38 @@ async function backfill(client) {
       const username = sanitizeUsername(user?.username || unameRaw);
 
       const filter = { rid: room._id, 'u._id': uid };
-      const update = {
-        $setOnInsert: {
-          rid: room._id,
-          t,
+
+      // Step 1: try update only (no upsert) to refresh existing subscription
+      const updateExisting = {
+        $set: {
           name,
           fname,
-          u: { _id: uid, username },
           open: true,
-          alert: false,
-          unread: 0,
-          ts: now,
-          ls: new Date(0),
           _updatedAt: now,
-          roles: []
+          'u.username': username
         }
       };
-
-      const res = await subs.updateOne(filter, update, { upsert: true });
+      let res = await subs.updateOne(filter, updateExisting, { upsert: false });
+      if (res.matchedCount === 0) {
+        // Step 2: insert via upsert with full document in $setOnInsert
+        const insertUpdate = {
+          $setOnInsert: {
+            rid: room._id,
+            t,
+            name,
+            fname,
+            u: { _id: uid, username },
+            open: true,
+            alert: false,
+            unread: 0,
+            ts: now,
+            ls: new Date(0),
+            _updatedAt: now,
+            roles: []
+          }
+        };
+        res = await subs.updateOne(filter, insertUpdate, { upsert: true });
+      }
       if (res.upsertedId || res.modifiedCount) upserts++;
       console.log(`[sub] room=${room._id} user=${uid} upserted=${!!res.upsertedId} modified=${res.modifiedCount}`);
     }

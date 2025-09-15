@@ -20,7 +20,22 @@ class RocketChatAPI {
     // Room caching to avoid repeated API calls
     this.cachedRooms = null;
     this.roomsLastFetched = null;
-    this.roomsCacheExpiry = 5 * 60 * 1000; // 5 minutes
+    // Throttle joined-rooms fetches to avoid 429: first fetch on login, then every 5 minutes
+    this.roomsCacheExpiry = 5 * 60 * 1000; // 5 minutes cache
+    this.minRoomsFetchIntervalMs = 5 * 60 * 1000; // minimum interval between network fetches
+    this.roomsFetchInFlight = null; // promise to dedupe concurrent calls
+    this.roomsNextAllowedAtMs = 0; // backoff until this time if 429
+  }
+
+  // Build xlearn username from email using the same sanitization as scripts
+  buildXlearnUsernameFromEmail(email) {
+    const lower = String(email || '').toLowerCase();
+    const parts = lower.split('@');
+    let local = (parts[0] || '').replace(/[^a-z0-9._-]/g, '_');
+    if (local.startsWith('xlearn_')) local = local.slice(7); // avoid double prefix
+    const domain = (parts[1] || '').replace(/\./g, '_').replace(/[^a-z0-9._-]/g, '_');
+    const base = `xlearn_${local}${domain ? `_${domain}` : ''}`;
+    return base.length > 30 ? base.slice(0, 30) : base;
   }
 
   // Load credentials from localStorage
@@ -354,25 +369,57 @@ class RocketChatAPI {
 
     // Check cache first
     const now = Date.now();
-    if (!forceRefresh && this.cachedRooms && this.roomsLastFetched && 
-        (now - this.roomsLastFetched) < this.roomsCacheExpiry) {
+    // If page is hidden and we have cache, don't fetch
+    if (!forceRefresh && typeof document !== 'undefined' && document.hidden && this.cachedRooms) {
       console.log('📋 Using cached rooms data');
       return this.cachedRooms;
     }
 
+    // Respect minimum fetch interval and server-imposed backoff
+    if (!forceRefresh && this.cachedRooms && this.roomsLastFetched) {
+      const tooSoon = (now - this.roomsLastFetched) < this.minRoomsFetchIntervalMs;
+      const backedOff = now < this.roomsNextAllowedAtMs;
+      if (tooSoon || backedOff) {
+        console.log('⏳ Rooms fetch throttled - using cache');
+        return this.cachedRooms;
+      }
+    }
+
+    // Dedupe concurrent fetches
+    if (this.roomsFetchInFlight) {
+      console.log('🔄 Reusing in-flight rooms fetch');
+      try {
+        await this.roomsFetchInFlight;
+      } finally {
+        // no op
+      }
+      return this.cachedRooms || { channels: [], success: true };
+    }
+
     try {
       const url = `${this.baseURL}/api/v1/channels.list.joined`;
-      const response = await fetch(url, {
+      const fetchPromise = fetch(url, {
         method: 'GET',
         headers: {
           'X-User-Id': this.credentials.userId,
           'X-Auth-Token': this.credentials.authToken
         }
       });
+      this.roomsFetchInFlight = fetchPromise;
+      const response = await fetchPromise;
+      this.roomsFetchInFlight = null;
       
       console.log(`🚀 RC API Request: GET ${url}`);
       
       if (!response.ok) {
+        if (response.status === 429) {
+          const resetHeader = response.headers.get('x-ratelimit-reset');
+          const waitUntil = resetHeader ? Number(resetHeader) : (Date.now() + 60_000);
+          this.roomsNextAllowedAtMs = isNaN(waitUntil) ? (Date.now() + 60_000) : waitUntil;
+          console.warn(`⏳ Got 429. Backing off until ${new Date(this.roomsNextAllowedAtMs).toISOString()}`);
+          // return cache if available
+          if (this.cachedRooms) return this.cachedRooms;
+        }
         const errorText = await response.text();
         console.error(`❌ RC API Error: ${response.status} ${errorText}`);
         throw new Error(`${response.status} ${response.statusText}`);
@@ -389,10 +436,12 @@ class RocketChatAPI {
       // Cache the result
       this.cachedRooms = result;
       this.roomsLastFetched = now;
+      this.roomsNextAllowedAtMs = 0;
       
       return result;
     } catch (error) {
       console.error('❌ Failed to get rooms:', error);
+      this.roomsFetchInFlight = null;
       throw error;
     }
   }

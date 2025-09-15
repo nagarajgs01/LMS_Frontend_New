@@ -85,3 +85,36 @@ database: {
 2. **测试环境**：建议先在测试环境运行
 3. **权限检查**：确保管理员账号有足够权限
 4. **网络连接**：确保能正常访问RocketChat服务器
+
+## 用户密码同步与校验（单用户）
+
+### 同步脚本：sync-password-one.js
+
+- 将指定用户的 RC 密码重置为固定明文 `xlearn`（脚本内本地 bcrypt 后写入 Mongo）：
+```powershell
+cd lms\scripts
+node .\sync-password-one.js --email user@example.com
+```
+
+- 写入“指定的 bcrypt 串”（不做本地哈希），用于对齐外部已生成的哈希：
+  - Windows PowerShell（务必使用单引号，避免 $ 变量展开）：
+```powershell
+node .\sync-password-one.js --email ireneruan1022@gmail.com --set-bcrypt '$2b$10$nsBQfEPpv/K78tjpC57nOenq6bZhcW2j6NF6jR2eCXXyJL3qGWYBa'
+```
+  - Linux/macOS bash：
+```bash
+node ./sync-password-one.js --email ireneruan1022@gmail.com --set-bcrypt '$2b$10$nsBQfEPpv/K78tjpC57nOenq6bZhcW2j6NF6jR2eCXXyJL3qGWYBa'
+```
+
+说明：
+- bcrypt 每次哈希使用随机盐，因此“同一明文”得到的哈希不同属正常；校验时服务器会用存储串中的盐比对。
+- 传入 `--set-bcrypt` 时，脚本会先校验格式（形如 `$2b$10$...` 共 60 字符）。PowerShell 下请使用单引号，避免 `$` 变量展开导致校验失败。
+
+### 只读校验脚本：inspect-user-hash.js
+
+查看用户当前哈希与状态：
+```powershell
+node .\inspect-user-hash.js --username xlearn_irener_berkeley_edu
+# 或按邮箱（若文档结构中保留了真实邮箱）
+node .\inspect-user-hash.js --email user@example.com
+```

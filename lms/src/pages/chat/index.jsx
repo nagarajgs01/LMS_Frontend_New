@@ -143,7 +143,6 @@ function RocketChatPane({ selectedChatSectionParams }) {
   const [showMembers, setShowMembers] = useState(false);
   const [members, setMembers] = useState([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
-  const loadingMembersRef = useRef(false);
   
   // Invite members state
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -155,11 +154,6 @@ function RocketChatPane({ selectedChatSectionParams }) {
   const [authAttempted, setAuthAttempted] = useState(false);
   const authAttemptedRef = useRef(false);
   const lastAuthAttemptRef = useRef(0);
-  // Guards / throttles
-  const initOnceRef = useRef(false);
-  const loadingRoomsRef = useRef(false);
-  const lastRoomsFetchAtRef = useRef(0);
-  const minRoomsFetchIntervalMs = 2200;
 
   const messagesEndRef = useRef(null);
 
@@ -195,11 +189,6 @@ function RocketChatPane({ selectedChatSectionParams }) {
     console.log('👤 App User:', appUser);
     
     const initializeRocketChat = async () => {
-      if (initOnceRef.current) {
-        console.log('⏭️ Init already ran, skipping');
-        return;
-      }
-      initOnceRef.current = true;
       try {
         setLoading(true);
         console.log('⏳ Starting initialization process...');
@@ -236,7 +225,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
           try {
             // Try to login first with default password
             console.log('🔐 Attempting login with default password');
-            const loginResult = await rocketChatAPI.login(appUser.email, 'password123');
+            const loginResult = await rocketChatAPI.login(appUser.email, 'xlearn');
             
             if (loginResult.success) {
               console.log('✅ Successfully logged into RocketChat');
@@ -244,17 +233,12 @@ function RocketChatPane({ selectedChatSectionParams }) {
             } else {
               console.log('⚠️ Login failed, attempting to create new account');
               // Login failed, try to create account
-              const signupResult = await rocketChatAPI.signup(
-                appUser.email, 
-                'password123', // Default password - should be synced from MySQL
-                appUser.email.split('@')[0], // username
-                appUser.name || appUser.email.split('@')[0]
-              );
+              const signupResult = { success: false, error: 'disabled' };
               
               if (signupResult.success) {
                 console.log('✅ Successfully created RocketChat account');
                 // Now try to login
-                const loginResult2 = await rocketChatAPI.login(appUser.email, 'password123');
+                const loginResult2 = await rocketChatAPI.login(appUser.email, 'xlearn');
                 if (loginResult2.success) {
                   console.log('✅ Successfully logged into RocketChat');
                   await loadRoomsDirectly();
@@ -296,7 +280,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
     return () => {
       cancelled = true;
     };
-  }, [appUser]); // run once per appUser
+  }, [appUser, retryAuth]); // Remove authAttempted from dependencies
 
   // Separate cleanup effect for component unmount
   useEffect(() => {
@@ -320,34 +304,8 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
   const loadRoomsDirectly = async () => {
     try {
-      // throttle to avoid 429
-      const now = Date.now();
-      const since = now - lastRoomsFetchAtRef.current;
-      if (loadingRoomsRef.current) {
-        console.log('⏳ Rooms load in flight, skipping');
-        return;
-      }
-      if (since < minRoomsFetchIntervalMs) {
-        console.log(`⏳ Rooms load throttled (${since}ms since last). Skipping`);
-        return;
-      }
-      loadingRoomsRef.current = true;
-      lastRoomsFetchAtRef.current = now;
-
       console.log('🔄 Fetching rooms directly from Rocket.Chat...');
-      let response;
-      try {
-        response = await rocketChatAPI.getRooms();
-      } catch (e) {
-        const msg = String(e?.message || e || '');
-        if (msg.includes('429')) {
-          console.warn('⏱️ Hit 429, waiting then retrying once...');
-          await new Promise(r => setTimeout(r, minRoomsFetchIntervalMs));
-          response = await rocketChatAPI.getRooms();
-        } else {
-          throw e;
-        }
-      }
+      const response = await rocketChatAPI.getRooms();
       console.log('📋 Direct RC rooms response:', response);
       
       const list = response.channels ?? [];
@@ -360,8 +318,6 @@ function RocketChatPane({ selectedChatSectionParams }) {
     } catch (e) {
       console.error('❌ RC rooms loading error:', e);
       setError(e?.message || 'Failed to load rooms from Rocket.Chat.');
-    } finally {
-      loadingRoomsRef.current = false;
     }
   };
 
@@ -461,43 +417,23 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
   // Load channel members
   const loadMembers = async (roomId) => {
-    const currentRoomId = roomId || rid;
-    if (!currentRoomId || !rocketChatAPI.isAuthenticated()) return;
-
-    if (loadingMembersRef.current) {
-      console.log('⏳ Members load in flight, skipping');
-      return;
-    }
-    loadingMembersRef.current = true;
+    if (!roomId || !rocketChatAPI.isAuthenticated()) return;
+    
     setLoadingMembers(true);
     try {
-      // locate room object from cached rooms list
-      const room = (rooms || []).find(r => r._id === currentRoomId) || { _id: currentRoomId, name: selectedRoomName };
-      console.log('🔎 Loading members for room:', { id: room._id, t: room.t, name: room.name });
-
-      // smart fetch that tries roomId/roomName and channels/groups with count=200
-      const result = await rocketChatAPI.getRoomMembersSmart(room, { count: 200 });
-      if (result.success && (result.members?.length || 0) > 0) {
+      const result = await rocketChatAPI.getChannelMembers(roomId);
+      if (result.success) {
         setMembers(result.members || []);
-        console.log('✅ Members loaded:', result.members?.length || 0, 'of', result.total ?? result.members?.length ?? 0);
+        console.log('✅ Members loaded:', result.members?.length || 0);
       } else {
-        // Fallback: use room.usernames when API returns empty
-        const fallbackUsernames = Array.isArray(room.usernames) ? room.usernames : [];
-        if (fallbackUsernames.length > 0) {
-          const pseudoMembers = fallbackUsernames.map((uname) => ({ username: uname }));
-          setMembers(pseudoMembers);
-          console.warn('↩️ Members fallback from room.usernames:', pseudoMembers.length);
-        } else {
-          console.error('❌ Failed to load members (smart) and no fallback usernames');
-          setMembers([]);
-        }
+        console.error('❌ Failed to load members');
+        setMembers([]);
       }
     } catch (error) {
-      console.error('❌ Error loading members (smart):', error);
+      console.error('❌ Error loading members:', error);
       setMembers([]);
     } finally {
       setLoadingMembers(false);
-      loadingMembersRef.current = false;
     }
   };
 

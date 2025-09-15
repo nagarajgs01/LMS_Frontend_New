@@ -296,6 +296,23 @@ class CompleteSyncManager {
     });
 
     if (user) {
+      const emailLower = (email || '').toLowerCase();
+      if (user.username !== emailLower) {
+        try {
+          await usersCollection.updateOne(
+            { _id: user._id },
+            { $set: { username: emailLower, _updatedAt: new Date() } }
+          );
+          user.username = emailLower;
+          console.log(`  ✏️  更新现有用户username为邮箱: ${emailLower}`);
+        } catch (e) {
+          if (e && e.code === 11000) {
+            console.log(`  ⚠️  username唯一性冲突，保留原username: ${user.username}`);
+          } else {
+            throw e;
+          }
+        }
+      }
       console.log(`  🔎  已存在用户: ${email} (_id=${user._id}, username=${user.username})`);
       return user;
     }
@@ -315,7 +332,7 @@ class CompleteSyncManager {
         verified: true
       }],
       name: name || email.split('@')[0],
-      username: email.split('@')[0].toLowerCase(),
+      username: (email || '').toLowerCase(),
       roles: ['user'],
       active: true,
       type: 'user',
@@ -423,28 +440,36 @@ class CompleteSyncManager {
       roles: role === 'teacher' ? ['owner'] : []
     };
 
-    const updateForExisting = {
+    // Two-step upsert to avoid $set and $setOnInsert conflicts
+    const subFilter = { rid: room._id, 'u._id': user._id };
+
+    const updateExisting = {
       $set: {
         name: room.name,
         fname: room.fname || room.name,
         open: true,
-        _updatedAt: now
-      },
-      $setOnInsert: baseSetOnInsert
+        _updatedAt: now,
+        'u.username': user.username
+      }
     };
-
-    // If teacher, make sure owner is present
     if (role === 'teacher') {
-      updateForExisting.$addToSet = { roles: 'owner' };
+      updateExisting.$addToSet = { roles: 'owner' };
     }
 
-    const subUpd = await subsCollection.updateOne(
-      { rid: room._id, 'u._id': user._id },
-      updateForExisting,
-      { upsert: true }
-    );
-    const upserted = subUpd.upsertedId ? JSON.stringify(subUpd.upsertedId) : 'null';
-    console.log(`    📬 订阅更新: matched=${subUpd.matchedCount} modified=${subUpd.modifiedCount} upserted=${upserted}`);
+    const subUpd1 = await subsCollection.updateOne(subFilter, updateExisting, { upsert: false });
+    let matched = subUpd1.matchedCount;
+    let modified = subUpd1.modifiedCount;
+    let upserted = null;
+
+    if (matched === 0) {
+      const insertUpdate = { $setOnInsert: baseSetOnInsert };
+      const subUpd2 = await subsCollection.updateOne(subFilter, insertUpdate, { upsert: true });
+      matched = subUpd2.matchedCount;
+      modified = subUpd2.modifiedCount;
+      upserted = subUpd2.upsertedId ? JSON.stringify(subUpd2.upsertedId) : null;
+    }
+
+    console.log(`    📬 订阅更新: matched=${matched} modified=${modified} upserted=${upserted || 'null'}`);
 
     // 读取订阅回显一条（便于定位错库/错 rid）
     const sub = await subsCollection.findOne({ rid: room._id, 'u._id': user._id }, { projection: { rid: 1, t: 1, name: 1, fname: 1, 'u._id': 1, 'u.username': 1, roles: 1 } });
