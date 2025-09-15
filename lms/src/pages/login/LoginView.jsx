@@ -148,31 +148,6 @@ export default function LoginView() {
           setSuccess(response.data.message);
           setError('');
           login(response.data.data);
-
-          try {
-                console.log('Attempting Rocket.Chat authentication...');
-                const rcResult = await rocketChatAPI.login(emailid, password);
-                
-                if (rcResult.success) {
-                  console.log('✅ Rocket.Chat authentication successful');
-                  const userDataWithRC = {
-                    ...response.data.data,
-                    rocketChat: {
-                      authenticated: true,
-                      user: rcResult.user
-                    }
-                  };
-                  login(userDataWithRC);
-                } else {
-                  console.warn('❌ Rocket.Chat authentication failed');
-                  // Still login to LMS even if Rocket.Chat fails
-                  login(response.data.data);
-                }
-              } catch (rcError) {
-                console.warn('❌ Rocket.Chat authentication error:', rcError.message);
-                // Still login to LMS even if Rocket.Chat fails
-                login(response.data.data);
-              }
           navigate('/');
           return;
         }

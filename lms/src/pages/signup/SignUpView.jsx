@@ -4,7 +4,6 @@ import axios from 'axios';
 import { Icon } from '@iconify/react';
 import { useAuth } from "../../contexts/AuthContext";
 import { EllipsisVertical } from 'lucide-react';
-import rocketChatAPI from '../../services/rocketChatApi';
 
 export default function SignUpView() {
   const navigate = useNavigate();
@@ -28,7 +27,6 @@ export default function SignUpView() {
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [verificationError, setVerificationError] = useState('');
-  const [showEmailExistsModal, setShowEmailExistsModal] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -45,29 +43,6 @@ export default function SignUpView() {
     setSuccess('');
 
     try {
-      // First, create Rocket.Chat account
-      console.log('🚀 Creating Rocket.Chat account first...');
-      const rcSignupResult = await rocketChatAPI.signup(emailid, passwordfield, nickname, nickname);
-      
-      if (rcSignupResult.success === false) {
-        console.error('❌ Rocket.Chat signup failed:', rcSignupResult);
-        
-        // Check errorType for specific error handling
-        if (rcSignupResult.errorType === 'error-email-already-exists' || 
-            rcSignupResult.errorType === 'error-field-unavailable') {
-          setShowEmailExistsModal(true);
-        } else {
-          // For other errors, show generic message
-          alert(`Failed to create chat account: ${rcSignupResult.error || 'Please try again.'}`);
-        }
-        setLoading(false);
-        return;
-      }
-      
-      console.log('✅ Rocket.Chat account created successfully');
-
-      // Now proceed with LMS signup
-      console.log('🚀 Creating LMS account...');
       const response = await axios.post(`${API_DOMAIN}/register`, {
         username: nickname,
         email: emailid,
@@ -86,32 +61,27 @@ export default function SignUpView() {
         invitationCode,
         verificationCode)
 
-      console.log("register response", response)
-      
+      console.log("regiter response", response)
       if (response.data.msg === 'Invitation Not Exist') {
         alert('Invalid invitation code. Please try again.');
         setSuccess('');
       } else if (response.data.msg === 'Success') {
         setError('');
-        console.log('✅ LMS account created successfully');
+
         setTimeout(() => {
-          window.alert('Signup successful! Both your LMS and chat accounts have been created. Please login.');
+          window.alert('Signup successful! Please login.');
           navigate('/login');
         }, 1500);
       } else if (response.data?.msg) {
         alert(response.data.msg, "Please try again!!");
         setSuccess('');
       } else {
-        alert('LMS signup failed. Please try again.');
+        alert('Signup failed. Please try again.');
         setSuccess('');
       }
     } catch (err) {
-      console.error('❌ Signup error:', err);
-      if (err.response?.data?.msg) {
-        alert(err.response.data.msg + " Please try again.");
-      } else {
-        alert('Signup failed. Please try again.');
-      }
+      console.error(err);
+      alert('Signup failed. Please try again.');
       setSuccess('');
     } finally {
       setLoading(false);
@@ -168,7 +138,6 @@ export default function SignUpView() {
     try {
       setVerificationCode('')
       setLoading(true);
-      
       const formData = new FormData();
       formData.append('email', emailid);
 
@@ -499,40 +468,6 @@ export default function SignUpView() {
           </div>
         </div>
       </div>
-
-      {/* Email/Username Exists Modal */}
-      {showEmailExistsModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-8 max-w-md w-full mx-4 text-center">
-            <h3 className="text-xl font-semibold text-red-600 mb-4">
-              Account Already Exists
-            </h3>
-            <p className="text-gray-700 mb-4">
-              The email <strong>{emailid}</strong> or username <strong>{nickname}</strong> is already registered in our system.
-            </p>
-            <p className="text-gray-600 mb-6">
-              Please try logging in instead, or use different credentials.
-            </p>
-            <div className="flex gap-3 justify-center">
-              <button
-                onClick={() => setShowEmailExistsModal(false)}
-                className="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
-              >
-                Try Different Credentials
-              </button>
-              <button
-                onClick={() => {
-                  setShowEmailExistsModal(false);
-                  navigate('/login');
-                }}
-                className="px-6 py-2 bg-[#566FE8] text-white rounded-lg hover:bg-[#7F9CF5] transition-colors"
-              >
-                Go to Login
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
