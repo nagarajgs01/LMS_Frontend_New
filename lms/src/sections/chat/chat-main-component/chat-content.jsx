@@ -22,6 +22,7 @@ const ChatContent = forwardRef(
       ref
     ) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
+    
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const bottomRef = useRef(null);
     const containerRef = useRef(null);
