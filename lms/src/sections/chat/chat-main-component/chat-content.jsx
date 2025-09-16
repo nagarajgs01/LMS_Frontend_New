@@ -108,21 +108,13 @@ const ChatContent = forwardRef(
       
         return isImageExt || endsWithBlob;
     };
-    const processChatImage = async (fileName, accessToken) => {
+    const processChatImage = async (fileName) => {
         if (!fileName) return { imageSrc: null, fileObj: null };
-      
-        if (isImageFile(fileName)) {
-          return {
-            imageSrc: await getImage(fileName, accessToken),
-            fileObj: null,
-          };
-        } else {
-          return {
-            imageSrc: null,
-            fileObj: { name: fileName.split('/').pop() },
-          };
+        if (typeof fileName === 'string' && (/^https?:\/\//i.test(fileName) || fileName.startsWith('/'))) {
+            return { imageSrc: toFullURL(fileName), fileObj: null };
         }
-      };
+        return { imageSrc: null, fileObj: { name: fileName.split('/').pop?.() || String(fileName) } };
+    };
 
     const getFileIcon = (fileName) => {
         if (!fileName || typeof fileName !== 'string') return null;
@@ -272,10 +264,11 @@ const ChatContent = forwardRef(
 
             setIsLoading(false);
             console.log(response.data.data);
+            const raw = response.data?.data || {};
             const newMessage = {
-                text: response.data.data.answer,
+                text: raw.answer,
                 sender: 'chatbot',
-                imageSrc: response.data.data.imageBase64 ? response.data.data.imageBase64 === "null" ? null : `data:image/png;base64,${response.data.data.imageBase64}` : null
+                imageSrc: raw.imageURL ? toFullURL(raw.imageURL) : null,
             };
             setMessages(prev => [...prev, newMessage]);
             setIsWriting(true);
@@ -554,7 +547,7 @@ const ChatContent = forwardRef(
                                 )}
                                 {/* image preview */}
                                 {msg.imageSrc && (
-                                    <img src={msg.imageSrc} alt="attached" className="mb-2 max-w-full rounded" onClick={() => setIsImgClicked(true)} />
+                                    <img src={msg.imageSrc} alt="attached" className="mb-2 w-56 md:w-120 max-h-144 object-contain rounded border" onClick={() => setIsImgClicked(true)} />
                                 )}
                                  {isImgClicked && (
                                     <div
