@@ -24,6 +24,13 @@ const ChatContent = forwardRef(
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
+    const STATIC_BASE = (import.meta.env.VITE_STATIC_BASE_URL || '').replace(/\/+$/,'');
+    const toFullURL = (u) => {
+        if (!u) return null;
+        if (!STATIC_BASE) return u;               
+        const path = u.startsWith('/') ? u : `/${u}`; 
+        return `${STATIC_BASE}${path}`;               
+    };
     const bottomRef = useRef(null);
     const containerRef = useRef(null);
     const [isUserScrolled, setIsUserScrolled] = useState(false);
