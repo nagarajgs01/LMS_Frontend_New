@@ -25,6 +25,9 @@ class RocketChatAPI {
     this.minRoomsFetchIntervalMs = 5 * 60 * 1000; // minimum interval between network fetches
     this.roomsFetchInFlight = null; // promise to dedupe concurrent calls
     this.roomsNextAllowedAtMs = 0; // backoff until this time if 429
+
+    // Auth change listeners
+    this.authListeners = new Set();
   }
 
   // Build xlearn username from email using the same sanitization as scripts
@@ -54,6 +57,8 @@ class RocketChatAPI {
     try {
       localStorage.setItem('rc_credentials', JSON.stringify(credentials));
       this.credentials = credentials;
+      // Notify listeners that auth is ready
+      this.emitAuthChange(true);
     } catch (e) {
       console.error('Failed to save RC credentials:', e);
     }
@@ -66,6 +71,54 @@ class RocketChatAPI {
     // Clear room cache when logging out
     this.cachedRooms = null;
     this.roomsLastFetched = null;
+    // Notify listeners that auth is cleared
+    this.emitAuthChange(false);
+  }
+
+  // --- Auth change utilities ---
+  onAuthChange(listener) {
+    if (typeof listener === 'function') {
+      this.authListeners.add(listener);
+    }
+    return () => this.authListeners.delete(listener);
+  }
+
+  emitAuthChange(isAuthed) {
+    try {
+      this.authListeners.forEach((fn) => {
+        try { fn(!!isAuthed); } catch (e) { /* noop */ }
+      });
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // Wait until authenticated, or timeout
+  async waitForAuth(options = {}) {
+    const timeoutMs = options.timeout ?? 12000;
+    const checkIntervalMs = options.checkInterval ?? 200;
+
+    if (this.isAuthenticated()) {
+      return true;
+    }
+
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (result) => { if (!done) { done = true; resolve(result); cleanup(); } };
+      const onChange = (authed) => { if (authed) finish(true); };
+      const cleanup = () => { clearTimeout(timer); clearInterval(poller); this.authListeners.delete(onChange); };
+
+      // Subscribe to auth changes
+      this.onAuthChange(onChange);
+
+      // Polling fallback in case events miss
+      const poller = setInterval(() => {
+        if (this.isAuthenticated()) finish(true);
+      }, checkIntervalMs);
+
+      // Timeout
+      const timer = setTimeout(() => finish(false), timeoutMs);
+    });
   }
 
   // Login with email and password
@@ -606,6 +659,105 @@ class RocketChatAPI {
     }
   }
 
+  // Fetch room info to obtain usernames/uids (works for both channels and groups)
+  async getRoomInfo(room) {
+    if (!this.isAuthenticated()) {
+      throw new Error('Not authenticated');
+    }
+    const roomId = room?._id || room?.rid || room;
+    const roomName = room?.name;
+
+    const tryFetch = async (endpoint, query) => {
+      const url = `${this.baseURL}/api/v1/${endpoint}?${query}`;
+      const resp = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'X-User-Id': this.credentials.userId,
+          'X-Auth-Token': this.credentials.authToken
+        }
+      });
+      if (resp.status === 429) {
+        const resetHeader = resp.headers.get('x-ratelimit-reset');
+        const waitMs = resetHeader ? Math.max(0, Number(resetHeader) - Date.now()) + 200 : 2200;
+        await new Promise(r => setTimeout(r, waitMs));
+        return tryFetch(endpoint, query);
+      }
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      return data;
+    };
+
+    // Preferred order
+    const candidates = [];
+    if (roomId) {
+      candidates.push(['channels.info', `roomId=${encodeURIComponent(roomId)}`]);
+      candidates.push(['groups.info', `roomId=${encodeURIComponent(roomId)}`]);
+    }
+    if (roomName) {
+      candidates.push(['channels.info', `roomName=${encodeURIComponent(roomName)}`]);
+      candidates.push(['groups.info', `roomName=${encodeURIComponent(roomName)}`]);
+    }
+
+    for (const [ep, q] of candidates) {
+      const res = await tryFetch(ep, q);
+      if (res) {
+        const roomData = res.channel || res.group || res.room || {};
+        return {
+          _id: roomData._id,
+          name: roomData.name,
+          t: roomData.t,
+          usernames: roomData.usernames || [],
+          uids: roomData.uids || [],
+          success: true
+        };
+      }
+    }
+    return { success: false, usernames: [], uids: [] };
+  }
+
+  // Resolve user profiles by usernames (sequential with light backoff)
+  async getUsersByUsernames(usernames) {
+    if (!this.isAuthenticated()) {
+      throw new Error('Not authenticated');
+    }
+    const results = [];
+    for (const uname of (usernames || [])) {
+      try {
+        const url = `${this.baseURL}/api/v1/users.info?username=${encodeURIComponent(uname)}`;
+        const resp = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'X-User-Id': this.credentials.userId,
+            'X-Auth-Token': this.credentials.authToken
+          }
+        });
+        if (resp.status === 429) {
+          const resetHeader = resp.headers.get('x-ratelimit-reset');
+          const waitMs = resetHeader ? Math.max(0, Number(resetHeader) - Date.now()) + 200 : 800;
+          await new Promise(r => setTimeout(r, waitMs));
+          // retry once
+          const retry = await fetch(url, {
+            method: 'GET',
+            headers: {
+              'X-User-Id': this.credentials.userId,
+              'X-Auth-Token': this.credentials.authToken
+            }
+          });
+          if (!retry.ok) { continue; }
+          const d2 = await retry.json();
+          if (d2?.user) results.push(d2.user);
+          continue;
+        }
+        if (!resp.ok) continue;
+        const data = await resp.json();
+        if (data?.user) results.push(data.user);
+      } catch (_) {
+        // ignore single failure
+      }
+    }
+    return results;
+  }
+
   // Smart members fetch: supports public/private, roomId/roomName, 429 retry and caching
   async getRoomMembersSmart(room, options = {}) {
     if (!this.isAuthenticated()) {
@@ -962,6 +1114,8 @@ class RocketChatAPI {
         } else {
           // No messages, start from now
           this.lastUpdateISO.set(roomId, new Date().toISOString());
+          // Notify UI that initial load is done (empty list)
+          callback({ roomId, messages: [], type: 'initial' });
         }
       } catch (error) {
         console.error('❌ Failed to load initial messages:', error);

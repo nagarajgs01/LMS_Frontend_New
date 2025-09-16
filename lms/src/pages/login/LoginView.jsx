@@ -125,13 +125,21 @@ export default function LoginView() {
         setError('');
 
         login(response.data.data)
-        
-        // Optionally authenticate with Rocket.Chat after successful LMS login
-        // Users can also authenticate later through the chat interface
+
+        // Authenticate with Rocket.Chat after LMS login
+        // Try LMS password first; if it fails, fallback to default 'xlearn'
         try {
           console.log('Attempting Rocket.Chat authentication...');
-          const rcResult = await rocketChatAPI.login(emailid, password);
-          
+          let rcResult = await rocketChatAPI.login(emailid, password);
+
+          if (!rcResult.success) {
+            console.warn('❌ RC authentication with LMS password failed. Retrying with default...');
+            const fallback = await rocketChatAPI.login(emailid, 'xlearn');
+            if (fallback.success) {
+              rcResult = fallback;
+            }
+          }
+
           if (rcResult.success) {
             console.log('✅ Rocket.Chat authentication successful');
             const userDataWithRC = {
@@ -141,16 +149,14 @@ export default function LoginView() {
                 user: rcResult.user
               }
             };
+            // Update user context to include RC state; rc credentials already stored by API
             login(userDataWithRC);
           } else {
-            console.warn('❌ Rocket.Chat authentication failed');
-            // Still login to LMS even if Rocket.Chat fails
-            login(response.data.data);
+            console.warn('⚠️ RC authentication skipped/failed. Chat will try again on demand.');
           }
         } catch (rcError) {
           console.warn('❌ Rocket.Chat authentication error:', rcError.message);
-          // Still login to LMS even if Rocket.Chat fails
-          login(response.data.data);
+          // Do not interrupt LMS login; chat page will attempt auth lazily
         }
 
 

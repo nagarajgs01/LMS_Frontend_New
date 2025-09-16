@@ -143,6 +143,10 @@ function RocketChatPane({ selectedChatSectionParams }) {
   const [showMembers, setShowMembers] = useState(false);
   const [members, setMembers] = useState([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
+  const [roomLoading, setRoomLoading] = useState(false);
+  // Lightweight per-room cache for messages
+  const messageCacheRef = useRef(new Map()); // roomId -> { ts: number, messages: RcMessage[] }
+  const MESSAGE_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
   
   // Invite members state
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -196,7 +200,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
         // Check if already authenticated with Rocket.Chat
         if (rocketChatAPI.isAuthenticated()) {
           console.log('✅ Already authenticated with Rocket.Chat');
-          // Only load rooms if we don't have them cached
+          // If we have cached rooms, use them to avoid an extra API call
           const cachedRooms = rocketChatAPI.cachedRooms;
           if (!cachedRooms) {
             await loadRoomsDirectly();
@@ -298,6 +302,15 @@ function RocketChatPane({ selectedChatSectionParams }) {
         roomName: selectedRoomName,
         selectedChatSectionParams: selectedChatSectionParams
       });
+      // Soft refresh current pane when switching rooms
+      setRoomLoading(true);
+      setMessages([]);
+      setMembers([]);
+      // Prefill from cache if fresh, then actual loader will override
+      const cached = messageCacheRef.current.get(selectedRoomId);
+      if (cached && (Date.now() - cached.ts) < MESSAGE_CACHE_TTL_MS) {
+        setMessages(cached.messages || []);
+      }
       setRid(selectedRoomId);
     }
   }, [selectedRoomId, selectedRoomName]);
@@ -309,9 +322,14 @@ function RocketChatPane({ selectedChatSectionParams }) {
       console.log('📋 Direct RC rooms response:', response);
       
       const list = response.channels ?? [];
-      console.log('🏠 All rooms from RC:', list);
+      // Hide general room for UI
+      const filtered = (list || []).filter(r => {
+        const name = (r?.name || '').toLowerCase();
+        return r?._id !== 'GENERAL' && name !== 'general' && r?.default !== true;
+      });
+      console.log('🏠 All rooms from RC (filtered):', filtered);
       
-      setRooms(list);
+      setRooms(filtered);
       // Don't auto-select first room - let user choose
       setError(null);
       console.log('✅ RC rooms loaded successfully!');
@@ -344,6 +362,9 @@ function RocketChatPane({ selectedChatSectionParams }) {
           console.log('📨 Initial messages:', messages?.length || 0);
           // Set initial messages (already sorted oldest first)
           setMessages(messages || []);
+          setRoomLoading(false);
+          // Update cache
+          messageCacheRef.current.set(rid, { ts: Date.now(), messages: messages || [] });
         }
         
         if (type === 'update') {
@@ -373,7 +394,10 @@ function RocketChatPane({ selectedChatSectionParams }) {
             console.log('📝 Adding unique new messages:', markedNewMessages.length);
             
             // Append new messages at the end (chronological order)
-            return [...filteredPrev, ...markedNewMessages];
+            const updated = [...filteredPrev, ...markedNewMessages];
+            // Cache updated list
+            messageCacheRef.current.set(rid, { ts: Date.now(), messages: updated });
+            return updated;
           });
         }
         
@@ -382,7 +406,9 @@ function RocketChatPane({ selectedChatSectionParams }) {
           // Remove deleted messages
           setMessages(prev => {
             const deletedIds = deleted?.map(d => d._id) || [];
-            return prev.filter(msg => !deletedIds.includes(msg._id));
+            const updated = prev.filter(msg => !deletedIds.includes(msg._id));
+            messageCacheRef.current.set(rid, { ts: Date.now(), messages: updated });
+            return updated;
           });
         }
       }
@@ -396,6 +422,50 @@ function RocketChatPane({ selectedChatSectionParams }) {
         rocketChatAPI.unsubscribeFromRoom(rid);
       }
     };
+  }, [rid]);
+
+  // Pause/resume polling when page visibility changes to save resources
+  useEffect(() => {
+    const onVisibility = () => {
+      if (!rid) return;
+      if (document.hidden) {
+        rocketChatAPI.unsubscribeFromRoom(rid);
+      } else {
+        // Resubscribe; messages cache will render immediately, polling brings new ones
+        const handleNewMessage = (data) => {
+          if (data.roomId !== rid) return;
+          const { messages, deleted, type } = data;
+          if (type === 'initial') {
+            setMessages(messages || []);
+            setRoomLoading(false);
+            messageCacheRef.current.set(rid, { ts: Date.now(), messages: messages || [] });
+          }
+          if (type === 'update') {
+            setMessages(prev => {
+              const newMessages = messages || [];
+              const filteredPrev = prev.filter(msg => !(msg._id.startsWith('tmp-') && newMessages.some(realMsg => realMsg.msg === msg.msg)));
+              const existingIds = new Set(filteredPrev.map(msg => msg._id));
+              const uniqueNewMessages = newMessages.filter(msg => !existingIds.has(msg._id));
+              const markedNewMessages = uniqueNewMessages.map(msg => ({ ...msg, isNewMessage: true }));
+              const updated = [...filteredPrev, ...markedNewMessages];
+              messageCacheRef.current.set(rid, { ts: Date.now(), messages: updated });
+              return updated;
+            });
+          }
+          if (type === 'delete') {
+            setMessages(prev => {
+              const deletedIds = deleted?.map(d => d._id) || [];
+              const updated = prev.filter(msg => !deletedIds.includes(msg._id));
+              messageCacheRef.current.set(rid, { ts: Date.now(), messages: updated });
+              return updated;
+            });
+          }
+        };
+        rocketChatAPI.subscribeToRoom(rid, handleNewMessage);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [rid]);
 
   // Handle file selection
@@ -421,13 +491,26 @@ function RocketChatPane({ selectedChatSectionParams }) {
     
     setLoadingMembers(true);
     try {
-      const result = await rocketChatAPI.getChannelMembers(roomId);
-      if (result.success) {
+      // Prefer passing full room object so API can choose correct endpoint by type/name
+      const roomObj = rooms.find((r) => r._id === roomId) || { _id: roomId, name: selectedRoomName };
+      let result = await rocketChatAPI.getRoomMembersSmart(roomObj, { count: 500 });
+      if (result.success && (result.members?.length || 0) > 0) {
         setMembers(result.members || []);
         console.log('✅ Members loaded:', result.members?.length || 0);
       } else {
-        console.error('❌ Failed to load members');
-        setMembers([]);
+        // Fallback: use room info usernames/uids and resolve minimal profiles
+        console.warn('⚠️ Members API empty; falling back to room info usernames');
+        const info = await rocketChatAPI.getRoomInfo(roomObj);
+        const names = info.usernames || [];
+        if (names.length > 0) {
+          // Directly display names from room info to avoid lookup errors on display names
+          const mapped = names.map((n, i) => ({ _id: `name-${i}`, name: n, username: n }));
+          setMembers(mapped);
+          console.log('✅ Members loaded via fallback (names only):', mapped.length);
+        } else {
+          console.error('❌ No usernames in room info');
+          setMembers([]);
+        }
       }
     } catch (error) {
       console.error('❌ Error loading members:', error);
@@ -441,7 +524,15 @@ function RocketChatPane({ selectedChatSectionParams }) {
   const toggleMembers = () => {
     setShowMembers(!showMembers);
     if (!showMembers && rid) {
+      console.log('👥 Opening members panel, loading members for room:', rid);
       loadMembers(rid);
+      // Delayed retry to catch late auth/room type resolution
+      setTimeout(() => {
+        if (rocketChatAPI.isAuthenticated()) {
+          console.log('👥 Members delayed retry for room:', rid);
+          loadMembers(rid);
+        }
+      }, 800);
     }
   };
 
@@ -546,7 +637,10 @@ function RocketChatPane({ selectedChatSectionParams }) {
       _id: `tmp-file-${Date.now()}`,
       msg: `📎 ${selectedFile.name}`,
       ts: new Date().toISOString(),
-      u: { username: currentUser?.username || appUser?.email?.split('@')[0] || 'user' },
+      u: { 
+        username: currentUser?.username || appUser?.email?.split('@')[0] || 'user',
+        name: currentUser?.name || authUser?.name || appUser?.name
+      },
       file: {
         name: selectedFile.name,
         type: selectedFile.type,
@@ -593,7 +687,15 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
     setMessages((prev) => [
       ...prev,
-      { _id: `tmp-${Date.now()}`, msg: t, ts: new Date().toISOString(), u: { username: currentUser?.username || authUser?.name || appUser?.email?.split('@')[0] || 'user' } }
+      { 
+        _id: `tmp-${Date.now()}`, 
+        msg: t, 
+        ts: new Date().toISOString(), 
+        u: { 
+          username: currentUser?.username || appUser?.email?.split('@')[0] || 'user',
+          name: currentUser?.name || authUser?.name || appUser?.name
+        }
+      }
     ]);
 
     try {
@@ -671,6 +773,8 @@ function RocketChatPane({ selectedChatSectionParams }) {
                 to your big dream.
               </p>
             </div>
+          ) : roomLoading ? (
+            <div className="flex items-center justify-center h-full text-slate-500">Loading room…</div>
           ) : (
             (() => {
               // Separate initial loaded messages from new messages (user-typed + sync updates)
@@ -684,13 +788,21 @@ function RocketChatPane({ selectedChatSectionParams }) {
                 ...newMessages
               ];
               
+              if (displayMessages.length === 0) {
+                return (
+                  <div className="flex items-center justify-center h-full text-slate-500">
+                    It's quiet in here. Start the conversation!
+                  </div>
+                );
+              }
+
               return (
                 <>
                   {displayMessages.map((m) => (
                     <div key={m._id} className="mb-3">
                       <div className="flex items-center text-sm mb-1">
-                        <UserAvatar username={m.u?.username ?? 'user'} />
-                        <b>{m.u?.username ?? 'user'}</b>{' '}
+                        <UserAvatar username={m.u?.name || m.u?.username || 'user'} />
+                        <b>{m.u?.name || m.u?.username || 'user'}</b>{' '}
                         <span className="text-slate-400 ml-2">{new Date(m.ts).toLocaleTimeString()}</span>
                       </div>
                       <div className="ml-10">

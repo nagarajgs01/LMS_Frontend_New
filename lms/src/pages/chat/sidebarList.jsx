@@ -55,29 +55,44 @@ export default function SidebarList({
 
   const [rocketChatRooms, setRocketChatRooms] = useState([]);
   
-  // Fetch Rocket.Chat rooms directly
+  // Fetch Rocket.Chat rooms: wait for RC auth, then fetch; add a delayed second fetch
   useEffect(() => {
-    const fetchRocketChatRooms = async () => {
+    let cancelled = false;
+    const fetchRocketChatRooms = async (force = false) => {
       try {
-        console.log('🔄 Fetching Rocket.Chat rooms for sidebar...');
-        
-        if (!rocketChatAPI.isAuthenticated()) {
-          console.log('❌ Not authenticated with Rocket.Chat');
-          return;
-        }
-        
-        const response = await rocketChatAPI.getRooms();
-        const rooms = response.channels || [];
-        console.log('📋 Sidebar rooms loaded:', rooms);
-        setRocketChatRooms(rooms);
+        console.log('🔄 Sidebar: fetching Rocket.Chat rooms...', { force });
+        const response = await rocketChatAPI.getRooms(force);
+        const all = response.channels || [];
+        const rooms = all.filter(r => {
+          const name = (r?.name || '').toLowerCase();
+          return r?._id !== 'GENERAL' && name !== 'general' && r?.default !== true;
+        });
+        if (!cancelled) setRocketChatRooms(rooms);
       } catch (error) {
-        console.error('❌ Failed to fetch Rocket.Chat rooms for sidebar:', error);
-        setRocketChatRooms([]); // Add this line to reset the state
+        console.error('❌ Sidebar: fetch rooms failed:', error);
+        if (!cancelled) setRocketChatRooms([]);
       }
     };
-    
-    fetchCourseList();
-    fetchRocketChatRooms();
+
+    const init = async () => {
+      // Skip fetching course list to avoid showing confusing non-RC items in chat sidebar
+
+      // Wait for RC auth (or timeout)
+      const authed = rocketChatAPI.isAuthenticated() || await rocketChatAPI.waitForAuth({ timeout: 15000 });
+      if (!authed) {
+        console.warn('⏳ Sidebar: RC auth not ready, skipping rooms for now');
+        return;
+      }
+
+      // First fetch (force to avoid stale cache after fresh auth)
+      await fetchRocketChatRooms(true);
+
+      // Delayed second fetch to capture late-joined rooms
+      setTimeout(() => { if (!cancelled) fetchRocketChatRooms(true); }, 2000);
+    };
+
+    init();
+    return () => { cancelled = true; };
   }, [user]);
   const mode = chatType.toLowerCase();
   console.log('[Sidebar] mode =', mode);
@@ -163,23 +178,9 @@ function ListBody({
       {mode === 'message' ? (
         /* message view */
         <>
-          {/* Course Group */}
+          {/* Course Group (disabled: hide LMS course list to prevent confusion) */}
           <Section title={CHAT_SECTION_MAP.courseGroup.title} addIcon onCreateChannel={onCreateChannel}>
-            {/* {['[CS01]Computer Science...', '[CS02]Computer Science...', '[CS03]Computer Science...'] */}
-            {courseList.map((course, i) => (
-                <Item
-                  key={`course-${i}`} id={`course-${i}`}
-                  type={CHAT_SECTION_MAP.courseGroup.id}
-                  icon={CHAT_SECTION_MAP.courseGroup.icon}
-                  label={course.title}
-                  selected={selected} setSelected={setSelected}
-                  setSelectedChatSection={setSelectedChatSection}
-                  setSelectedChatSectionParams={setSelectedChatSectionParams}
-                  label_param={[course.id, course.title]}
-                />
-              ))}
-            
-            {/* Rocket.Chat Channels - show under Course Group */}
+            {/* Rocket.Chat Channels */}
             {rocketChatRooms.map((room, i) => (
               <Item
                 key={`rc-room-${i}`}
