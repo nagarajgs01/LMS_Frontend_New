@@ -24,20 +24,12 @@ const ChatContent = forwardRef(
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
     
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
-    const API_ORIGIN = (() => {
-    try {
-        const u = new URL(VITE_CHAT_API_DOMAIN);
-        return `${u.protocol}//${u.hostname}`;
-    } catch {
-        const u = new URL(window.location.origin);
-        return `${u.protocol}//${u.hostname}`;
-    }
-    })();
+    const STATIC_BASE = (import.meta.env.VITE_STATIC_BASE_URL || '').replace(/\/+$/,'');
     const toFullURL = (u) => {
-    if (!u) return null;
-    if (/^https?:\/\//i.test(u)) return u; 
-    const path = u.startsWith('/') ? u : `/${u}`;
-    return new URL(path, API_ORIGIN).href;
+        if (!u) return null;
+        if (!STATIC_BASE) return u;               
+        const path = u.startsWith('/') ? u : `/${u}`; 
+        return `${STATIC_BASE}${path}`;               
     };
     const bottomRef = useRef(null);
     const containerRef = useRef(null);
