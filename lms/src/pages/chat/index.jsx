@@ -6,28 +6,29 @@ import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
 import AnnouncementManager from 'src/sections/chat/announcement-main-component';
 import { useAuth } from '../../contexts/AuthContext';
 import rocketChatAPI from '../../services/rocketChatApi';
+import RocketChatIframe from '../../components/RocketChatIframe';
 
 // Helper function to create avatar with first letter
 function UserAvatar({ username }) {
   const firstLetter = (username || 'U').charAt(0).toUpperCase();
-  
+
   // Generate consistent color based on username
   const getAvatarColor = (name) => {
     const colors = [
-      'bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-red-500', 
+      'bg-blue-500', 'bg-green-500', 'bg-purple-500', 'bg-red-500',
       'bg-yellow-500', 'bg-indigo-500', 'bg-pink-500', 'bg-teal-500',
       'bg-orange-500', 'bg-cyan-500', 'bg-lime-500', 'bg-rose-500'
     ];
-    
+
     // Create hash from username for consistent color assignment
     let hash = 0;
     for (let i = 0; i < name.length; i++) {
       hash = name.charCodeAt(i) + ((hash << 5) - hash);
     }
-    
+
     return colors[Math.abs(hash) % colors.length];
   };
-  
+
   const avatarColor = getAvatarColor(username || 'user');
   // console.log(avatarColor);
 
@@ -47,13 +48,13 @@ function renderMessageContent(message) {
     const fileName = message.file.name || message.attachments?.[0]?.title || 'File';
     const fileType = message.file.type || message.attachments?.[0]?.type;
     const isUploading = message.file.uploading;
-    
+
     return (
       <div className="mt-2">
         {fileUrl && !isUploading ? (
           // Download link for all files
-          <a 
-            href={fileUrl} 
+          <a
+            href={fileUrl}
             download={fileName}
             className="text-blue-600 hover:text-blue-800 underline flex items-center gap-2 cursor-pointer"
           >
@@ -73,7 +74,7 @@ function renderMessageContent(message) {
       </div>
     );
   }
-  
+
   // Handle attachments array
   if (message.attachments && message.attachments.length > 0) {
     return (
@@ -83,13 +84,13 @@ function renderMessageContent(message) {
           const fileUrl = attachment.image_url || attachment.title_link;
           const fileName = attachment.title || 'File';
           const fileType = attachment.type;
-          
+
           if (fileUrl) {
             return (
               <div key={index} className="mt-2">
                 {/* Download link for all files */}
-                <a 
-                  href={fileUrl} 
+                <a
+                  href={fileUrl}
                   download={fileName}
                   className="text-blue-600 hover:text-blue-800 underline flex items-center gap-2 cursor-pointer"
                 >
@@ -103,29 +104,29 @@ function renderMessageContent(message) {
       </div>
     );
   }
-  
+
   // Handle emoji reactions (if message is just emoji)
   if (message.msg && /^[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]+$/u.test(message.msg.trim())) {
     return <div className="text-2xl">{message.msg}</div>;
   }
-  
+
   // Handle regular text messages (preserve emojis in text)
   if (message.msg) {
     return <div>{message.msg}</div>;
   }
-  
+
   // Handle system messages or messages without content
   if (message.t) {
     return <div className="text-gray-500 italic">System message: {message.t}</div>;
   }
-  
+
   return <div className="text-gray-400 italic">Message content not available</div>;
 }
 
 // --- NEW: native Rocket.Chat pane (no iframe) ---
 function RocketChatPane({ selectedChatSectionParams }) {
   console.log('🎨 RocketChatPane component rendered!');
-  
+
   // const [rooms, setRooms] = useState<RcRoom[]>([]);
   const [rooms, setRooms] = useState([]);
   // const [rid, setRid] = useState<string | undefined>();
@@ -147,7 +148,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
   // Lightweight per-room cache for messages
   const messageCacheRef = useRef(new Map()); // roomId -> { ts: number, messages: RcMessage[] }
   const MESSAGE_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
-  
+
   // Invite members state
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteUsers, setInviteUsers] = useState([]);
@@ -163,7 +164,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
   // Get the actual authenticated user from your LMS
   const { user: authUser } = useAuth();
-  
+
   // Use real user data - we'll need to handle authentication differently
   const appUser = authUser ? {
     email: authUser.email || 'user@example.com',
@@ -191,12 +192,12 @@ function RocketChatPane({ selectedChatSectionParams }) {
     let cancelled = false;
     console.log('🚀 RocketChatPane useEffect triggered');
     console.log('👤 App User:', appUser);
-    
+
     const initializeRocketChat = async () => {
       try {
         setLoading(true);
         console.log('⏳ Starting initialization process...');
-        
+
         // Check if already authenticated with Rocket.Chat
         if (rocketChatAPI.isAuthenticated()) {
           console.log('✅ Already authenticated with Rocket.Chat');
@@ -213,24 +214,24 @@ function RocketChatPane({ selectedChatSectionParams }) {
           // Check if enough time has passed since last attempt (prevent rate limiting)
           const now = Date.now();
           const timeSinceLastAttempt = now - lastAuthAttemptRef.current;
-          
+
           if (timeSinceLastAttempt < 5000) { // 5 seconds cooldown
             console.log('⏳ Too soon since last auth attempt, skipping...');
-            setError('请等待几秒钟后再重试');
+            setError('Please wait a few seconds before retrying');
             return;
           }
-          
+
           // Try to authenticate with Rocket.Chat using LMS user credentials
           console.log('🔐 Not authenticated with Rocket.Chat - attempting auto-login');
           authAttemptedRef.current = true; // Prevent multiple attempts
           lastAuthAttemptRef.current = now;
           setAuthAttempted(true);
-          
+
           try {
             // Try to login first with default password
             console.log('🔐 Attempting login with default password');
             const loginResult = await rocketChatAPI.login(appUser.email, 'xlearn');
-            
+
             if (loginResult.success) {
               console.log('✅ Successfully logged into RocketChat');
               await loadRoomsDirectly();
@@ -238,7 +239,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
               console.log('⚠️ Login failed, attempting to create new account');
               // Login failed, try to create account
               const signupResult = { success: false, error: 'disabled' };
-              
+
               if (signupResult.success) {
                 console.log('✅ Successfully created RocketChat account');
                 // Now try to login
@@ -253,11 +254,11 @@ function RocketChatPane({ selectedChatSectionParams }) {
               } else {
                 console.error('❌ Failed to create RocketChat account:', signupResult.error);
                 if (signupResult.error.includes('too many requests')) {
-                  setError('请求过于频繁，请等待60秒后再重试。系统正在处理中...');
+                  setError('Request too frequent, please wait 60 seconds before retrying. The system is processing...');
                   // Set a longer cooldown for rate limit errors
                   lastAuthAttemptRef.current = Date.now() - 55000; // Allow retry after 60 seconds
                 } else if (signupResult.error.includes('already exists')) {
-                  setError('账户已存在但密码不匹配。请联系管理员同步密码。');
+                  setError('Account already exists but password does not match. Please contact the administrator to synchronize the password.');
                 } else {
                   setError(`Failed to create RocketChat account: ${signupResult.error}`);
                 }
@@ -270,7 +271,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
         } else {
           setError('User not logged in');
         }
-        
+
       } catch (err) {
         console.error('Failed to initialize Rocket.Chat:', err);
         setError('Failed to connect to chat service');
@@ -280,7 +281,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
     };
 
     initializeRocketChat();
-    
+
     return () => {
       cancelled = true;
     };
@@ -320,7 +321,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
       console.log('🔄 Fetching rooms directly from Rocket.Chat...');
       const response = await rocketChatAPI.getRooms();
       console.log('📋 Direct RC rooms response:', response);
-      
+
       const list = response.channels ?? [];
       // Hide general room for UI
       const filtered = (list || []).filter(r => {
@@ -328,7 +329,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
         return r?._id !== 'GENERAL' && name !== 'general' && r?.default !== true;
       });
       console.log('🏠 All rooms from RC (filtered):', filtered);
-      
+
       setRooms(filtered);
       // Don't auto-select first room - let user choose
       setError(null);
@@ -346,18 +347,18 @@ function RocketChatPane({ selectedChatSectionParams }) {
       setMembers([]);
       return;
     }
-    
+
     // Always load members when room is selected (needed for invite functionality)
     loadMembers(rid);
-    
+
     // Initial messages will be loaded by the polling system
     // Remove duplicate initial loading
-    
+
     // Handle messages from incremental sync polling
     const handleNewMessage = (data) => {
       if (data.roomId === rid) {
         const { messages, deleted, type } = data;
-        
+
         if (type === 'initial') {
           console.log('📨 Initial messages:', messages?.length || 0);
           // Set initial messages (already sorted oldest first)
@@ -366,13 +367,13 @@ function RocketChatPane({ selectedChatSectionParams }) {
           // Update cache
           messageCacheRef.current.set(rid, { ts: Date.now(), messages: messages || [] });
         }
-        
+
         if (type === 'update') {
           console.log('💬 New messages:', messages?.length || 0);
           // Append new messages to existing ones
           setMessages(prev => {
             const newMessages = messages || [];
-            
+
             // Remove any temp messages that match real messages
             const filteredPrev = prev.filter(msg => {
               if (msg._id.startsWith('tmp-')) {
@@ -380,19 +381,19 @@ function RocketChatPane({ selectedChatSectionParams }) {
               }
               return true;
             });
-            
+
             // Filter out duplicate messages by ID
             const existingIds = new Set(filteredPrev.map(msg => msg._id));
             const uniqueNewMessages = newMessages.filter(msg => !existingIds.has(msg._id));
-            
+
             // Mark sync update messages as new messages so they appear at bottom
             const markedNewMessages = uniqueNewMessages.map(msg => ({
               ...msg,
               isNewMessage: true
             }));
-            
+
             console.log('📝 Adding unique new messages:', markedNewMessages.length);
-            
+
             // Append new messages at the end (chronological order)
             const updated = [...filteredPrev, ...markedNewMessages];
             // Cache updated list
@@ -400,7 +401,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
             return updated;
           });
         }
-        
+
         if (type === 'delete') {
           console.log('🗑️ Deleted messages:', deleted?.length || 0);
           // Remove deleted messages
@@ -413,10 +414,10 @@ function RocketChatPane({ selectedChatSectionParams }) {
         }
       }
     };
-    
+
     // Start polling for this room
     const subscriptionId = rocketChatAPI.subscribeToRoom(rid, handleNewMessage);
-    
+
     return () => {
       if (subscriptionId) {
         rocketChatAPI.unsubscribeFromRoom(rid);
@@ -488,7 +489,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
   // Load channel members
   const loadMembers = async (roomId) => {
     if (!roomId || !rocketChatAPI.isAuthenticated()) return;
-    
+
     setLoadingMembers(true);
     try {
       // Prefer passing full room object so API can choose correct endpoint by type/name
@@ -544,7 +545,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
       if (response.success) {
         // Filter out users who are already members
         const existingMemberIds = members.map(member => member._id);
-        const availableUsers = response.users.filter(user => 
+        const availableUsers = response.users.filter(user =>
           !existingMemberIds.includes(user._id)
         );
         setInviteUsers(availableUsers);
@@ -600,7 +601,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
     try {
       const userIds = selectedInviteUsers.map(user => user._id);
       const result = await rocketChatAPI.inviteToChannel(rid, userIds);
-      
+
       if (result.success) {
         const { successful, failed, total } = result.summary;
         if (failed === 0) {
@@ -631,13 +632,13 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
     setIsUploading(true);
     const currentUser = rocketChatAPI.getCurrentUser();
-    
+
     // Add optimistic file message
     const optimisticMsg = {
       _id: `tmp-file-${Date.now()}`,
       msg: `📎 ${selectedFile.name}`,
       ts: new Date().toISOString(),
-      u: { 
+      u: {
         username: currentUser?.username || appUser?.email?.split('@')[0] || 'user',
         name: currentUser?.name || authUser?.name || appUser?.name
       },
@@ -648,7 +649,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
         uploading: true
       }
     };
-    
+
     setMessages((prev) => [...prev, optimisticMsg]);
 
     try {
@@ -687,11 +688,11 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
     setMessages((prev) => [
       ...prev,
-      { 
-        _id: `tmp-${Date.now()}`, 
-        msg: t, 
-        ts: new Date().toISOString(), 
-        u: { 
+      {
+        _id: `tmp-${Date.now()}`,
+        msg: t,
+        ts: new Date().toISOString(),
+        u: {
           username: currentUser?.username || appUser?.email?.split('@')[0] || 'user',
           name: currentUser?.name || authUser?.name || appUser?.name
         }
@@ -744,7 +745,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
             {error && (
               <div className="text-sm text-red-600 mt-1">
                 {error}
-                <button 
+                <button
                   onClick={() => {
                     setError(null);
                     authAttemptedRef.current = false; // Reset ref flag
@@ -754,7 +755,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
                   }}
                   className="ml-2 px-2 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600"
                 >
-                  重试
+                  Retry
                 </button>
               </div>
             )}
@@ -780,18 +781,18 @@ function RocketChatPane({ selectedChatSectionParams }) {
               // Separate initial loaded messages from new messages (user-typed + sync updates)
               const initialMessages = messages.filter(m => !m._id.startsWith('tmp-') && !m.isNewMessage);
               const newMessages = messages.filter(m => m._id.startsWith('tmp-') || m.isNewMessage);
-              
+
               // Show initial messages in reverse order (newest first)
               // Then show new messages (user + sync updates) in chronological order at bottom
               const displayMessages = [
                 ...initialMessages.slice().reverse(),
                 ...newMessages
               ];
-              
+
               if (displayMessages.length === 0) {
                 return (
                   <div className="flex items-center justify-center h-full text-slate-500">
-                    It's quiet in here. Start the conversation!
+                    It&apos;s quiet in here. Start the conversation!
                   </div>
                 );
               }
@@ -815,7 +816,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
               );
             })()
           )}
-          
+
         </div>
 
         {/* Members Panel - Fixed Position Over Chat */}
@@ -832,7 +833,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
                 )}
               </h3>
             </div>
-            
+
             <div className="flex-1 overflow-auto p-4">
               {loadingMembers ? (
                 <div className="text-center py-4 text-slate-500">
@@ -895,7 +896,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
                 </p>
                 {isUploading && (
                   <div className="w-full bg-slate-200 rounded-full h-2 mt-1">
-                    <div 
+                    <div
                       className="bg-blue-600 h-2 rounded-full transition-all duration-300"
                       style={{ width: `${uploadProgress}%` }}
                     ></div>
@@ -938,7 +939,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
                   📎
                 </div>
               </label>
-              <button 
+              <button
                 type="submit"
                 disabled={isUploading || (!text.trim() && !selectedFile)}
                 className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -952,13 +953,13 @@ function RocketChatPane({ selectedChatSectionParams }) {
         </div>
 
 
-    
+
     {/* Invite Members Modal */}
     {showInviteModal && (
       <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50">
         <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
           <h2 className="text-xl font-semibold mb-4">Invite Students to Channel</h2>
-          
+
           <div className="space-y-4">
             {/* Selected Users Display */}
             {selectedInviteUsers.length > 0 && (
@@ -985,7 +986,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
                 </div>
               </div>
             )}
-            
+
             {/* Users Dropdown */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1057,7 +1058,8 @@ const Chat = () => {
     const [selectedChatSection, setSelectedChatSection] = useState('rocketchat'); // ai, announcement, course group, group messages, etc
     const [selectedChatSectionParams, setSelectedChatSectionParams] = useState({});
     const [selectedChatType, setSelectedChatType] = useState('Message'); // Message, Members
-    
+    const [useIframeRocketChat, setUseIframeRocketChat] = useState(true); // Default to iframe version
+
     // Channel creation modal state
     const [showCreateChannelModal, setShowCreateChannelModal] = useState(false);
     const [channelForm, setChannelForm] = useState({
@@ -1069,18 +1071,18 @@ const Chat = () => {
       members: ''
     });
     const [isCreatingChannel, setIsCreatingChannel] = useState(false);
-    
+
     // Users list and selection state for channel creation
     const [allUsers, setAllUsers] = useState([]);
     const [loadingUsers, setLoadingUsers] = useState(false);
     const [selectedMembers, setSelectedMembers] = useState([]);
-    
+
     // Handle create channel modal open
     const handleCreateChannelModalOpen = () => {
       setShowCreateChannelModal(true);
       loadAllUsers(); // Load users when modal opens
     };
-    
+
     const Section = CHAT_SECTION_MAP[selectedChatSection];
     const ContentComponent = Section.content;
 
@@ -1165,7 +1167,7 @@ const Chat = () => {
           alert(`Channel "${channelForm.name}" created successfully!`);
           setShowCreateChannelModal(false);
           resetChannelForm();
-          
+
           // Refresh the page to show new channel
           window.location.reload();
         } else {
@@ -1190,7 +1192,7 @@ const Chat = () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [dropdownRef]);
-    
+
 
     //  Commented out existing UI - preserving for future reference
     return (
@@ -1212,9 +1214,9 @@ const Chat = () => {
                         </div>
                     )}
                 </div>
-                <SidebarList 
-                  chatType={selectedChatType} 
-                  setSelectedChatSection={setSelectedChatSection} 
+                <SidebarList
+                  chatType={selectedChatType}
+                  setSelectedChatSection={setSelectedChatSection}
                   setSelectedChatSectionParams={setSelectedChatSectionParams}
                   onCreateChannel={handleCreateChannelModalOpen}
                 />
@@ -1222,23 +1224,62 @@ const Chat = () => {
 
             <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl overflow-y-auto">
                 {/* Show Rocket.Chat pane when the section key is 'rocketchat'; otherwise fall back to existing content component */}
-                {selectedChatSection === 'rocketchat'
-                  ? <RocketChatPane selectedChatSectionParams={selectedChatSectionParams} />
-                  : (ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />)
-                }
+                {selectedChatSection === 'rocketchat' ? (
+                  <div className="w-full h-full flex flex-col">
+                    {/* RocketChat version selector */}
+                    <div className="border-b border-gray-200 p-3 bg-gray-50">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-medium text-gray-800">RocketChat</h3>
+                        <div className="flex items-center gap-4">
+                          <label className="flex items-center gap-2 text-sm">
+                            <input
+                              type="radio"
+                              name="rocketChatVersion"
+                              checked={useIframeRocketChat}
+                              onChange={() => setUseIframeRocketChat(true)}
+                              className="text-blue-600"
+                            />
+                            Full Version (iframe)
+                          </label>
+                          <label className="flex items-center gap-2 text-sm">
+                            <input
+                              type="radio"
+                              name="rocketChatVersion"
+                              checked={!useIframeRocketChat}
+                              onChange={() => setUseIframeRocketChat(false)}
+                              className="text-blue-600"
+                            />
+                            Simplified Version (original)
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Content area */}
+                    <div className="flex-1">
+                      {useIframeRocketChat ? (
+                        <RocketChatIframe />
+                      ) : (
+                        <RocketChatPane selectedChatSectionParams={selectedChatSectionParams} />
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  ContentComponent && <ContentComponent selectedChatSectionParams={selectedChatSectionParams} />
+                )}
             </div>
             <AnnouncementManager
                 selectedChatSection={selectedChatSection}
                 setSelectedChatSection={setSelectedChatSection}
             />
         </div>
-        
+
         {/* Create Channel Modal */}
         {showCreateChannelModal && (
           <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50">
             <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
               <h2 className="text-xl font-semibold mb-4">Create New Class</h2>
-              
+
               <div className="space-y-4">
                 {/* Channel Name */}
                 <div>
@@ -1276,7 +1317,7 @@ const Chat = () => {
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Initial Members
                   </label>
-                  
+
                   {/* Selected Members Display */}
                   {selectedMembers.length > 0 && (
                     <div className="mb-2 flex flex-wrap gap-2">
@@ -1297,7 +1338,7 @@ const Chat = () => {
                       ))}
                     </div>
                   )}
-                  
+
                   {/* Users Dropdown */}
                   <div className="relative">
                     <select
@@ -1326,7 +1367,7 @@ const Chat = () => {
                         ))}
                     </select>
                   </div>
-                  
+
                   <p className="text-xs text-gray-500 mt-1">
                     Select users from the dropdown to add them as initial members (optional)
                   </p>

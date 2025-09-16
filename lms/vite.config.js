@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      src: path.resolve(__dirname, './src'), 
+      src: path.resolve(__dirname, './src'),
     },
   },
   server: {
@@ -18,7 +18,7 @@ export default defineConfig({
     allowedHosts: ['ec2.dev.xlearnedu.com'], // avoids "host not allowed" error
     proxy: {
       '/rcapi': {
-        target: 'https://ec2.dev.xlearnedu.com:4000',
+        target: 'http://35.167.85.149:4002',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => {
@@ -39,10 +39,58 @@ export default defineConfig({
         }
       },
       '/websocket': {
-        target: 'wss://ec2.dev.xlearnedu.com:4000', // WebSocket proxy
+        target: 'ws://35.167.85.149:4002', // WebSocket proxy
         ws: true,
         changeOrigin: true,
         secure: false
+      },
+      // Add a new proxy route for the full RocketChat interface
+      '/rocketchat': {
+        target: 'http://35.167.85.149:4002',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/rocketchat/, ''),
+        configure: (proxy, options) => {
+          proxy.on('proxyRes', (proxyRes, req, res) => {
+            console.log(`🚀 RocketChat proxy response: ${proxyRes.statusCode} for ${req.url}`);
+            // Remove X-Frame-Options to allow iframe embedding
+            delete proxyRes.headers['x-frame-options'];
+            delete proxyRes.headers['X-Frame-Options'];
+            // Set headers to allow iframe embedding
+            proxyRes.headers['X-Frame-Options'] = 'ALLOWALL';
+            // Set CORS headers for cross-origin requests
+            proxyRes.headers['Access-Control-Allow-Origin'] = '*';
+            proxyRes.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
+            proxyRes.headers['Access-Control-Allow-Headers'] = '*';
+          });
+          proxy.on('error', (err, req, res) => {
+            console.error(`❌ RocketChat proxy error:`, err.message);
+          });
+        }
+      },
+      // Proxy for Meteor static resources
+      '/scripts_': {
+        target: 'http://35.167.85.149:4002',
+        changeOrigin: true,
+        secure: false
+      },
+      '/meteor_runtime_config.js': {
+        target: 'http://35.167.85.149:4002',
+        changeOrigin: true,
+        secure: false
+      },
+      // Proxy for Meteor JS resources with hash
+      '/.*\\.js$': {
+        target: 'http://35.167.85.149:4002',
+        changeOrigin: true,
+        secure: false,
+        configure: (proxy, options) => {
+          proxy.on('proxyReq', (proxyReq, req, res) => {
+            if (req.url.includes('meteor_js_resource=true') || req.url.includes('scripts_') || req.url.includes('meteor_runtime_config')) {
+              console.log(`🔄 Meteor resource proxy: ${req.url}`);
+            }
+          });
+        }
       }
     }
   }
