@@ -42,7 +42,7 @@ const ChatContent = forwardRef(
     const fileInputRef = useRef(null);
     const [isWriting, setIsWriting] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
-    const [isImgClicked, setIsImgClicked] = useState(false);
+    const [lightboxSrc, setLightboxSrc] = useState(null);
     const chatIcons = [
         { src: "/icons/chat/cut.png", alt: "cut" },
         { src: "/icons/chat/gallery.png", alt: "gallery" },
@@ -546,21 +546,15 @@ const ChatContent = forwardRef(
                                     </div>
                                 )}
                                 {/* image preview */}
-                                {msg.imageSrc && (
-                                    <img src={msg.imageSrc} alt="attached" className="mb-2 w-56 md:w-120 max-h-144 object-contain rounded border" onClick={() => setIsImgClicked(true)} />
-                                )}
-                                 {isImgClicked && (
-                                    <div
-                                    className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-70"
-                                    onClick={() => setIsImgClicked(false)}
-                                    >
+                                 {msg.imageSrc && (
                                     <img
                                         src={msg.imageSrc}
-                                        alt="popup"
-                                        className="max-w-[90%] max-h-[90%] rounded shadow-lg"
+                                        data-src={msg.imageSrc}
+                                        alt="attached"
+                                        className="mb-2 w-56 md:w-120 max-h-144 object-contain rounded border"
+                                        onClick={(e) => setLightboxSrc(e.currentTarget.dataset.src)}
                                     />
-                                    </div>
-                                )}
+                                    )}
 
                                 {/* file preview */}
                                 {msg.fileObj && (
@@ -591,6 +585,19 @@ const ChatContent = forwardRef(
                     </>
                 )}
                 </div>
+                {lightboxSrc && (
+                <div
+                    className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70"
+                    onClick={() => setLightboxSrc(null)}
+                >
+                    <img
+                    src={lightboxSrc}
+                    alt="popup"
+                    className="max-w-[90%] max-h-[90%] rounded shadow-lg"
+                    onClick={(e) => e.stopPropagation()}
+                    />
+                </div>
+                )}
                 
                 {/* Input area */}
                 <div className={styles.chatInputContainer}>
