@@ -9,6 +9,26 @@
             "args": ["dev"],
             "cwd": "${workspaceFolder}/lms",
             "console": "integratedTerminal"
+        },
+        {
+            "type": "chrome",
+            "request": "launch",
+            "name": "Launch Chrome with New Instance",
+            "url": "http://localhost:13008",
+            "webRoot": "${workspaceFolder}/lms/src",
+            "userDataDir": "${workspaceFolder}/.vscode/chrome-debug-${workspaceFolderBasename}",
+            "runtimeArgs": [
+                "--new-window",
+                "--disable-web-security",
+                "--disable-features=VizDisplayCompositor"
+            ]
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Launch LMS with Chrome",
+            "configurations": ["Start LMS Dev Server", "Launch Chrome with New Instance"],
+            "stopAll": true
         }
     ]
 }

@@ -1,6 +1,8 @@
 .DS_Store
 lms/.DS_Store
 lms/node_modules
+.vscode/launch.json
+.vscode/
 
 lms_chat_history/
 lms_course/
