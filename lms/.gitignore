@@ -143,3 +143,17 @@ Thumbs.db
 # Scripts specific
 scripts/sync-log.txt
 scripts/*.log
+
+# Build and deployment files
+dist/
+dist.tar.gz
+*.tar.gz
+*.zip
+
+# Source map files (compiled from SCSS/CSS)
+*.css.map
+*.scss.map
+*.js.map
+
+# Additional build outputs
+build/
