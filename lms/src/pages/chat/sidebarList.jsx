@@ -20,6 +20,11 @@ export default function SidebarList({
   setSelectedChatSectionParams,
   onCreateChannel,
 }) {
+  return null; // fully disabled
+}
+
+// The rest of the file below is preserved for future use
+/*
   const { user } = useAuth();
   const [courseList, setCourseList] = useState([]);
 
@@ -622,3 +627,4 @@ function CreateChannelModal({ isOpen, onClose }) {
     </div>
   );
 }
+*/

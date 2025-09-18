@@ -1,7 +1,7 @@
 
 // Commented out existing chat implementation - preserving for future reference
 import { useState, useRef, useEffect } from 'react';
-import SidebarList from './sidebarList';
+// import SidebarList from './sidebarList';
 import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
 import AnnouncementManager from 'src/sections/chat/announcement-main-component';
 import { useAuth } from '../../contexts/AuthContext';
@@ -1198,70 +1198,15 @@ const Chat = () => {
     return (
         <>
         <div className="flex h-[calc(100vh-110px)] text-gray-700">
-            <div className="w-72 border border border-[rgba(203,213,224,1)] rounded-l-xl space-y-6">
-                <div className="relative">
-                    <button
-                        className="w-full cursor-pointer flex items-center justify-between bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-400 text-white px-4 py-4 rounded-tl-xl shadow"
-                        onClick={() => setMenuOpen((prev) => !prev)}
-                    >
-                        {selectedChatType}
-                        <img src="/icons/chat/arrow-down.png" className="w-4 h-4" />
-                    </button>
-                    {menuOpen && (
-                        <div ref={dropdownRef} className="absolute top-12 w-[80%] left-1/2 -translate-x-1/2 bg-white rounded-md shadow-md z-10">
-                            <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer mt-[5px]" onClick={() => { setSelectedChatType('Message'); setMenuOpen(false) }}>Message</div>
-                            <div className="px-4 py-2 hover:bg-gray-100 cursor-pointer mb-[5px]" onClick={() => { setSelectedChatType('Members'); setMenuOpen(false) }}>Members</div>
-                        </div>
-                    )}
-                </div>
-                <SidebarList
-                  chatType={selectedChatType}
-                  setSelectedChatSection={setSelectedChatSection}
-                  setSelectedChatSectionParams={setSelectedChatSectionParams}
-                  onCreateChannel={handleCreateChannelModalOpen}
-                />
-            </div>
+            {/* Left sidebar container removed to avoid empty space */}
 
-            <div className="flex-1 flex flex-col border-r border-b border-t border-[rgba(203,213,224,1)] rounded-r-xl overflow-y-auto">
+            <div className="flex-1 flex flex-col border border-[rgba(203,213,224,1)] rounded-xl overflow-y-auto">
                 {/* Show Rocket.Chat pane when the section key is 'rocketchat'; otherwise fall back to existing content component */}
                 {selectedChatSection === 'rocketchat' ? (
                   <div className="w-full h-full flex flex-col">
-                    {/* RocketChat version selector */}
-                    <div className="border-b border-gray-200 p-3 bg-gray-50">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-medium text-gray-800">RocketChat</h3>
-                        <div className="flex items-center gap-4">
-                          <label className="flex items-center gap-2 text-sm">
-                            <input
-                              type="radio"
-                              name="rocketChatVersion"
-                              checked={useIframeRocketChat}
-                              onChange={() => setUseIframeRocketChat(true)}
-                              className="text-blue-600"
-                            />
-                            Full Version (iframe)
-                          </label>
-                          <label className="flex items-center gap-2 text-sm">
-                            <input
-                              type="radio"
-                              name="rocketChatVersion"
-                              checked={!useIframeRocketChat}
-                              onChange={() => setUseIframeRocketChat(false)}
-                              className="text-blue-600"
-                            />
-                            Simplified Version (original)
-                          </label>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Content area */}
+                    {/* Content area: iframe only */}
                     <div className="flex-1">
-                      {useIframeRocketChat ? (
-                        <RocketChatIframe />
-                      ) : (
-                        <RocketChatPane selectedChatSectionParams={selectedChatSectionParams} />
-                      )}
+                      <RocketChatIframe />
                     </div>
                   </div>
                 ) : (
