@@ -3,7 +3,12 @@ import styles from './modal.module.scss';
 // import BlockEditor from '../course-contentModal/BlockEditor';
 import AssignmentBlockEditor from './assignmentBlockEditor';
 // import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
-import { getAssignmentSubmission, getContentsBySubmissionId, deleteAssignmentSubmission, addAssignmentSubmission, handleAssignmentSubmissionContentUpload } from './assignment_submission_CRUD_utils';
+import {
+    getAssignmentSubmission,
+    addAssignmentSubmission,
+    handleAssignmentSubmissionContentUpload,
+    sendSubmissionEmail,
+} from './assignment_submission_CRUD_utils';
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
 const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId }) => {
@@ -18,22 +23,18 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
     useEffect(() => {
         if (isOpen) {
             setInitialDetails();
+            setSavedBlocks(null);
+            setTimeout(() => blockEditorRef.current?.clearBlocks?.(), 0);
         }
     }, [isOpen, initialDetails]);
 
     const setInitialDetails = async () => {
-        const rawDetails = await getAssignmentSubmission(initialDetails.id, user.id, user.accessToken);
-        setSubmissionId(rawDetails?.[0]?.id || null);
-        if (rawDetails?.[0]?.id) {
-            const contents = await getContentsBySubmissionId(rawDetails?.[0]?.id, user.accessToken);
-            const normalizedContents = await normalizeCourseContentItems(contents, user.accessToken);
-            setSavedBlocks(normalizedContents);
-        } else {
-            setSavedBlocks(null);
-        }
-        setDetails(rawDetails);
-        // setSavedBlocks(rawDetails.contents.length > 0 ? rawDetails.contents : null);
-    }
+        await getAssignmentSubmission(initialDetails.id, user.id, user.accessToken).catch(() => { });
+        setDetails(initialDetails);
+        setSubmissionId(null);
+        setSavedBlocks(null);
+        setTimeout(() => blockEditorRef.current?.clearBlocks?.(), 0);
+    };
 
     const [fields, setFields] = useState({
         title: '',
@@ -48,37 +49,80 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
         submitted: false,
         description: false,
     });
-    const isCourseContent = isCourseInfo; // true if it is course info, false if it is course unit's content
+    const isCourseContent = isCourseInfo;
     const blockEditorRef = useRef(null);
     const modalContentRef = useRef(null);
 
     const handleSave = async () => {
         const confirm = window.confirm("Are you sure you want to submit this assignment?");
-        if (!confirm) {
-            return;
-        }
-        const blocks = blockEditorRef.current.getBlocks();
-        setSavedBlocks(blocks);
+        if (!confirm) return;
 
-        const updatedDetails = {
-            ...details,
-            contents: blocks
-        };
+        try {
+            const blocks = blockEditorRef.current.getBlocks();
+            setSavedBlocks(blocks);
 
-        if (submissionId) {
-            // delete the submission
-            await deleteAssignmentSubmission(submissionId, user.accessToken);
-        }
+            const updatedDetails = {
+                ...details,
+                contents: blocks,
+            };
 
-        // create the submission
-        const newSubmission = await addAssignmentSubmission(updatedDetails, user.id, initialDetails.id, user.accessToken);
-        setSubmissionId(newSubmission.submissionId);
-        if (newSubmission.submissionId) {
-            await handleAssignmentSubmissionContentUpload(courseId, newSubmission.submissionId, blocks, user.id, user.accessToken);
+            //if (submissionId) {
+            //try {
+            //await deleteAssignmentSubmission(submissionId, user.accessToken);
+            //} catch (e) {
+            // console.warn("delete old submission failed:", e);
+            //}
+            //}
+
+            const newSubmission = await addAssignmentSubmission(
+                updatedDetails,
+                user.id,
+                initialDetails.id,
+                user.accessToken
+            );
+            const newId = newSubmission?.submissionId;
+
+            if (!newId) {
+                alert("Submit failed: cannot create submission.");
+                return;
+            }
+            setSubmissionId(newId);
+
+            const result = await handleAssignmentSubmissionContentUpload(
+                courseId,
+                newId,
+                blocks,
+                user.id,
+                user.accessToken
+            );
+
+            if (result.fail === 0) {
+                let emailOk = true;
+                try {
+                    await sendSubmissionEmail(newId, user.accessToken);
+                } catch (e) {
+                    emailOk = false;
+                    console.warn("sendSubmissionEmail error:", e);
+                }
+
+                alert(emailOk
+                    ? "Upload succeeded. Confirmation email sent."
+                    : "Upload succeeded, but sending email failed.");
+
+                onSave?.(updatedDetails);
+                onClose?.();
+            } else if (result.ok > 0) {
+                alert(`Upload partially failed: ${result.ok}/${result.total} succeeded, ${result.fail} failed.`);
+            } else {
+                alert("Upload failed.");
+            }
+        } catch (e) {
+            console.error("submit error:", e);
+            alert(`Submit failed. ${e?.message || ""}`);
         }
-        onSave(updatedDetails);
-        onClose();
     };
+
+
 
     const handleClose = () => {
         onClose();
