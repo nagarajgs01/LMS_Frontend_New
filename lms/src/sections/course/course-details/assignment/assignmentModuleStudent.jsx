@@ -5,8 +5,6 @@ import AssignmentBlockEditor from './assignmentBlockEditor';
 // import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 import {
     getAssignmentSubmission,
-    getContentsBySubmissionId,
-    deleteAssignmentSubmission,
     addAssignmentSubmission,
     handleAssignmentSubmissionContentUpload,
     sendSubmissionEmail,
@@ -25,22 +23,18 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
     useEffect(() => {
         if (isOpen) {
             setInitialDetails();
+            setSavedBlocks(null);
+            setTimeout(() => blockEditorRef.current?.clearBlocks?.(), 0);
         }
     }, [isOpen, initialDetails]);
 
     const setInitialDetails = async () => {
-        const rawDetails = await getAssignmentSubmission(initialDetails.id, user.id, user.accessToken);
-        setSubmissionId(rawDetails?.[0]?.id || null);
-        if (rawDetails?.[0]?.id) {
-            const contents = await getContentsBySubmissionId(rawDetails?.[0]?.id, user.accessToken);
-            const normalizedContents = await normalizeCourseContentItems(contents, user.accessToken);
-            setSavedBlocks(normalizedContents);
-        } else {
-            setSavedBlocks(null);
-        }
-        setDetails(rawDetails);
-        // setSavedBlocks(rawDetails.contents.length > 0 ? rawDetails.contents : null);
-    }
+        await getAssignmentSubmission(initialDetails.id, user.id, user.accessToken).catch(() => { });
+        setDetails(initialDetails);
+        setSubmissionId(null);
+        setSavedBlocks(null);
+        setTimeout(() => blockEditorRef.current?.clearBlocks?.(), 0);
+    };
 
     const [fields, setFields] = useState({
         title: '',
@@ -72,13 +66,13 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                 contents: blocks,
             };
 
-            if (submissionId) {
-                try {
-                    await deleteAssignmentSubmission(submissionId, user.accessToken);
-                } catch (e) {
-                    console.warn("delete old submission failed:", e);
-                }
-            }
+            //if (submissionId) {
+            //try {
+            //await deleteAssignmentSubmission(submissionId, user.accessToken);
+            //} catch (e) {
+            // console.warn("delete old submission failed:", e);
+            //}
+            //}
 
             const newSubmission = await addAssignmentSubmission(
                 updatedDetails,
