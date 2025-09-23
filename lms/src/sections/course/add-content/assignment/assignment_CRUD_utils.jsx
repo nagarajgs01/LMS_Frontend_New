@@ -151,7 +151,8 @@ const formatToDateTimeString = (input) => {
                   groupSize: 1,
                   start,
                   title,
-                  userId
+                  userId,
+                  is_group: Boolean(assignment?.isGroup),
               };
 
               const response = await axios.post(
