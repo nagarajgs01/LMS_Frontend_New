@@ -1,4 +1,3 @@
-
 // import React, { forwardRef, useImperativeHandle } from "react";
 import styles from './styles.module.scss';
 import { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
@@ -8,6 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
 import transformDate from '../../../utils/transformDate';
 import getImage from '../../../utils/getImage';
+
 const ChatContent = forwardRef(
     (
       {
@@ -25,16 +25,81 @@ const ChatContent = forwardRef(
     
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const STATIC_BASE = (import.meta.env.VITE_STATIC_BASE_URL || '').replace(/\/+$/,'');
+
+    const { user } = useAuth();
     const toFullURL = (u) => {
         if (!u) return null;
         if (!STATIC_BASE) return u;               
         const path = u.startsWith('/') ? u : `/${u}`; 
         return `${STATIC_BASE}${path}`;               
     };
+    const [courses, setCourses] = useState([]);
+    const [isCourseOpen, setIsCourseOpen] = useState(false);
+    const courseBoxRef = useRef(null);
+    const handleSelectCourse = (id) => {
+    setSelectedCourseId(Number(id));
+    localStorage.setItem('selectedCourseId', String(id));
+    setIsCourseOpen(false);
+    };
+
+    useEffect(() => {
+    function onDown(e) {
+        if (!courseBoxRef.current) return;
+        if (!courseBoxRef.current.contains(e.target)) setIsCourseOpen(false);
+    }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+    }, []);
+    const [isCoursesFetched, setIsCoursesFetched] = useState(false);
+    const [selectedCourseId, setSelectedCourseId] = useState(() => {
+    const v = localStorage.getItem('selectedCourseId');
+        return v ? Number(v) : 0; 
+    });
+    const fetchCourses = async () => {
+        if (isCoursesFetched) return;
+        try {
+            const res = await axios.get(`${VITE_CHAT_API_DOMAIN}/course/selectByUserId/${user.id}`, {
+            headers: {
+                token: user.accessToken,
+                'X-Timezone': getBrowserTimeZone(),
+            },
+            });
+            const list = Array.isArray(res.data?.data) ? res.data.data : [];
+            setCourses(list);
+            setIsCoursesFetched(true);
+
+            const has = list.some(c => Number(c.id) === Number(selectedCourseId));
+            if (!has && list.length) {
+            setSelectedCourseId(Number(list[0].id));
+            localStorage.setItem('selectedCourseId', String(list[0].id));
+            }
+        } catch (e) {
+            console.error('Failed to fetch courses:', e);
+        }
+        };
+
+
+        useEffect(() => {
+        if (user?.accessToken && user?.id) {
+            fetchCourses();
+        }
+        }, [user?.accessToken, user?.id]);
+    const currentCourseName =
+    (selectedCourseId === 0 ? 'All Courses' : (courses.find(c => Number(c.id) === Number(selectedCourseId))?.name)) || 'All Courses';
+    const menuItemStyle = (active) => ({
+        display: 'block',
+        width: '100%',
+        textAlign: 'left',
+        padding: '8px 10px',
+        fontSize: 14,
+        background: active ? '#EEF2FF' : 'transparent', 
+        color: '#0f172a',
+        border: 'none',
+        cursor: 'pointer',
+        });
     const bottomRef = useRef(null);
     const containerRef = useRef(null);
     const [isUserScrolled, setIsUserScrolled] = useState(false);
-    const { user } = useAuth();
     const [imageSrc, setImageSrc] = useState(null);
     const [imageFileObj, setImageFileObj] = useState(null);
     const [fileObj, setFileObj] = useState(null);
@@ -244,7 +309,7 @@ const ChatContent = forwardRef(
         // Simulate AI reply
         setIsLoading(true);
         const formData = new FormData();
-        formData.append('courseId', '0');
+        formData.append('courseId', String(selectedCourseId || 0));
         formData.append('query', input);
         formData.append('dialogueId', selectedDialogueId); 
         formData.append('userId', user.id);
@@ -601,12 +666,68 @@ const ChatContent = forwardRef(
                 
                 {/* Input area */}
                 <div className={styles.chatInputContainer}>
-                    <div className={styles.chatCourse}>
-                        <img className={styles.chatCourseIcon} src="/icons/ai_course.png" alt="ai-course" />
-                        <div className={styles.chatCourseInfo}>
-                            <p>AI Course</p>
-                        </div>
+                <div ref={courseBoxRef} style={{ position: 'relative', display: 'inline-block' }}>
+                    <button
+                    type="button"
+                    className={styles.chatCourse}
+                    onClick={() => isCoursesFetched && setIsCourseOpen(v => !v)}
+                    aria-haspopup="listbox"
+                    aria-expanded={isCourseOpen}
+                    title={currentCourseName}
+                    disabled={!isCoursesFetched}
+                    style={{ width: 150 }} 
+                    >
+                    <img className={styles.chatCourseIcon} src="/icons/ai_course.png" alt="ai-course" />
+                    <p style={{
+                        maxWidth: 110,        
+                        overflow: 'hidden',
+                        whiteSpace: 'nowrap',
+                        textOverflow: 'ellipsis',
+                    }}>
+                        {isCoursesFetched ? currentCourseName : 'Loading...'}
+                    </p>
+                    </button>
+
+                    {isCourseOpen && (
+                    <div
+                        role="listbox"
+                        tabIndex={-1}
+                        style={{
+                        position: 'absolute',
+                        zIndex: 1000,
+                        top: 'calc(100% + 6px)',
+                        left: 0,
+                        width: 240,
+                        maxHeight: 260,
+                        overflowY: 'auto',
+                        background: '#fff',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: 8,
+                        boxShadow: '0 10px 24px rgba(0,0,0,0.08)',
+                        }}
+                    >
+                        <button
+                        type="button"
+                        onClick={() => handleSelectCourse(0)}
+                        style={menuItemStyle(selectedCourseId === 0)}
+                        >
+                        All Courses
+                        </button>
+                        {courses.map((c) => (
+                        <button
+                            type="button"
+                            key={c.id}
+                            onClick={() => handleSelectCourse(c.id)}
+                            style={menuItemStyle(Number(selectedCourseId) === Number(c.id))}
+                            title={c.name}
+                        >
+                            {c.name || `Course ${c.id}`}
+                        </button>
+                        ))}
                     </div>
+                    )}
+                </div>
+
 
                     <div className={styles.chatInputMessage}>
                         {/* hidden file inputs */}
