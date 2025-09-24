@@ -7,6 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
 import transformDate from '../../../utils/transformDate';
 import getImage from '../../../utils/getImage';
+import { useNavigate } from 'react-router-dom';
 
 const ChatContent = forwardRef(
     (
@@ -25,7 +26,7 @@ const ChatContent = forwardRef(
     
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const STATIC_BASE = (import.meta.env.VITE_STATIC_BASE_URL || '').replace(/\/+$/,'');
-
+    const navigate = useNavigate();
     const { user } = useAuth();
     const toFullURL = (u) => {
         if (!u) return null;
@@ -296,84 +297,116 @@ const ChatContent = forwardRef(
         handleNewChat
     }));
 
-    const handleSend = async () => {
-        if (!input.trim()) return;
+// replace existing handleSend with this:
+const handleSend = async (overrideText, overrideCourseId) => {
+  const question = (overrideText ?? input)?.trim();
+  if (!question) return;
 
-        const newMessages = [...messages, { text: input, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }];
-        setMessages(newMessages);
-        setInput('');
-        const tempImageFileObj = imageFileObj;
-        const tempFileObj = fileObj;
-        removeImage();
-        removeFile();
-        // Simulate AI reply
-        setIsLoading(true);
-        const formData = new FormData();
-        formData.append('courseId', String(selectedCourseId || 0));
-        formData.append('query', input);
-        formData.append('dialogueId', selectedDialogueId); 
-        formData.append('userId', user.id);
-        if (tempImageFileObj) {
-            formData.append('file', tempImageFileObj);
-        } else if (tempFileObj) {
-            formData.append('file', tempFileObj);
-        }
-        try {
-            const response = await axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                    'X-Timezone': getBrowserTimeZone(),
-                    'token': user.accessToken
-                },
-            });
+  const courseForSend = (typeof overrideCourseId === 'number')
+    ? overrideCourseId
+    : (selectedCourseId || 0);
 
-            setIsLoading(false);
-            console.log(response.data.data);
-            const raw = response.data?.data || {};
-            const newMessage = {
-                text: raw.answer,
-                sender: 'chatbot',
-                imageSrc: raw.imageURL ? toFullURL(raw.imageURL) : null,
-            };
-            setMessages(prev => [...prev, newMessage]);
-            setIsWriting(true);
+  // build optimistic user bubble
+  const newMessages = [
+    ...messages,
+    { text: question, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }
+  ];
+  setMessages(newMessages);
 
-            const queryId = response.data.data.queryId;
-            const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
-                headers: {
-                    'token': user.accessToken,
-                    'X-Timezone': getBrowserTimeZone(),
-                },
-            });
-            const promptData = followUp.data.data;
+  // clear input ONLY if we’re sending from the chat box
+  if (overrideText == null) setInput('');
 
-            if (selectedDialogueId === -1) { 
-                setSelectedDialogueId(queryId); 
-                setRecentPrompts(prev => [
-                    {
-                    id: promptData.id, 
-                    text: promptData.summary,
-                    group: transformDate(promptData.updateTime),
-                    updateTime: promptData.updateTime,
-                    },
-                    ... prev
-            ]);
-            } else {
-                setRecentPrompts(prev => [
-                    {
-                      id: promptData.id,
-                      text: promptData.summary,
-                      group: transformDate(promptData.updateTime),
-                    },
-                    ...prev.filter(item => item.id !== promptData.id)
-                ]);
-            }
+  const tempImageFileObj = imageFileObj;
+  const tempFileObj = fileObj;
+  removeImage();
+  removeFile();
 
-          } catch (error) {
-            console.error('Error during submission:', error);
-            setIsLoading(false); // fail-safe in case error happens early
-        }
+  setIsLoading(true);
+
+  const formData = new FormData();
+  formData.append('courseId', String(courseForSend));
+  formData.append('query', question);
+  formData.append('dialogueId', selectedDialogueId);
+  formData.append('userId', user.id);
+
+  if (tempImageFileObj) formData.append('file', tempImageFileObj);
+  else if (tempFileObj) formData.append('file', tempFileObj);
+
+  try {
+    const response = await axios.post(`${VITE_CHAT_API_DOMAIN}/query`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        'X-Timezone': getBrowserTimeZone(),
+        'token': user.accessToken
+      },
+    });
+
+    setIsLoading(false);
+
+    const raw = response.data?.data || {};
+    const newMessage = {
+      text: raw.answer,
+      sender: 'chatbot',
+      imageSrc: raw.imageURL ? toFullURL(raw.imageURL) : null,
     };
+    setMessages(prev => [...prev, newMessage]);
+    setIsWriting(true);
+
+    const queryId = response.data.data.queryId;
+    const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
+      headers: {
+        'token': user.accessToken,
+        'X-Timezone': getBrowserTimeZone(),
+      },
+    });
+    const promptData = followUp.data.data;
+
+    if (selectedDialogueId === -1) {
+      setSelectedDialogueId(queryId);
+      setRecentPrompts(prev => [
+        {
+          id: promptData.id,
+          text: promptData.summary,
+          group: transformDate(promptData.updateTime),
+          updateTime: promptData.updateTime,
+        },
+        ...prev
+      ]);
+    } else {
+      setRecentPrompts(prev => [
+        {
+          id: promptData.id,
+          text: promptData.summary,
+          group: transformDate(promptData.updateTime),
+        },
+        ...prev.filter(item => item.id !== promptData.id)
+      ]);
+    }
+  } catch (error) {
+    console.error('Error during submission:', error);
+    setIsLoading(false);
+  }
+};
+
+const handleSendClick = () => {
+  if (!input.trim()) return;
+
+  if (isDashboard) {
+    const payload = { text: input.trim(), courseId: selectedCourseId ?? 0 };
+    sessionStorage.setItem('pendingChat', JSON.stringify(payload));
+
+    // mark as new conversation so chat page doesn't load old history
+    localStorage.setItem('dialogueId', '-1');
+
+    // optional: persist course choice
+    localStorage.setItem('selectedCourseId', String(payload.courseId));
+
+    navigate('/chat');
+    return;
+  }
+
+  handleSend();
+};
 
     // useEffect to save dialogueId on local storage
     useEffect(() => {
@@ -394,6 +427,33 @@ const ChatContent = forwardRef(
             handlePromptClick({id: dialogueId}, false);
         }
     }, []);
+
+// Consume dashboard handoff payload when we're on /chat
+useEffect(() => {
+  // Only run this on the chat page: make sure this component is rendered with isDashboard === false there
+  if (isDashboard) return;
+
+  const raw = sessionStorage.getItem('pendingChat');
+  if (!raw) return;
+
+  sessionStorage.removeItem('pendingChat');
+
+  try {
+    const { text, courseId } = JSON.parse(raw) || {};
+    if (typeof courseId !== 'undefined') {
+      setSelectedCourseId(Number(courseId));
+      localStorage.setItem('selectedCourseId', String(courseId));
+    }
+    if (text && text.trim()) {
+      // send immediately using overrides (no prefill)
+      handleSend(text.trim(), typeof courseId === 'number' ? courseId : undefined);
+    }
+  } catch (e) {
+    console.error('Failed to parse pendingChat payload', e);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [isDashboard]);
+
 
     const handleIconClick = (icon) => {
         if (icon.alt === 'gallery') {
@@ -782,7 +842,7 @@ const ChatContent = forwardRef(
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' && !e.shiftKey) {
                                     e.preventDefault();
-                                    handleSend();
+                                    handleSendClick();
                                 }
                             }}
                             placeholder="Please note that the AI system is not yet fully developed, and some of its responses may be inaccurate or incomplete."
@@ -802,9 +862,9 @@ const ChatContent = forwardRef(
                             />
                         ))}
                         <div className={styles.spacer} />
-                        <div className={styles.chatFooterSend} onClick={handleSend}>
+                        <div className={styles.chatFooterSend} onClick={handleSendClick}>
                             Send
-                            <img src="/icons/chat/send-star.png" alt="send-star" />
+                        <img src="/icons/chat/send-star.png" alt="send-star" />
                         </div>
                     </div>
                 </div>
