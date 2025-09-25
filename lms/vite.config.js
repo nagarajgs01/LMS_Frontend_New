@@ -45,6 +45,30 @@ export default defineConfig({
         changeOrigin: true,
         secure: false
       },
+      // API proxies for better development performance
+      '/api/courseContent': {
+        target: 'https://ec2.dev.xlearnedu.com:8088',
+        changeOrigin: true,
+        secure: false,
+        configure: (proxy, options) => {
+          proxy.on('proxyReq', (proxyReq, req, res) => {
+            console.log(`🔄 Course content API: ${req.method} ${req.url}`);
+          });
+          proxy.on('error', (err, req, res) => {
+            console.error(`❌ Course content API error:`, err.message);
+          });
+        }
+      },
+      '/api/courseContentItem': {
+        target: 'https://ec2.dev.xlearnedu.com:8088',
+        changeOrigin: true,
+        secure: false,
+        configure: (proxy, options) => {
+          proxy.on('proxyReq', (proxyReq, req, res) => {
+            console.log(`🔄 Course content item API: ${req.method} ${req.url}`);
+          });
+        }
+      },
       // Add a new proxy route for the full RocketChat interface
       '/rocketchat': {
         target: 'http://35.167.85.149:4002',
