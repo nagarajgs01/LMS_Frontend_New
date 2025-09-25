@@ -8,10 +8,12 @@ import {
     getContentsBySubmissionId,
     selectAllSubmissions,
     getAssignmentById,
+    getAssignmentFinalByUser,
     ensureDownloadName,
     formatShortDateTime,
     formatLateDuration,
     parseApiDate,
+    isGroupFromMeta,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 
@@ -148,6 +150,10 @@ const AssignmentSubmissionDetail = () => {
     const incoming = Array.isArray(location.state?.files) ? location.state.files : [];
 
     const [autoFiles, setAutoFiles] = useState([]);
+
+
+
+
     useEffect(() => {
         if (incoming.length || !user?.id) return;
         (async () => {
@@ -222,6 +228,8 @@ const AssignmentSubmissionDetail = () => {
     const [lastSubmitAt, setLastSubmitAt] = useState(null);
     const [lastLateInfo, setLastLateInfo] = useState({ late: false, lateTime: null });
 
+    const [isGroup, setIsGroup] = useState(false);
+    const [groupId, setGroupId] = useState(null);
 
     useEffect(() => {
         if (!user?.id || !assignmentId) return;
@@ -233,8 +241,11 @@ const AssignmentSubmissionDetail = () => {
                 //console.log("[Student] assignment meta:", meta);
 
                 const published = toBool(meta?.gradePublish);
+                const groupFlag = isGroupFromMeta(meta);
+                setIsGroup(groupFlag);
                 if (!cancelled) {
                     setGradePublished(published);
+                    setIsGroup(groupFlag);
                     const fm = Number(meta?.fullMark);
                     const hg = Number(meta?.highestGrade);
                     const max = Number.isFinite(fm)
@@ -243,28 +254,19 @@ const AssignmentSubmissionDetail = () => {
                     setMaxGrade(max);
                 }
 
-                if (published) {
-                    const list = await selectAllSubmissions(
-                        { assignmentId: Number(assignmentId), final: true },
-                        user.accessToken
-                    );
-                    //console.log("[Student] selectAll(final) len =", Array.isArray(list) ? list.length : 0);
-
-                    const mine = Array.isArray(list)
-                        ? list.find(x => Number(x.studentId) === Number(user.id))
-                        : null;
-                    //console.log("[Student] my submission =", mine);
-
-                    const graded = mine?.status === "graded";
-                    if (!cancelled) {
-                        setIsGraded(!!graded);
-                        setMyGrade(typeof mine?.grade === "number" ? mine.grade : null);
-                    }
-                } else {
-                    if (!cancelled) {
-                        setIsGraded(false);
-                        setMyGrade(null);
-                    }
+                const finalRec = await getAssignmentFinalByUser(
+                    Number(assignmentId),
+                    Number(user.id),
+                    user.accessToken,
+                    groupFlag
+                );
+                if (!cancelled && finalRec) {
+                    setIsGraded(finalRec.status === "graded");
+                    setMyGrade(typeof finalRec.grade === "number" ? finalRec.grade : null);
+                    setLastSubmitAt(finalRec.date || finalRec.updatedAt || finalRec.createdAt || null);
+                    setLastLateInfo({ late: !!finalRec.late, lateTime: finalRec.lateTime || null });
+                    const gid = finalRec.groupId ?? finalRec.group_id ?? finalRec.group ?? null;
+                    setGroupId(gid);
                 }
             } catch (e) {
                 console.warn("[Student] load meta/grade failed:", e);
@@ -455,10 +457,20 @@ const AssignmentSubmissionDetail = () => {
                     </div>
 
                     <div className="text-sm text-gray-700 space-y-4 mt-4">
-                        <div>
-                            <div className="font-medium">Student</div>
-                            <div>{user?.name || "Student"}</div>
+                        <div className={`grid ${isGroup && groupId != null ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
+                            <div>
+                                <div className="font-medium">Student</div>
+                                <div>{user?.name || "Student"}</div>
+                            </div>
+
+                            {isGroup && groupId != null && (
+                                <div>
+                                    <div className="font-medium">Group Name</div>
+                                    <div>{`Group ${groupId}`}</div>
+                                </div>
+                            )}
                         </div>
+
                         <div>
                             <div className="font-medium">Total Points</div>
                             <div>
@@ -501,6 +513,7 @@ const AssignmentSubmissionDetail = () => {
                         isCourseInfo={false}
                         isViewMode={false}
                         courseId={courseId}
+                        isGroup={isGroup}
                     />
                 )
             }

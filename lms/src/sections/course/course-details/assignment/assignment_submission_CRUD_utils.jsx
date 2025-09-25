@@ -22,7 +22,57 @@ function formatDateForApi(date = new Date()) {
 }
 
 
+export function isGroupFromMeta(meta) {
+  const v = meta?.group ?? meta?.isGroup ?? meta?.is_group;
+  if (typeof v === "string") {
+    const s = v.toLowerCase();
+    return s === "true" || s === "1" || s === "yes" || s === "y" || s === "on";
+  }
+  return !!v;
+}
+
+const BASE = VITE_ASSIGNMENT_API_DOMAIN;
+
+
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
+
+export async function selectFinalByUser(assignmentId, studentId, token) {
+  const res = await axios.get(
+    `${BASE}/assignmentSubmission/selectFinalByUser`,
+    {
+      params: { assignmentId, studentId },
+      headers: { token, 'X-Timezone': getBrowserTimeZone() }
+    }
+  );
+  return res?.data?.code === "200" ? (res.data.data || null) : null;
+}
+
+export async function selectGroupFinalByUser(assignmentId, studentId, token) {
+  const res = await axios.get(
+    `${BASE}/assignmentSubmission/selectGroupFinalByUser`,
+    {
+      params: { assignmentId, studentId },
+      headers: { token, 'X-Timezone': getBrowserTimeZone() }
+    }
+  );
+  return res?.data?.code === "200" ? (res.data.data || null) : null;
+}
+
+export async function getAssignmentFinalByUser(assignmentId, studentId, token, isGroup) {
+  try {
+    if (isGroup === true) {
+      const g = await selectGroupFinalByUser(assignmentId, studentId, token);
+      if (g) return g;
+      return await selectFinalByUser(assignmentId, studentId, token);
+    }
+    const g = await selectGroupFinalByUser(assignmentId, studentId, token);
+    if (g) return g;
+    return await selectFinalByUser(assignmentId, studentId, token);
+  } catch {
+    return null;
+  }
+}
+
 
 export const getContentsBySubmissionId = async (submissionId, token) => {
   try {
@@ -160,31 +210,31 @@ export const deleteAssignmentSubmission = async (submissionId, token) => {
   }
 }
 
-export const addAssignmentSubmission = async (submission, userId, assignmentId, token) => {
-  try {
-    const payload = {
-      assignmentId,
-      studentId: userId,
-      date: formatDateForApi(),
-      status: "submit",
-      grade: 0,
-      comment: "",
-    };
-    const response = await axios.post(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/add`, payload, {
-      headers: {
-        'token': token,
-        'X-Timezone': getBrowserTimeZone(),
-      }
-    });
-    if (response.data.code !== "200") {
-      alert("Error creating assignment submission");
-      return;
-    }
-    return response.data.data;
-  } catch (error) {
-    console.error("Error creating assignment submission:", error);
+export const addAssignmentSubmission = async (submission, userId, assignmentId, token, opts = {}) => {
+  const isGroup = !!opts.isGroup;
+  const url = isGroup
+    ? `${BASE}/assignmentSubmission/addAsGroup`
+    : `${BASE}/assignmentSubmission/add`;
+
+  const payload = {
+    assignmentId,
+    studentId: userId,
+    date: formatDateForApi(),
+    status: "submit",
+    grade: 0,
+    comment: "",
+  };
+
+  const response = await axios.post(url, payload, {
+    headers: { token, 'X-Timezone': getBrowserTimeZone() }
+  });
+
+  if (response.data.code !== "200") {
+    alert("Error creating assignment submission");
+    return;
   }
-}
+  return response.data.data;
+};
 
 
 const ASSIGN_BASE = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
@@ -223,35 +273,18 @@ export async function selectAllSubmissions(query = {}, token) {
   }
 }
 
-export async function updateSubmissionGrade(payload, token) {
-  // {
-  //   id: submissionId,
-  //   assignmentId, studentId, graderId,
-  //   status: "graded",
-  //   grade: 88,
-  //   comment: "",
-  //   final: true
-  // }
-  try {
-    const res = await axios.put(
-      `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/updateGrade`,
-      payload,
-      {
-        headers: {
-          token,
-          "X-Timezone": getBrowserTimeZone(),
-        },
-      }
-    );
-    console.log("[updateGrade] payload:", payload, "status:", res.status, "data:", res.data);
-    if (res.data?.code !== "200") {
-      throw new Error(res.data?.msg || "updateGrade failed");
-    }
-    return res.data?.data ?? {};
-  } catch (err) {
-    console.error("updateSubmissionGrade error:", err);
-    throw err;
+export async function updateSubmissionGrade(payload, token, opts = {}) {
+  const isGroup = !!opts.isGroup;
+  const endpoint = isGroup ? "updateGroupGrade" : "updateGrade";
+  const res = await axios.put(
+    `${BASE}/assignmentSubmission/${endpoint}`,
+    payload,
+    { headers: { token, 'X-Timezone': getBrowserTimeZone() } }
+  );
+  if (res?.data?.code !== "200") {
+    throw new Error(res?.data?.msg || `${endpoint} failed`);
   }
+  return res.data?.data ?? {};
 }
 
 export async function getAssignmentById(id, token) {
