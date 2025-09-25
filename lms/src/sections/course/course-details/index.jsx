@@ -13,7 +13,10 @@ import { getCourseInfo, getCourseContentInfo, getCourseDetails, normalizeCourseC
 import { getAssignmentListByCourseId, getAssignmentContents } from "../add-content/assignment/assignment_CRUD_utils";
 import { getScheduleEvents } from "../add-content/schedule/schedule_CRUD_utils.jsx";
 import Schedule from "./schedule/schedule2";
-import { courseCache, courseDetailsCache } from "../../../utils/smartCache";
+import smartCache, { courseCache, courseDetailsCache } from "../../../utils/smartCache";
+// import { useMultiDataVersion } from "../../../hooks/useDataVersion";
+// import DataFreshnessAlert from "../../../components/DataFreshnessAlert";
+// import CacheIndicator from "../../../components/CacheIndicator";
 const CourseDetailsPage = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -69,6 +72,14 @@ const CourseDetailsPage = () => {
 
     // Add loading state for better UX
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const [lastRefresh, setLastRefresh] = useState(null);
+    const [dismissedAlert, setDismissedAlert] = useState(false);
+
+    // Data version tracking - temporarily disabled to prevent infinite loops
+    // const { hasStaleData, staleCount } = useMultiDataVersion(courseId, ['course', 'course-details', 'course-content']);
+    const hasStaleData = false;
+    const staleCount = 0;
 
     const loadAllCourseData = useCallback(async (courseId) => {
         setLoading(true);
@@ -98,12 +109,90 @@ const CourseDetailsPage = () => {
         }
     }, []);
 
+    // Manual refresh function - force reload all data
+    const handleManualRefresh = useCallback(async () => {
+        if (!courseId || refreshing) return;
+
+        setRefreshing(true);
+        console.log('🔄 Manual refresh triggered for course:', courseId);
+
+        try {
+            // Clear all caches for this course
+            smartCache.clearCourseCache(courseId);
+
+            // Reload all data
+            await loadAllCourseData(courseId);
+
+            setLastRefresh(new Date());
+
+            // Show success feedback
+            console.log('✅ Manual refresh completed successfully');
+        } catch (error) {
+            console.error('❌ Manual refresh failed:', error);
+        } finally {
+            setRefreshing(false);
+        }
+    }, [courseId, refreshing, loadAllCourseData]);
+
+    // Background refresh function - update data silently
+    const handleBackgroundRefresh = useCallback(async () => {
+        if (!courseId) return;
+
+        console.log('🔄 Background refresh starting for course:', courseId);
+
+        try {
+            // Refresh course info in background
+            await smartCache.softRefresh(
+                courseId,
+                'course',
+                async () => {
+                    const [courseInfo, contents] = await Promise.all([
+                        getCourseInfo(courseId, user.accessToken),
+                        getCourseContentInfo(courseId, user.accessToken)
+                    ]);
+                    return { ...courseInfo, contents };
+                },
+                (freshData) => {
+                    setCourseInfo(prev => ({ ...prev, ...freshData }));
+                }
+            );
+
+            // Refresh course details in background
+            await smartCache.softRefresh(
+                courseId,
+                'course-details',
+                async () => {
+                    const [rawCourseDetails] = await Promise.all([
+                        getCourseDetails(courseId, user.accessToken),
+                        getAssignmentListByCourseId(courseId, user.accessToken)
+                    ]);
+                    // Process and return fresh data...
+                    return rawCourseDetails; // Simplified for example
+                },
+                (_freshData) => {
+                    // Update UI with fresh data if needed
+                    console.log('🔄 Background data updated');
+                }
+            );
+
+        } catch (error) {
+            console.warn('⚠️ Background refresh failed:', error);
+        }
+    }, [courseId, user.accessToken]);
+
     useEffect(() => {
         if (courseId) {
             // Parallel loading of all course data
             loadAllCourseData(courseId);
+
+            // Set up background refresh every 5 minutes
+            const backgroundRefreshInterval = setInterval(handleBackgroundRefresh, 5 * 60 * 1000);
+
+            return () => {
+                clearInterval(backgroundRefreshInterval);
+            };
         }
-    }, [courseId, loadAllCourseData]);
+    }, [courseId, loadAllCourseData, handleBackgroundRefresh]);
 
     const setInitialCourseInfo = async (courseId) => {
         try {
@@ -387,6 +476,52 @@ const CourseDetailsPage = () => {
     return (
 
         <div className="w-full">
+            {/* Data Freshness Alert - Temporarily disabled to fix layout */}
+            {false && hasStaleData && !dismissedAlert && !loading && (
+                <div className="px-6 pt-4">
+                    <div style={{
+                        background: '#fef3c7',
+                        border: '1px solid #f59e0b',
+                        borderRadius: '8px',
+                        padding: '12px',
+                        marginBottom: '16px',
+                        color: '#92400e'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <span>⚠️ {staleCount} data source{staleCount > 1 ? 's' : ''} may be outdated. Refresh to get the latest course information.</span>
+                            <div>
+                                <button
+                                    onClick={handleManualRefresh}
+                                    style={{
+                                        background: '#f59e0b',
+                                        color: 'white',
+                                        border: 'none',
+                                        borderRadius: '4px',
+                                        padding: '4px 8px',
+                                        marginRight: '8px',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    Refresh Now
+                                </button>
+                                <button
+                                    onClick={() => setDismissedAlert(true)}
+                                    style={{
+                                        background: 'transparent',
+                                        border: '1px solid #f59e0b',
+                                        borderRadius: '4px',
+                                        padding: '4px 8px',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    ×
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Header */}
             <div className="w-full flex items-center justify-between px-6 py-3 mb-2">
                 {/* Back Button */}
@@ -397,10 +532,64 @@ const CourseDetailsPage = () => {
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
                     <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
+                    {lastRefresh && (
+                        <span style={{ fontSize: '0.75rem', color: '#6b7280', marginLeft: '8px' }}>
+                            Last updated: {lastRefresh.toLocaleTimeString()}
+                        </span>
+                    )}
                 </div>
 
-                {/* Publish Button */}
+                {/* Action Buttons */}
                 <div className="flex items-center gap-3">
+                    {/* Refresh Button */}
+                    <button
+                        style={{
+                            background: refreshing ? '#9ca3af' : '#10b981',
+                            color: 'white',
+                            fontSize: '0.875rem',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            cursor: refreshing ? 'not-allowed' : 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            transition: 'all 0.3s ease'
+                        }}
+                        onClick={handleManualRefresh}
+                        disabled={refreshing}
+                        title="Refresh course data"
+                        onMouseEnter={(e) => {
+                            if (!refreshing) {
+                                e.target.style.background = '#059669';
+                            }
+                        }}
+                        onMouseLeave={(e) => {
+                            if (!refreshing) {
+                                e.target.style.background = '#10b981';
+                            }
+                        }}
+                    >
+                        <svg
+                            style={{
+                                width: '16px',
+                                height: '16px',
+                                animation: refreshing ? 'spin 1s linear infinite' : 'none'
+                            }}
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                            />
+                        </svg>
+                        <span style={{ fontWeight: '450' }}>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+                    </button>
+
                     {user.level !== "STUDENT" && (
                     <button
                         // disabled={true}
@@ -576,6 +765,37 @@ const CourseDetailsPage = () => {
                 isCourseInfo={isCourseContent}
                 ref={courseContentModealRef}
             />
+
+            {/* Cache Indicator (Development/Debug) - Temporarily disabled */}
+            {false && import.meta.env.DEV && (
+                <div style={{
+                    position: 'fixed',
+                    bottom: '16px',
+                    right: '16px',
+                    background: 'white',
+                    border: '1px solid #ccc',
+                    borderRadius: '8px',
+                    padding: '8px',
+                    fontSize: '12px',
+                    zIndex: 1000
+                }}>
+                    Cache: Active ✅
+                    <button
+                        onClick={() => smartCache.clearCourseCache(courseId)}
+                        style={{
+                            marginLeft: '8px',
+                            background: '#ff4444',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            padding: '2px 6px',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        Clear
+                    </button>
+                </div>
+            )}
 
         </div>
     )

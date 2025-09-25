@@ -133,6 +133,95 @@ class SmartCache {
     }
 
     /**
+     * Force refresh data and update cache
+     */
+    async forceRefresh(courseId, dataType = 'course', refreshFunction) {
+        console.log(`🔄 Force refreshing ${dataType} for course ${courseId}`);
+
+        // Remove existing cache
+        this.remove(courseId, dataType);
+
+        try {
+            // Execute refresh function to get fresh data
+            const freshData = await refreshFunction();
+
+            // Cache the fresh data
+            this.set(courseId, freshData, dataType);
+
+            console.log(`✅ Successfully refreshed ${dataType} for course ${courseId}`);
+            return freshData;
+        } catch (error) {
+            console.error(`❌ Failed to refresh ${dataType} for course ${courseId}:`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Check if data needs refresh based on version or timestamp
+     */
+    isStale(courseId, dataType = 'course', remoteVersion = null) {
+        const cacheKey = this.generateCacheKey(courseId, dataType);
+        const cached = this.memoryCache.get(cacheKey) || this.getFromStorage(cacheKey);
+
+        if (!cached || !this.isValid(cached)) {
+            return true; // No cache or expired
+        }
+
+        // Version-based staleness check
+        if (remoteVersion && cached.data.version && cached.data.version !== remoteVersion) {
+            console.log(`📊 Version mismatch for ${cacheKey}: cached(${cached.data.version}) vs remote(${remoteVersion})`);
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Get data from localStorage (helper method)
+     */
+    getFromStorage(cacheKey) {
+        try {
+            const storageData = localStorage.getItem(cacheKey);
+            const storageExpiry = localStorage.getItem(`${cacheKey}-expiry`);
+
+            if (storageData && storageExpiry) {
+                return {
+                    data: JSON.parse(storageData),
+                    expiry: parseInt(storageExpiry)
+                };
+            }
+        } catch (error) {
+            console.warn(`Storage read error for ${cacheKey}:`, error);
+        }
+        return null;
+    }
+
+    /**
+     * Soft refresh: background update without blocking UI
+     */
+    async softRefresh(courseId, dataType = 'course', refreshFunction, updateCallback) {
+        console.log(`🔄 Background refresh for ${dataType} course ${courseId}`);
+
+        try {
+            const freshData = await refreshFunction();
+
+            // Update cache silently
+            this.set(courseId, freshData, dataType);
+
+            // Notify UI if callback provided
+            if (updateCallback) {
+                updateCallback(freshData);
+            }
+
+            console.log(`✅ Background refresh completed for ${dataType}`);
+            return freshData;
+        } catch (error) {
+            console.warn(`⚠️ Background refresh failed for ${dataType}:`, error);
+            // Don't throw error for background refresh
+        }
+    }
+
+    /**
      * Get cache statistics
      */
     getStats() {
