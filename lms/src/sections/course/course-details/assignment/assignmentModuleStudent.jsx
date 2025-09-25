@@ -6,12 +6,13 @@ import AssignmentBlockEditor from './assignmentBlockEditor';
 import {
     getAssignmentSubmission,
     addAssignmentSubmission,
+    getAssignmentById,
     handleAssignmentSubmissionContentUpload,
     sendSubmissionEmail,
 } from './assignment_submission_CRUD_utils';
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
-const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId }) => {
+const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId, isGroup = false }) => {
     const [details, setDetails] = useState(initialDetails);
     const [savedBlocks, setSavedBlocks] = useState(null);
     const [submissionId, setSubmissionId] = useState(null);
@@ -74,11 +75,17 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
             //}
             //}
 
+            let meta;
+            try { meta = await getAssignmentById(Number(initialDetails.id), user.accessToken); } catch { }
+            const isGroup = isGroupFromMeta(meta);
+
+
             const newSubmission = await addAssignmentSubmission(
                 updatedDetails,
                 user.id,
                 initialDetails.id,
-                user.accessToken
+                user.accessToken,
+                { isGroup }
             );
             const newId = newSubmission?.submissionId;
 

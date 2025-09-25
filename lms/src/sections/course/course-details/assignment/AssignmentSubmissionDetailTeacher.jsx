@@ -7,10 +7,12 @@ import {
     updateAssignmentPublish,
     getContentsBySubmissionId,
     getAssignmentById,
+    selectGroupFinalByUser,
     ensureDownloadName,
     formatShortDateTime,
     formatLateDuration,
     parseApiDate,
+    isGroupFromMeta,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
@@ -177,6 +179,11 @@ const AssignmentSubmissionDetailTeacher = () => {
 
     const [userMap, setUserMap] = useState({});
 
+
+    const [isGroup, setIsGroup] = useState(false);
+    const [groupId, setGroupId] = useState(null);
+
+
     useEffect(() => {
         let cancelled = false;
         (async () => {
@@ -205,6 +212,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                     meta?.fullMark != null ? Number(meta.fullMark) :
                         meta?.highestGrade != null ? Number(meta.highestGrade) : null;
                 setFullMark(Number.isFinite(fm) ? fm : null);
+                setIsGroup(isGroupFromMeta(meta));
             } catch {
                 if (!cancelled) setFullMark(null);
             }
@@ -285,6 +293,28 @@ const AssignmentSubmissionDetailTeacher = () => {
         return () => { alive = false; };
     }, [selected, user?.accessToken]);
 
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            if (!isGroup || !currentSub?.studentId) { setGroupId(null); return; }
+            try {
+                const rec = await selectGroupFinalByUser(
+                    Number(assignmentId),
+                    Number(currentSub.studentId),
+                    user?.accessToken
+                );
+                if (!cancelled) {
+                    const gid = rec?.groupId ?? rec?.group_id ?? rec?.group ?? null;
+                    setGroupId(gid);
+                }
+            } catch {
+                if (!cancelled) setGroupId(null);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [isGroup, currentSub?.studentId, assignmentId, user?.accessToken]);
+
+
     const openGradeModal = () => {
         setGradeInput(savedGrade != null ? String(savedGrade) : "");
         setShowGradeModal(true);
@@ -294,7 +324,6 @@ const AssignmentSubmissionDetailTeacher = () => {
         const g = Number(gradeInput);
         if (!Number.isFinite(g)) { alert("Please input a valid grade."); return; }
         if (!currentSub?.id || !currentSub?.studentId) { alert("No student selected."); return; }
-
         try {
             await updateSubmissionGrade({
                 id: Number(currentSub.id),
@@ -305,7 +334,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                 grade: g,
                 comment: "",
                 final: true,
-            }, user?.accessToken);
+            }, user?.accessToken, { isGroup }); // <—
             setSavedGrade(g);
             setShowGradeModal(false);
             setSubs(prev => {
@@ -404,10 +433,20 @@ const AssignmentSubmissionDetailTeacher = () => {
                     <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
 
                     <div className="text-sm text-gray-700 space-y-4 mt-4">
-                        <div>
-                            <div className="font-medium">Student</div>
-                            <div>{currentStudentLabel}</div>
+                        <div className={`grid ${isGroup && groupId != null ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
+                            <div>
+                                <div className="font-medium">Student</div>
+                                <div>{currentStudentLabel}</div>
+                            </div>
+
+                            {isGroup && groupId != null && (
+                                <div>
+                                    <div className="font-medium">Group Name</div>
+                                    <div>{`Group ${groupId}`}</div>
+                                </div>
+                            )}
                         </div>
+
 
                         <div>
                             <div className="flex items-center justify-between">
