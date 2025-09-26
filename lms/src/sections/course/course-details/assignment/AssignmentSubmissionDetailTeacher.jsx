@@ -13,6 +13,7 @@ import {
     formatLateDuration,
     parseApiDate,
     isGroupFromMeta,
+    pickGroupId,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
@@ -296,23 +297,23 @@ const AssignmentSubmissionDetailTeacher = () => {
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            if (!isGroup || !currentSub?.studentId) { setGroupId(null); return; }
+            if (!isGroup) { setGroupId(null); return; }
+            const gidLocal = pickGroupId(currentSub);
+            if (gidLocal != null) { setGroupId(gidLocal); return; }
+            if (!currentSub?.studentId) { setGroupId(null); return; }
             try {
                 const rec = await selectGroupFinalByUser(
                     Number(assignmentId),
                     Number(currentSub.studentId),
                     user?.accessToken
                 );
-                if (!cancelled) {
-                    const gid = rec?.groupId ?? rec?.group_id ?? rec?.group ?? null;
-                    setGroupId(gid);
-                }
+                if (!cancelled) setGroupId(pickGroupId(rec));
             } catch {
                 if (!cancelled) setGroupId(null);
             }
         })();
         return () => { cancelled = true; };
-    }, [isGroup, currentSub?.studentId, assignmentId, user?.accessToken]);
+    }, [isGroup, currentSub, assignmentId, user?.accessToken]);
 
 
     const openGradeModal = () => {
