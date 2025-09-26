@@ -14,6 +14,9 @@ import {
     parseApiDate,
     isGroupFromMeta,
     pickGroupId,
+    getGroupIdForUser,
+    getGroupNameByGroupingId,
+
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
@@ -183,6 +186,33 @@ const AssignmentSubmissionDetailTeacher = () => {
 
     const [isGroup, setIsGroup] = useState(false);
     const [groupId, setGroupId] = useState(null);
+    const [groupName, setGroupName] = useState(null);
+
+    useEffect(() => {
+        (async () => {
+            const meta = await getAssignmentById(Number(assignmentId), user?.accessToken).catch(() => null);
+            setIsGroup(isGroupFromMeta(meta));
+        })();
+    }, [assignmentId, user?.accessToken]);
+
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            if (!isGroup || !currentSub?.studentId) { setGroupId(null); setGroupName(null); return; }
+            const gid = await getGroupIdForUser(Number(assignmentId), Number(currentSub.studentId), user?.accessToken).catch(() => null);
+            if (cancelled) return;
+            setGroupId(gid);
+            if (gid != null) {
+                const name = await getGroupNameByGroupingId(gid, user?.accessToken).catch(() => null);
+                if (!cancelled) setGroupName(name);
+            } else {
+                setGroupName(null);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [isGroup, currentSub?.studentId, assignmentId, user?.accessToken]);
+
 
 
     useEffect(() => {
@@ -440,10 +470,10 @@ const AssignmentSubmissionDetailTeacher = () => {
                                 <div>{currentStudentLabel}</div>
                             </div>
 
-                            {isGroup && groupId != null && (
+                            {isGroup && (
                                 <div>
                                     <div className="font-medium">Group Name</div>
-                                    <div>{`Group ${groupId}`}</div>
+                                    <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
                                 </div>
                             )}
                         </div>

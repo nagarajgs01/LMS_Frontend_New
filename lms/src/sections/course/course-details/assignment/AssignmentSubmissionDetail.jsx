@@ -15,6 +15,9 @@ import {
     parseApiDate,
     isGroupFromMeta,
     pickGroupId,
+    getGroupIdForUser,
+    getGroupNameByGroupingId,
+
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 
@@ -230,7 +233,48 @@ const AssignmentSubmissionDetail = () => {
     const [lastLateInfo, setLastLateInfo] = useState({ late: false, lateTime: null });
 
     const [isGroup, setIsGroup] = useState(false);
+    const [showGroup, setShowGroup] = useState(false);
     const [groupId, setGroupId] = useState(null);
+    const [groupName, setGroupName] = useState(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            if (!assignmentId || !user?.id || !user?.accessToken) return;
+
+            const meta = await getAssignmentById(Number(assignmentId), user.accessToken).catch(() => null);
+            const groupFlag = isGroupFromMeta(meta);
+            setIsGroup(groupFlag);
+
+            if (groupFlag) {
+                const gid = await getGroupIdForUser(Number(assignmentId), Number(user.id), user.accessToken).catch(() => null);
+                if (cancelled) return;
+                setGroupId(gid);
+
+                if (gid != null) {
+                    const name = await getGroupNameByGroupingId(gid, user.accessToken).catch(() => null);
+                    if (!cancelled) setGroupName(name);
+                } else {
+                    setGroupName(null);
+                }
+            } else {
+                setGroupId(null);
+                setGroupName(null);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [assignmentId, user?.id, user?.accessToken]);
+
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            if (!isGroup || groupId == null) { setGroupName(null); return; }
+            const name = await getGroupingNameById(Number(groupId), user?.accessToken);
+            if (!cancelled) setGroupName(name);
+        })();
+        return () => { cancelled = true; };
+    }, [isGroup, groupId, user?.accessToken]);
 
     useEffect(() => {
         if (!user?.id || !assignmentId) return;
@@ -242,17 +286,27 @@ const AssignmentSubmissionDetail = () => {
                 //console.log("[Student] assignment meta:", meta);
 
                 const published = toBool(meta?.gradePublish);
-                const groupFlag = isGroupFromMeta(meta);
+                const groupFlag = (meta?.group === true) || (String(meta?.group).toLowerCase() === "true") || (meta?.group === 1);
                 setIsGroup(groupFlag);
+                setShowGroup(groupFlag);
                 if (!cancelled) {
                     setGradePublished(published);
-                    setIsGroup(groupFlag);
                     const fm = Number(meta?.fullMark);
                     const hg = Number(meta?.highestGrade);
                     const max = Number.isFinite(fm)
                         ? fm
                         : (Number.isFinite(hg) ? hg : null);
                     setMaxGrade(max);
+                }
+                if (groupFlag) {
+                    const name = await getGroupNameForUser(
+                        Number(assignmentId),
+                        Number(user.id),
+                        user.accessToken
+                    );
+                    if (!cancelled) setGroupName(name);
+                } else {
+                    if (!cancelled) setGroupName(null);
                 }
 
                 const finalRec = await getAssignmentFinalByUser(
@@ -464,16 +518,16 @@ const AssignmentSubmissionDetail = () => {
                     </div>
 
                     <div className="text-sm text-gray-700 space-y-4 mt-4">
-                        <div className={`grid ${isGroup && groupId != null ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
+                        <div className={`grid ${showGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
                             <div>
                                 <div className="font-medium">Student</div>
                                 <div>{user?.name || "Student"}</div>
                             </div>
 
-                            {isGroup && groupId != null && (
+                            {isGroup && (
                                 <div>
                                     <div className="font-medium">Group Name</div>
-                                    <div>{`Group ${groupId}`}</div>
+                                    <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
                                 </div>
                             )}
                         </div>
