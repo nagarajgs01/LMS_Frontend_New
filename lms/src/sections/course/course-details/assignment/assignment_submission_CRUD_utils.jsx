@@ -524,3 +524,13 @@ export async function getGroupNameByGroupingId(groupingId, token) {
   return null;
 }
 
+export async function getGroupNameForUser(assignmentId, userId, token) {
+  try {
+    const g = await selectGroupFinalByUser(assignmentId, userId, token);
+    const gid = g?.groupId ?? g?.group_id ?? (typeof g?.group === "number" ? g.group : null);
+    if (gid != null) return await getGroupingNameById(gid, token);
+  } catch (e) {
+    console.warn("getGroupNameForUser failed:", e?.message || e);
+  }
+  return null;
+}

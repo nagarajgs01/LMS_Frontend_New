@@ -17,6 +17,7 @@ import {
     pickGroupId,
     getGroupIdForUser,
     getGroupNameByGroupingId,
+    getGroupNameForUser,
 
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
