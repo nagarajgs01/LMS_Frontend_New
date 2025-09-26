@@ -381,7 +381,7 @@ const handleSelfJoin = async (group) => {
           onClick={() => setActiveIndex(null)}
         >
           {courseInfo?.name}
-          <img src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
+          {/* <img src="/icons/course/arrow-down-v2.png" alt="arrow-down" /> */}
         </div>
 
         {/* Create group (teacher only) */}
@@ -573,14 +573,18 @@ const handleSelfJoin = async (group) => {
                 <div className={styles.student}>
                   <span>Name</span>
                 </div>
+                {/*
                 <div className={styles.stuId}>
                   <span className="mr-5">Student ID</span>
                 </div>
+                */}
                 <div className={styles.group}>Group</div>
+                {/*
                 <div className={styles.AIStatus}>
                   AI Status
                   <img src="/icons/roster/arrow-down_bold.png" alt="arrow-down" />
                 </div>
+                */}
                 <div className={styles.actions} />
               </div>
 
@@ -643,10 +647,11 @@ const handleSelfJoin = async (group) => {
                         <p>{item.email}</p>
                       </div>
                     </div>
-
+                    {/*
                     <div className={styles.stuId}>{item.student_id}</div>
+                    */}
                     <div className={styles.group}>{item.group || "None"}</div>
-
+                        {/*
                     <div className={styles.AIStatus}>
                       <div
                         style={{ backgroundColor: `${item.ai_status_color}` }}
@@ -655,7 +660,9 @@ const handleSelfJoin = async (group) => {
                         <img src="/icons/roster/eclipse.png" alt="eclipse" />
                         <p>{item.ai_status}</p>
                       </div>
+                      
                     </div>
+                    */}
 
                     <div className={styles.actions}>
                       <img
