@@ -23,7 +23,10 @@ const ChatContent = forwardRef(
       ref
     ) => {
     const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
-    
+    const handoffRef = useRef(false);
+      if (!handoffRef.current) {
+    handoffRef.current = !!sessionStorage.getItem('pendingChat');
+    }
     const VITE_CHAT_API_DOMAIN = import.meta.env.VITE_CHAT_API_DOMAIN_NAME;
     const STATIC_BASE = (import.meta.env.VITE_STATIC_BASE_URL || '').replace(/\/+$/,'');
     const navigate = useNavigate();
@@ -307,11 +310,13 @@ const handleSend = async (overrideText, overrideCourseId) => {
     : (selectedCourseId || 0);
 
   // build optimistic user bubble
-  const newMessages = [
-    ...messages,
-    { text: question, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }
-  ];
-  setMessages(newMessages);
+  setIsWriting(false);
+ if (overrideText == null) {
+   setMessages(prev => [
+     ...prev,
+     { text: question, sender: 'user', imageSrc: imageSrc || null, fileObj: fileObj || null }
+   ]);
+ }
 
   // clear input ONLY if we’re sending from the chat box
   if (overrideText == null) setInput('');
@@ -382,28 +387,31 @@ const handleSend = async (overrideText, overrideCourseId) => {
         ...prev.filter(item => item.id !== promptData.id)
       ]);
     }
-  } catch (error) {
-    console.error('Error during submission:', error);
-    setIsLoading(false);
-  }
+  }  catch (error) {
+  console.error('Error during submission:', error);
+  setIsLoading(false);
+} finally {
+ sessionStorage.removeItem('skipHistoryOnce');
+}
 };
 
 const handleSendClick = () => {
   if (!input.trim()) return;
 
-  if (isDashboard) {
-    const payload = { text: input.trim(), courseId: selectedCourseId ?? 0 };
-    sessionStorage.setItem('pendingChat', JSON.stringify(payload));
-
-    // mark as new conversation so chat page doesn't load old history
-    localStorage.setItem('dialogueId', '-1');
-
-    // optional: persist course choice
-    localStorage.setItem('selectedCourseId', String(payload.courseId));
-
-    navigate('/chat');
-    return;
-  }
+if (isDashboard) {
+  const payload = { text: input.trim(), courseId: selectedCourseId ?? 0 };
+ sessionStorage.setItem(
+   'pendingChat',
+   JSON.stringify({
+     ...payload,
+     dialogueId: localStorage.getItem('dialogueId') 
+   })
+ );
+ sessionStorage.setItem('hydrateThenSend', '1'); 
+  localStorage.setItem('selectedCourseId', String(payload.courseId));
+  navigate('/aibot');
+  return;
+}
 
   handleSend();
 };
@@ -421,16 +429,17 @@ const handleSendClick = () => {
 
     // whenwever we refresh or switch tabs, we need to get the dialogueId from local storage
     useEffect(() => {
-        const dialogueId = localStorage.getItem('dialogueId');
-        console.log("dialogueId", dialogueId);
-        if (dialogueId !== null && dialogueId !== "-1") {
-            handlePromptClick({id: dialogueId}, false);
-        }
-    }, []);
+       if (sessionStorage.getItem('hydrateThenSend') === '1') return;
+       if (handoffRef.current) return;
 
-// Consume dashboard handoff payload when we're on /chat
+  const dialogueId = localStorage.getItem('dialogueId');
+  if (dialogueId !== null && dialogueId !== "-1") {
+    handlePromptClick({ id: dialogueId }, false);
+  }
+}, []);
+
+// Consume dashboard handoff payload when we're on /aibot
 useEffect(() => {
-  // Only run this on the chat page: make sure this component is rendered with isDashboard === false there
   if (isDashboard) return;
 
   const raw = sessionStorage.getItem('pendingChat');
@@ -438,19 +447,32 @@ useEffect(() => {
 
   sessionStorage.removeItem('pendingChat');
 
-  try {
-    const { text, courseId } = JSON.parse(raw) || {};
+ (async () => {
+ try {
+   const { text, courseId, dialogueId } = JSON.parse(raw) || {};
     if (typeof courseId !== 'undefined') {
       setSelectedCourseId(Number(courseId));
       localStorage.setItem('selectedCourseId', String(courseId));
     }
     if (text && text.trim()) {
-      // send immediately using overrides (no prefill)
-      handleSend(text.trim(), typeof courseId === 'number' ? courseId : undefined);
+     const shouldHydrate = sessionStorage.getItem('hydrateThenSend') === '1';
+     if (shouldHydrate && dialogueId && dialogueId !== '-1') {
+       await handlePromptClick({ id: dialogueId }, false);
+     }
+     setMessages(prev => [
+       ...prev,
+       { text: text.trim(), sender: 'user', imageSrc: null, fileObj: null }
+     ]);
+     await handleSend(text.trim(), typeof courseId === 'number' ? courseId : undefined);
     }
   } catch (e) {
     console.error('Failed to parse pendingChat payload', e);
-  }
+
+ } finally {
+   sessionStorage.removeItem('hydrateThenSend'); 
+   handoffRef.current = false;
+ }
+ })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [isDashboard]);
 
@@ -663,7 +685,7 @@ useEffect(() => {
                                     }`}
                             >
                                 {/* text / typing animation */}
-                                {isWriting && index === messages.length - 1 ? (
+                                {isWriting && index === messages.length - 1 && msg.sender !== 'user' ? (
                                     <TypingText text={msg.text} speed={5} onDone={() => setIsWriting(false)} />
                                 ) : (
                                     <div className="whitespace-pre-line text-base text-gray-900">

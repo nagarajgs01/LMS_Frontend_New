@@ -36,6 +36,19 @@
       height: auto;
       margin-bottom: 10px;
     }
+        .responsive-image.icon-aibot {
+      opacity: 0.6;
+      filter: grayscale(100%);
+      transition: opacity .15s ease, filter .15s ease, transform .15s ease;
+    }
+
+      .item-content.active {
+    .responsive-image.icon-aibot {
+      opacity: 1;
+      filter: none;               
+      transform: translateY(-0.5px);
+    }
+  }
     span {
       margin: 0 1rem;
     }
