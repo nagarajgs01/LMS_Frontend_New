@@ -14,6 +14,7 @@ import {
     formatLateDuration,
     parseApiDate,
     isGroupFromMeta,
+    pickGroupId,
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 
@@ -265,8 +266,10 @@ const AssignmentSubmissionDetail = () => {
                     setMyGrade(typeof finalRec.grade === "number" ? finalRec.grade : null);
                     setLastSubmitAt(finalRec.date || finalRec.updatedAt || finalRec.createdAt || null);
                     setLastLateInfo({ late: !!finalRec.late, lateTime: finalRec.lateTime || null });
-                    const gid = finalRec.groupId ?? finalRec.group_id ?? finalRec.group ?? null;
-                    setGroupId(gid);
+                    if (groupFlag && (groupId == null)) {
+                        const gid = pickGroupId(finalRec);
+                        if (gid != null) setGroupId(gid);
+                    }
                 }
             } catch (e) {
                 console.warn("[Student] load meta/grade failed:", e);
@@ -278,7 +281,7 @@ const AssignmentSubmissionDetail = () => {
         })();
 
         return () => { cancelled = true; };
-    }, [assignmentId, user?.id, user?.accessToken]);
+    }, [assignmentId, user?.id, user?.accessToken, groupId]);
 
 
     useEffect(() => {
@@ -316,6 +319,7 @@ const AssignmentSubmissionDetail = () => {
             setHasSubmitted(false);
             setLastSubmitAt(null);
             setLastLateInfo({ late: false, lateTime: null });
+            setGroupId(null);
             return;
         }
         (async () => {
@@ -332,10 +336,13 @@ const AssignmentSubmissionDetail = () => {
                 const latest = sorted[sorted.length - 1] || null;
                 setLastSubmitAt(latest?.date || latest?.updatedAt || latest?.createdAt || null);
                 setLastLateInfo({ late: !!latest?.late, lateTime: latest?.lateTime || null });
+                const gidFromMySub = pickGroupId(latest);
+                if (gidFromMySub != null) setGroupId(gidFromMySub);
             } catch {
                 setHasSubmitted(false);
                 setLastSubmitAt(null);
                 setLastLateInfo({ late: false, lateTime: null });
+                setGroupId(null);
             }
         })();
     }, [assignmentId, user]);

@@ -9,6 +9,7 @@ import {
     getAssignmentById,
     handleAssignmentSubmissionContentUpload,
     sendSubmissionEmail,
+    isGroupFromMeta,
 } from './assignment_submission_CRUD_utils';
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
@@ -77,7 +78,8 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
 
             let meta;
             try { meta = await getAssignmentById(Number(initialDetails.id), user.accessToken); } catch { }
-            const isGroup = isGroupFromMeta(meta);
+            const groupFlag =
+                typeof isGroup === "boolean" ? isGroup : isGroupFromMeta(meta);
 
 
             const newSubmission = await addAssignmentSubmission(
@@ -85,7 +87,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                 user.id,
                 initialDetails.id,
                 user.accessToken,
-                { isGroup }
+                { isGroup: groupFlag }
             );
             const newId = newSubmission?.submissionId;
 

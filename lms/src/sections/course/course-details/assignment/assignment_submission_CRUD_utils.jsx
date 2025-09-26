@@ -22,6 +22,10 @@ function formatDateForApi(date = new Date()) {
 }
 
 
+export const pickGroupId = (o) =>
+  o?.groupId ?? o?.group_id ?? (typeof o?.group === "number" ? o.group : null);
+
+
 export function isGroupFromMeta(meta) {
   const v = meta?.group ?? meta?.isGroup ?? meta?.is_group;
   if (typeof v === "string") {
