@@ -20,6 +20,7 @@ const AddContent = lazy(() => import("./sections/course/add-content"));
 const CreateContent = lazy(() => import("./sections/dashboard/new-content/create-content"));
 const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
+const AIBot = lazy(() => import("./pages/aibot"));
 const Settings = lazy(() => import("./pages/settings"));
 const Login = lazy(() => import("./pages/login/LoginView"));
 const Signup = lazy(() => import("./pages/signup/SignUpView"));
@@ -84,12 +85,14 @@ const App = () => {
               <Route path="post" element={<Post />} />
               <Route path="post/:postId" element={<PostDetail />} />
               <Route path="roster" element={<Roster />} />
+              <Route path="roster/:courseId" element={<Roster />} />
               <Route path="grading" element={<Grading />} />
               <Route path="profile" element={<Profile />} />
               <Route path="course/add-content/:courseId?" element={<AddContent />} />
               <Route path="create/:contentType" element={<CreateContent />} />
               <Route path="roster/create" element={<CreateGroup />} />
               <Route path="chat" element={<Chat />} />
+              <Route path="aibot" element={<AIBot />} />
               <Route path="settings" element={<Settings />} />
             </Route>
           </Routes>

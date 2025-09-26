@@ -90,7 +90,7 @@ const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
         <>
             {/* Header */}
             <div className="border-b border-[rgba(203,213,224,1)] px-6 py-[11.5px] h-[57px]">
-                <CourseGroupHeader params={title} setRosterOpen={setRosterOpen}/>
+                <CourseGroupHeader params={{title, courseId}} setRosterOpen={setRosterOpen}/>
             </div>
             {/* Main Content */}
             {/* <iframe src="http://coursistant.com:4000" width="100%" height="800px"></iframe> */}

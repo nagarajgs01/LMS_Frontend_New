@@ -2,7 +2,8 @@ import { useNavigate } from "react-router-dom";
 
 const CourseGroupHeader = ({params, setRosterOpen}) => {
     const navigate = useNavigate();
-    const label = params;
+    const label = params.title;
+    const courseId = params.courseId;
     const icons = [
         {
             icon: "/icons/chat/course-group/share-icon.png",
@@ -25,6 +26,10 @@ const CourseGroupHeader = ({params, setRosterOpen}) => {
         if (icon.alt === "Users") {
             // navigate("/roster");
             setRosterOpen((prev) => !prev);
+        }
+        if (icon.alt === "Globe") {
+            console.log("params", params);
+            navigate(`/roster/${courseId}`);
         }
     }
     return (
