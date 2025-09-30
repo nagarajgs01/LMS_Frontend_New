@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import styles from './styles.module.scss';
 import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
@@ -16,6 +16,16 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
     const { user } = useAuth();
 
     const [submittedMap, setSubmittedMap] = useState({}); // { [assignmentId]: true|false }
+    
+    // Show More functionality
+    const [showAll, setShowAll] = useState(false);
+    const INITIAL_ITEMS_COUNT = 4; // Show 4 items initially
+
+    const displayedAssignments = useMemo(() => {
+        return showAll ? assignments : assignments.slice(0, INITIAL_ITEMS_COUNT);
+    }, [assignments, showAll]);
+
+    const hasMoreItems = assignments.length > INITIAL_ITEMS_COUNT;
 
     useEffect(() => {
         setAssignments(value);
@@ -111,12 +121,15 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
             </div>
 
             <div className="flex flex-col gap-2">
-                {assignments.map((a, index) => (
+                {displayedAssignments.map((a, index) => {
+                    // Get the original index for proper functionality
+                    const originalIndex = assignments.findIndex(assignment => assignment.id === a.id);
+                    return (
                     <div
                         key={a.id}
                         className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
                         onClick={() => {
-                            setActiveIndex(index);
+                            setActiveIndex(originalIndex);
                             setInitialDetails(a);
                             openModal();
                         }}
@@ -142,7 +155,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                                 className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    setActiveIndex(index);
+                                    setActiveIndex(originalIndex);
                                     setInitialDetails(a);
                                     openStudentModal();
                                 }}
@@ -151,7 +164,20 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                             </button>
                         )}
                     </div>
-                ))}
+                    );
+                })}
+                
+                {/* Show More/Show Less Button */}
+                {hasMoreItems && (
+                    <div className="flex justify-center mt-4">
+                        <button
+                            className="px-4 py-2 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors duration-200 border border-blue-200 hover:border-blue-300"
+                            onClick={() => setShowAll(!showAll)}
+                        >
+                            {showAll ? `Show Less` : `Show More (${assignments.length - INITIAL_ITEMS_COUNT} more assignments)`}
+                        </button>
+                    </div>
+                )}
             </div>
 
             <AssignmentModal

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { getBadgeColor, FILE_TYPES } from '../../add-content/course_CRUD_utils';
 import styles from './styles.module.scss';
 
@@ -11,11 +11,20 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   //         : [courseDetails];
   // }, [courseDetails, isCourseContent]);
 
+  const [showAll, setShowAll] = useState(false);
+  const INITIAL_ITEMS_COUNT = 4; // Show 5 items initially
+
   const fileCourseContents = useMemo(() => {
     return courseDetails.filter(content =>
       FILE_TYPES.includes(content.type)
     );
   }, [courseDetails]);
+
+  const displayedItems = useMemo(() => {
+    return showAll ? fileCourseContents : fileCourseContents.slice(0, INITIAL_ITEMS_COUNT);
+  }, [fileCourseContents, showAll]);
+
+  const hasMoreItems = fileCourseContents.length > INITIAL_ITEMS_COUNT;
 
   // Download handler
   const handleDownload = (fileContent) => {
@@ -99,7 +108,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
       {/* <div className="space-y-3 max-h-[300px] overflow-y-auto"> */}
       
       <div className="flex flex-col gap-2">
-        {fileCourseContents.map((courseContent, aIndex) => {
+        {displayedItems.map((courseContent, aIndex) => {
           return (
           <div
             key={`${aIndex}`}
@@ -132,6 +141,18 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
           </div>
           )
         })}
+        
+        {/* Show More/Show Less Button */}
+        {hasMoreItems && (
+          <div className="flex justify-center mt-4">
+            <button
+              className="px-4 py-2 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors duration-200 border border-blue-200 hover:border-blue-300"
+              onClick={() => setShowAll(!showAll)}
+            >
+              {showAll ? `Show Less` : `Show More (${fileCourseContents.length - INITIAL_ITEMS_COUNT} more items)`}
+            </button>
+          </div>
+        )}
 {/*           
           // const fileContents = (courseContent.contents ?? []).filter(c =>
           //   FILE_TYPES.includes(c.type)
