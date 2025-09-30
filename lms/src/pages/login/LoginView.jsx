@@ -216,7 +216,7 @@ export default function LoginView() {
 //      
 //          return updatedAccount;
 //        });
-    navigate('/');
+    // navigate('/');
       
     } catch (err) {
       console.log("Login Failed");

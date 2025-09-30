@@ -22,7 +22,62 @@ function formatDateForApi(date = new Date()) {
 }
 
 
+export const pickGroupId = (o) =>
+  o?.groupId ?? o?.group_id ?? (typeof o?.group === "number" ? o.group : null);
+
+
+export function isGroupFromMeta(meta) {
+  const v = meta?.group ?? meta?.isGroup ?? meta?.is_group;
+  if (typeof v === "string") {
+    const s = v.toLowerCase();
+    return s === "true" || s === "1" || s === "yes" || s === "y" || s === "on";
+  }
+  return !!v;
+}
+
+const BASE = VITE_ASSIGNMENT_API_DOMAIN;
+
+
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
+
+export async function selectFinalByUser(assignmentId, studentId, token) {
+  const res = await axios.get(
+    `${BASE}/assignmentSubmission/selectFinalByUser`,
+    {
+      params: { assignmentId, studentId },
+      headers: { token, 'X-Timezone': getBrowserTimeZone() }
+    }
+  );
+  console.log('[selectFinalByUser]', { assignmentId, studentId, status: res?.status, data: res?.data });
+
+  return res?.data?.code === "200" ? (res.data.data || null) : null;
+}
+
+export async function selectGroupFinalByUser(assignmentId, studentId, token) {
+  const res = await axios.get(
+    `${BASE}/assignmentSubmission/selectGroupFinalByUser`,
+    {
+      params: { assignmentId, studentId },
+      headers: { token, 'X-Timezone': getBrowserTimeZone() }
+    }
+  );
+  console.log('[selectGroupFinalByUser]', { assignmentId, studentId, status: res?.status, data: res?.data });
+
+  return res?.data?.code === "200" ? (res.data.data || null) : null;
+}
+
+export async function getAssignmentFinalByUser(assignmentId, studentId, token, isGroup) {
+  try {
+
+    return isGroup
+      ? await selectGroupFinalByUser(assignmentId, studentId, token)
+      : await selectFinalByUser(assignmentId, studentId, token);
+  } catch (e) {
+    console.warn("[getAssignmentFinalByUser] error:", e?.message || e);
+    return null;
+  }
+}
+
 
 export const getContentsBySubmissionId = async (submissionId, token) => {
   try {
@@ -160,31 +215,31 @@ export const deleteAssignmentSubmission = async (submissionId, token) => {
   }
 }
 
-export const addAssignmentSubmission = async (submission, userId, assignmentId, token) => {
-  try {
-    const payload = {
-      assignmentId,
-      studentId: userId,
-      date: formatDateForApi(),
-      status: "submit",
-      grade: 0,
-      comment: "",
-    };
-    const response = await axios.post(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/add`, payload, {
-      headers: {
-        'token': token,
-        'X-Timezone': getBrowserTimeZone(),
-      }
-    });
-    if (response.data.code !== "200") {
-      alert("Error creating assignment submission");
-      return;
-    }
-    return response.data.data;
-  } catch (error) {
-    console.error("Error creating assignment submission:", error);
+export const addAssignmentSubmission = async (submission, userId, assignmentId, token, opts = {}) => {
+  const isGroup = !!opts.isGroup;
+  const url = isGroup
+    ? `${BASE}/assignmentSubmission/addAsGroup`
+    : `${BASE}/assignmentSubmission/add`;
+
+  const payload = {
+    assignmentId,
+    studentId: userId,
+    date: formatDateForApi(),
+    status: "submit",
+    grade: 0,
+    comment: "",
+  };
+
+  const response = await axios.post(url, payload, {
+    headers: { token, 'X-Timezone': getBrowserTimeZone() }
+  });
+
+  if (response.data.code !== "200") {
+    alert("Error creating assignment submission");
+    return;
   }
-}
+  return response.data.data;
+};
 
 
 const ASSIGN_BASE = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
@@ -223,44 +278,26 @@ export async function selectAllSubmissions(query = {}, token) {
   }
 }
 
-export async function updateSubmissionGrade(payload, token) {
-  // {
-  //   id: submissionId,
-  //   assignmentId, studentId, graderId,
-  //   status: "graded",
-  //   grade: 88,
-  //   comment: "",
-  //   final: true
-  // }
-  try {
-    const res = await axios.put(
-      `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/updateGrade`,
-      payload,
-      {
-        headers: {
-          token,
-          "X-Timezone": getBrowserTimeZone(),
-        },
-      }
-    );
-    console.log("[updateGrade] payload:", payload, "status:", res.status, "data:", res.data);
-    if (res.data?.code !== "200") {
-      throw new Error(res.data?.msg || "updateGrade failed");
-    }
-    return res.data?.data ?? {};
-  } catch (err) {
-    console.error("updateSubmissionGrade error:", err);
-    throw err;
+export async function updateSubmissionGrade(payload, token, opts = {}) {
+  const isGroup = !!opts.isGroup;
+  const endpoint = isGroup ? "updateGroupGrade" : "updateGrade";
+  const res = await axios.put(
+    `${BASE}/assignmentSubmission/${endpoint}`,
+    payload,
+    { headers: { token, 'X-Timezone': getBrowserTimeZone() } }
+  );
+  console.log('[updateSubmissionGrade]', { endpoint, payload, status: res?.status, data: res?.data });
+
+  if (res?.data?.code !== "200") {
+    throw new Error(res?.data?.msg || `${endpoint} failed`);
   }
+  return res.data?.data ?? {};
 }
 
 export async function getAssignmentById(id, token) {
   const headers = { token, "X-Timezone": tz() };
-  const candidates = [
-    `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/select/${id}`,
-    `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/select?id=${id}`,
+  /*const candidates = [
     `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectById/${id}`,
-    `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/get/${id}`,
   ];
 
   for (const url of candidates) {
@@ -296,6 +333,13 @@ export async function getAssignmentById(id, token) {
     console.warn("[getAssignmentById] fallback selectAll failed:", e?.response?.status || "", e?.message || "");
   }
   return null;
+  */
+  const url = `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectById/${id}`;
+  const r = await axios.get(url, { headers });
+  console.log('[assignment/selectById]', { id, status: r?.status, data: r?.data });
+
+  if (r?.data?.code === "200") return r?.data?.data ?? null;
+  return null;
 }
 
 export async function updateAssignmentPublish(assignmentId, publish, token) {
@@ -318,21 +362,56 @@ export async function updateAssignmentPublish(assignmentId, publish, token) {
   }
 }
 
-export function ensureDownloadName(item) {
+export function fileNameFromUrl(u) {
+  if (!u) return "";
+  const s = String(u);
+  const noQuery = s.split(/[?#]/)[0];
+  const segs = noQuery.split("/");
+  const last = segs[segs.length - 1] || "";
+  try { return decodeURIComponent(last); } catch { return last; }
+}
+
+export function guessExt(mime = "", item = {}) {
+  const m = String(mime || item?.mime || "").toLowerCase();
+  if (m.includes("pdf")) return "pdf";
+  if (m.includes("jpeg") || m.includes("jpg")) return "jpg";
+  if (m.includes("png")) return "png";
+  if (m.includes("gif")) return "gif";
+  if (m.includes("mp4")) return "mp4";
+  if (m.includes("quicktime") || m.includes("mov")) return "mov";
+  if (m.includes("msword")) return "doc";
+  if (m.includes("officedocument.word")) return "docx";
+  if (m.includes("excel")) return "xls";
+  if (m.includes("officedocument.spreadsheet")) return "xlsx";
+  if (m.includes("powerpoint")) return "ppt";
+  if (m.includes("officedocument.presentation")) return "pptx";
+  if (m.includes("plain")) return "txt";
+  if (m.includes("zip")) return "zip";
+
+  const pathOrName = (item?.path || item?.url || item?.src || item?.name || "").toLowerCase();
+  if (/\.(pdf|jpg|jpeg|png|gif|mp4|mov|docx?|xlsx?|pptx?)$/.test(pathOrName)) {
+    return pathOrName.split(".").pop();
+  }
+  if (String(item?.type).toLowerCase() === "pdf") return "pdf";
+  return "";
+}
+
+export function ensureDownloadName(item = {}) {
   const base =
     item?.originalName ||
     item?.originName ||
     item?.fileName ||
     item?.filename ||
     item?.name ||
-    fileNameFromUrl(item?.url || item?.src || "") ||
+    fileNameFromUrl(item?.path || item?.url || item?.src || "") ||
     "download";
 
   if (/\.[a-z0-9]{1,8}$/i.test(base)) return base;
 
-  const ext = guessExt(item?.mime || "");
+  const ext = guessExt(item?.mime, item);
   return ext ? `${base}.${ext}` : base;
 }
+
 
 
 export function parseApiDate(input) {
@@ -444,4 +523,71 @@ export async function sendSubmissionEmail(submissionId, token) {
       throw e2;
     }
   }
+}
+
+export async function getGroupNameById(groupId, token) {
+  if (groupId == null) return null;
+  const url = `${VITE_ASSIGNMENT_API_DOMAIN}/grouping/selectById/${groupId}`;
+  const res = await axios.get(url, {
+    headers: { token, 'X-Timezone': getBrowserTimeZone() }
+  });
+  if (res?.data?.code === "200" && res?.data?.data) {
+    const d = res.data.data;
+    return d.groupName || d.title || null;
+  }
+  return null;
+}
+
+export async function getGroupingNameById(groupId, token) {
+  if (groupId == null) return null;
+  try {
+    const url = `${VITE_ASSIGNMENT_API_DOMAIN}/grouping/selectById/${groupId}`;
+    const res = await axios.get(url, {
+      headers: { token, 'X-Timezone': getBrowserTimeZone() },
+    });
+    if (res?.data?.code === "200" && res?.data?.data) {
+      const d = res.data.data;
+      return d.groupName || d.title || null;
+    }
+  } catch (e) {
+    console.warn("getGroupingNameById failed:", e?.response?.status || "", e?.message || "");
+  }
+  return null;
+}
+
+
+
+export async function getGroupIdForUser(assignmentId, studentId, token) {
+  const res = await axios.get(`${BASE}/assignmentSubmission/selectGroupFinalByUser`, {
+    params: { assignmentId, studentId },
+    headers: { token, 'X-Timezone': getBrowserTimeZone() },
+  });
+  if (res?.data?.code === "200") {
+    const d = res.data.data || {};
+    return d.groupId ?? d.group_id ?? d.group ?? null;
+  }
+  return null;
+}
+
+export async function getGroupNameByGroupingId(groupingId, token) {
+  if (!groupingId) return null;
+  const res = await axios.get(`${BASE}/grouping/selectById/${groupingId}`, {
+    headers: { token, 'X-Timezone': getBrowserTimeZone() },
+  });
+  if (res?.data?.code === "200") {
+    const d = res.data.data || {};
+    return d.groupName || d.title || null;
+  }
+  return null;
+}
+
+export async function getGroupNameForUser(assignmentId, userId, token) {
+  try {
+    const g = await selectGroupFinalByUser(assignmentId, userId, token);
+    const gid = g?.groupId ?? g?.group_id ?? (typeof g?.group === "number" ? g.group : null);
+    if (gid != null) return await getGroupingNameById(gid, token);
+  } catch (e) {
+    console.warn("getGroupNameForUser failed:", e?.message || e);
+  }
+  return null;
 }

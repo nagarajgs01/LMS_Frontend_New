@@ -7,10 +7,19 @@ import {
     updateAssignmentPublish,
     getContentsBySubmissionId,
     getAssignmentById,
+    selectGroupFinalByUser,
     ensureDownloadName,
     formatShortDateTime,
     formatLateDuration,
     parseApiDate,
+    isGroupFromMeta,
+    pickGroupId,
+    getGroupIdForUser,
+    getGroupNameByGroupingId,
+    getGroupNameForUser,
+    getGroupingNameById,
+    getGroupNameById,
+
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
@@ -109,11 +118,22 @@ async function toAnyBlobUrl(item, token) {
     return "";
 }
 
+
 const looksLikePdf = (f) => {
     const name = (f?.name || "").toLowerCase();
-    const mime = (f?.mime || "").toLowerCase();
-    return name.endsWith(".pdf") || mime.includes("application/pdf");
+    const mime = (f?.mime || f?.type || "").toLowerCase();
+    const url = (f?.url || f?.src || "").toLowerCase();
+    const path = (f?.path || "").toLowerCase();
+    return (
+        mime.includes("application/pdf") ||
+        mime === "pdf" ||
+        name.endsWith(".pdf") ||
+        url.includes(".pdf") ||
+        path.endsWith(".pdf") ||
+        String(f?.type).toLowerCase() === "pdf"
+    );
 };
+
 
 // ---------- score format ----------
 const formatScore = (v) => {
@@ -177,6 +197,43 @@ const AssignmentSubmissionDetailTeacher = () => {
 
     const [userMap, setUserMap] = useState({});
 
+
+    const [isGroup, setIsGroup] = useState(false);
+    const [groupId, setGroupId] = useState(null);
+    const [groupName, setGroupName] = useState(null);
+
+    useEffect(() => {
+        (async () => {
+            const meta = await getAssignmentById(Number(assignmentId), user?.accessToken).catch(() => null);
+            setIsGroup(isGroupFromMeta(meta));
+        })();
+    }, [assignmentId, user?.accessToken]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            if (!isGroup || !currentSub?.studentId) {
+                setGroupId(null);
+                setGroupName("");
+                return;
+            }
+            const rec = await selectGroupFinalByUser(
+                Number(assignmentId),
+                Number(currentSub.studentId),
+                user?.accessToken
+            ).catch(() => null);
+            const gid = rec?.groupId ?? rec?.group_id ?? rec?.group ?? null;
+            setGroupId(gid);
+            if (gid != null) {
+                const name = await getGroupNameById(gid, user?.accessToken);
+                if (!cancelled) setGroupName(name || "");
+            } else {
+                setGroupName("");
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [isGroup, currentSub?.studentId, assignmentId, user?.accessToken]);
+
     useEffect(() => {
         let cancelled = false;
         (async () => {
@@ -205,6 +262,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                     meta?.fullMark != null ? Number(meta.fullMark) :
                         meta?.highestGrade != null ? Number(meta.highestGrade) : null;
                 setFullMark(Number.isFinite(fm) ? fm : null);
+                setIsGroup(isGroupFromMeta(meta));
             } catch {
                 if (!cancelled) setFullMark(null);
             }
@@ -285,6 +343,28 @@ const AssignmentSubmissionDetailTeacher = () => {
         return () => { alive = false; };
     }, [selected, user?.accessToken]);
 
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            if (!isGroup) { setGroupId(null); return; }
+            const gidLocal = pickGroupId(currentSub);
+            if (gidLocal != null) { setGroupId(gidLocal); return; }
+            if (!currentSub?.studentId) { setGroupId(null); return; }
+            try {
+                const rec = await selectGroupFinalByUser(
+                    Number(assignmentId),
+                    Number(currentSub.studentId),
+                    user?.accessToken
+                );
+                if (!cancelled) setGroupId(pickGroupId(rec));
+            } catch {
+                if (!cancelled) setGroupId(null);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [isGroup, currentSub, assignmentId, user?.accessToken]);
+
+
     const openGradeModal = () => {
         setGradeInput(savedGrade != null ? String(savedGrade) : "");
         setShowGradeModal(true);
@@ -294,7 +374,6 @@ const AssignmentSubmissionDetailTeacher = () => {
         const g = Number(gradeInput);
         if (!Number.isFinite(g)) { alert("Please input a valid grade."); return; }
         if (!currentSub?.id || !currentSub?.studentId) { alert("No student selected."); return; }
-
         try {
             await updateSubmissionGrade({
                 id: Number(currentSub.id),
@@ -305,7 +384,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                 grade: g,
                 comment: "",
                 final: true,
-            }, user?.accessToken);
+            }, user?.accessToken, { isGroup }); // <—
             setSavedGrade(g);
             setShowGradeModal(false);
             setSubs(prev => {
@@ -404,10 +483,20 @@ const AssignmentSubmissionDetailTeacher = () => {
                     <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
 
                     <div className="text-sm text-gray-700 space-y-4 mt-4">
-                        <div>
-                            <div className="font-medium">Student</div>
-                            <div>{currentStudentLabel}</div>
+                        <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
+                            <div>
+                                <div className="font-medium">Student</div>
+                                <div>{currentStudentLabel}</div>
+                            </div>
+
+                            {isGroup && (
+                                <div>
+                                    <div className="font-medium">Group Name</div>
+                                    <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
+                                </div>
+                            )}
                         </div>
+
 
                         <div>
                             <div className="flex items-center justify-between">

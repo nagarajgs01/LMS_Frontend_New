@@ -310,6 +310,13 @@ const CourseDetailsPage = () => {
 
                 {/* Publish Button */}
                 <div className="flex items-center gap-3">
+
+                    <button
+                        className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
+                        onClick={() => navigate(`/roster/${courseId}`)}
+                    >
+                        <span className="font-[550] text-white">Manage group</span>
+                    </button>
                     {user.level !== "STUDENT" && (
                     <button
                         // disabled={true}

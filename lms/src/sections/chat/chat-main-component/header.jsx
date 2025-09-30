@@ -4,7 +4,7 @@ const ChatHeader = ({params, onAddNew, setShowHistory}) => {
             {/* Left: Icon + Title */}
             <div className="flex items-center space-x-2 text-[#3B5CCC] font-medium text-base">
                 <img src="/icons/chat/ai-icon.png" alt="AI" className="w-4 h-4" />
-                <span>Ai Course</span>
+                <span>Ai Chat</span>
             </div>
 
             {/* Right: Buttons + Search */}

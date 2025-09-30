@@ -114,7 +114,8 @@ const formatToDateTimeString = (input) => {
                 due,
                 start,
                 title,
-                userId
+                userId,
+                group: Boolean(assignment?.isGroup),
             };
 
             const response = await axios.put(
@@ -151,7 +152,9 @@ const formatToDateTimeString = (input) => {
                   groupSize: 1,
                   start,
                   title,
-                  userId
+                  userId,
+                  group: Boolean(assignment?.isGroup),
+                  //is_group: Boolean(assignment?.isGroup),
               };
 
               const response = await axios.post(
