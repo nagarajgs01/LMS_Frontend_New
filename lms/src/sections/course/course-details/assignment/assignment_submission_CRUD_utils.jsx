@@ -48,6 +48,8 @@ export async function selectFinalByUser(assignmentId, studentId, token) {
       headers: { token, 'X-Timezone': getBrowserTimeZone() }
     }
   );
+  console.log('[selectFinalByUser]', { assignmentId, studentId, status: res?.status, data: res?.data });
+
   return res?.data?.code === "200" ? (res.data.data || null) : null;
 }
 
@@ -59,20 +61,19 @@ export async function selectGroupFinalByUser(assignmentId, studentId, token) {
       headers: { token, 'X-Timezone': getBrowserTimeZone() }
     }
   );
+  console.log('[selectGroupFinalByUser]', { assignmentId, studentId, status: res?.status, data: res?.data });
+
   return res?.data?.code === "200" ? (res.data.data || null) : null;
 }
 
 export async function getAssignmentFinalByUser(assignmentId, studentId, token, isGroup) {
   try {
-    if (isGroup === true) {
-      const g = await selectGroupFinalByUser(assignmentId, studentId, token);
-      if (g) return g;
-      return await selectFinalByUser(assignmentId, studentId, token);
-    }
-    const g = await selectGroupFinalByUser(assignmentId, studentId, token);
-    if (g) return g;
-    return await selectFinalByUser(assignmentId, studentId, token);
-  } catch {
+
+    return isGroup
+      ? await selectGroupFinalByUser(assignmentId, studentId, token)
+      : await selectFinalByUser(assignmentId, studentId, token);
+  } catch (e) {
+    console.warn("[getAssignmentFinalByUser] error:", e?.message || e);
     return null;
   }
 }
@@ -285,6 +286,8 @@ export async function updateSubmissionGrade(payload, token, opts = {}) {
     payload,
     { headers: { token, 'X-Timezone': getBrowserTimeZone() } }
   );
+  console.log('[updateSubmissionGrade]', { endpoint, payload, status: res?.status, data: res?.data });
+
   if (res?.data?.code !== "200") {
     throw new Error(res?.data?.msg || `${endpoint} failed`);
   }
@@ -293,7 +296,7 @@ export async function updateSubmissionGrade(payload, token, opts = {}) {
 
 export async function getAssignmentById(id, token) {
   const headers = { token, "X-Timezone": tz() };
-  const candidates = [
+  /*const candidates = [
     `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectById/${id}`,
   ];
 
@@ -330,6 +333,13 @@ export async function getAssignmentById(id, token) {
     console.warn("[getAssignmentById] fallback selectAll failed:", e?.response?.status || "", e?.message || "");
   }
   return null;
+  */
+  const url = `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectById/${id}`;
+  const r = await axios.get(url, { headers });
+  console.log('[assignment/selectById]', { id, status: r?.status, data: r?.data });
+
+  if (r?.data?.code === "200") return r?.data?.data ?? null;
+  return null;
 }
 
 export async function updateAssignmentPublish(assignmentId, publish, token) {
@@ -352,21 +362,56 @@ export async function updateAssignmentPublish(assignmentId, publish, token) {
   }
 }
 
-export function ensureDownloadName(item) {
+export function fileNameFromUrl(u) {
+  if (!u) return "";
+  const s = String(u);
+  const noQuery = s.split(/[?#]/)[0];
+  const segs = noQuery.split("/");
+  const last = segs[segs.length - 1] || "";
+  try { return decodeURIComponent(last); } catch { return last; }
+}
+
+export function guessExt(mime = "", item = {}) {
+  const m = String(mime || item?.mime || "").toLowerCase();
+  if (m.includes("pdf")) return "pdf";
+  if (m.includes("jpeg") || m.includes("jpg")) return "jpg";
+  if (m.includes("png")) return "png";
+  if (m.includes("gif")) return "gif";
+  if (m.includes("mp4")) return "mp4";
+  if (m.includes("quicktime") || m.includes("mov")) return "mov";
+  if (m.includes("msword")) return "doc";
+  if (m.includes("officedocument.word")) return "docx";
+  if (m.includes("excel")) return "xls";
+  if (m.includes("officedocument.spreadsheet")) return "xlsx";
+  if (m.includes("powerpoint")) return "ppt";
+  if (m.includes("officedocument.presentation")) return "pptx";
+  if (m.includes("plain")) return "txt";
+  if (m.includes("zip")) return "zip";
+
+  const pathOrName = (item?.path || item?.url || item?.src || item?.name || "").toLowerCase();
+  if (/\.(pdf|jpg|jpeg|png|gif|mp4|mov|docx?|xlsx?|pptx?)$/.test(pathOrName)) {
+    return pathOrName.split(".").pop();
+  }
+  if (String(item?.type).toLowerCase() === "pdf") return "pdf";
+  return "";
+}
+
+export function ensureDownloadName(item = {}) {
   const base =
     item?.originalName ||
     item?.originName ||
     item?.fileName ||
     item?.filename ||
     item?.name ||
-    fileNameFromUrl(item?.url || item?.src || "") ||
+    fileNameFromUrl(item?.path || item?.url || item?.src || "") ||
     "download";
 
   if (/\.[a-z0-9]{1,8}$/i.test(base)) return base;
 
-  const ext = guessExt(item?.mime || "");
+  const ext = guessExt(item?.mime, item);
   return ext ? `${base}.${ext}` : base;
 }
+
 
 
 export function parseApiDate(input) {
@@ -480,6 +525,18 @@ export async function sendSubmissionEmail(submissionId, token) {
   }
 }
 
+export async function getGroupNameById(groupId, token) {
+  if (groupId == null) return null;
+  const url = `${VITE_ASSIGNMENT_API_DOMAIN}/grouping/selectById/${groupId}`;
+  const res = await axios.get(url, {
+    headers: { token, 'X-Timezone': getBrowserTimeZone() }
+  });
+  if (res?.data?.code === "200" && res?.data?.data) {
+    const d = res.data.data;
+    return d.groupName || d.title || null;
+  }
+  return null;
+}
 
 export async function getGroupingNameById(groupId, token) {
   if (groupId == null) return null;
