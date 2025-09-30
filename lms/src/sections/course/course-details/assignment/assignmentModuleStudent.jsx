@@ -76,10 +76,8 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
             //}
             //}
 
-            let meta;
-            try { meta = await getAssignmentById(Number(initialDetails.id), user.accessToken); } catch { }
-            const groupFlag =
-                typeof isGroup === "boolean" ? isGroup : isGroupFromMeta(meta);
+            const meta = await getAssignmentById(Number(initialDetails.id), user.accessToken).catch(() => null);
+            const groupFlag = isGroupFromMeta(meta);
 
 
             const newSubmission = await addAssignmentSubmission(
@@ -118,7 +116,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                     ? "Upload succeeded. Confirmation email sent."
                     : "Upload succeeded, but sending email failed.");
 
-                onSave?.(updatedDetails);
+                onSave?.(updatedDetails, { submissionId: newId });
                 onClose?.();
             } else if (result.ok > 0) {
                 alert(`Upload partially failed: ${result.ok}/${result.total} succeeded, ${result.fail} failed.`);

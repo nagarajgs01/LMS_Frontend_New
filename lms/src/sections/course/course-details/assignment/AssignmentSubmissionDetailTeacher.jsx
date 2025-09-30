@@ -18,6 +18,7 @@ import {
     getGroupNameByGroupingId,
     getGroupNameForUser,
     getGroupingNameById,
+    getGroupNameById,
 
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
@@ -117,11 +118,22 @@ async function toAnyBlobUrl(item, token) {
     return "";
 }
 
+
 const looksLikePdf = (f) => {
     const name = (f?.name || "").toLowerCase();
-    const mime = (f?.mime || "").toLowerCase();
-    return name.endsWith(".pdf") || mime.includes("application/pdf");
+    const mime = (f?.mime || f?.type || "").toLowerCase();
+    const url = (f?.url || f?.src || "").toLowerCase();
+    const path = (f?.path || "").toLowerCase();
+    return (
+        mime.includes("application/pdf") ||
+        mime === "pdf" ||
+        name.endsWith(".pdf") ||
+        url.includes(".pdf") ||
+        path.endsWith(".pdf") ||
+        String(f?.type).toLowerCase() === "pdf"
+    );
 };
+
 
 // ---------- score format ----------
 const formatScore = (v) => {
@@ -197,25 +209,30 @@ const AssignmentSubmissionDetailTeacher = () => {
         })();
     }, [assignmentId, user?.accessToken]);
 
-
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            if (!isGroup || !currentSub?.studentId) { setGroupId(null); setGroupName(null); return; }
-            const gid = await getGroupIdForUser(Number(assignmentId), Number(currentSub.studentId), user?.accessToken).catch(() => null);
-            if (cancelled) return;
+            if (!isGroup || !currentSub?.studentId) {
+                setGroupId(null);
+                setGroupName("");
+                return;
+            }
+            const rec = await selectGroupFinalByUser(
+                Number(assignmentId),
+                Number(currentSub.studentId),
+                user?.accessToken
+            ).catch(() => null);
+            const gid = rec?.groupId ?? rec?.group_id ?? rec?.group ?? null;
             setGroupId(gid);
             if (gid != null) {
-                const name = await getGroupNameByGroupingId(gid, user?.accessToken).catch(() => null);
-                if (!cancelled) setGroupName(name);
+                const name = await getGroupNameById(gid, user?.accessToken);
+                if (!cancelled) setGroupName(name || "");
             } else {
-                setGroupName(null);
+                setGroupName("");
             }
         })();
         return () => { cancelled = true; };
     }, [isGroup, currentSub?.studentId, assignmentId, user?.accessToken]);
-
-
 
     useEffect(() => {
         let cancelled = false;
@@ -466,7 +483,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                     <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
 
                     <div className="text-sm text-gray-700 space-y-4 mt-4">
-                        <div className={`grid ${isGroup && groupId != null ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
+                        <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
                             <div>
                                 <div className="font-medium">Student</div>
                                 <div>{currentStudentLabel}</div>

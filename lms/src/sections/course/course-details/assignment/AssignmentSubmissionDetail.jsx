@@ -19,11 +19,19 @@ import {
     getGroupNameByGroupingId,
     getGroupNameForUser,
     getGroupingNameById,
+    getGroupNameById,
 
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 
 
+
+const pickSubmissionId = (o) =>
+    o?.id ??
+    o?.submissionId ??
+    o?.submission_id ??
+    o?.assignmentSubmissionId ??
+    null;
 
 //keep 99.99 as grade, but display 100.00 as 100
 const fmtScore = (n) => {
@@ -31,6 +39,17 @@ const fmtScore = (n) => {
     if (!Number.isFinite(num)) return "-";
     return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(num);
 };
+
+function isLikelyFileRef(s = "") {
+    if (typeof s !== "string") return false;
+    const t = s.trim();
+    if (!t || t.startsWith("<")) return false;
+    if (t.startsWith("data:") || t.startsWith("blob:")) return true;
+    if (/^https?:\/\//i.test(t)) return true;
+    if (t.startsWith("/") || t.startsWith("./") || t.startsWith("../")) return true;
+    if (/^[\w-]+\/[\w./-]+$/.test(t)) return true;
+    return false;
+}
 
 function pdfBlobFromBytes(bytes) {
     return new Blob([bytes], { type: "application/pdf" });
@@ -51,42 +70,43 @@ async function toPdfBlobUrl(item, token) {
 
     if (c instanceof Blob || c instanceof File) {
         const buf = await c.arrayBuffer();
-        return URL.createObjectURL(pdfBlobFromBytes(buf));
+        return URL.createObjectURL(new Blob([buf], { type: "application/pdf" }));
     }
     if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
         const buf = c instanceof ArrayBuffer ? c : c.buffer;
-        return URL.createObjectURL(pdfBlobFromBytes(buf));
+        return URL.createObjectURL(new Blob([buf], { type: "application/pdf" }));
     }
-    if (typeof c === "string" && c.startsWith("data:")) {
-        const base64 = c.split(",")[1] || "";
-        try {
-            const bin = atob(base64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            return URL.createObjectURL(pdfBlobFromBytes(bytes));
-        } catch {
-            return "";
+    if (typeof c === "string") {
+        const s = c.trim();
+        if (!s) return "";
+
+        if (s.startsWith("data:")) {
+            const base64 = s.split(",")[1] || "";
+            try {
+                const bin = atob(base64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+            } catch { return ""; }
         }
-    }
-    if (typeof c === "string" && /^https?:\/\//i.test(c)) {
+        if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
+            // 原始 PDF 文本/BASE64
+            const bytes = s.startsWith("%PDF-")
+                ? new Uint8Array([...s].map(ch => ch.charCodeAt(0) & 0xff))
+                : Uint8Array.from(atob(s), c => c.charCodeAt(0));
+            return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        }
+
+        // 👇 关键：把相对/绝对 URL 都当成可抓取的资源
+        if (!isLikelyFileRef(s)) return "";
         try {
-            const res = await fetch(c, { headers: buildAuthHeaders(token) });
+            const res = await fetch(s, { headers: buildAuthHeaders(token) });
             const blob = await res.blob();
-            return URL.createObjectURL(new Blob([await blob.arrayBuffer()], { type: "application/pdf" }));
+            const buf = await blob.arrayBuffer();
+            return URL.createObjectURL(new Blob([buf], { type: "application/pdf" }));
         } catch {
             return "";
         }
-    }
-    if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
-        const bin = atob(c.trim());
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return URL.createObjectURL(pdfBlobFromBytes(bytes));
-    }
-    if (typeof c === "string" && c.startsWith("%PDF-")) {
-        const bytes = new Uint8Array(c.length);
-        for (let i = 0; i < c.length; i++) bytes[i] = c.charCodeAt(i) & 0xff;
-        return URL.createObjectURL(pdfBlobFromBytes(bytes));
     }
     return "";
 }
@@ -103,38 +123,50 @@ async function toAnyBlobUrl(item, token) {
         const buf = c instanceof ArrayBuffer ? c : c.buffer;
         return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
     }
-    if (typeof c === "string" && c.startsWith("data:")) {
-        const base64 = c.split(",")[1] || "";
-        const mime = mimeFromDataUrl(c);
-        try {
-            const bin = atob(base64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            return URL.createObjectURL(new Blob([bytes], { type: mime }));
-        } catch {
-            return "";
+    if (typeof c === "string") {
+        const s = c.trim();
+        if (!s) return "";
+
+        if (s.startsWith("data:")) {
+            const base64 = s.split(",")[1] || "";
+            const mime = mimeFromDataUrl(s);
+            try {
+                const bin = atob(base64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return URL.createObjectURL(new Blob([bytes], { type: mime }));
+            } catch { return ""; }
         }
-    }
-    if (typeof c === "string" && /^https?:\/\//i.test(c)) {
+        if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
+            return toPdfBlobUrl({ content: s }, token);
+        }
+
+        // 👇 同样支持相对 URL
+        if (!isLikelyFileRef(s)) return "";
         try {
-            const res = await fetch(c, { headers: buildAuthHeaders(token) });
+            const res = await fetch(s, { headers: buildAuthHeaders(token) });
             const blob = await res.blob();
             return URL.createObjectURL(blob);
         } catch {
-            return c;
+            // 退而求其次：把原字符串当直链
+            return s;
         }
-    }
-    if (typeof c === "string" && (c.startsWith("%PDF-") || c.trim().startsWith("JVBERi0"))) {
-        return toPdfBlobUrl({ content: c }, token);
     }
     return "";
 }
 
-
-const looksLikePdf = (f) => {
-    const name = (f?.name || "").toLowerCase();
-    const mime = (f?.mime || "").toLowerCase();
-    return name.endsWith(".pdf") || mime.includes("application/pdf");
+const looksLikePdf = (f = {}) => {
+    const name = (f.name || "").toLowerCase();
+    const mt = (f.mime || f.type || "").toLowerCase();
+    const s = String(
+        f.url || f.src || f.path || (typeof f.content === "string" ? f.content : "")
+    ).toLowerCase();
+    return (
+        mt.includes("application/pdf") || mt === "pdf" ||
+        name.endsWith(".pdf") || s.endsWith(".pdf") ||
+        s.startsWith("%pdf-") || s.startsWith("jvberi0") ||
+        s.startsWith("data:application/pdf")
+    );
 };
 
 function toBool(v) {
@@ -157,64 +189,183 @@ const AssignmentSubmissionDetail = () => {
 
     const [autoFiles, setAutoFiles] = useState([]);
 
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    function mapToFileItems(blocks = []) {
+        return (blocks || [])
+            .filter(b => {
+                const t = String(b?.type || "").toLowerCase();
+                if (t === "text") return false;
+                if (t === "file" || t === "pdf") return true;
+                const s = b?.url || b?.src || b?.path || b?.content || "";
+                return isLikelyFileRef(String(s));
+            })
+            .map((b, i) => ({
+                id: b.id ?? `f${i}`,
+                name: ensureDownloadName({
+                    name: b.name,
+                    mime: b.mime,
+                    url: b.url || b.src,
+                    path: b.path,
+                    originalName: b.originalName || b.originName || b.fileName || b.filename,
+                }),
+                content: b.content ?? b.blob ?? b.url ?? b.src ?? b.path ?? null,
+                mime: b.mime || (String(b.type).toLowerCase() === 'pdf' ? 'application/pdf' : ''),
+                type: b.type || 'file',
+                url: b.url || b.src || null,
+                path: b.path || null,
+            }));
+    }
+
+
+    /*
+        useEffect(() => {
+            if (incoming.length || !user?.id) return;
+            (async () => {
+                try {
+                    const list = await getAssignmentSubmission(Number(assignmentId), user.id, user.accessToken);
+                    const latest =
+                        (Array.isArray(list) ? [...list] : [])
+                            .sort(
+                                (a, b) =>
+                                    new Date(a.updatedAt || a.createdAt || 0) -
+                                    new Date(b.updatedAt || b.createdAt || 0)
+                            )
+                            .pop() || null;
+                    if (!latest?.id) {
+                        setAutoFiles([]);
+                        return;
+                    }
+                    const raw = await getContentsBySubmissionId(latest.id, user.accessToken);
+                    const normalized = await normalizeCourseContentItems(raw, user.accessToken);
+                    const filesToPreview = (normalized || [])
+                        .filter((b) => (b?.type || "").toLowerCase() === "file")
+                        .map((b, i) => ({
+                            id: b.id ?? `f${i}`,
+                            name: ensureDownloadName({
+                                name: b.name,
+                                mime: b.mime,
+                                url: b.url || b.src,
+                                originalName: b.originalName || b.originName || b.fileName || b.filename,
+                            }),
+    
+                            content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
+                            mime: b.mime || "",
+                            type: "file",
+                        }));
+                    setAutoFiles(filesToPreview);
+                } catch (e) {
+                    console.warn("auto load latest submission failed:", e);
+                    setAutoFiles([]);
+                }
+            })();
+        }, [incoming.length, assignmentId, user?.id, user?.accessToken, refreshKey]);
+    */
+
+
+    /*
+     useEffect(() => {
+         let cancelled = false;
+         (async () => {
+             try {
+                 if (!user?.id || !assignmentId) return;
+                 const meta = await getAssignmentById(Number(assignmentId), user?.accessToken).catch(() => null);
+                 const groupFlag = isGroupFromMeta(meta);
+                 const finalRec = await getAssignmentFinalByUser(
+                     Number(assignmentId),
+                     Number(user.id),
+                     user?.accessToken,
+                     groupFlag
+                 ).catch(() => null);
+                 //const subId = finalRec?.id;
+                 const subId = pickSubmissionId(finalRec);
+                 console.log('[load-latest-files]', { groupFlag, finalRec });
+                 //if (!subId) { if (!cancelled) setAutoFiles([]); return; }
+                 if (!subId) return;
+                 const raw = await getContentsBySubmissionId(subId, user?.accessToken);
+                 const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
+                 const filesToPreview = mapToFileItems(normalized);
+                 if (!cancelled) setAutoFiles(filesToPreview);
+             } catch (e) {
+                 console.warn('reload files failed:', e);
+                 //if (!cancelled) setAutoFiles([]);
+             }
+         })();
+         return () => { cancelled = true; };
+     }, [assignmentId, user?.id, user?.accessToken, refreshKey]);
+     */
 
 
 
     useEffect(() => {
-        if (incoming.length || !user?.id) return;
-        (async () => {
-            try {
-                const list = await getAssignmentSubmission(Number(assignmentId), user.id, user.accessToken);
-                const latest =
-                    (Array.isArray(list) ? [...list] : [])
-                        .sort(
-                            (a, b) =>
-                                new Date(a.updatedAt || a.createdAt || 0) -
-                                new Date(b.updatedAt || b.createdAt || 0)
-                        )
-                        .pop() || null;
-                if (!latest?.id) {
-                    setAutoFiles([]);
-                    return;
-                }
-                const raw = await getContentsBySubmissionId(latest.id, user.accessToken);
-                const normalized = await normalizeCourseContentItems(raw, user.accessToken);
-                const filesToPreview = (normalized || [])
-                    .filter((b) => (b?.type || "").toLowerCase() === "file")
-                    .map((b, i) => ({
-                        id: b.id ?? `f${i}`,
-                        name: ensureDownloadName({
-                            name: b.name,
-                            mime: b.mime,
-                            url: b.url || b.src,
-                            originalName: b.originalName || b.originName || b.fileName || b.filename,
-                        }),
+        let cancelled = false;
 
-                        content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
-                        mime: b.mime || "",
-                        type: "file",
-                    }));
-                setAutoFiles(filesToPreview);
+        async function loadFiles() {
+            if (!user?.id || !assignmentId) return;
+
+            try {
+                const meta = await getAssignmentById(Number(assignmentId), user?.accessToken).catch(() => null);
+                const isGroup = isGroupFromMeta(meta);
+                const finalRec = await getAssignmentFinalByUser(
+                    Number(assignmentId),
+                    Number(user.id),
+                    user?.accessToken,
+                    isGroup
+                ).catch(() => null);
+
+                const subId = pickSubmissionId(finalRec);
+                if (subId) {
+                    const raw = await getContentsBySubmissionId(subId, user?.accessToken);
+                    const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
+
+                    const filesToPreview = (normalized || [])
+                        .filter(b => ['file', 'pdf'].includes(String(b?.type || '').toLowerCase()) || b?.url || b?.src || b?.path || b?.blob || b?.content)
+                        .map((b, i) => ({
+                            id: b.id ?? `f${i}`,
+                            name: ensureDownloadName({
+                                name: b.name,
+                                mime: b.mime,
+                                url: b.url || b.src,
+                                path: b.path,
+                                originalName: b.originalName || b.originName || b.fileName || b.filename,
+                            }),
+                            content: b.content ?? b.blob ?? b.url ?? b.src ?? b.path ?? null,
+                            mime: b.mime || (String(b.type).toLowerCase() === 'pdf' ? 'application/pdf' : ''),
+                            type: b.type || 'file',
+                            url: b.url || b.src || null,
+                            path: b.path || null,
+                        }));
+
+                    if (!cancelled && filesToPreview.length) {
+                        setAutoFiles(filesToPreview);
+                        return;
+                    }
+                }
             } catch (e) {
-                console.warn("auto load latest submission failed:", e);
-                setAutoFiles([]);
+                console.warn("[files] final-by-user path failed:", e);
             }
-        })();
-    }, [incoming.length, assignmentId, user?.id, user?.accessToken]);
+
+
+        }
+
+        loadFiles();
+        return () => { cancelled = true; };
+    }, [assignmentId, user?.id, user?.accessToken, refreshKey, incoming.length]);
+
+
+
 
     const files = useMemo(() => {
-        const src = incoming.length ? incoming : autoFiles;
-        return (src || []).map((b, i) => ({
+        const base = autoFiles.length ? autoFiles : mapToFileItems(incoming);
+        return base.map((b, i) => ({
+            ...b,
             id: b.id ?? `f${i}`,
             name: ensureDownloadName({
-                name: b.name,
-                mime: b.mime,
-                url: b.url || b.src,
-                originalName: b.originalName || b.originName || b.fileName || b.filename,
+                name: b.name, mime: b.mime, url: b.url || b.src, path: b.path,
+                originalName: b.originalName || b.originName || b.fileName || b.filename
             }),
-
-            content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
-            mime: b.mime || "",
+            content: b.content ?? b.blob ?? b.url ?? b.src ?? b.path ?? null,
+            mime: b.mime || (String(b.type).toLowerCase() === "pdf" ? "application/pdf" : ""),
             type: b.type || "file",
         }));
     }, [incoming, autoFiles]);
@@ -237,7 +388,16 @@ const AssignmentSubmissionDetail = () => {
     const [isGroup, setIsGroup] = useState(false);
     const [showGroup, setShowGroup] = useState(false);
     const [groupId, setGroupId] = useState(null);
-    const [groupName, setGroupName] = useState(null);
+    const [groupName, setGroupName] = useState("");
+
+    useEffect(() => {
+        const pdfIndex = files.findIndex(f => looksLikePdf(f));
+        setSelIdx(pdfIndex >= 0 ? pdfIndex : 0);
+        setMenuOpen(false);
+        setPreviewUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
+        setDownloadUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
+    }, [files, refreshKey]);
+
 
     useEffect(() => {
         let cancelled = false;
@@ -265,7 +425,7 @@ const AssignmentSubmissionDetail = () => {
             }
         })();
         return () => { cancelled = true; };
-    }, [assignmentId, user?.id, user?.accessToken]);
+    }, [assignmentId, user?.id, user?.accessToken, refreshKey]);
 
 
     useEffect(() => {
@@ -278,6 +438,7 @@ const AssignmentSubmissionDetail = () => {
         return () => { cancelled = true; };
     }, [isGroup, groupId, user?.accessToken]);
 
+    /*
     useEffect(() => {
         if (!user?.id || !assignmentId) return;
         let cancelled = false;
@@ -338,6 +499,58 @@ const AssignmentSubmissionDetail = () => {
 
         return () => { cancelled = true; };
     }, [assignmentId, user?.id, user?.accessToken, groupId]);
+*/
+
+
+    useEffect(() => {
+        if (!user?.id || !assignmentId) return;
+        let cancelled = false;
+        (async () => {
+            try {
+                const meta = await getAssignmentById(Number(assignmentId), user.accessToken);
+                const published = toBool(meta?.gradePublish);
+                const groupFlag = isGroupFromMeta(meta);
+                setIsGroup(groupFlag);
+                setGradePublished(published);
+                const fm = Number(meta?.fullMark);
+                const hg = Number(meta?.highestGrade);
+                setMaxGrade(Number.isFinite(fm) ? fm : (Number.isFinite(hg) ? hg : null));
+                const finalRec = await getAssignmentFinalByUser(
+                    Number(assignmentId),
+                    Number(user.id),
+                    user.accessToken,
+                    groupFlag
+                );
+                if (finalRec && !cancelled) {
+                    setIsGraded(finalRec.status === "graded");
+                    setMyGrade(typeof finalRec.grade === "number" ? finalRec.grade : null);
+                    setLastSubmitAt(finalRec.date || finalRec.updatedAt || finalRec.createdAt || null);
+                    setLastLateInfo({ late: !!finalRec.late, lateTime: finalRec.lateTime || null });
+                }
+                if (groupFlag) {
+                    const gid = pickGroupId(finalRec);
+                    setGroupId(gid ?? null);
+                    if (gid != null) {
+                        const name = await getGroupNameById(gid, user.accessToken);
+                        if (!cancelled) setGroupName(name || "");
+                    } else {
+                        setGroupName("");
+                    }
+                } else {
+                    setGroupId(null);
+                    setGroupName("");
+                }
+            } catch (e) {
+                if (!cancelled) {
+                    setIsGroup(false);
+                    setGradePublished(false);
+                    setGroupId(null);
+                    setGroupName("");
+                }
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [assignmentId, user?.id, user?.accessToken, refreshKey]);
 
 
     useEffect(() => {
@@ -403,11 +616,17 @@ const AssignmentSubmissionDetail = () => {
         })();
     }, [assignmentId, user]);
 
+    useEffect(() => {
+        console.log('[preview:selected]', selected);
+    }, [selected]);
+
+
 
     const openSubmitModal = () => setShowStudentModal(true);
     const closeSubmitModal = () => setShowStudentModal(false);
     const handleStudentSaved = () => {
         setHasSubmitted(true);
+        setRefreshKey(k => k + 1);
         closeSubmitModal();
     };
 
@@ -467,16 +686,22 @@ const AssignmentSubmissionDetail = () => {
                     </div>
 
                     {selected ? (
-                        looksLikePdf(selected) && previewUrl ? (
-                            <object
-                                data={previewUrl}
-                                type="application/pdf"
-                                className="w-full h-[640px] rounded bg-white"
-                            >
-                                <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
-                                    PDF preview not supported.
+                        looksLikePdf(selected) ? (
+                            previewUrl ? (
+                                <object
+                                    data={previewUrl}
+                                    type="application/pdf"
+                                    className="w-full h-[640px] rounded bg-white"
+                                >
+                                    <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
+                                        PDF preview not supported.
+                                    </div>
+                                </object>
+                            ) : (
+                                <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm">
+                                    Loading preview…
                                 </div>
-                            </object>
+                            )
                         ) : (
                             <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm text-center px-4">
                                 Only PDF review is supported.
@@ -487,6 +712,7 @@ const AssignmentSubmissionDetail = () => {
                             No file selected
                         </div>
                     )}
+
                     {selected && downloadUrl && (
                         <div className="mt-2 flex items-center gap-4 text-sm">
                             <a
@@ -520,11 +746,10 @@ const AssignmentSubmissionDetail = () => {
                     </div>
 
                     <div className="text-sm text-gray-700 space-y-4 mt-4">
-                        <div className={`grid ${showGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
-                            <div>
-                                <div className="font-medium">Student</div>
-                                <div>{user?.name || "Student"}</div>
-                            </div>
+                        <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>                            <div>
+                            <div className="font-medium">Student</div>
+                            <div>{user?.name || "Student"}</div>
+                        </div>
 
                             {isGroup && (
                                 <div>
