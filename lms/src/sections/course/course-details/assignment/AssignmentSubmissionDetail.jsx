@@ -33,6 +33,17 @@ const pickSubmissionId = (o) =>
     o?.assignmentSubmissionId ??
     null;
 
+
+function hasRealFilePayload(b) {
+    const c = b?.content ?? b?.blob;
+    if (c instanceof Blob || c instanceof File) return true;
+    if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) return true;
+    const s = b?.url || b?.src || b?.path || (typeof c === "string" ? c : "");
+    return isLikelyFileRef(String(s));
+}
+
+
+
 //keep 99.99 as grade, but display 100.00 as 100
 const fmtScore = (n) => {
     const num = Number(n);
@@ -47,7 +58,8 @@ function isLikelyFileRef(s = "") {
     if (t.startsWith("data:") || t.startsWith("blob:")) return true;
     if (/^https?:\/\//i.test(t)) return true;
     if (t.startsWith("/") || t.startsWith("./") || t.startsWith("../")) return true;
-    if (/^[\w-]+\/[\w./-]+$/.test(t)) return true;
+    if (t.includes("/")) return true;
+    if (/\.[a-z0-9]{1,8}(?:[?#].*)?$/i.test(t)) return true;
     return false;
 }
 
@@ -156,16 +168,14 @@ async function toAnyBlobUrl(item, token) {
 }
 
 const looksLikePdf = (f = {}) => {
-    const name = (f.name || "").toLowerCase();
-    const mt = (f.mime || f.type || "").toLowerCase();
-    const s = String(
-        f.url || f.src || f.path || (typeof f.content === "string" ? f.content : "")
-    ).toLowerCase();
+    const name = String(f.name || "");
+    const mt = String(f.mime || f.type || "").toLowerCase();
+    const s = String(f.url || f.src || f.path || (typeof f.content === "string" ? f.content : ""));
     return (
         mt.includes("application/pdf") || mt === "pdf" ||
-        name.endsWith(".pdf") || s.endsWith(".pdf") ||
-        s.startsWith("%pdf-") || s.startsWith("jvberi0") ||
-        s.startsWith("data:application/pdf")
+        /\.pdf(?:[?#].*)?$/i.test(name) || /\.pdf(?:[?#].*)?$/i.test(s) ||
+        s.startsWith("%PDF-") || s.startsWith("JVBERi0") ||
+        /^data:application\/pdf/i.test(s)
     );
 };
 
@@ -193,28 +203,30 @@ const AssignmentSubmissionDetail = () => {
 
     function mapToFileItems(blocks = []) {
         return (blocks || [])
-            .filter(b => {
-                const t = String(b?.type || "").toLowerCase();
-                if (t === "text") return false;
-                if (t === "file" || t === "pdf") return true;
-                const s = b?.url || b?.src || b?.path || b?.content || "";
-                return isLikelyFileRef(String(s));
-            })
-            .map((b, i) => ({
-                id: b.id ?? `f${i}`,
-                name: ensureDownloadName({
+            .filter(hasRealFilePayload)
+            .map((b, i) => {
+                const suggested = ensureDownloadName({
                     name: b.name,
                     mime: b.mime,
                     url: b.url || b.src,
                     path: b.path,
                     originalName: b.originalName || b.originName || b.fileName || b.filename,
-                }),
-                content: b.content ?? b.blob ?? b.url ?? b.src ?? b.path ?? null,
-                mime: b.mime || (String(b.type).toLowerCase() === 'pdf' ? 'application/pdf' : ''),
-                type: b.type || 'file',
-                url: b.url || b.src || null,
-                path: b.path || null,
-            }));
+                });
+                const safeName =
+                    (suggested && suggested.toLowerCase() !== "download")
+                        ? suggested
+                        : (b.originalName || b.fileName || b.name || `file-${b.id ?? i}`);
+                return {
+                    id: b.id ?? `f${i}`,
+                    name: safeName,
+                    content: b.content ?? b.blob ?? b.url ?? b.src ?? b.path ?? null,
+                    mime: b.mime || (String(b.type).toLowerCase() === "pdf" ? "application/pdf" : ""),
+                    type: b.type || "file",
+                    url: b.url || b.src || null,
+                    path: b.path || null,
+                };
+            });
+
     }
 
 
@@ -316,30 +328,11 @@ const AssignmentSubmissionDetail = () => {
                 const subId = pickSubmissionId(finalRec);
                 if (subId) {
                     const raw = await getContentsBySubmissionId(subId, user?.accessToken);
-                    const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
-
-                    const filesToPreview = (normalized || [])
-                        .filter(b => ['file', 'pdf'].includes(String(b?.type || '').toLowerCase()) || b?.url || b?.src || b?.path || b?.blob || b?.content)
-                        .map((b, i) => ({
-                            id: b.id ?? `f${i}`,
-                            name: ensureDownloadName({
-                                name: b.name,
-                                mime: b.mime,
-                                url: b.url || b.src,
-                                path: b.path,
-                                originalName: b.originalName || b.originName || b.fileName || b.filename,
-                            }),
-                            content: b.content ?? b.blob ?? b.url ?? b.src ?? b.path ?? null,
-                            mime: b.mime || (String(b.type).toLowerCase() === 'pdf' ? 'application/pdf' : ''),
-                            type: b.type || 'file',
-                            url: b.url || b.src || null,
-                            path: b.path || null,
-                        }));
-
-                    if (!cancelled && filesToPreview.length) {
-                        setAutoFiles(filesToPreview);
-                        return;
-                    }
+                    let normalized = [];
+                    try { normalized = await normalizeCourseContentItems(raw, user?.accessToken); } catch { }
+                    let filesToPreview = mapToFileItems(normalized);
+                    if (!filesToPreview.length) filesToPreview = mapToFileItems(raw);
+                    setAutoFiles(filesToPreview);
                 }
             } catch (e) {
                 console.warn("[files] final-by-user path failed:", e);
