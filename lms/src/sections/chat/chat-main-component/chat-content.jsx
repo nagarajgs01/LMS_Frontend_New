@@ -9,6 +9,11 @@ import transformDate from '../../../utils/transformDate';
 import getImage from '../../../utils/getImage';
 import { useNavigate } from 'react-router-dom';
 
+    const getSavedDialogueId = () => {
+        const raw = localStorage.getItem('dialogueId');
+        return /^\d+$/.test(raw ?? '') ? Number(raw) : -1;
+    };
+
 const ChatContent = forwardRef(
     (
       {
@@ -122,10 +127,8 @@ const ChatContent = forwardRef(
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
 
-    const [selectedDialogueId, setSelectedDialogueId] = useState(() => {
-        const storedId = localStorage.getItem("dialogueId");
-        return storedId !== null && storedId !== "-1" ? storedId : -1;
-    }); // -1 means new chat
+    const [selectedDialogueId, setSelectedDialogueId] = useState(getSavedDialogueId);
+
 
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -237,19 +240,18 @@ const ChatContent = forwardRef(
     };
 
     const handlePromptClick = async (prompt, isToggleDrawer = true) => {
-        //Need to integrate api for navigation later
-        if (isToggleDrawer) {
-            toggleDrawer();
-        }
-        setMessages([]);
-        setIsWriting(false);
-        try {
-            const response = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${prompt.id}`, {
-                headers: {
-                    'token': user.accessToken,
-                    'X-Timezone': getBrowserTimeZone(),
-                },
-            });
+    const idNum = Number(prompt?.id);
+    if (!Number.isFinite(idNum) || idNum <= 0) return;
+
+    if (isToggleDrawer) {
+        toggleDrawer();
+    }
+    setMessages([]);
+    setIsWriting(false);
+    try {
+        const response = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${idNum}`, {
+        headers: { 'token': user.accessToken, 'X-Timezone': getBrowserTimeZone() },
+        });
             if (response.data.code === "200" || response.data.code === 200) {
                 const rawChats = response.data.data.chats;
                 const chat_messages = (
@@ -429,14 +431,13 @@ if (isDashboard) {
 
     // whenwever we refresh or switch tabs, we need to get the dialogueId from local storage
     useEffect(() => {
-       if (sessionStorage.getItem('hydrateThenSend') === '1') return;
-       if (handoffRef.current) return;
-
-  const dialogueId = localStorage.getItem('dialogueId');
-  if (dialogueId !== null && dialogueId !== "-1") {
-    handlePromptClick({ id: dialogueId }, false);
-  }
-}, []);
+    const id = getSavedDialogueId(); 
+    if (id > 0) {
+        handlePromptClick({ id }, false);
+    } else {
+        localStorage.setItem('dialogueId', '-1');
+    }
+    }, []);
 
 // Consume dashboard handoff payload when we're on /aibot
 useEffect(() => {
@@ -893,7 +894,7 @@ useEffect(() => {
             </div>
         </>
     );
-});
+    });
 
 export default ChatContent;
 
