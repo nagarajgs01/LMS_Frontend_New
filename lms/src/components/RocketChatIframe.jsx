@@ -22,9 +22,9 @@ const RocketChatIframe = () => {
             const result = await rocketChatAPI.checkEC2RocketChatAvailability();
 
             if (result.available) {
-                // Use direct EC2 URL since X-Frame-Options has been resolved on server side
+                // Use direct HTTPS URL since X-Frame-Options has been resolved on server side
                 // This ensures cookies and sessions work properly
-                setRocketChatUrl('http://35.167.85.149:4002/channel/general');
+                setRocketChatUrl('https://dev.chat.xlearnedu.com/channel/general');
                 setError(null);
                 console.log('✅ RocketChat available:', result);
             } else {
@@ -87,10 +87,7 @@ const RocketChatIframe = () => {
             <p className="text-sm text-gray-600 mb-2">Manual test connections:</p>
             <div className="space-y-1">
               {[
-                'http://35.167.85.149:4002',
-                'https://35.167.85.149:4002',
-                'http://ec2.dev.xlearnedu.com:4002',
-                'https://ec2.dev.xlearnedu.com:4002'
+                'https://dev.chat.xlearnedu.com'
               ].map(url => (
                                 <a
                                     key={url}

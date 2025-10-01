@@ -1306,13 +1306,10 @@ class RocketChatAPI {
     this.backoffMultiplier.clear();
   }
 
-  // Simple availability check for EC2 RocketChat
+  // Simple availability check for RocketChat
   async checkEC2RocketChatAvailability() {
     const testUrls = [
-      'http://35.167.85.149:4002',
-      'https://35.167.85.149:4002',
-      'http://ec2.dev.xlearnedu.com:4002',
-      'https://ec2.dev.xlearnedu.com:4002'
+      'https://dev.chat.xlearnedu.com'
     ];
 
     console.log('🔍 Testing EC2 RocketChat availability...');

@@ -19,7 +19,7 @@ export default defineConfig({
     allowedHosts: ['ec2.dev.xlearnedu.com'], // avoids "host not allowed" error
     proxy: {
       '/rcapi': {
-        target: 'http://35.167.85.149:4002',
+        target: 'https://dev.chat.xlearnedu.com',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => {
@@ -40,7 +40,7 @@ export default defineConfig({
         }
       },
       '/websocket': {
-        target: 'ws://35.167.85.149:4002', // WebSocket proxy
+        target: 'wss://dev.chat.xlearnedu.com', // WebSocket proxy
         ws: true,
         changeOrigin: true,
         secure: false
@@ -71,7 +71,7 @@ export default defineConfig({
       },
       // Add a new proxy route for the full RocketChat interface
       '/rocketchat': {
-        target: 'http://35.167.85.149:4002',
+        target: 'https://dev.chat.xlearnedu.com',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/rocketchat/, ''),
@@ -95,18 +95,18 @@ export default defineConfig({
       },
       // Proxy for Meteor static resources
       '/scripts_': {
-        target: 'http://35.167.85.149:4002',
+        target: 'https://dev.chat.xlearnedu.com',
         changeOrigin: true,
         secure: false
       },
       '/meteor_runtime_config.js': {
-        target: 'http://35.167.85.149:4002',
+        target: 'https://dev.chat.xlearnedu.com',
         changeOrigin: true,
         secure: false
       },
       // Proxy for Meteor JS resources with hash
       '/.*\\.js$': {
-        target: 'http://35.167.85.149:4002',
+        target: 'https://dev.chat.xlearnedu.com',
         changeOrigin: true,
         secure: false,
         configure: (proxy, options) => {
