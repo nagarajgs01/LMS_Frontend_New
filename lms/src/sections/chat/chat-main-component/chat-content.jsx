@@ -278,7 +278,7 @@ const ChatContent = forwardRef(
                     )
                   ).flat();
                 setMessages(chat_messages);
-                setSelectedDialogueId(prompt.id);
+                setSelectedDialogueId(idNum);
             }
         } catch (err) {
             console.error('Failed to fetch prompt:', err);
@@ -359,42 +359,45 @@ const handleSend = async (overrideText, overrideCourseId) => {
     setMessages(prev => [...prev, newMessage]);
     setIsWriting(true);
 
-    const queryId = response.data.data.queryId;
-    const followUp = await axios.get(`${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryId}`, {
-      headers: {
-        'token': user.accessToken,
-        'X-Timezone': getBrowserTimeZone(),
-      },
-    });
-    const promptData = followUp.data.data;
+ const dd = response?.data?.data ?? {};
+ const queryIdRaw = dd.queryId ?? dd.id ?? dd.dialogueId;
+ const queryIdNum = Number(queryIdRaw);
 
-    if (selectedDialogueId === -1) {
-      setSelectedDialogueId(queryId);
-      setRecentPrompts(prev => [
-        {
-          id: promptData.id,
-          text: promptData.summary,
-          group: transformDate(promptData.updateTime),
-          updateTime: promptData.updateTime,
-        },
-        ...prev
-      ]);
-    } else {
-      setRecentPrompts(prev => [
-        {
-          id: promptData.id,
-          text: promptData.summary,
-          group: transformDate(promptData.updateTime),
-        },
-        ...prev.filter(item => item.id !== promptData.id)
-      ]);
-    }
-  }  catch (error) {
-  console.error('Error during submission:', error);
-  setIsLoading(false);
-} finally {
- sessionStorage.removeItem('skipHistoryOnce');
-}
+ if (Number.isFinite(queryIdNum) && queryIdNum > 0) {
+   const followUp = await axios.get(
+     `${VITE_CHAT_API_DOMAIN}/dialogue/selectById/${queryIdNum}`,
+     { headers: { 'token': user.accessToken, 'X-Timezone': getBrowserTimeZone() } }
+   );
+   const promptData = followUp?.data?.data;
+
+   if (selectedDialogueId === -1) {
+     setSelectedDialogueId(queryIdNum);
+     setRecentPrompts(prev => [
+       {
+         id: promptData?.id ?? queryIdNum,
+         text: promptData?.summary ?? (question.slice(0, 60) + (question.length > 60 ? '…' : '')),
+         group: transformDate(promptData?.updateTime) ?? 'Today',
+         updateTime: promptData?.updateTime
+       },
+       ...prev
+     ]);
+   } else {
+     setRecentPrompts(prev => [
+       {
+         id: promptData?.id ?? queryIdNum,
+         text: promptData?.summary ?? (question.slice(0, 60) + (question.length > 60 ? '…' : '')),
+         group: transformDate(promptData?.updateTime) ?? 'Today'
+       },
+       ...prev.filter(item => item.id !== (promptData?.id ?? queryIdNum))
+     ]);
+   }
+ } else {
+   console.warn('Missing queryId in /query response:', dd);
+ }
+  } catch (error) {
+    console.error('Error during submission:', error);
+    setIsLoading(false);
+  }
 };
 
 const handleSendClick = () => {
