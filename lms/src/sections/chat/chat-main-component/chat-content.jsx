@@ -439,12 +439,6 @@ if (isDashboard) {
     }
     }, []);
 
-  const dialogueId = localStorage.getItem('dialogueId');
-  if (dialogueId !== null && dialogueId !== "-1") {
-    handlePromptClick({ id: dialogueId }, false);
-  }
-}, []);
-
 // Consume dashboard handoff payload when we're on /aibot
 useEffect(() => {
   if (isDashboard) return;
@@ -900,7 +894,7 @@ useEffect(() => {
             </div>
         </>
     );
-
+    });
 
 export default ChatContent;
 
