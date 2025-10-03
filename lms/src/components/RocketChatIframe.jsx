@@ -24,7 +24,7 @@ const RocketChatIframe = () => {
             if (result.available) {
                 // Use direct HTTPS URL since X-Frame-Options has been resolved on server side
                 // This ensures cookies and sessions work properly
-                setRocketChatUrl('https://dev.chat.xlearnedu.com/channel/general');
+                setRocketChatUrl('https://dev.chat.xlearnedu.com/_oauth/keycloak?redirectUrl=%2Fhome');
                 setError(null);
                 console.log('✅ RocketChat available:', result);
             } else {
