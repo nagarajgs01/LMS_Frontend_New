@@ -45,6 +45,9 @@ const Course = () => {
                 console.log("level", response.data.data);
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => {
+                        const code = (course.courseCode || "").trim();
+                        const name = (course.name || "").trim();
+                        const formattedTitle = code ? `[${code}] ${name}` : name;
                         const schedules = (course.courseSchedules || []).map(sch => ({
                           classtime: `${dayFormat[sch.weekday - 1]} ${sch.startTime.slice(0, 5)}`,
                           classroom: sch.location ?? "",
@@ -53,7 +56,7 @@ const Course = () => {
                         return {
                           id: course.id,
                           instructor: course.teacherName,
-                          title: course.name,
+                          title: formattedTitle,
                           units: course.courseUnitCount,
                           skills: courseTemplate.skills,
                           schedules,  

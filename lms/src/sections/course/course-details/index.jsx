@@ -28,7 +28,7 @@ const CourseDetailsPage = () => {
     const [isCourseContent, setIsCourseContent] = useState(true);
     const isViewMode = true;
     const [courseInfo, setCourseInfo] = useState({
-        courseCode: "ctest01",
+        courseCode: "",
         teacherId: "",
         instructorName: user.name,
         school: "Test Uni",
@@ -201,6 +201,7 @@ const CourseDetailsPage = () => {
             if (cachedInfo) {
                 console.log('📋 Using cached course info');
                 setCourseInfo(prev => ({ ...prev, ...cachedInfo }));
+                setRawCourseName(formatRawCourseName(cachedInfo.courseCode ?? "", cachedInfo.name ?? ""));
                 return;
             }
 
@@ -225,6 +226,7 @@ const CourseDetailsPage = () => {
             };
 
             setCourseInfo(prev => ({ ...prev, ...courseData }));
+            setRawCourseName(formatRawCourseName(courseData.courseCode, courseData.name));
 
             // Cache the result for 10 minutes
             courseCache.set(courseId, courseData, 10 * 60 * 1000);
@@ -373,12 +375,33 @@ const CourseDetailsPage = () => {
         setIsCourseContent(true);
     }
 
+    // Raw display string for course title, e.g. "[CS01] Computer Programming"
+    const [rawCourseName, setRawCourseName] = useState("");
+    const formatRawCourseName = (code, name) => {
+        const trimmedCode = (code || "").trim();
+        const trimmedName = (name || "").trim();
+        if (!trimmedCode && !trimmedName) return "";
+        if (!trimmedCode) return trimmedName;
+        return `[${trimmedCode}] ${trimmedName}`.trim();
+    };
+
+    const parseCourseNameInput = (raw) => {
+        if (typeof raw !== "string") {
+            return { courseCode: courseInfo.courseCode, name: raw || "" };
+        }
+        const match = raw.match(/^\s*\[([^\]]*)\]\s*(.*)$/);
+        if (match) {
+            return { courseCode: (match[1] || "").trim(), name: (match[2] || "").trim() };
+        }
+        return { courseCode: courseInfo.courseCode, name: raw };
+    }
+
     useEffect(() => {
         if (courseNameRef.current) {
             courseNameRef.current.style.height = 'auto'; // Reset height
             courseNameRef.current.style.height = `${courseNameRef.current.scrollHeight}px`; // Set to scrollHeight
         }
-    }, [courseInfo.name]);
+    }, [rawCourseName]);
 
     const renderBlock = (block) => {
         if (block) {
@@ -406,9 +429,10 @@ const CourseDetailsPage = () => {
         setCourseDetails(newDetails);
     };
     const updateCourseInfo = (field, value) => {
-        const newInfo = { ...courseInfo };
-        newInfo[field] = value;
-        setCourseInfo(newInfo);
+        setCourseInfo(prev => ({
+            ...prev,
+            [field]: value
+        }));
     };
 
 
@@ -530,7 +554,7 @@ const CourseDetailsPage = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
+                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${rawCourseName ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{rawCourseName || "[CS01] Computer Programming - JavaScript and the web"}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                     {lastRefresh && (
                         <span style={{ fontSize: '0.75rem', color: '#6b7280', marginLeft: '8px' }}>
@@ -617,8 +641,14 @@ const CourseDetailsPage = () => {
                         <textarea
                             readOnly={isViewMode}
                             ref={courseNameRef}
-                            value={courseInfo.name}
-                            onChange={(e) => updateCourseInfo('name', e.target.value)}
+                            value={rawCourseName}
+                            onChange={(e) => {
+                                const raw = e.target.value;
+                                setRawCourseName(raw);
+                                const { courseCode, name } = parseCourseNameInput(raw);
+                                updateCourseInfo('name', name);
+                                updateCourseInfo('courseCode', courseCode);
+                            }}
                             onClick={handleClickCourseTitle}
                             placeholder="[CS01]Computer programming - JavaScript and the web"
                             className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
@@ -678,12 +708,16 @@ const CourseDetailsPage = () => {
                         <h3 className={styles.courseContentTitle}>{!isCourseContent ? "Weekly Summary" : "Course Summary"}</h3>
                         <input
                             type="text"
-                            value={!isCourseContent ? courseDetails[activeIndex].name : courseInfo.name}
+                            value={!isCourseContent ? courseDetails[activeIndex].name : rawCourseName}
                             onChange={(e) => {
                                 if (!isCourseContent) {
                                     updateCourseDetail(activeIndex, 'name', e.target.value)
                                 } else {
-                                    updateCourseInfo('name', e.target.value)
+                                    const raw = e.target.value;
+                                    setRawCourseName(raw);
+                                    const { courseCode, name } = parseCourseNameInput(raw);
+                                    updateCourseInfo('name', name)
+                                    updateCourseInfo('courseCode', courseCode)
                                 }
                             }
                             }
