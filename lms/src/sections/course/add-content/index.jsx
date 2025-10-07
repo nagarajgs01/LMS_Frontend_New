@@ -129,7 +129,11 @@ const AddContent = () => {
             title: courseInfo.title ?? "",
             units: courseInfo.courseUnitCount ?? 0
         }));
-        setRawCourseName(formatRawCourseName(courseInfo.courseCode ?? "", courseInfo.name ?? ""));
+        {
+            const existingRaw = courseInfo.name ?? "";
+            const hasBracket = /^\s*\[[^\]]*\]/.test(existingRaw);
+            setRawCourseName(hasBracket ? existingRaw : formatRawCourseName(courseInfo.courseCode ?? "", existingRaw));
+        }
         const contents = await getCourseContentInfo(courseId, user.accessToken);
         setCourseInfo(prev => ({
             ...prev,
@@ -511,7 +515,8 @@ const AddContent = () => {
                                 const raw = e.target.value;
                                 setRawCourseName(raw);
                                 const { courseCode, name } = parseCourseNameInput(raw);
-                                updateCourseInfo("name", name);
+                                // Store full raw as name: "[TAG]NAME"
+                                updateCourseInfo("name", raw);
                                 updateCourseInfo("courseCode", courseCode);
                             }}
                             // onFocus={(e) => {
@@ -595,8 +600,9 @@ const AddContent = () => {
                                 } else {
                                     const raw = e.target.value;
                                     setRawCourseName(raw);
-                                    const { courseCode, name } = parseCourseNameInput(raw);
-                                    updateCourseInfo('name', name)
+                                    const { courseCode } = parseCourseNameInput(raw);
+                                    // Store full raw as name: "[TAG]NAME"
+                                    updateCourseInfo('name', raw)
                                     updateCourseInfo('courseCode', courseCode)
                                 }
                             }

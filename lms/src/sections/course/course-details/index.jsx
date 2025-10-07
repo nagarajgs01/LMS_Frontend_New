@@ -201,7 +201,11 @@ const CourseDetailsPage = () => {
             if (cachedInfo) {
                 console.log('📋 Using cached course info');
                 setCourseInfo(prev => ({ ...prev, ...cachedInfo }));
-                setRawCourseName(formatRawCourseName(cachedInfo.courseCode ?? "", cachedInfo.name ?? ""));
+                {
+                    const n = cachedInfo.name ?? "";
+                    const hasBracket = /^\s*\[[^\]]*\]/.test(n);
+                    setRawCourseName(hasBracket ? n : formatRawCourseName(cachedInfo.courseCode ?? "", n));
+                }
                 return;
             }
 
@@ -226,7 +230,11 @@ const CourseDetailsPage = () => {
             };
 
             setCourseInfo(prev => ({ ...prev, ...courseData }));
-            setRawCourseName(formatRawCourseName(courseData.courseCode, courseData.name));
+            {
+                const n = courseData.name ?? "";
+                const hasBracket = /^\s*\[[^\]]*\]/.test(n);
+                setRawCourseName(hasBracket ? n : formatRawCourseName(courseData.courseCode, n));
+            }
 
             // Cache the result for 10 minutes
             courseCache.set(courseId, courseData, 10 * 60 * 1000);
