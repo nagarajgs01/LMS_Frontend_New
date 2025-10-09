@@ -94,6 +94,7 @@ const CourseDetailsPage = () => {
 
 
     const setInitialCourseInfo = async (courseId) => {
+
         const courseInfo = await getCourseInfo(courseId, user.accessToken);
         setCourseInfo(prev => ({
             ...prev,
@@ -108,6 +109,7 @@ const CourseDetailsPage = () => {
             title: courseInfo.title ?? "",
             units: courseInfo.courseUnitCount ?? 0
         }));
+        
         const contents = await getCourseContentInfo(courseId, user.accessToken);
         setCourseInfo(prev => ({
             ...prev,
@@ -126,6 +128,9 @@ const CourseDetailsPage = () => {
           contents: [],
           assignments: []
         }));
+        
+        
+        
       
         // 2. initialize course details
         setCourseDetails(initialized);
@@ -144,6 +149,7 @@ const CourseDetailsPage = () => {
         }));
         // 5. get assignments list and apply to course details
         const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
+
         // 4. normalize assignment contents
         for (const { courseContentId, assignments } of assignmentsListResponse) {
             const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
@@ -167,7 +173,7 @@ const CourseDetailsPage = () => {
 
         // 5. final update
         setCourseDetails(updatedCourseDetails);
-      };
+    };
 
     const setInitialScheduleEvents = async (courseId) => {
         const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);

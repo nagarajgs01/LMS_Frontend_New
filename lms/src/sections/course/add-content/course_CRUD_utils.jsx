@@ -27,65 +27,143 @@ export const getBadgeColor = (type) => {
   }
 };
 
+//NEW CODE ADDED
+const fetchFileMetaById = async (fileId) => {
+  try {
+    const res = await fetch(`${API_DOMAIN}/diskFiles/selectById/${fileId}`);
+    const data = await res.json();
+    return data;
+  } catch (err) {
+    console.error(`Error fetching metadata for file: ${fileId}`, err);
+    return null;
+  }
+};
+// NEW CODE END
+
+// export const normalizeCourseContentItems = async (items, token) => {
+//     const sortedItems = [...items].sort((a, b) => a.orderIndex - b.orderIndex);
+
+//     console.log("IN NORMALIZE COURSE CONTENT FUNCTION")
+  
+//     const simplified = await Promise.all(
+//       sortedItems.map(async (item) => {
+//         if (item.type === "file" || FILE_TYPES.includes(item.type) || ASSIGNMENT_TYPES.includes(item.type)) {
+//           const result = await fetchFileById(item.fileId, token);
+//           if (!result) {
+//             return {
+//               type: item.type,
+//               id: item.id,
+//               content: null,
+//               fileId: item.fileId,
+//             };
+//           }
+  
+//           const { meta, file } = result;
+  
+//           if (meta.category === "image") {
+//             const base64 = await blobToBase64(file);
+//             return {
+//               type: "image",
+//               id: item.id,
+//               content: file,
+//               src: base64,
+//               fileId: item.fileId,
+//             };
+//           }
+  
+//           if (meta.category === "file" || FILE_TYPES.includes(meta.category) || ASSIGNMENT_TYPES.includes(meta.category)) {
+//             return {
+//               type: meta.category,
+//               id: item.id,
+//               content: file,
+//               name: meta.name,
+//               size: meta.size,
+//               mime: meta.type,
+//               fileId: item.fileId,
+//             };
+//           }
+  
+//           return {
+//             type: meta.category ?? "file",
+//             id: item.id,
+//             content: file,
+//             fileId: item.fileId,
+//           };
+//         }
+  
+//         return {
+//           type: item.type,
+//           id: item.id,
+//           content: item.content,
+//         };
+//       })
+//     );
+  
+//     return simplified;
+//   };
+
+// START OF NEW CODE FOR REDUCING LOADING TIME
+
 export const normalizeCourseContentItems = async (items, token) => {
-    const sortedItems = [...items].sort((a, b) => a.orderIndex - b.orderIndex);
-  
-    const simplified = await Promise.all(
-      sortedItems.map(async (item) => {
-        if (item.type === "file" || FILE_TYPES.includes(item.type) || ASSIGNMENT_TYPES.includes(item.type)) {
-          const result = await fetchFileById(item.fileId, token);
-          if (!result) {
-            return {
-              type: item.type,
-              id: item.id,
-              content: null,
-              fileId: item.fileId,
-            };
-          }
-  
-          const { meta, file } = result;
-  
-          if (meta.category === "image") {
-            const base64 = await blobToBase64(file);
-            return {
-              type: "image",
-              id: item.id,
-              content: file,
-              src: base64,
-              fileId: item.fileId,
-            };
-          }
-  
-          if (meta.category === "file" || FILE_TYPES.includes(meta.category) || ASSIGNMENT_TYPES.includes(meta.category)) {
-            return {
-              type: meta.category,
-              id: item.id,
-              content: file,
-              name: meta.name,
-              size: meta.size,
-              mime: meta.type,
-              fileId: item.fileId,
-            };
-          }
-  
+  if (!items || items.length === 0) return [];
+
+  const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+  const sortedItems = [...items].sort((a, b) => a.orderIndex - b.orderIndex);
+
+  return await Promise.all(
+    sortedItems.map(async (item) => {
+      if (item.type === "file" && item.fileId) {
+        try {
+          const response = await fetch(
+            `${VITE_COURSE_API_DOMAIN}/diskFiles/selectById/${item.fileId}`,
+            {
+              headers: { token },
+            }
+          );
+          
+
+          if (!response.ok) throw new Error("Failed to fetch file metadata");
+
+          const meta = await response.json();
+
           return {
-            type: meta.category ?? "file",
             id: item.id,
-            content: file,
+            type: "file",
             fileId: item.fileId,
+            name: meta.data.name || "Untitled file",
+            path: meta.data.path || null,
+            size: meta.data.size || 0,
+            badgeType: meta.data.category,
+            downloadUrl: `${VITE_COURSE_API_DOMAIN}/diskFiles/download/${item.fileId}?token=${token}`,
+          };
+          
+        } catch (err) {
+          console.error("Error fetching file metadata:", err);
+          return {
+            id: item.id,
+            type: "file",
+            fileId: item.fileId,
+            name: "Untitled file",
+            path: null,
+            downloadUrl: null,
           };
         }
-  
-        return {
-          type: item.type,
-          id: item.id,
-          content: item.content,
-        };
-      })
-    );
-  
-    return simplified;
-  };
+      }
+
+      // For text/content type items
+      return {
+        id: item.id,
+        type: item.type,
+        content: item.content ?? "",
+      };
+    })
+  );
+};
+
+
+
+// END OF NEW CODE
+
 
 export const getCourseInfo = async (courseId, token) => {
     try {
@@ -99,6 +177,10 @@ export const getCourseInfo = async (courseId, token) => {
             return;
         }
         const responseData = response.data.data;
+        // console.log("==========================================")
+        // console.log(response.data)
+        // console.log(response.data.data)
+        // console.log("==========================================")
         return responseData;
     } catch (error) {
         console.error("Error fetching course info:", error);
@@ -116,6 +198,7 @@ export const getCourseDetails = async (courseId, token) => {
             // alert("Error fetching course details");
             return;
         }
+        
         return response.data.data;
     } catch (error) {
         console.error("Error fetching course details:", error);
