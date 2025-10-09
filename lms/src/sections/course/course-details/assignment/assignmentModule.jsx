@@ -103,7 +103,7 @@ const AssignmentModal = ({
             const cacheKey = `file_${f.fileId}`;
             let blobUrl, fileName, contentType;
       
-            // 🔹 1️⃣ Check localStorage first
+            // Check localStorage first
             const cached = localStorage.getItem(cacheKey);
             if (cached) {
               const cachedData = JSON.parse(cached);
@@ -112,11 +112,11 @@ const AssignmentModal = ({
               contentType = cachedData.contentType;
               console.log(`Using cached file: ${fileName}`);
             } else {
-              // 🔹 2️⃣ Fetch file only if not cached
+              // Fetch file only if not cached
               console.log(`Fetching from server: ${f.name}`);
               const fileData = await fetchFileById(f.fileId, token);
               if (!fileData) {
-                console.warn(`❌ Failed to fetch ${f.name}`);
+                console.warn(`Failed to fetch ${f.name}`);
                 continue;
               }
               const { blob, fileName: fName, contentType: cType } = fileData;
@@ -130,7 +130,7 @@ const AssignmentModal = ({
               );
             }
       
-            // 🔹 3️⃣ Trigger download
+            // Trigger download
             const a = document.createElement("a");
             a.href = blobUrl;
             a.download = fileName || "download";
@@ -140,7 +140,7 @@ const AssignmentModal = ({
             setTimeout(() => URL.revokeObjectURL(blobUrl), 2 * 60 * 1000);
           }
       
-          console.log("✅ All files processed for download.");
+          console.log("All files processed for download.");
         } catch (err) {
           console.error("Error in handleDownloadAll:", err);
           alert("Failed to download some files. Check console for details.");
