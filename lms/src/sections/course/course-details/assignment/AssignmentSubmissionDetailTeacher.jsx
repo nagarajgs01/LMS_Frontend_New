@@ -243,7 +243,7 @@ const AssignmentSubmissionDetailTeacher = () => {
             if (!currentSub?.id) return;
             try {
                 const raw = await getContentsBySubmissionId(currentSub.id, user?.accessToken);
-                const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
+                const normalized = await normalizeCourseContentItems(raw, user?.accessToken, false);
                 const allowedTypes = new Set(["file", ...ASSIGNMENT_TYPES.map(t => (t || "").toLowerCase())]);
                 const fileItems = (normalized || []).filter(b => allowedTypes.has((b?.type || "").toLowerCase()));
 

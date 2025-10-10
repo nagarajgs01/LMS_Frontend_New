@@ -1,4 +1,5 @@
 import axios from "axios";
+import { deduplicateRequest } from "../../../../utils/requestDeduplication";
 
 const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
 export const ASSIGNMENT_TYPES = [
@@ -25,38 +26,42 @@ function formatDateForApi(date = new Date()) {
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 
 export const getContentsBySubmissionId = async (submissionId, token) => {
-  try {
-    const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/selectBySubmissionId/${submissionId}`, {
-      headers: {
-        'token': token,
-        'X-Timezone': getBrowserTimeZone(),
-      }
+    return deduplicateRequest(`submission-contents-${submissionId}`, async () => {
+        try {
+            const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/submissionContentItem/selectBySubmissionId/${submissionId}`, {
+                headers: {
+                    'token': token,
+                    'X-Timezone': getBrowserTimeZone(),
+                }
+            });
+            const responseData = response.data.data;
+            return responseData;
+        } catch (error) {
+            console.error("Error fetching contents by submission id:", error);
+        }
     });
-    const responseData = response.data.data;
-    return responseData;
-  } catch (error) {
-    console.error("Error fetching contents by submission id:", error);
-  }
 }
 
 
 export const getAssignmentSubmission = async (assignmentId, userId, token) => {
-  try {
-    const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&studentId=${userId}`, {
-      headers: {
-        'token': token,
-        'X-Timezone': getBrowserTimeZone(),
-      }
+    return deduplicateRequest(`assignment-submission-${assignmentId}-${userId}`, async () => {
+        try {
+            const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentSubmission/selectAll?assignmentId=${assignmentId}&studentId=${userId}`, {
+                headers: {
+                    'token': token,
+                    'X-Timezone': getBrowserTimeZone(),
+                }
+            });
+            if (response.data.code !== "200") {
+                alert("Error fetching assignment submission");
+                return;
+            }
+            const responseData = response.data.data;
+            return responseData;
+        } catch (error) {
+            console.error("Error fetching assignment submission:", error);
+        }
     });
-    if (response.data.code !== "200") {
-      alert("Error fetching assignment submission");
-      return;
-    }
-    const responseData = response.data.data;
-    return responseData;
-  } catch (error) {
-    console.error("Error fetching assignment submission:", error);
-  }
 }
 
 // handle upload course details content

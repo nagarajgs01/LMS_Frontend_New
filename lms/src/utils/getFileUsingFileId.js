@@ -1,20 +1,19 @@
 import axios from "axios";
+import { getFileMetadata } from "./fileMetadataCache";
 
 //get file using FileId
 export default async function fetchFileById(fileId, token) {
   const API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
   try {
-    //Fetch file metadata
-    const metaRes = await axios.get(`${API_DOMAIN}/diskFiles/selectById/${fileId}`, {
-      headers: { token },
-    });
-
-    if (metaRes.data.code !== "200") {
+    // 使用缓存的文件元数据获取
+    const metadata = await getFileMetadata(fileId, token);
+    
+    if (!metadata || metadata.code !== "200") {
       throw new Error("Failed to fetch file metadata");
     }
 
-    const { path: filePath, name: fileName } = metaRes.data.data;
+    const { path: filePath, name: fileName } = metadata.data;
 
     //Fetch file binary from MinIO
     const fileRes = await axios.get(`${API_DOMAIN}/files/downloadFileMinIO`, {

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { deduplicateRequest } from '../../../../utils/requestDeduplication';
 
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 const timeSlots = [
@@ -39,42 +40,44 @@ export const handleScheduleEventsAdd = async (courseId, scheduleEvents, userId, 
 };
 
 export const getScheduleEvents = async (courseId, userId, accessToken) => {
-    const response = await axios.get(
-      `${VITE_COURSE_API_DOMAIN}/courseSchedule/selectAll?courseId=${courseId}&professorId=${userId}`,
-      { headers: { token: accessToken } }
-    );
-    if (response.data.code !== "200") {
-      alert("Error fetching schedule events");
-      return [];
-    }
-  
-    const rawScheduleEvents = response.data.data;
-  
-    const normalizedScheduleEvents = rawScheduleEvents.map(event => {
-      const { startTime, endTime, weekday } = event;
-  
-      // look up slot indices
-      const startIdx = startTime ? timeSlots.indexOf(startTime) : null;
-      const endIdx   = endTime ? timeSlots.indexOf(endTime) : null;
-      const duration = (startIdx !== null && endIdx !== null && startIdx !== -1 && endIdx !== -1)
-        ? endIdx - startIdx
-        : null;
-  
-      return {
-        ...event,
-        dayIdx: weekday != null ? weekday - 1 : null, // weekday=1..5 → 0..4
-        slotIdx: startIdx,
-        duration,
-        building: event.location.split(", ")[0],
-        classRoom: event.location.split(", ")[1],
-        dateStart: event.startDate,
-        dateEnd: event.endDate
-      };
-    });
+    return deduplicateRequest(`schedule-events-${courseId}-${userId}`, async () => {
+        const response = await axios.get(
+          `${VITE_COURSE_API_DOMAIN}/courseSchedule/selectAll?courseId=${courseId}&professorId=${userId}`,
+          { headers: { token: accessToken } }
+        );
+        if (response.data.code !== "200") {
+          alert("Error fetching schedule events");
+          return [];
+        }
+      
+        const rawScheduleEvents = response.data.data;
+      
+        const normalizedScheduleEvents = rawScheduleEvents.map(event => {
+          const { startTime, endTime, weekday } = event;
+      
+          // look up slot indices
+          const startIdx = startTime ? timeSlots.indexOf(startTime) : null;
+          const endIdx   = endTime ? timeSlots.indexOf(endTime) : null;
+          const duration = (startIdx !== null && endIdx !== null && startIdx !== -1 && endIdx !== -1)
+            ? endIdx - startIdx
+            : null;
+      
+          return {
+            ...event,
+            dayIdx: weekday != null ? weekday - 1 : null, // weekday=1..5 → 0..4
+            slotIdx: startIdx,
+            duration,
+            building: event.location.split(", ")[0],
+            classRoom: event.location.split(", ")[1],
+            dateStart: event.startDate,
+            dateEnd: event.endDate
+          };
+        });
 
-  
-    return normalizedScheduleEvents;
-  };
+      
+        return normalizedScheduleEvents;
+    });
+};
 
   export const handleScheduleEventDelete = async (initialScheduleEvents, token) => {
     const deletePromises = initialScheduleEvents

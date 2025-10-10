@@ -166,7 +166,7 @@ const AssignmentSubmissionDetail = () => {
                     return;
                 }
                 const raw = await getContentsBySubmissionId(latest.id, user.accessToken);
-                const normalized = await normalizeCourseContentItems(raw, user.accessToken);
+                const normalized = await normalizeCourseContentItems(raw, user.accessToken, false);
                 const filesToPreview = (normalized || [])
                     .filter((b) => (b?.type || "").toLowerCase() === "file")
                     .map((b, i) => ({
