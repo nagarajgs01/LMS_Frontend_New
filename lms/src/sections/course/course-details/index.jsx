@@ -94,7 +94,6 @@ const CourseDetailsPage = () => {
 
 
     const setInitialCourseInfo = async (courseId) => {
-
         const courseInfo = await getCourseInfo(courseId, user.accessToken);
         setCourseInfo(prev => ({
             ...prev,
@@ -109,7 +108,6 @@ const CourseDetailsPage = () => {
             title: courseInfo.title ?? "",
             units: courseInfo.courseUnitCount ?? 0
         }));
-        
         const contents = await getCourseContentInfo(courseId, user.accessToken);
         setCourseInfo(prev => ({
             ...prev,
@@ -128,9 +126,6 @@ const CourseDetailsPage = () => {
           contents: [],
           assignments: []
         }));
-        
-        
-        
       
         // 2. initialize course details
         setCourseDetails(initialized);
@@ -149,7 +144,6 @@ const CourseDetailsPage = () => {
         }));
         // 5. get assignments list and apply to course details
         const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
-
         // 4. normalize assignment contents
         for (const { courseContentId, assignments } of assignmentsListResponse) {
             const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
@@ -173,7 +167,7 @@ const CourseDetailsPage = () => {
 
         // 5. final update
         setCourseDetails(updatedCourseDetails);
-    };
+      };
 
     const setInitialScheduleEvents = async (courseId) => {
         const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);
@@ -316,6 +310,13 @@ const CourseDetailsPage = () => {
 
                 {/* Publish Button */}
                 <div className="flex items-center gap-3">
+
+                    <button
+                        className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
+                        onClick={() => navigate(`/roster/${courseId}`)}
+                    >
+                        <span className="font-[550] text-white">Manage group</span>
+                    </button>
                     {user.level !== "STUDENT" && (
                     <button
                         // disabled={true}
