@@ -26,6 +26,9 @@ export const AuthProvider = ({ children }) => {
     if (previousEmail && previousEmail !== newEmail) {
       console.log(`🔄 Account switch detected: ${previousEmail} → ${newEmail}. Clearing Rocket.Chat credentials.`);
       rocketChatAPI.clearCredentials();
+      
+      // 🆕 清除 RocketChat Cookies
+      clearRocketChatCookies();
     }
     
     // Clear only specific localStorage items, preserve Rocket.Chat credentials for same user
@@ -58,11 +61,60 @@ export const AuthProvider = ({ children }) => {
     // Properly logout from Rocket.Chat and clear all credentials
     rocketChatAPI.logout().catch(err => console.warn('Rocket.Chat logout failed:', err));
     
+    // 通知 RocketChat iframe 退出
+    const rocketChatIframe = document.querySelector('iframe[title="RocketChat"]');
+    if (rocketChatIframe) {
+      console.log('📤 Sending logout message to RocketChat iframe');
+      rocketChatIframe.contentWindow.postMessage({
+        event: 'call-api',
+        method: 'logout'
+      }, 'https://dev.chat.xlearnedu.com');
+    }
+    
     // Clear all localStorage data on intentional logout
     localStorage.clear();
     setUser(null);
     
     console.log('🚪 Complete logout - all credentials cleared');
+    
+    // 延迟跳转，给 iframe 时间退出
+    setTimeout(() => {
+      window.location.href = '/login';
+    }, 500);
+  };
+
+  // 🆕 清除 RocketChat Cookies 的辅助函数
+  const clearRocketChatCookies = () => {
+    const cookies = document.cookie.split(";");
+    
+    cookies.forEach(cookie => {
+      const cookieName = cookie.split("=")[0].trim();
+      
+      // 清除所有 rc_ 开头的 cookie
+      if (cookieName.startsWith('rc_') || 
+          cookieName === 'rc_token' || 
+          cookieName === 'rc_uid' ||
+          cookieName === 'rc_room_type') {
+        
+        // 删除 cookie（多个域名和路径）
+        const domains = [
+          '',
+          '.xlearnedu.com',
+          '.dev.chat.xlearnedu.com',
+          'dev.chat.xlearnedu.com'
+        ];
+        
+        const paths = ['/', '/home', '/api'];
+        
+        domains.forEach(domain => {
+          paths.forEach(path => {
+            document.cookie = `${cookieName}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=${path}${domain ? `;domain=${domain}` : ''}`;
+          });
+        });
+        
+        console.log(`🗑️ Cleared RocketChat cookie: ${cookieName}`);
+      }
+    });
   };
 
   return (

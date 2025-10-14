@@ -2,7 +2,7 @@
 class RocketChatAPI {
   constructor() {
     // Use new proxy path to bypass CORS
-    this.baseURL = '/rcapi';
+    this.baseURL = 'https://dev.chat.xlearnedu.com';
     this.credentials = this.loadCredentials();
 
     // Polling properties for near-real-time updates
@@ -1308,39 +1308,37 @@ class RocketChatAPI {
 
   // Simple availability check for RocketChat
   async checkEC2RocketChatAvailability() {
-    const testUrls = [
-      'https://dev.chat.xlearnedu.com'
-    ];
+    try {
+      // ✅ 使用 baseURL（通过代理），而不是直接连接
+      const url = `${this.baseURL}/api/info`;
+      console.log('🔍 Testing RocketChat availability:', url);
+      
+      const response = await fetch(url, {
+        method: 'GET',
+        signal: AbortSignal.timeout(10000)
+      });
 
-    console.log('🔍 Testing EC2 RocketChat availability...');
-
-    for (const url of testUrls) {
-      try {
-        console.log(`Testing: ${url}`);
-        const response = await fetch(`${url}/api/info`, {
-          method: 'GET',
-          signal: AbortSignal.timeout(10000) // 10 second timeout
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          console.log(`✅ Success: ${url}`, data);
-          return {
-            available: true,
-            url: url,
-            version: data.version,
-            message: `RocketChat is available at ${url}`
-          };
-        }
-      } catch (error) {
-        console.log(`❌ Failed: ${url} - ${error.message}`);
+      if (response.ok) {
+        const data = await response.json();
+        console.log(`✅ RocketChat is available`, data);
+        return {
+          available: true,
+          version: data.version,
+          message: 'RocketChat is available'
+        };
       }
+      
+      return {
+        available: false,
+        message: 'RocketChat returned error'
+      };
+    } catch (error) {
+      console.error('❌ RocketChat availability check failed:', error);
+      return {
+        available: false,
+        message: error.message
+      };
     }
-
-    return {
-      available: false,
-      message: 'No working RocketChat instance found on EC2'
-    };
   }
 
   // Logout

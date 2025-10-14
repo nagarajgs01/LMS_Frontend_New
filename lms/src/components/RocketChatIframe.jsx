@@ -1,142 +1,188 @@
-import { useState, useEffect } from 'react';
-import rocketChatAPI from '../services/rocketChatApi';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 
 const RocketChatIframe = () => {
-    const [rocketChatUrl, setRocketChatUrl] = useState(null);
+    const { user } = useAuth();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [checkingAvailability, setCheckingAvailability] = useState(false);
     const [iframeLoaded, setIframeLoaded] = useState(false);
+    const [iframeKey, setIframeKey] = useState(Date.now());
+    const [loggedOut, setLoggedOut] = useState(false);
+    
+    const ROCKETCHAT_BASE_URL = 'https://dev.chat.xlearnedu.com';
 
-    // Check RocketChat availability on component mount
+    // ⭐ 先登出，清除旧的 session
     useEffect(() => {
-        checkRocketChatAvailability();
-    }, []);
-
-    const checkRocketChatAvailability = async () => {
-        try {
-            setCheckingAvailability(true);
-            setError(null);
-            console.log('🔍 Checking EC2 RocketChat availability...');
-
-            const result = await rocketChatAPI.checkEC2RocketChatAvailability();
-
-            if (result.available) {
-                // Use direct HTTPS URL since X-Frame-Options has been resolved on server side
-                // This ensures cookies and sessions work properly
-                setRocketChatUrl('https://dev.chat.xlearnedu.com/_oauth/keycloak?redirectUrl=%2Fhome');
-                setError(null);
-                console.log('✅ RocketChat available:', result);
-            } else {
-                setError(result.message);
-                console.error('❌ RocketChat not available:', result);
+        const logoutRocketChat = async () => {
+            try {
+                console.log('🚪 Logging out from RocketChat to clear old session...');
+                await fetch(`${ROCKETCHAT_BASE_URL}/api/v1/logout`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                console.log('✅ Logged out from RocketChat');
+            } catch (e) {
+                console.log('⚠️ Logout failed (may already be logged out):', e.message);
+            } finally {
+                setLoggedOut(true);
             }
-        } catch (err) {
-            setError(`Check failed: ${err.message}`);
-            console.error('❌ Availability check error:', err);
-        } finally {
-            setCheckingAvailability(false);
+        };
+
+        if (user?.rocketChatToken && !loggedOut) {
+            logoutRocketChat();
+        }
+    }, [user, loggedOut]);
+
+    // ⭐ 只有登出后才构造 URL
+    const rocketChatUrl = (user?.rocketChatToken && loggedOut)
+        ? `${ROCKETCHAT_BASE_URL}/home?resumeToken=${user.rocketChatToken}`
+        : null;
+
+    useEffect(() => {
+        if (rocketChatUrl) {
+            console.log('🔗 RocketChat URL:', rocketChatUrl);
             setLoading(false);
         }
-    };
+    }, [rocketChatUrl]);
 
-    const handleIframeLoad = () => {
-        console.log('📱 RocketChat iframe loaded successfully');
+    // iframe 加载完成
+    const handleIframeLoad = useCallback(() => {
+        console.log('✅ RocketChat iframe loaded successfully');
         setIframeLoaded(true);
-    };
+    }, []);
 
-    const handleIframeError = () => {
+    // iframe 加载失败
+    const handleIframeError = useCallback(() => {
         console.error('❌ RocketChat iframe failed to load');
-        setError('RocketChat iframe failed to load');
+        setError('RocketChat 界面加载失败');
         setIframeLoaded(false);
-    };
+    }, []);
 
+    // 手动重试
+    const handleRetry = useCallback(() => {
+        console.log('🔄 Manual retry initiated');
+        setIframeKey(Date.now());
+        setIframeLoaded(false);
+        setError(null);
+        setLoggedOut(false);  // ⭐ 重置登出状态，重新登出
+    }, []);
 
-    if (loading) {
+    // 没有用户
+    if (!user) {
         return (
-            <div className="flex items-center justify-center h-full">
+            <div className="flex items-center justify-center h-full bg-gray-50">
                 <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-gray-600">Checking RocketChat service...</p>
+                    <p className="text-gray-600 mb-4">请先登录</p>
+                    <button
+                        onClick={() => window.location.href = '/login'}
+                        className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                    >
+                        前往登录
+                    </button>
                 </div>
             </div>
         );
     }
 
+    // 没有 RocketChat token
+    if (!user.rocketChatToken) {
+        return (
+            <div className="flex items-center justify-center h-full bg-gray-50">
+                <div className="text-center max-w-md p-8">
+                    <p className="text-gray-600 mb-6">RocketChat Token 缺失，请重新登录</p>
+                    <button
+                        onClick={() => {
+                            localStorage.clear();
+                            window.location.href = '/login';
+                        }}
+                        className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                    >
+                        重新登录
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    // 等待登出完成
+    if (!loggedOut) {
+        return (
+            <div className="flex items-center justify-center h-full bg-gray-50">
+                <div className="text-center">
+                    <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
+                    <p className="text-gray-600">正在初始化...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // 渲染错误状态
     if (error) {
         return (
-            <div className="flex items-center justify-center h-full">
-                <div className="text-center max-w-md p-6">
-                    <div className="text-red-500 mb-4">
-                        <svg className="w-16 h-16 mx-auto" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                        </svg>
-                    </div>
-                    <h3 className="text-lg font-semibold text-gray-800 mb-2">RocketChat Service Unavailable</h3>
-                    <p className="text-gray-600 mb-4">{error}</p>
+            <div className="flex items-center justify-center h-full bg-gray-50">
+                <div className="text-center max-w-md p-8">
+                    <p className="text-gray-600 mb-6">{error}</p>
                     <button
-                        onClick={checkRocketChatAvailability}
-                        disabled={checkingAvailability}
-                        className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        onClick={handleRetry}
+                        className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                     >
-                        {checkingAvailability ? 'Checking...' : 'Retry Check'}
+                        重新加载
                     </button>
-
-                    {/* Manual test links */}
-          <div className="mt-6 text-left">
-            <p className="text-sm text-gray-600 mb-2">Manual test connections:</p>
-            <div className="space-y-1">
-              {[
-                'https://dev.chat.xlearnedu.com'
-              ].map(url => (
-                                <a
-                                    key={url}
-                                    href={url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block text-xs text-blue-600 hover:text-blue-800 break-all"
-                                >
-                                    {url}
-                                </a>
-                            ))}
-                        </div>
-                    </div>
                 </div>
             </div>
         );
     }
 
+    // 渲染 RocketChat iframe
     return (
-        <div className="relative w-full h-full">
-            {/* Header with info */}
-            <div className="bg-blue-50 border-b border-blue-200 px-4 py-2">
+        <div className="relative w-full h-full bg-white">
+            {/* 顶部状态栏 */}
+            <div className="bg-gradient-to-r from-blue-50 to-blue-100 border-b border-blue-200 px-4 py-2.5 shadow-sm">
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className={`w-2 h-2 rounded-full ${iframeLoaded ? 'bg-green-500' : 'bg-yellow-500'}`}></div>
-                        <span className="text-sm text-blue-800">
-                            RocketChat {iframeLoaded ? 'Loaded' : 'Loading'}: {rocketChatUrl}
+                    <div className="flex items-center gap-3">
+                        <div className={`w-2.5 h-2.5 rounded-full ${
+                            iframeLoaded ? 'bg-green-500' : 'bg-yellow-500'
+                        }`}></div>
+                        <span className="text-sm font-medium text-blue-900">
+                            {iframeLoaded ? '✓ 已连接' : '⏳ 加载中...'}
                         </span>
+                        {user && (
+                            <span className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded-full">
+                                {user.email}
+                            </span>
+                        )}
                     </div>
                     <button
-                        onClick={checkRocketChatAvailability}
-                        disabled={checkingAvailability}
-                        className="text-xs px-2 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                        onClick={handleRetry}
+                        className="text-xs px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700"
                     >
-                        {checkingAvailability ? 'Checking' : 'Recheck'}
+                        🔄 重新加载
                     </button>
                 </div>
             </div>
 
             {/* RocketChat iframe */}
-            <iframe
-                src={rocketChatUrl}
-                className="w-full h-full border-0"
-                title="RocketChat"
-                onLoad={handleIframeLoad}
-                onError={handleIframeError}
-                allow="microphone; camera; geolocation; notifications; fullscreen"
-                style={{ height: 'calc(100% - 44px)' }} // Subtract header height
-            />
+            <div className="relative" style={{ height: 'calc(100% - 44px)' }}>
+                {!iframeLoaded && (
+                    <div className="absolute inset-0 bg-white flex items-center justify-center z-10">
+                        <div className="text-center">
+                            <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-4"></div>
+                            <p className="text-gray-600">正在加载聊天界面...</p>
+                        </div>
+                    </div>
+                )}
+                
+                <iframe
+                    key={iframeKey}
+                    src={rocketChatUrl}
+                    className="w-full h-full border-0"
+                    title="RocketChat"
+                    onLoad={handleIframeLoad}
+                    onError={handleIframeError}
+                    allow="microphone; camera; geolocation; notifications; fullscreen"
+                    sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads"
+                />
+            </div>
         </div>
     );
 };

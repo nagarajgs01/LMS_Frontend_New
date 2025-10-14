@@ -4,7 +4,6 @@ import axios from 'axios';
 import { Icon } from '@iconify/react';
 import { useAuth } from "../../contexts/AuthContext";
 import { EllipsisVertical } from 'lucide-react';
-import rocketChatAPI from '../../services/rocketChatApi';
 
 export default function SignUpView() {
   const navigate = useNavigate();
@@ -30,94 +29,64 @@ export default function SignUpView() {
   const [verificationError, setVerificationError] = useState('');
   const [showEmailExistsModal, setShowEmailExistsModal] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+  
+  if (!showOtpScreen) {
+    console.log("Step 1 validated, moving to OTP screen");
+    setShowOtpScreen(true);
+    return;
+  }
+  
+  setLoading(true);
+  setError('');
+  setSuccess('');
+
+  try {
+    // ✅ 只调用 LMS 注册，后端会自动创建 RocketChat 账户
+    console.log('🚀 Creating LMS account...');
+    const response = await axios.post(`${API_DOMAIN}/register`, {
+      username: nickname,
+      email: emailid,
+      password: passwordfield,
+      role: 'USER',
+      level: 'TEACHER',  
+      name: nickname,
+      invitation: invitationCode,
+      verification: verificationCode 
+    });
     
-    if (!showOtpScreen) {
-      // If validation fails, the browser will show errors and this function won't run.
-      // If we get here, the required fields are valid.
-      console.log("Step 1 validated, moving to OTP screen");
-      setShowOtpScreen(true);
-      return; // Do not perform final submission yet.
-    }
-    setLoading(true);
-    setError('');
-    setSuccess('');
-
-    try {
-      // First, create Rocket.Chat account
-      console.log('🚀 Creating Rocket.Chat account first...');
-      const rcSignupResult = await rocketChatAPI.signup(emailid, passwordfield, nickname, nickname);
-      
-      if (rcSignupResult.success === false) {
-        console.error('❌ Rocket.Chat signup failed:', rcSignupResult);
-        
-        // Check errorType for specific error handling
-        if (rcSignupResult.errorType === 'error-email-already-exists' || 
-            rcSignupResult.errorType === 'error-field-unavailable') {
-          setShowEmailExistsModal(true);
-        } else {
-          // For other errors, show generic message
-          alert(`Failed to create chat account: ${rcSignupResult.error || 'Please try again.'}`);
-        }
-        setLoading(false);
-        return;
-      }
-      
-      console.log('✅ Rocket.Chat account created successfully');
-
-      // Now proceed with LMS signup
-      console.log('🚀 Creating LMS account...');
-      const response = await axios.post(`${API_DOMAIN}/register`, {
-        username: nickname,
-        email: emailid,
-        password: passwordfield,
-        role: 'USER',
-        level: 'TEACHER',  
-        name: nickname,
-        invitation: invitationCode,
-        verification: verificationCode 
-      });
-      
-      console.log(inputUsername,
-        emailid,
-        passwordfield,
-        inputLevel,  
-        nickname,
-        invitationCode,
-        verificationCode)
-
-      console.log("register response", response)
-      
-      if (response.data.msg === 'Invitation Not Exist') {
-        alert('Invalid invitation code. Please try again.');
-        setSuccess('');
-      } else if (response.data.msg === 'Success') {
-        setError('');
-        console.log('✅ LMS account created successfully');
-        setTimeout(() => {
-          window.alert('Signup successful! Both your LMS and chat accounts have been created. Please login.');
-          navigate('/login');
-        }, 1500);
-      } else if (response.data?.msg) {
-        alert(response.data.msg + " Please try again!!");
-        setSuccess('');
-      } else {
-        alert('LMS signup failed. Please try again.');
-        setSuccess('');
-      }
-    } catch (err) {
-      console.error('❌ Signup error:', err);
-      if (err.response?.data?.msg) {
-        alert(err.response.data.msg + " Please try again.");
-      } else {
-        alert('Signup failed. Please try again.');
-      }
+    console.log("register response", response)
+    
+    if (response.data.msg === 'Invitation Not Exist') {
+      alert('Invalid invitation code. Please try again.');
       setSuccess('');
-    } finally {
-      setLoading(false);
+    } else if (response.data.msg === 'Success') {
+      setError('');
+      console.log('✅ Account created successfully');
+      setTimeout(() => {
+        window.alert('Signup successful! Both your LMS and chat accounts have been created. Please login.');
+        navigate('/login');
+      }, 1500);
+    } else if (response.data?.msg) {
+      alert(response.data.msg + " Please try again!!");
+      setSuccess('');
+    } else {
+      alert('Signup failed. Please try again.');
+      setSuccess('');
     }
-  };
+  } catch (err) {
+    console.error('❌ Signup error:', err);
+    if (err.response?.data?.msg) {
+      alert(err.response.data.msg + " Please try again.");
+    } else {
+      alert('Signup failed. Please try again.');
+    }
+    setSuccess('');
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleGoogleSignup = async () => {
     try {

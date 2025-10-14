@@ -117,65 +117,21 @@ export default function LoginView() {
         password, 
         role: 'USER'
       });
-      console.log(response,"res");
+      
+      console.log(response, "res");
+      
       if (response.data.data && response.data.data.accessToken) {
-        console.log(response);
-        setToken(response.data.data.accessToken)
+        console.log('✅ LMS login successful');
+        setToken(response.data.data.accessToken);
         setSuccess(response.data.message);
         setError('');
 
-        login(response.data.data)
+        // ⭐ 保存用户数据到 AuthContext
+        login(response.data.data);
 
-        // Authenticate with Rocket.Chat after LMS login
-        // Try LMS password first; if it fails, fallback to default 'xlearn'
-        try {
-          console.log('Attempting Rocket.Chat authentication...');
-          let rcResult = await rocketChatAPI.login(emailid, password);
+        // ⭐ RocketChat 注册已在后端自动处理，无需前端操作
+        console.log('✅ User logged in, RocketChat user created on backend');
 
-          if (!rcResult.success) {
-            console.warn('❌ RC authentication with LMS password failed. Retrying with default...');
-            const fallback = await rocketChatAPI.login(emailid, 'xlearn');
-            if (fallback.success) {
-              rcResult = fallback;
-            }
-          }
-
-          if (rcResult.success) {
-            console.log('✅ Rocket.Chat authentication successful');
-            const userDataWithRC = {
-              ...response.data.data,
-              rocketChat: {
-                authenticated: true,
-                user: rcResult.user
-              }
-            };
-            // Update user context to include RC state; rc credentials already stored by API
-            login(userDataWithRC);
-          } else {
-            console.warn('⚠️ RC authentication skipped/failed. Chat will try again on demand.');
-          }
-        } catch (rcError) {
-          console.warn('❌ Rocket.Chat authentication error:', rcError.message);
-          // Do not interrupt LMS login; chat page will attempt auth lazily
-        }
-
-
-//        setAccount((prev) => { // Commented out AccountContext usage
-//          const updatedAccount = {
-//            ...prev,
-//            userName: response.data.data.username,
-//            official_name: response.data.data.name,
-//            email: response.data.data.email,
-//            role: "USER",
-//            level: response.data.data.level || '',
-//            id: response.data.data.id,
-//            token: response.data.data.accessToken
-//          };
-//      
-//          localStorage.setItem('account', JSON.stringify(updatedAccount));
-//      
-//          return updatedAccount;
-//        });
         navigate('/');
       }
       else if (response.data.code === "6001") {
