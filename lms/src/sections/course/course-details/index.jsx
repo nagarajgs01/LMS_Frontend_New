@@ -24,6 +24,9 @@ const CourseDetailsPage = () => {
     const [activeIndex, setActiveIndex] = useState(null);
     // const [activeCourseContentMenuIndex, setActiveCourseContentMenuIndex] = useState(null);
     // const [editingCourseContentIndex, setEditingCourseContentIndex] = useState(null); // if it is null, it means the course content is not being edited
+    const [isCourseListOpen, setIsCourseListOpen] = useState(false);
+    const [courseOptions, setCourseOptions] = useState([]);
+    const dropdownRef = useRef(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
     const isViewMode = true;
@@ -40,6 +43,7 @@ const CourseDetailsPage = () => {
         title: "",
         contents: []
     })
+    const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
     // course details info (weeks)
     const [courseDetails, setCourseDetails] = useState([
         {
@@ -63,7 +67,19 @@ const CourseDetailsPage = () => {
           setAssignmentsList(combinedAssignments);
         }
       }, [courseDetails]);
+    useEffect(() => {
+        const fetchCourseOptions = async () => {
+            const courseOptions = await  axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
+                headers: {
+                    'token': user.accessToken,
+                    // 'X-Timezone': getBrowserTimeZone(),
 
+                }
+            });
+            setCourseOptions(courseOptions.data.data.map(course => { return {  courseName: course.name, courseId: course.id } }));
+        }
+        fetchCourseOptions();
+    }, []);
     const memoizedValue = useMemo(() => {
         return !isCourseContent
           ? courseDetails[activeIndex]?.assignments ?? []
@@ -570,6 +586,7 @@ const CourseDetailsPage = () => {
                         </span>
                     )}
                 </div>
+                
 
                 {/* Action Buttons */}
                 <div className="flex items-center gap-3">

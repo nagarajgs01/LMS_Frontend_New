@@ -11,8 +11,9 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
     const [savedBlocks, setSavedBlocks] = useState(
         initialDetails.contents.length > 0 ? initialDetails.contents : null
     );
+    const [isGroup, setIsGroup] = useState(!!initialDetails?.isGroup);
     // console.log("🧾 initialDetails", initialDetails);
-   
+
     useEffect(() => {
         if (isOpen) {
             setDetails(initialDetails);
@@ -64,16 +65,18 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         setDueTimeError("");
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
-      
+
         const updatedDetails = {
-          ...details,
-          type: selectedType,
-          contents: blocks
+            ...details,
+            type: selectedType,
+            contents: blocks,
+            isGroup,
+            status: details.status === "L" ? "E" : details.status
         };
         onSave(updatedDetails);
         onClose();
     };
-    
+
     const handleClose = () => {
         onClose();
     };
@@ -89,7 +92,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                 ref={modalContentRef}
                 onClick={e => e.stopPropagation()}
             >
-                 <div className={styles.modalHeader}>
+                <div className={styles.modalHeader}>
                     <h2>{isCourseInfo ? "All Assignments (should be changed weekly)" : "Weekly Assignments"}</h2>
                     <button onClick={handleClose} className={styles.closeButton}>×</button>
                 </div>
@@ -114,21 +117,21 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                         {/* Due time */}
                         <div className="flex items-center gap-4">
                             <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
-                            <img src="/icons/assignments/clock.png" className="w-4 h-4" />
-                            <span>Due time</span>
+                                <img src="/icons/assignments/clock.png" className="w-4 h-4" />
+                                <span>Due time</span>
                             </div>
                             <div>
-                            <input
-                                type="datetime-local"
-                                value={
-                                    details.dueTime ||
-                                    setDetails(prev => ({ ...prev, dueTime: new Date().toISOString().slice(0, 10) + "T23:59" }))
-                                    // new Date().toISOString().slice(0, 10) + "T23:59"
-                                }
-                                onChange={(e) => handleChange('dueTime', e.target.value)}
-                                className="text-sm border border-gray-300 rounded px-2 py-1 text-gray-800 outline-none"
-                                disabled={isCourseInfo}
-                            />
+                                <input
+                                    type="datetime-local"
+                                    value={
+                                        details.dueTime ||
+                                        setDetails(prev => ({ ...prev, dueTime: new Date().toISOString().slice(0, 10) + "T23:59" }))
+                                        // new Date().toISOString().slice(0, 10) + "T23:59"
+                                    }
+                                    onChange={(e) => handleChange('dueTime', e.target.value)}
+                                    className="text-sm border border-gray-300 rounded px-2 py-1 text-gray-800 outline-none"
+                                    disabled={isCourseInfo}
+                                />
                             </div>
                         </div>
 
@@ -150,22 +153,26 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                         </div> */}
                         <div className="flex items-center gap-4 border-b border-gray-300 pb-5 mb-8">
                             <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
-                            <img src="/icons/assignments/document-text.png" className="w-4 h-4" />
-                            <span>Type</span>
+                                <img src="/icons/assignments/document-text.png" className="w-4 h-4" />
+                                <span>Type</span>
                             </div>
                             <select
-                            value={selectedType}
-                            onChange={(e) => setSelectedType(e.target.value)}
-                            className="px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-sky-400"
-                            disabled={isCourseInfo}
+                                value={selectedType}
+                                onChange={(e) => setSelectedType(e.target.value)}
+                                className="px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                                disabled={isCourseInfo}
                             >
-                            {DOCUMENT_CATEGORIES.map((type) => (
-                                <option key={type} value={type}>
-                                {type.charAt(0).toUpperCase() + type.slice(1)}
-                                </option>
-                            ))}
+                                {DOCUMENT_CATEGORIES.map((type) => (
+                                    <option key={type} value={type}>
+                                        {type.charAt(0).toUpperCase() + type.slice(1)}
+                                    </option>
+                                ))}
                             </select>
+
+
                         </div>
+
+
                     </div>
                     {/* Description Input */}
                     <div className="flex flex-col items-start relative">
@@ -177,11 +184,25 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                     {/* File Upload */}
                     {/* <div className="mt-20"/> */}
                     {/* <FileUpload file={file} setFile={setFile}/> */}
+
+                    <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                checked={isGroup}
+                                onChange={(e) => setIsGroup(e.target.checked)}
+                                disabled={isCourseInfo}
+                            />
+                            Group assignment
+                        </label>
+                    </div>
+
+
                 </div>
                 {/* Publish Button */}
                 <div className={styles.modalFooter}>
-                    {!isCourseInfo && <button className={styles.publishButtonDraft} onClick={handleClose}>Cancel</button> }
-                    {!isCourseInfo && <button className={styles.publishButton} onClick={handleSave}>Save</button> }
+                    {!isCourseInfo && <button className={styles.publishButtonDraft} onClick={handleClose}>Cancel</button>}
+                    {!isCourseInfo && <button className={styles.publishButton} onClick={handleSave}>Save</button>}
                 </div>
             </div>
         </div>

@@ -1083,10 +1083,47 @@ class RocketChatAPI {
         success: data.success
       };
     } catch (error) {
-      console.error('❌ Failed to create channel:', error);
-      throw error;
-    }
   }
+
+  try {
+    const url = `${this.baseURL}/channels.list.joined`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'X-User-Id': this.credentials.userId,
+        'X-Auth-Token': this.credentials.authToken
+      }
+    });
+    
+    console.log(`🚀 RC API Request: GET ${url}`);
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ RC API Error: ${response.status} ${errorText}`);
+      throw new Error(`${response.status} ${response.statusText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ RC API Success:', data);
+    
+    const result = {
+      channels: data.channels || [],
+      count: data.count || 0,
+      offset: data.offset || 0,
+      total: data.total || 0,
+      success: data.success
+    };
+
+    // Cache the result
+    this.cachedRooms = result;
+    this.roomsLastFetched = now;
+    
+    return result;
+  } catch (error) {
+    console.error('❌ Failed to get rooms:', error);
+    throw error;
+  }
+}
   startPollingRoom(roomId, callback) {
     if (this.pollingIntervals.has(roomId)) {
       console.log('🔄 Already polling room:', roomId);
@@ -1388,21 +1425,13 @@ export default rocketChatAPI;
 // Export individual functions for convenience
 export const {
   login,
-  signup,
   logout,
   isAuthenticated,
   getCurrentUser,
   getRooms,
   getRoomMessages,
   sendMessage,
-  sendFile,
-  getChannelMembers,
-  getAllUsers,
-  inviteToChannel,
-  requestPasswordReset,
-  resetPassword,
   createChannel,
-  checkEmailExists,
   getUsers,
   testConnection,
   checkEC2RocketChatAvailability

@@ -18,7 +18,6 @@ export default function SidebarList({
   chatType,
   setSelectedChatSection,
   setSelectedChatSectionParams,
-  onCreateChannel,
 }) {
   return null; // fully disabled
 }
@@ -112,8 +111,6 @@ export default function SidebarList({
         setSelectedChatSection={setSelectedChatSection}
         setSelectedChatSectionParams={setSelectedChatSectionParams}
         courseList={courseList}
-        rocketChatRooms={rocketChatRooms}
-        onCreateChannel={onCreateChannel}
       />
     </div>
   );
@@ -165,8 +162,6 @@ function ListBody({
   setSelectedChatSection,
   setSelectedChatSectionParams,
   courseList,
-  rocketChatRooms,
-  onCreateChannel,
 }) {
   const [selected, setSelected] = useState(null);
   useEffect(() => setSelected(null), [mode]);
@@ -343,17 +338,16 @@ function CollapsibleSection({ title, children }) {
 }
 
 // Section Title Component
-function Section({ title, children, addIcon = false, onCreateGroup, onCreateChannel }) {
+function Section({ title, children, addIcon = false, onCreateGroup }) {
   // Define menu items per section title
   const dropdownRef = useRef(null);
   const menuItems =
     title === 'Course Group'
       ? [
-        // { label: 'Create Course' },
-        { label: 'Create Course', onClick: onCreateChannel },
-        // { label: 'Invite to' },
-        // { label: 'Copy Link' },
-        // { label: 'Disband group' },
+        { label: 'Create Course' },
+        { label: 'Invite to' },
+        { label: 'Copy Link' },
+        { label: 'Disband group' },
       ]
       : title === 'Group Messages'
         ? [

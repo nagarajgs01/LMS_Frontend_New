@@ -1,6 +1,5 @@
 // AuthContext.jsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import rocketChatAPI from '../services/rocketChatApi';
 
 const AuthContext = createContext(null);
 
@@ -44,17 +43,8 @@ export const AuthProvider = ({ children }) => {
     
     // Clear localStorage but preserve items for same user
     localStorage.clear();
-    
-    // Restore preserved items
-    itemsToPreserve.forEach(([key, value]) => {
-      localStorage.setItem(key, value);
-    });
-    
-    // Set new user data
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
-    
-    console.log(`✅ Login completed for ${newEmail}`);
   };
   
   const logout = () => {

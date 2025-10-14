@@ -1,0 +1,549 @@
+import React, { useEffect, useState } from "react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useAuth } from "../../../../contexts/AuthContext";
+import {
+    selectAllSubmissions,
+    updateSubmissionGrade,
+    updateAssignmentPublish,
+    getContentsBySubmissionId,
+    getAssignmentById,
+    selectGroupFinalByUser,
+    ensureDownloadName,
+    formatShortDateTime,
+    formatLateDuration,
+    parseApiDate,
+    isGroupFromMeta,
+    pickGroupId,
+    getGroupIdForUser,
+    getGroupNameByGroupingId,
+    getGroupNameForUser,
+    getGroupingNameById,
+    getGroupNameById,
+
+} from "./assignment_submission_CRUD_utils";
+import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
+import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
+
+function mimeFromDataUrl(s) {
+    const m = /^data:([^;]+)/i.exec(s);
+    return m ? m[1] : "application/octet-stream";
+}
+function buildAuthHeaders(token) {
+    return token ? { token: token, Authorization: `Bearer ${token}` } : undefined;
+}
+
+function pdfBlobFromBytes(bytes) { return new Blob([bytes], { type: "application/pdf" }); }
+async function toPdfBlobUrl(item, token) {
+    if (!item) return "";
+    const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
+
+    if (c instanceof Blob || c instanceof File) {
+        const buf = await c.arrayBuffer();
+        return URL.createObjectURL(pdfBlobFromBytes(buf));
+    }
+    if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
+        const buf = c instanceof ArrayBuffer ? c : c.buffer;
+        return URL.createObjectURL(pdfBlobFromBytes(buf));
+    }
+    if (typeof c === "string" && c.startsWith("data:")) {
+        const base64 = c.split(",")[1] || "";
+        try {
+            const bin = atob(base64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return URL.createObjectURL(pdfBlobFromBytes(bytes));
+        } catch {
+            return "";
+        }
+    }
+    if (typeof c === "string" && /^https?:\/\//i.test(c)) {
+        try {
+            const res = await fetch(c, { headers: buildAuthHeaders(token) });
+            const blob = await res.blob();
+            return URL.createObjectURL(new Blob([await blob.arrayBuffer()], { type: "application/pdf" }));
+        } catch {
+            return "";
+        }
+    }
+    if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
+        const bin = atob(c.trim());
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(pdfBlobFromBytes(bytes));
+    }
+    if (typeof c === "string" && c.startsWith("%PDF-")) {
+        const bytes = new Uint8Array(c.length);
+        for (let i = 0; i < c.length; i++) bytes[i] = c.charCodeAt(i) & 0xff;
+        return URL.createObjectURL(pdfBlobFromBytes(bytes));
+    }
+    return "";
+}
+
+async function toAnyBlobUrl(item, token) {
+    if (!item) return "";
+    const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
+
+    if (c instanceof Blob || c instanceof File) {
+        const buf = await c.arrayBuffer();
+        return URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
+    }
+    if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
+        const buf = c instanceof ArrayBuffer ? c : c.buffer;
+        return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+    }
+    if (typeof c === "string" && c.startsWith("data:")) {
+        const base64 = c.split(",")[1] || "";
+        const mime = mimeFromDataUrl(c);
+        try {
+            const bin = atob(base64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return URL.createObjectURL(new Blob([bytes], { type: mime }));
+        } catch {
+            return "";
+        }
+    }
+    if (typeof c === "string" && /^https?:\/\//i.test(c)) {
+        try {
+            const res = await fetch(c, { headers: buildAuthHeaders(token) });
+            const blob = await res.blob();
+            return URL.createObjectURL(blob);
+        } catch {
+            return c;
+        }
+    }
+    if (typeof c === "string" && (c.startsWith("%PDF-") || c.trim().startsWith("JVBERi0"))) {
+        return toPdfBlobUrl({ content: c }, token);
+    }
+    return "";
+}
+
+
+const looksLikePdf = (f) => {
+    const name = (f?.name || "").toLowerCase();
+    const mime = (f?.mime || f?.type || "").toLowerCase();
+    const url = (f?.url || f?.src || "").toLowerCase();
+    const path = (f?.path || "").toLowerCase();
+    return (
+        mime.includes("application/pdf") ||
+        mime === "pdf" ||
+        name.endsWith(".pdf") ||
+        url.includes(".pdf") ||
+        path.endsWith(".pdf") ||
+        String(f?.type).toLowerCase() === "pdf"
+    );
+};
+
+
+// ---------- score format ----------
+const formatScore = (v) => {
+    if (v == null || v === "") return "-";
+    const n = Number(v);
+    if (!Number.isFinite(n)) return String(v);
+    if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+    return n.toFixed(2).replace(/\.?0+$/, "");
+};
+
+const USER_BASES = [
+    import.meta.env.VITE_USER_API_DOMAIN_NAME,
+    import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME,
+    typeof window !== "undefined" ? `${window.location.origin}/api` : null,
+].filter(Boolean);
+
+async function fetchUserById(uid, token) {
+    for (const base of USER_BASES) {
+        const url = `${String(base).replace(/\/+$/, "")}/user/selectById/${uid}`;
+        try {
+            const res = await fetch(url, {
+                headers: {
+                    token: token || "",
+                    "X-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Los_Angeles",
+                },
+            });
+            if (!res.ok) continue;
+            const data = await res.json().catch(() => ({}));
+            if (data?.code === "200" && data?.data) return data.data;
+        } catch {
+        }
+    }
+    return null;
+}
+
+const AssignmentSubmissionDetailTeacher = () => {
+    const navigate = useNavigate();
+    const { assignmentId } = useParams();
+    const { state } = useLocation();
+    const { user } = useAuth();
+
+    const assignmentTitle = state?.title || "Assignment";
+
+    const [subs, setSubs] = useState([]);
+    const [stuIdx, setStuIdx] = useState(0);
+    const currentSub = subs[stuIdx] || null;
+
+    const [files, setFiles] = useState([]);
+    const [selIdx, setSelIdx] = useState(0);
+    const selected = files[selIdx];
+
+    const [previewUrl, setPreviewUrl] = useState("");
+    const [downloadUrl, setDownloadUrl] = useState("");
+
+    const [showGradeModal, setShowGradeModal] = useState(false);
+    const [gradeInput, setGradeInput] = useState("");
+    const [savedGrade, setSavedGrade] = useState(null);
+
+    const [fullMark, setFullMark] = useState(null);
+
+
+    const [userMap, setUserMap] = useState({});
+
+
+    const [isGroup, setIsGroup] = useState(false);
+    const [groupId, setGroupId] = useState(null);
+    const [groupName, setGroupName] = useState(null);
+
+    useEffect(() => {
+        (async () => {
+            const meta = await getAssignmentById(Number(assignmentId), user?.accessToken).catch(() => null);
+            setIsGroup(isGroupFromMeta(meta));
+        })();
+    }, [assignmentId, user?.accessToken]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            if (!isGroup || !currentSub?.studentId) {
+                setGroupId(null);
+                setGroupName("");
+                return;
+            }
+            const rec = await selectGroupFinalByUser(
+                Number(assignmentId),
+                Number(currentSub.studentId),
+                user?.accessToken
+            ).catch(() => null);
+            const gid = rec?.groupId ?? rec?.group_id ?? rec?.group ?? null;
+            setGroupId(gid);
+            if (gid != null) {
+                const name = await getGroupNameById(gid, user?.accessToken);
+                if (!cancelled) setGroupName(name || "");
+            } else {
+                setGroupName("");
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [isGroup, currentSub?.studentId, assignmentId, user?.accessToken]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const list = await selectAllSubmissions(
+                    { assignmentId: Number(assignmentId), final: true },
+                    user?.accessToken
+                );
+                if (cancelled) return;
+                setSubs(Array.isArray(list) ? list : []);
+                setStuIdx(0);
+            } catch {
+                if (!cancelled) setSubs([]);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [assignmentId, user?.accessToken]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const meta = await getAssignmentById(Number(assignmentId), user?.accessToken);
+                if (cancelled) return;
+                const fm =
+                    meta?.fullMark != null ? Number(meta.fullMark) :
+                        meta?.highestGrade != null ? Number(meta.highestGrade) : null;
+                setFullMark(Number.isFinite(fm) ? fm : null);
+                setIsGroup(isGroupFromMeta(meta));
+            } catch {
+                if (!cancelled) setFullMark(null);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [assignmentId, user?.accessToken]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            const ids = (subs || [])
+                .map(s => Number(s?.studentId))
+                .filter(id => Number.isFinite(id) && !userMap[id]);
+            const unique = Array.from(new Set(ids));
+            if (!unique.length) return;
+
+            const results = await Promise.all(unique.map(id => fetchUserById(id, user?.accessToken)));
+            if (cancelled) return;
+
+            const patch = {};
+            unique.forEach((id, i) => { if (results[i]) patch[id] = results[i]; });
+            if (Object.keys(patch).length) {
+                setUserMap(prev => ({ ...prev, ...patch }));
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [subs, user?.accessToken]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            setFiles([]); setSelIdx(0);
+            setPreviewUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
+            setDownloadUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
+
+            if (!currentSub?.id) return;
+            try {
+                const raw = await getContentsBySubmissionId(currentSub.id, user?.accessToken);
+                const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
+                const allowedTypes = new Set(["file", ...ASSIGNMENT_TYPES.map(t => (t || "").toLowerCase())]);
+                const fileItems = (normalized || []).filter(b => allowedTypes.has((b?.type || "").toLowerCase()));
+
+                if (cancelled) return;
+                setFiles(fileItems.map((b, i) => ({
+                    id: b.id ?? `f${i}`,
+                    name: b.name || `file-${i + 1}`,
+                    content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
+                    mime: b.mime || "",
+                    type: "file",
+                })));
+                setSavedGrade(typeof currentSub.grade === "number" ? currentSub.grade : null);
+            } catch {
+                if (!cancelled) setFiles([]);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [currentSub, user?.accessToken]);
+
+    useEffect(() => {
+        let alive = true;
+        (async () => {
+            setPreviewUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
+            if (!selected || !looksLikePdf(selected)) return;
+            const url = await toPdfBlobUrl(selected, user?.accessToken);
+            if (alive) setPreviewUrl(url);
+        })();
+        return () => { alive = false; };
+    }, [selected, user?.accessToken]);
+
+    useEffect(() => {
+        let alive = true;
+        (async () => {
+            setDownloadUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
+            if (!selected) return;
+            const url = await toAnyBlobUrl(selected, user?.accessToken);
+            if (alive) setDownloadUrl(url);
+        })();
+        return () => { alive = false; };
+    }, [selected, user?.accessToken]);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            if (!isGroup) { setGroupId(null); return; }
+            const gidLocal = pickGroupId(currentSub);
+            if (gidLocal != null) { setGroupId(gidLocal); return; }
+            if (!currentSub?.studentId) { setGroupId(null); return; }
+            try {
+                const rec = await selectGroupFinalByUser(
+                    Number(assignmentId),
+                    Number(currentSub.studentId),
+                    user?.accessToken
+                );
+                if (!cancelled) setGroupId(pickGroupId(rec));
+            } catch {
+                if (!cancelled) setGroupId(null);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [isGroup, currentSub, assignmentId, user?.accessToken]);
+
+
+    const openGradeModal = () => {
+        setGradeInput(savedGrade != null ? String(savedGrade) : "");
+        setShowGradeModal(true);
+    };
+
+    const saveGrade = async () => {
+        const g = Number(gradeInput);
+        if (!Number.isFinite(g)) { alert("Please input a valid grade."); return; }
+        if (!currentSub?.id || !currentSub?.studentId) { alert("No student selected."); return; }
+        try {
+            await updateSubmissionGrade({
+                id: Number(currentSub.id),
+                assignmentId: Number(assignmentId),
+                studentId: Number(currentSub.studentId),
+                graderId: Number(user?.id || 0),
+                status: "graded",
+                grade: g,
+                comment: "",
+                final: true,
+            }, user?.accessToken, { isGroup }); // <—
+            setSavedGrade(g);
+            setShowGradeModal(false);
+            setSubs(prev => {
+                const arr = [...prev];
+                if (arr[stuIdx]) arr[stuIdx] = { ...arr[stuIdx], grade: g };
+                return arr;
+            });
+            alert("Saved.");
+        } catch (e) {
+            console.error("save grade failed:", e);
+            alert(`Save failed.\n${e?.message || ""}`);
+        }
+    };
+
+    const onPublish = async () => {
+        try {
+            await updateAssignmentPublish(assignmentId, true, user?.accessToken);
+            alert("Published.");
+        } catch (e) {
+            alert("Publish failed.\n" + (e?.message || ""));
+        }
+    };
+
+    const currentStudentLabel = (() => {
+        const sid = currentSub?.studentId;
+        if (!sid) return "Student";
+        const info = userMap[sid];
+        return info?.username || info?.name || `Student #${sid}`;
+    })();
+
+    const submittedAt = currentSub?.date || currentSub?.updatedAt || currentSub?.createdAt || null;
+
+
+    return (
+        <div className="w-full min-h-screen p-4">
+            <div className="flex items-center justify-between mb-3">
+                <button onClick={() => navigate(-1)} className="rounded-lg px-3 py-2 bg-gray-100 hover:bg-gray-200" aria-label="Back">←</button>
+                <button className="px-3 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-500 text-sm" onClick={onPublish}>Publish</button>
+            </div>
+
+            <div className="grid grid-cols-[1fr_320px] gap-6">
+                <div>
+                    <div className="relative mb-2">
+                        <label className="text-sm text-gray-600 mr-2">Preview File</label>
+                        <select className="border rounded px-3 py-2 text-sm min-w-[240px]" value={selIdx} onChange={(e) => setSelIdx(Number(e.target.value))}>
+                            {files.length ? files.map((f, i) => (<option key={f.id} value={i}>{f.name}</option>)) : <option value={0}>No files</option>}
+                        </select>
+                    </div>
+
+                    {selected ? (
+                        looksLikePdf(selected) && previewUrl ? (
+                            <object
+                                data={previewUrl}
+                                type="application/pdf"
+                                className="w-full h-[640px] rounded bg-white"
+                            >
+                                <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
+                                    PDF preview not supported.
+                                </div>
+                            </object>
+                        ) : (
+                            <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm text-center px-4">
+                                Only PDF review is supported.
+                            </div>
+                        )
+                    ) : (
+                        <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-400">
+                            No file selected
+                        </div>
+                    )}
+
+                    {selected && downloadUrl && (
+                        <div className="mt-2 flex items-center gap-4 text-sm">
+                            <a
+                                className="underline"
+                                href={downloadUrl}
+                                download={ensureDownloadName(selected)}
+                                title={`Download ${ensureDownloadName(selected)}`}
+                            >
+                                Download {ensureDownloadName(selected)}
+                            </a>
+
+                        </div>
+                    )}
+
+
+
+                    <div className="flex items-center justify-between mt-3">
+                        <button className="px-3 py-1 rounded bg-gray-100 text-gray-600 text-sm disabled:opacity-50" onClick={() => setStuIdx((i) => Math.max(0, i - 1))} disabled={stuIdx <= 0}>‹ Previous Student</button>
+                        <div className="text-sm text-gray-500">{subs.length ? `Student ${stuIdx + 1} / ${subs.length}` : "No submissions"}</div>
+                        <button className="px-3 py-1 rounded bg-gray-100 text-gray-700 text-sm disabled:opacity-50" onClick={() => setStuIdx((i) => Math.min(subs.length - 1, i + 1))} disabled={stuIdx >= subs.length - 1 || subs.length === 0}>Next Student ›</button>
+                    </div>
+                </div>
+
+                <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
+                    <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
+
+                    <div className="text-sm text-gray-700 space-y-4 mt-4">
+                        <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
+                            <div>
+                                <div className="font-medium">Student</div>
+                                <div>{currentStudentLabel}</div>
+                            </div>
+
+                            {isGroup && (
+                                <div>
+                                    <div className="font-medium">Group Name</div>
+                                    <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
+                                </div>
+                            )}
+                        </div>
+
+
+                        <div>
+                            <div className="flex items-center justify-between">
+                                <div className="font-medium">Total Points</div>
+                                <button className="text-xs underline text-gray-700" onClick={() => setShowGradeModal(true)}>Edit</button>
+                            </div>
+                            <div>
+                                {savedGrade != null
+                                    ? `${formatScore(savedGrade)} / ${formatScore(fullMark)} pts`
+                                    : `- / ${formatScore(fullMark)} pts`}
+                            </div>
+                            <div>
+                                <div className="font-medium">Submit time</div>
+                                <div>{submittedAt ? formatShortDateTime(submittedAt) : "-"}</div>
+                            </div>
+
+                            {currentSub?.late && (
+                                <div>
+                                    <div className="font-medium">Late Submit time</div>
+                                    <div>{formatLateDuration(currentSub?.lateTime)}</div>
+                                </div>
+                            )}
+
+                        </div>
+                    </div>
+                </aside>
+            </div>
+
+            {showGradeModal && (
+                <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
+                    <div className="bg-white rounded-lg p-4 w-[360px] shadow">
+                        <div className="text-lg font-semibold mb-3">Edit Grade</div>
+                        <div className="space-y-3">
+                            <div className="flex items-center gap-2">
+                                <label className="w-24 text-sm text-gray-600">Grade</label>
+                                <input className="flex-1 border rounded px-2 py-1 text-sm" value={gradeInput} onChange={(e) => setGradeInput(e.target.value)} placeholder="e.g. 88 or 99.5" />
+                            </div>
+                        </div>
+                        <div className="flex justify-end gap-2 mt-4">
+                            <button className="px-3 py-1 rounded bg-gray-100" onClick={() => setShowGradeModal(false)}>Cancel</button>
+                            <button className="px-3 py-1 rounded bg-indigo-600 text-white" onClick={saveGrade}>Save</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default AssignmentSubmissionDetailTeacher;

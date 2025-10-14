@@ -39,7 +39,6 @@ function UserAvatar({ username }) {
   );
 }
 
-
 // Helper function to render different message types
 function renderMessageContent(message) {
   // Handle file attachments
@@ -60,19 +59,9 @@ function renderMessageContent(message) {
           >
             📁 {fileName}
           </a>
-        ) : (
-          <div className="flex items-center gap-2 text-gray-600">
-            📁 {fileName}
-            {isUploading && <span className="text-xs">(Uploading...)</span>}
-          </div>
-        )}
-        {message.file.size && (
-          <div className="text-xs text-slate-500 mt-1">
-            {(message.file.size / 1024 / 1024).toFixed(2)} MB
-          </div>
-        )}
-      </div>
-    );
+        </div>
+      );
+    }
   }
 
   // Handle attachments array
@@ -94,7 +83,7 @@ function renderMessageContent(message) {
                   download={fileName}
                   className="text-blue-600 hover:text-blue-800 underline flex items-center gap-2 cursor-pointer"
                 >
-                  📁 {fileName}
+                  📁 {attachment.title || 'File'}
                 </a>
               </div>
             );
@@ -168,7 +157,6 @@ function RocketChatPane({ selectedChatSectionParams }) {
   // Use real user data - we'll need to handle authentication differently
   const appUser = authUser ? {
     email: authUser.email || 'user@example.com',
-    name: authUser.name || '',
     // Note: We'll need to implement proper RC authentication flow
     // For now, we'll check if already authenticated with RC
   } : null;
@@ -208,7 +196,9 @@ function RocketChatPane({ selectedChatSectionParams }) {
           } else {
             console.log('📋 Using cached rooms, skipping API call');
             setRooms(cachedRooms.channels ?? []);
-            // Don't auto-select first room - let user choose
+            if (cachedRooms.channels?.[0]?._id) {
+              setRid(cachedRooms.channels[0]._id);
+            }
           }
         } else if (appUser?.email && !authAttemptedRef.current) {
           // Check if enough time has passed since last attempt (prevent rate limiting)
@@ -671,16 +661,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
   // const onSend = async (e: React.FormEvent) => {
   const onSend = async (e) => {
     e.preventDefault();
-    if (!rid) return;
-
-    // If there's a file, send file instead
-    if (selectedFile) {
-      await sendFile();
-      return;
-    }
-
-    // Send text message
-    if (!text.trim()) return;
+    if (!rid || !text.trim()) return;
     const t = text.trim();
     setText('');
     // optimistic UX
@@ -714,9 +695,9 @@ function RocketChatPane({ selectedChatSectionParams }) {
 
   return (
     <>
-      <div className="relative w-full h-full">
-        {/* Chat area */}
-        <div className="flex flex-col w-full h-full">
+      <div className="flex w-full h-full">
+        {/* Full width: messages + composer (rooms list removed - using sidebar instead) */}
+        <div className="flex-1 flex flex-col">
           <div className="border-b border-slate-200 px-4 py-3">
             <div className="flex justify-between items-center">
               <div className="font-semibold">
@@ -761,7 +742,7 @@ function RocketChatPane({ selectedChatSectionParams }) {
             )}
           </div>
 
-        <div className="flex-1 overflow-auto p-4 relative">
+        <div className="flex-1 overflow-auto p-4">
           {loading ? (
             <div className="text-slate-500">Connecting…</div>
           ) : !rid ? (
@@ -1055,7 +1036,7 @@ const Chat = () => {
     // Commented out existing state and logic - preserving for future reference
     const [menuOpen, setMenuOpen] = useState(false);
     const dropdownRef = useRef(null);
-    const [selectedChatSection, setSelectedChatSection] = useState('rocketchat'); // ai, announcement, course group, group messages, etc
+    const [selectedChatSection, setSelectedChatSection] = useState('ai'); // ai, announcement, course group, group messages, etc
     const [selectedChatSectionParams, setSelectedChatSectionParams] = useState({});
     const [selectedChatType, setSelectedChatType] = useState('Message'); // Message, Members
     const [useIframeRocketChat, setUseIframeRocketChat] = useState(true); // Default to iframe version
@@ -1196,7 +1177,6 @@ const Chat = () => {
 
     //  Commented out existing UI - preserving for future reference
     return (
-        <>
         <div className="flex h-[calc(100vh-110px)] text-gray-700">
             {/* Left sidebar container removed to avoid empty space */}
 
