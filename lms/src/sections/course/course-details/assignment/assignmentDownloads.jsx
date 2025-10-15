@@ -50,7 +50,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
         });
       });
     });
-    return items.reverse(); // Show newest assignment files first
+    return items;
   }, [fileAssignments]);
 
   const displayedFileItems = useMemo(() => {

@@ -17,7 +17,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   const fileCourseContents = useMemo(() => {
     return courseDetails.filter(content =>
       FILE_TYPES.includes(content.type)
-    ).reverse(); // Show newest content first
+    );
   }, [courseDetails]);
 
   const displayedItems = useMemo(() => {

@@ -22,8 +22,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
     const INITIAL_ITEMS_COUNT = 4; // Show 4 items initially
 
     const displayedAssignments = useMemo(() => {
-        const reversedAssignments = [...assignments].reverse(); // Show newest assignments first
-        return showAll ? reversedAssignments : reversedAssignments.slice(0, INITIAL_ITEMS_COUNT);
+        return showAll ? assignments : assignments.slice(0, INITIAL_ITEMS_COUNT);
     }, [assignments, showAll]);
 
     const hasMoreItems = assignments.length > INITIAL_ITEMS_COUNT;
