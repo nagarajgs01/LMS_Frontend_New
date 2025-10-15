@@ -142,6 +142,11 @@ export default function LoginView() {
           return;
         }
 
+        console.log(response);
+        console.log(response.data);
+        
+        
+
         if (response.data.data.accessToken) {
           console.log('login normal login path, got accessToken');
           setToken(response.data.data.accessToken);
