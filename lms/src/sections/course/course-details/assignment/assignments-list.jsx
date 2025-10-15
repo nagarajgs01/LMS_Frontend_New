@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import React, { useState, useEffect, useMemo } from 'react';
 import styles from './styles.module.scss';
 import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
