@@ -6,12 +6,14 @@ import AssignmentBlockEditor from './assignmentBlockEditor';
 import {
     getAssignmentSubmission,
     addAssignmentSubmission,
+    getAssignmentById,
     handleAssignmentSubmissionContentUpload,
     sendSubmissionEmail,
+    isGroupFromMeta,
 } from './assignment_submission_CRUD_utils';
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
-const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId }) => {
+const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId, isGroup = false }) => {
     const [details, setDetails] = useState(initialDetails);
     const [savedBlocks, setSavedBlocks] = useState(null);
     const [submissionId, setSubmissionId] = useState(null);
@@ -74,11 +76,16 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
             //}
             //}
 
+            const meta = await getAssignmentById(Number(initialDetails.id), user.accessToken).catch(() => null);
+            const groupFlag = isGroupFromMeta(meta);
+
+
             const newSubmission = await addAssignmentSubmission(
                 updatedDetails,
                 user.id,
                 initialDetails.id,
-                user.accessToken
+                user.accessToken,
+                { isGroup: groupFlag }
             );
             const newId = newSubmission?.submissionId;
 
@@ -109,7 +116,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                     ? "Upload succeeded. Confirmation email sent."
                     : "Upload succeeded, but sending email failed.");
 
-                onSave?.(updatedDetails);
+                onSave?.(updatedDetails, { submissionId: newId });
                 onClose?.();
             } else if (result.ok > 0) {
                 alert(`Upload partially failed: ${result.ok}/${result.total} succeeded, ${result.fail} failed.`);

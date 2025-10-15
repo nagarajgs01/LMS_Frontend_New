@@ -8,13 +8,13 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      src: path.resolve(__dirname, './src'), 
+      src: path.resolve(__dirname, './src'),
     },
   },
   server: {
     host: '0.0.0.0',
-    port: 13005,
-//    allowedHosts: ['ec2.dev.xlearnedu.com']
+    port: 13007,
+    //    allowedHosts: ['ec2.dev.xlearnedu.com']
     allowedHosts: ['ec2.dev.xlearnedu.com'], // avoids "host not allowed" error
     proxy: {
       '/rcapi': {
