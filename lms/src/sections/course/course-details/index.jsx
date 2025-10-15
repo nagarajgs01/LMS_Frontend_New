@@ -1,8 +1,7 @@
 import styles from "./styles.module.scss";
 import { useNavigate } from "react-router-dom";
 // import axios from "axios";
-import { useState, useRef, useEffect } from "react";
-import axios from "axios";
+import { useState, useRef, useEffect, useCallback } from "react";
 import AssignmentsList from "./assignment/assignments-list";
 import AssignmentDownloads from "./assignment/assignmentDownloads";
 import CourseContentDownloads from "./course-contentModal/courseContentDownloads";
@@ -10,11 +9,14 @@ import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
 import { useMemo } from "react";
-import { getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, 
-         handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems } from "../add-content/course_CRUD_utils";
+import { getCourseInfo, getCourseContentInfo, getCourseDetails, normalizeCourseContentItems } from "../add-content/course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents } from "../add-content/assignment/assignment_CRUD_utils";
-import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "../add-content/schedule/schedule_CRUD_utils.jsx";
+import { getScheduleEvents } from "../add-content/schedule/schedule_CRUD_utils.jsx";
 import Schedule from "./schedule/schedule2";
+import smartCache, { courseCache, courseDetailsCache } from "../../../utils/smartCache";
+// import { useMultiDataVersion } from "../../../hooks/useDataVersion";
+// import DataFreshnessAlert from "../../../components/DataFreshnessAlert";
+// import CacheIndicator from "../../../components/CacheIndicator";
 const CourseDetailsPage = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -29,7 +31,7 @@ const CourseDetailsPage = () => {
     const [isCourseContent, setIsCourseContent] = useState(true);
     const isViewMode = true;
     const [courseInfo, setCourseInfo] = useState({
-        courseCode: "ctest01",
+        courseCode: "",
         teacherId: "",
         instructorName: user.name,
         school: "Test Uni",
@@ -84,115 +86,288 @@ const CourseDetailsPage = () => {
           : assignmentsList;
       }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
 
+    // Add loading state for better UX
+    const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    const [lastRefresh, setLastRefresh] = useState(null);
+    const [dismissedAlert, setDismissedAlert] = useState(false);
+
+    // Data version tracking - temporarily disabled to prevent infinite loops
+    // const { hasStaleData, staleCount } = useMultiDataVersion(courseId, ['course', 'course-details', 'course-content']);
+    const hasStaleData = false;
+    const staleCount = 0;
+
+    const loadAllCourseData = useCallback(async (courseId) => {
+        setLoading(true);
+
+        try {
+            // Parallel execution of all API calls
+            const [courseInfoResult, courseDetailsResult, scheduleEventsResult] = await Promise.allSettled([
+                setInitialCourseInfo(courseId),
+                setInitialCourseDetails(courseId),
+                setInitialScheduleEvents(courseId)
+            ]);
+
+            // Handle individual results
+            if (courseInfoResult.status === 'rejected') {
+                console.error('Failed to load course info:', courseInfoResult.reason);
+            }
+            if (courseDetailsResult.status === 'rejected') {
+                console.error('Failed to load course details:', courseDetailsResult.reason);
+            }
+            if (scheduleEventsResult.status === 'rejected') {
+                console.error('Failed to load schedule events:', scheduleEventsResult.reason);
+            }
+        } catch (error) {
+            console.error('Error loading course data:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    // Manual refresh function - force reload all data
+    const handleManualRefresh = useCallback(async () => {
+        if (!courseId || refreshing) return;
+
+        setRefreshing(true);
+        console.log('🔄 Manual refresh triggered for course:', courseId);
+
+        try {
+            // Clear all caches for this course
+            smartCache.clearCourseCache(courseId);
+
+            // Reload all data
+            await loadAllCourseData(courseId);
+
+            setLastRefresh(new Date());
+
+            // Show success feedback
+            console.log('✅ Manual refresh completed successfully');
+        } catch (error) {
+            console.error('❌ Manual refresh failed:', error);
+        } finally {
+            setRefreshing(false);
+        }
+    }, [courseId, refreshing, loadAllCourseData]);
+
+    // Background refresh function - update data silently
+    const handleBackgroundRefresh = useCallback(async () => {
+        if (!courseId) return;
+
+        console.log('🔄 Background refresh starting for course:', courseId);
+
+        try {
+            // Refresh course info in background
+            await smartCache.softRefresh(
+                courseId,
+                'course',
+                async () => {
+                    const [courseInfo, contents] = await Promise.all([
+                        getCourseInfo(courseId, user.accessToken),
+                        getCourseContentInfo(courseId, user.accessToken)
+                    ]);
+                    return { ...courseInfo, contents };
+                },
+                (freshData) => {
+                    setCourseInfo(prev => ({ ...prev, ...freshData }));
+                }
+            );
+
+            // Refresh course details in background
+            await smartCache.softRefresh(
+                courseId,
+                'course-details',
+                async () => {
+                    const [rawCourseDetails] = await Promise.all([
+                        getCourseDetails(courseId, user.accessToken),
+                        getAssignmentListByCourseId(courseId, user.accessToken)
+                    ]);
+                    // Process and return fresh data...
+                    return rawCourseDetails; // Simplified for example
+                },
+                (_freshData) => {
+                    // Update UI with fresh data if needed
+                    console.log('🔄 Background data updated');
+                }
+            );
+
+        } catch (error) {
+            console.warn('⚠️ Background refresh failed:', error);
+        }
+    }, [courseId, user.accessToken]);
+
     useEffect(() => {
         if (courseId) {
-            setInitialCourseInfo(courseId);
-            setInitialCourseDetails(courseId);
-            setInitialScheduleEvents(courseId);
-        }
-    }, [courseId]);
+            // Parallel loading of all course data
+            loadAllCourseData(courseId);
 
+            // Set up background refresh every 5 minutes
+            const backgroundRefreshInterval = setInterval(handleBackgroundRefresh, 5 * 60 * 1000);
+
+            return () => {
+                clearInterval(backgroundRefreshInterval);
+            };
+        }
+    }, [courseId, loadAllCourseData, handleBackgroundRefresh]);
 
     const setInitialCourseInfo = async (courseId) => {
-        const courseInfo = await getCourseInfo(courseId, user.accessToken);
-        setCourseInfo(prev => ({
-            ...prev,
-            courseCode: courseInfo.courseCode ?? "",
-            teacherId: courseInfo.teacherId ?? "",
-            school: courseInfo.school ?? "",
-            semester: courseInfo.semester ?? "",
-            teacherName: courseInfo.teacherName ?? "",
-            teacherPhone: courseInfo.teacherPhone ?? "",
-            teacherEmail: courseInfo.teacherEmail ?? "",
-            name: courseInfo.name ?? "",
-            title: courseInfo.title ?? "",
-            units: courseInfo.courseUnitCount ?? 0
-        }));
-        const contents = await getCourseContentInfo(courseId, user.accessToken);
-        setCourseInfo(prev => ({
-            ...prev,
-            contents: contents
-        }));
+        try {
+            // Check cache first
+            const cachedInfo = courseCache.get(courseId);
+            if (cachedInfo) {
+                console.log('📋 Using cached course info');
+                setCourseInfo(prev => ({ ...prev, ...cachedInfo }));
+                {
+                    const n = cachedInfo.name ?? "";
+                    const hasBracket = /^\s*\[[^\]]*\]/.test(n);
+                    setRawCourseName(hasBracket ? n : formatRawCourseName(cachedInfo.courseCode ?? "", n));
+                }
+                return;
+            }
+
+            // Parallel loading of course info and content
+            const [courseInfo, contents] = await Promise.all([
+                getCourseInfo(courseId, user.accessToken),
+                getCourseContentInfo(courseId, user.accessToken)
+            ]);
+
+            const courseData = {
+                courseCode: courseInfo.courseCode ?? "",
+                teacherId: courseInfo.teacherId ?? "",
+                school: courseInfo.school ?? "",
+                semester: courseInfo.semester ?? "",
+                teacherName: courseInfo.teacherName ?? "",
+                teacherPhone: courseInfo.teacherPhone ?? "",
+                teacherEmail: courseInfo.teacherEmail ?? "",
+                name: courseInfo.name ?? "",
+                title: courseInfo.title ?? "",
+                units: courseInfo.courseUnitCount ?? 0,
+                contents: contents
+            };
+
+            setCourseInfo(prev => ({ ...prev, ...courseData }));
+            {
+                const n = courseData.name ?? "";
+                const hasBracket = /^\s*\[[^\]]*\]/.test(n);
+                setRawCourseName(hasBracket ? n : formatRawCourseName(courseData.courseCode, n));
+            }
+
+            // Cache the result for 10 minutes
+            courseCache.set(courseId, courseData, 10 * 60 * 1000);
+
+        } catch (error) {
+            console.error('Error loading course info:', error);
+        }
     }
     const setInitialCourseDetails = async (courseId) => {
-        // 1. default course details
-        const rawCourseDetails = await getCourseDetails(courseId, user.accessToken);
-      
-        const initialized = rawCourseDetails.map(detail => ({
-          id: detail.id,
-          name: detail.name ?? "",
-          title: detail.title ?? "",
-          description: detail.description ?? "",
-          contents: [],
-          assignments: []
-        }));
-      
-        // 2. initialize course details
-        setCourseDetails(initialized);
-      
-        // 3. normalize course contents
-        const normalizedContentsArray = await Promise.all(
-          rawCourseDetails.map(detail =>
-            normalizeCourseContentItems(detail.items ?? [], user.accessToken)
-          )
-        );
-      
-        // 4. apply normalized contents
-        let updatedCourseDetails = initialized.map((detail, index) => ({
-          ...detail,
-          contents: normalizedContentsArray[index] ?? []
-        }));
-        // 5. get assignments list and apply to course details
-        const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
-        // 4. normalize assignment contents
-        for (const { courseContentId, assignments } of assignmentsListResponse) {
-            const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
-            if (courseDetailIndex === -1) continue;
+        try {
+            // Check cache first
+            const cachedDetails = courseDetailsCache.get(courseId);
+            if (cachedDetails) {
+                console.log('📋 Using cached course details');
+                setCourseDetails(cachedDetails);
+                return;
+            }
 
-            const assignmentsWithNormalizedContents = await Promise.all(
-            assignments.map(async (assignment) => {
-                const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
-                const normalized = await normalizeCourseContentItems(rawContents, user.accessToken);
-                return {
-                id: assignment.id,
-                title: assignment.title,
-                type: assignment.criteria,        // rename
-                dueTime: assignment.due,
-                contents: normalized ?? []
-                };
-            })
-            );
-            updatedCourseDetails[courseDetailIndex].assignments = assignmentsWithNormalizedContents;
+            // 1. Parallel loading of course details and assignments
+            const [rawCourseDetails, assignmentsListResponse] = await Promise.all([
+                getCourseDetails(courseId, user.accessToken),
+                getAssignmentListByCourseId(courseId, user.accessToken)
+            ]);
+
+            const initialized = rawCourseDetails.map(detail => ({
+              id: detail.id,
+              name: detail.name ?? "",
+              title: detail.title ?? "",
+              description: detail.description ?? "",
+              contents: [],
+              assignments: []
+            }));
+
+            // 2. Initialize course details early for immediate UI update
+            setCourseDetails(initialized);
+
+            // 3. Parallel processing of contents and assignments
+            const [normalizedContentsArray, processedAssignments] = await Promise.all([
+                // Process course contents in parallel
+                Promise.all(
+                    rawCourseDetails.map(detail =>
+                        normalizeCourseContentItems(detail.items ?? [], user.accessToken)
+                    )
+                ),
+                // Process assignments in parallel
+                processAssignmentsInParallel(assignmentsListResponse, user.accessToken)
+            ]);
+
+            // 4. Combine contents with course details
+            let updatedCourseDetails = initialized.map((detail, index) => ({
+              ...detail,
+              contents: normalizedContentsArray[index] ?? []
+            }));
+
+            // 5. Apply assignments to respective course details
+            processedAssignments.forEach(({ courseContentId, assignments }) => {
+                const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
+                if (courseDetailIndex !== -1) {
+                    updatedCourseDetails[courseDetailIndex].assignments = assignments;
+                }
+            });
+
+            // 6. Final update
+            setCourseDetails(updatedCourseDetails);
+
+            // Cache the result for 8 minutes (slightly shorter to ensure freshness)
+            courseDetailsCache.set(courseId, updatedCourseDetails, 8 * 60 * 1000);
+
+        } catch (error) {
+            console.error('Error loading course details:', error);
         }
+    };
 
-        // 5. final update
-        setCourseDetails(updatedCourseDetails);
-      };
+    // Helper function to process assignments in parallel
+    const processAssignmentsInParallel = async (assignmentsListResponse, accessToken) => {
+        const assignmentPromises = assignmentsListResponse.map(async ({ courseContentId, assignments }) => {
+            const assignmentsWithNormalizedContents = await Promise.all(
+                assignments.map(async (assignment) => {
+                    try {
+                        const [rawContents] = await Promise.all([
+                            getAssignmentContents(assignment.id, accessToken)
+                        ]);
+                        const normalized = await normalizeCourseContentItems(rawContents, accessToken);
+                        return {
+                            id: assignment.id,
+                            title: assignment.title,
+                            type: assignment.criteria,
+                            dueTime: assignment.due,
+                            contents: normalized ?? []
+                        };
+                    } catch (error) {
+                        console.error(`Error processing assignment ${assignment.id}:`, error);
+                        return {
+                            id: assignment.id,
+                            title: assignment.title,
+                            type: assignment.criteria,
+                            dueTime: assignment.due,
+                            contents: []
+                        };
+                    }
+                })
+            );
+            return { courseContentId, assignments: assignmentsWithNormalizedContents };
+        });
+
+        return Promise.all(assignmentPromises);
+    };
 
     const setInitialScheduleEvents = async (courseId) => {
-        const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);
-        setScheduleEvents(scheduleEvents);
+        try {
+            const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId || user.id, user.accessToken);
+            setScheduleEvents(scheduleEvents);
+        } catch (error) {
+            console.error('Error loading schedule events:', error);
+            setScheduleEvents([]);
+        }
     };
-    const toggleDropdown = () => {
-        setIsCourseListOpen((prev) => !prev);
-    };
-    const handleSelect = async (item) => {
-        setIsCourseListOpen(false); // Close dropdown after selecting
-        navigate(`/course/${item.courseId}`);
-    };
-
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-          if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-            setIsCourseListOpen(false);
-          }
-        };
-    
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => {
-          document.removeEventListener("mousedown", handleClickOutside);
-        };
-      }, []);
 
     let content = "";
     let block = null;
@@ -207,13 +382,6 @@ const CourseDetailsPage = () => {
             block = courseInfo.contents[0];
         }
     }
-    const getEachUnitContent = (detail) => {
-        let content = "";
-        if (detail.contents.length > 0 && detail.contents[0].content !== "<div><br></div>") {
-            content = detail.contents[0].content;
-        } 
-        return content;
-    }
     const isPlaceholderVisible = (content) => {
         return content === "" || content === "<div><br></div>";
     };
@@ -225,18 +393,39 @@ const CourseDetailsPage = () => {
     const courseContentModealRef = useRef(null); // for course content modal
     const assignmentsListRef = useRef(null); // for assignments list
 
-    
+
     const handleClickCourseTitle = () => {
         setActiveIndex(null);
         setIsCourseContent(true);
     }
-    
+
+    // Raw display string for course title, e.g. "[CS01] Computer Programming"
+    const [rawCourseName, setRawCourseName] = useState("");
+    const formatRawCourseName = (code, name) => {
+        const trimmedCode = (code || "").trim();
+        const trimmedName = (name || "").trim();
+        if (!trimmedCode && !trimmedName) return "";
+        if (!trimmedCode) return trimmedName;
+        return `[${trimmedCode}] ${trimmedName}`.trim();
+    };
+
+    const parseCourseNameInput = (raw) => {
+        if (typeof raw !== "string") {
+            return { courseCode: courseInfo.courseCode, name: raw || "" };
+        }
+        const match = raw.match(/^\s*\[([^\]]*)\]\s*(.*)$/);
+        if (match) {
+            return { courseCode: (match[1] || "").trim(), name: (match[2] || "").trim() };
+        }
+        return { courseCode: courseInfo.courseCode, name: raw };
+    }
+
     useEffect(() => {
         if (courseNameRef.current) {
             courseNameRef.current.style.height = 'auto'; // Reset height
             courseNameRef.current.style.height = `${courseNameRef.current.scrollHeight}px`; // Set to scrollHeight
         }
-    }, [courseInfo.name]);
+    }, [rawCourseName]);
 
     const renderBlock = (block) => {
         if (block) {
@@ -264,12 +453,13 @@ const CourseDetailsPage = () => {
         setCourseDetails(newDetails);
     };
     const updateCourseInfo = (field, value) => {
-        const newInfo = { ...courseInfo };
-        newInfo[field] = value;
-        setCourseInfo(newInfo);
+        setCourseInfo(prev => ({
+            ...prev,
+            [field]: value
+        }));
     };
-  
-    
+
+
     const handleSaveModal = (updatedDetails) => {
         if (!isCourseContent) {
             const newDetails = [...courseDetails];
@@ -279,9 +469,107 @@ const CourseDetailsPage = () => {
             setCourseInfo(updatedDetails);
         }
     };
+
+    // Loading skeleton component
+    const CourseDetailsSkeleton = () => (
+        <div className="w-full animate-pulse">
+            {/* Header Skeleton */}
+            <div className="w-full flex items-center justify-between px-6 py-3 mb-2">
+                <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                <div className="w-48 h-6 bg-gray-300 rounded"></div>
+                <div className="w-24 h-8 bg-gray-300 rounded"></div>
+            </div>
+
+            <div className="h-px bg-gray-200 mb-4"></div>
+
+            {/* Content Skeleton */}
+            <div className="flex gap-6 px-6">
+                {/* Left Column */}
+                <div className="flex-1 space-y-4">
+                    <div className="w-3/4 h-8 bg-gray-300 rounded"></div>
+                    <div className="w-1/4 h-4 bg-gray-300 rounded"></div>
+
+                    {/* Units List */}
+                    <div className="space-y-3">
+                        {[1, 2, 3, 4].map(i => (
+                            <div key={i} className="border rounded-lg p-4">
+                                <div className="w-20 h-4 bg-gray-300 rounded mb-2"></div>
+                                <div className="w-full h-4 bg-gray-300 rounded"></div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Right Column */}
+                <div className="w-96 space-y-4">
+                    <div className="border rounded-lg p-4">
+                        <div className="w-32 h-6 bg-gray-300 rounded mb-4"></div>
+                        <div className="w-full h-32 bg-gray-300 rounded"></div>
+                    </div>
+
+                    <div className="border rounded-lg p-4">
+                        <div className="w-24 h-6 bg-gray-300 rounded mb-4"></div>
+                        <div className="w-full h-24 bg-gray-300 rounded"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+
+    // Show loading skeleton while data is loading
+    if (loading) {
+        return <CourseDetailsSkeleton />;
+    }
+
     return (
 
         <div className="w-full">
+            {/* Data Freshness Alert - Temporarily disabled to fix layout */}
+            {false && hasStaleData && !dismissedAlert && !loading && (
+                <div className="px-6 pt-4">
+                    <div style={{
+                        background: '#fef3c7',
+                        border: '1px solid #f59e0b',
+                        borderRadius: '8px',
+                        padding: '12px',
+                        marginBottom: '16px',
+                        color: '#92400e'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <span>⚠️ {staleCount} data source{staleCount > 1 ? 's' : ''} may be outdated. Refresh to get the latest course information.</span>
+                            <div>
+                                <button
+                                    onClick={handleManualRefresh}
+                                    style={{
+                                        background: '#f59e0b',
+                                        color: 'white',
+                                        border: 'none',
+                                        borderRadius: '4px',
+                                        padding: '4px 8px',
+                                        marginRight: '8px',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    Refresh Now
+                                </button>
+                                <button
+                                    onClick={() => setDismissedAlert(true)}
+                                    style={{
+                                        background: 'transparent',
+                                        border: '1px solid #f59e0b',
+                                        borderRadius: '4px',
+                                        padding: '4px 8px',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    ×
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Header */}
             <div className="w-full flex items-center justify-between px-6 py-3 mb-2">
                 {/* Back Button */}
@@ -289,34 +577,68 @@ const CourseDetailsPage = () => {
                     <img src="/icons/course/arrow-left-v2.png" alt="arrow-left" />
                 </button>
                 {/* Title */}
-                <div className="relative flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]" ref={dropdownRef}>
-                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
-                    <img className="ml-2 cursor-pointer" src="/icons/course/arrow-down-v2.png" alt="arrow-down" onClick={toggleDropdown}/>
-                    {isCourseListOpen && (
-                         <div className="absolute top-full mt-2 w-60 rounded-md shadow-lg bg-white ring-1 ring-black/5 z-10">
-                         {courseOptions.map((item, index) => (
-                             <div
-                             key={index}
-                             onClick={() => handleSelect(item)}
-                             className="cursor-pointer px-4 py-2 hover:bg-gray-100 text-primary-color"
-                             >
-                             {item.courseName}
-                             </div>
-                         ))}
-                         </div>
-                     )}
+                <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
+                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${rawCourseName ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{rawCourseName || "[CS01] Computer Programming - JavaScript and the web"}</span>
+                    <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
+                    {lastRefresh && (
+                        <span style={{ fontSize: '0.75rem', color: '#6b7280', marginLeft: '8px' }}>
+                            Last updated: {lastRefresh.toLocaleTimeString()}
+                        </span>
+                    )}
                 </div>
                 
 
-                {/* Publish Button */}
+                {/* Action Buttons */}
                 <div className="flex items-center gap-3">
-
+                    {/* Refresh Button */}
                     <button
-                        className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
-                        onClick={() => navigate(`/roster/${courseId}`)}
+                        style={{
+                            background: refreshing ? '#9ca3af' : '#10b981',
+                            color: 'white',
+                            fontSize: '0.875rem',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            cursor: refreshing ? 'not-allowed' : 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            transition: 'all 0.3s ease'
+                        }}
+                        onClick={handleManualRefresh}
+                        disabled={refreshing}
+                        title="Refresh course data"
+                        onMouseEnter={(e) => {
+                            if (!refreshing) {
+                                e.target.style.background = '#059669';
+                            }
+                        }}
+                        onMouseLeave={(e) => {
+                            if (!refreshing) {
+                                e.target.style.background = '#10b981';
+                            }
+                        }}
                     >
-                        <span className="font-[550] text-white">Manage group</span>
+                        <svg
+                            style={{
+                                width: '16px',
+                                height: '16px',
+                                animation: refreshing ? 'spin 1s linear infinite' : 'none'
+                            }}
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                            />
+                        </svg>
+                        <span style={{ fontWeight: '450' }}>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
                     </button>
+
                     {user.level !== "STUDENT" && (
                     <button
                         // disabled={true}
@@ -341,11 +663,17 @@ const CourseDetailsPage = () => {
                 {/* Course Units Category */}
                 <div className={styles.courseUnitsCategory}>
                     <div className="relative w-full max-w-full">
-                        <textarea 
+                        <textarea
                             readOnly={isViewMode}
                             ref={courseNameRef}
-                            value={courseInfo.name}
-                            onChange={(e) => updateCourseInfo('name', e.target.value)}
+                            value={rawCourseName}
+                            onChange={(e) => {
+                                const raw = e.target.value;
+                                setRawCourseName(raw);
+                                const { courseCode, name } = parseCourseNameInput(raw);
+                                updateCourseInfo('name', name);
+                                updateCourseInfo('courseCode', courseCode);
+                            }}
                             onClick={handleClickCourseTitle}
                             placeholder="[CS01]Computer programming - JavaScript and the web"
                             className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
@@ -389,10 +717,10 @@ const CourseDetailsPage = () => {
                                         placeholder="Add new content"
                                     /> */}
                                 </div>
-                                {/* <img src="/icons/course/more.png" alt="edit-icon"  
+                                {/* <img src="/icons/course/more.png" alt="edit-icon"
                                      onClick={(e) => {
-                                        
-                                        
+
+
                                       }}/> */}
                             </div>
                         ))}
@@ -405,12 +733,16 @@ const CourseDetailsPage = () => {
                         <h3 className={styles.courseContentTitle}>{!isCourseContent ? "Weekly Summary" : "Course Summary"}</h3>
                         <input
                             type="text"
-                            value={!isCourseContent ? courseDetails[activeIndex].name : courseInfo.name}
+                            value={!isCourseContent ? courseDetails[activeIndex].name : rawCourseName}
                             onChange={(e) => {
                                 if (!isCourseContent) {
                                     updateCourseDetail(activeIndex, 'name', e.target.value)
                                 } else {
-                                    updateCourseInfo('name', e.target.value)
+                                    const raw = e.target.value;
+                                    setRawCourseName(raw);
+                                    const { courseCode, name } = parseCourseNameInput(raw);
+                                    updateCourseInfo('name', name)
+                                    updateCourseInfo('courseCode', courseCode)
                                 }
                             }
                             }
@@ -444,7 +776,7 @@ const CourseDetailsPage = () => {
                         value={assignmentGroups}
                         onChange={setAssignmentGroups}
                     /> */}
-                    {/* Assignments List */ } 
+                    {/* Assignments List */ }
                     <AssignmentsList
                         ref={assignmentsListRef}
                         value={memoizedValue}
@@ -457,9 +789,9 @@ const CourseDetailsPage = () => {
                               };
                               setCourseDetails(updated);
                             } else {
-                                const grouped = updatedAssignments.map((assignment, idx) => ({
-                                    ...unit,
-                                    assignments: courseDetails.filter((a, index) => index === assignment.unit),
+                                const grouped = updatedAssignments.map((assignment, _idx) => ({
+                                    ...assignment,
+                                    assignments: courseDetails.filter((_a, index) => index === assignment.unitIndex),
                                   }));
                                 setCourseDetails(grouped);
                             }
@@ -469,9 +801,9 @@ const CourseDetailsPage = () => {
                         courseId={courseId}
                     />
                     <AssignmentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/>
-                    {/* <Assignments /> */} 
+                    {/* <Assignments /> */}
                     {/* Schedule temporarily hidden */}
-                    {/* <Schedule />  Sandeep  */ } 
+                    {/* <Schedule />  Sandeep  */ }
                     {isCourseContent && (
                         <Schedule
                             events={scheduleEvents}
@@ -492,6 +824,37 @@ const CourseDetailsPage = () => {
                 isCourseInfo={isCourseContent}
                 ref={courseContentModealRef}
             />
+
+            {/* Cache Indicator (Development/Debug) - Temporarily disabled */}
+            {false && import.meta.env.DEV && (
+                <div style={{
+                    position: 'fixed',
+                    bottom: '16px',
+                    right: '16px',
+                    background: 'white',
+                    border: '1px solid #ccc',
+                    borderRadius: '8px',
+                    padding: '8px',
+                    fontSize: '12px',
+                    zIndex: 1000
+                }}>
+                    Cache: Active ✅
+                    <button
+                        onClick={() => smartCache.clearCourseCache(courseId)}
+                        style={{
+                            marginLeft: '8px',
+                            background: '#ff4444',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '4px',
+                            padding: '2px 6px',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        Clear
+                    </button>
+                </div>
+            )}
 
         </div>
     )

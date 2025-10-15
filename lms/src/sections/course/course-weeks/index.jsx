@@ -4,48 +4,51 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import ChatComponent from "../../dashboard/new-content/create-content/chatbot";
+import smartCache, { courseContentCache } from "../../../utils/smartCache";
 const CourseUnits = () => {
 
     const { courseId } = useParams();
     const [activeUnit, setActiveUnit] = useState(0);
     const navigate = useNavigate();
     const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
+    const GROUPING_API_DOMAIN = import.meta.env.VITE_GROUPING_API_DOMAIN_NAME || 'https://ec2.dev.xlearnedu.com:8088';
     const [courseName, setCourseName] = useState("");
     const { user } = useAuth();
     const [isChatbotOpen, setIsChatbotOpen] = useState(false);
     const [CourseDetails, setCourseDetails] = useState([]);
     const [dynamicCourseContents, setDynamicCourseContents] = useState({});
+    const [loading, setLoading] = useState(true);
     useEffect(() => {
         const fetchCourseName = async () => {
             if (!user?.accessToken) return;
 
-            // Check localStorage cache first
-            const cachedData = localStorage.getItem(`course-${courseId}`);
-            const cacheExpiry = localStorage.getItem(`course-${courseId}-expiry`);
-            
-            if (cachedData && cacheExpiry && Date.now() < parseInt(cacheExpiry)) {
-                const { courseName: cachedCourseName, transformedContent, contentsMap } = JSON.parse(cachedData);
+            // Check smart cache first
+            const cachedData = courseContentCache.get(courseId);
+            if (cachedData) {
+                console.log('📋 Using cached course content');
+                const { courseName: cachedCourseName, transformedContent, contentsMap } = cachedData;
                 setCourseName(cachedCourseName);
                 setCourseDetails(transformedContent);
                 setDynamicCourseContents(contentsMap);
+                setLoading(false);
                 return;
             }
 
             try {
-                const course_name = await axios.get(`${API_DOMAIN}/course/selectById/${courseId}`, {
-                    headers: {
-                        'token': `${user?.accessToken}`
-                    }
-                });
+                setLoading(true);
 
-                const response = await axios.get(`https://dev.xlearnedu.com:8088/api/courseContent/selectAll?courseId=${courseId}`, {
-                    headers: {
-                        'token': `${user?.accessToken}`
-                    }
-                });
+                // Parallel loading of course info and content structure
+                const [courseNameResponse, courseContentResponse] = await Promise.all([
+                    axios.get(`${API_DOMAIN}/course/selectById/${courseId}`, {
+                        headers: { 'token': user?.accessToken }
+                    }),
+                    axios.get(`${GROUPING_API_DOMAIN}/api/courseContent/selectAll?courseId=${courseId}`, {
+                        headers: { 'token': user?.accessToken }
+                    })
+                ]);
 
-                // Transform the response data into required format
-                const transformedContent = response.data.data.map(item => ({
+                const courseName = courseNameResponse.data.data.name;
+                const transformedContent = courseContentResponse.data.data.map(item => ({
                     unit: item.name,
                     title: item.description,
                     icon: "notStarted",
@@ -53,50 +56,67 @@ const CourseUnits = () => {
                     courseId: courseId,
                     folder_id: item.id
                 }));
-                setCourseName(course_name.data.data.name);
+
+                // Set basic info immediately for better UX
+                setCourseName(courseName);
                 setCourseDetails(transformedContent);
 
-
-                // Fetch course contents for each folder
-                const contentsMap = {};
-                for (const item of transformedContent) {
+                // Parallel fetching of all folder contents
+                const contentPromises = transformedContent.map(async (item) => {
                     try {
-                        // Store in localStorage with 1-hour expiry
-                        const expiryTime = Date.now() + (60 * 60 * 1000); // 1 hour from now
-                        localStorage.setItem(`course-${courseId}-expiry`, expiryTime.toString());
-                        const folderId = item.folder_id;
-                        // api link below needs to be changed later for production
-                        const contents = await axios.get(`https://dev.xlearnedu.com:8088/api/courseContentItem/selectAll?folderId=${folderId}`, {
-                            headers: {
-                                'token': `${user?.accessToken}`
-                            }
+                        const contents = await axios.get(`${GROUPING_API_DOMAIN}/api/courseContentItem/selectAll?folderId=${item.folder_id}`, {
+                            headers: { 'token': user?.accessToken }
                         });
-                        // console.log(contents);
-                        contentsMap[folderId] = contents.data.data.map(material => ({
-                            title: material.title,
-                            type: material.type || 'Reading',
-                            duration: '5 min',
-                            imgSrc: material.type === 'video' ? '/icons/course/video_content.png' : material.type === 'reading' ? '/icons/course/book_content.png' : '/icons/course/text_content.png',
-                            alt: `${material.type}-icon`,
-                            materialId: material.id,
+
+                        return {
                             folderId: item.folder_id,
-                            content: material.content
-                        }));
+                            contents: contents.data.data.map(material => ({
+                                title: material.title,
+                                type: material.type || 'Reading',
+                                duration: '5 min',
+                                imgSrc: material.type === 'video' ? '/icons/course/video_content.png' :
+                                        material.type === 'reading' ? '/icons/course/book_content.png' :
+                                        '/icons/course/text_content.png',
+                                alt: `${material.type}-icon`,
+                                materialId: material.id,
+                                folderId: item.folder_id,
+                                content: material.content
+                            }))
+                        };
                     } catch (error) {
-                        console.error("Error fetching course contents:", error);
-                        contentsMap[item.folder_id] = [];
+                        console.error(`Error fetching contents for folder ${item.folder_id}:`, error);
+                        return {
+                            folderId: item.folder_id,
+                            contents: []
+                        };
                     }
-                }
+                });
+
+                // Wait for all content to load in parallel
+                const contentResults = await Promise.allSettled(contentPromises);
+                const contentsMap = {};
+
+                contentResults.forEach(result => {
+                    if (result.status === 'fulfilled') {
+                        const { folderId, contents } = result.value;
+                        contentsMap[folderId] = contents;
+                    }
+                });
+
                 setDynamicCourseContents(contentsMap);
-                
-                // Save to localStorage
-                localStorage.setItem(`course-${courseId}`, JSON.stringify({
-                    courseName: course_name.data.data.name,
+
+                // Cache with smart cache (12 minutes TTL for balance between freshness and performance)
+                const cacheData = {
+                    courseName,
                     transformedContent,
                     contentsMap
-                }));
+                };
+                courseContentCache.set(courseId, cacheData, 12 * 60 * 1000);
+
             } catch (error) {
-                console.error("Error fetching course name:", error);
+                console.error("Error fetching course data:", error);
+            } finally {
+                setLoading(false);
             }
         }
         fetchCourseName();
@@ -125,20 +145,20 @@ const CourseUnits = () => {
     //         image: "/icons/course/notstarted.png",
     //         courseId: "1"
     //     },
-    //     {   
+    //     {
     //         unit: "WEEK 4",
     //         title: "Advanced JS: Games & Visualizations",
     //         icon: "notStarted",
     //         image: "/icons/course/notstarted.png",
     //         courseId: "1"
-    //     },  
+    //     },
     //     {
     //         unit: "WEEK 5",
     //         title: "Advanced JS: Natural Simulations",
     //         icon: "notStarted",
     //         image: "/icons/course/notstarted.png",
     //         courseId: "1"
-    //     },  
+    //     },
     //     {
     //         unit: "WEEK 6",
     //         title: "HTML/JS: Making webpages interactive",
@@ -189,6 +209,88 @@ const CourseUnits = () => {
 
     const courseContents = getCurrentFolderContents();
 
+    // Loading skeleton component for CourseWeeks
+    const CourseWeeksSkeleton = () => (
+        <div className={`${styles.courseUnitsContainer} animate-pulse`}>
+            <div className={styles.courseUnitsContent}>
+                <div className={styles.courseUnitsCategory}>
+                    {/* Course Name Skeleton */}
+                    <div className="w-64 h-8 bg-gray-300 rounded mb-4"></div>
+
+                    {/* Units & Skills Skeleton */}
+                    <div className="flex items-center gap-2 mb-4">
+                        <div className="w-16 h-4 bg-gray-300 rounded"></div>
+                        <div className="w-2 h-4 bg-gray-300 rounded"></div>
+                        <div className="w-16 h-4 bg-gray-300 rounded"></div>
+                    </div>
+
+                    {/* Progress Bar Skeleton */}
+                    <div className="mb-6">
+                        <div className="w-full h-2 bg-gray-300 rounded mb-2"></div>
+                        <div className="flex items-center gap-2">
+                            <div className="w-20 h-4 bg-gray-300 rounded"></div>
+                            <div className="w-4 h-4 bg-gray-300 rounded"></div>
+                            <div className="w-16 h-4 bg-gray-300 rounded"></div>
+                        </div>
+                    </div>
+
+                    {/* Button Skeleton */}
+                    <div className="w-36 h-10 bg-gray-300 rounded-xl mb-6"></div>
+
+                    {/* Units List Skeleton */}
+                    <div className="space-y-3">
+                        {[1, 2, 3, 4, 5].map(i => (
+                            <div key={i} className="p-4 border rounded-lg">
+                                <div className="w-16 h-4 bg-gray-300 rounded mb-2"></div>
+                                <div className="w-full h-4 bg-gray-300 rounded"></div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Right Column Skeleton */}
+                <div className={styles.courseUnitsDescription}>
+                    <div className="w-48 h-6 bg-gray-300 rounded mb-4"></div>
+
+                    {/* Stats Skeleton */}
+                    <div className="space-y-3 mb-6">
+                        {[1, 2, 3].map(i => (
+                            <div key={i} className="flex items-center gap-3">
+                                <div className="w-6 h-6 bg-gray-300 rounded"></div>
+                                <div className="w-12 h-4 bg-gray-300 rounded"></div>
+                                <div className="w-20 h-4 bg-gray-300 rounded"></div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Description Skeleton */}
+                    <div className="space-y-2 mb-4">
+                        <div className="w-full h-4 bg-gray-300 rounded"></div>
+                        <div className="w-full h-4 bg-gray-300 rounded"></div>
+                        <div className="w-3/4 h-4 bg-gray-300 rounded"></div>
+                    </div>
+
+                    {/* Content List Skeleton */}
+                    <div className="space-y-3">
+                        {[1, 2, 3].map(i => (
+                            <div key={i} className="flex items-center gap-3 p-3 border rounded">
+                                <div className="w-8 h-8 bg-gray-300 rounded"></div>
+                                <div className="flex-1">
+                                    <div className="w-32 h-4 bg-gray-300 rounded mb-1"></div>
+                                    <div className="w-20 h-3 bg-gray-300 rounded"></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+
+    // Show loading skeleton while data is loading
+    if (loading || !CourseDetails.length) {
+        return <CourseWeeksSkeleton />;
+    }
 
     return (
         <div className={styles.courseUnitsContainer}>
@@ -229,7 +331,7 @@ const CourseUnits = () => {
                                 className={`
                                     ${styles.courseUnitsItemIcon}
                                     ${detail.icon === "completed"
-                                    ? styles[detail.icon] 
+                                    ? styles[detail.icon]
                                     : activeUnit === index
                                     ? styles.active
                                     : styles[detail.icon]
@@ -244,8 +346,8 @@ const CourseUnits = () => {
                     <div className={styles.courseUnitsDescriptionHeader}>
                         <img className={styles.arrowDownIcon} src="/icons/course/arrow-down_v2.png" alt="arrow-down" />
                         <p>
-                            {CourseDetails[activeUnit] ? 
-                                `${CourseDetails[activeUnit].unit}: ${CourseDetails[activeUnit].title}` : 
+                            {CourseDetails[activeUnit] ?
+                                `${CourseDetails[activeUnit].unit}: ${CourseDetails[activeUnit].title}` :
                                 'Loading...'}
                         </p>
                     </div>
@@ -295,7 +397,7 @@ const CourseUnits = () => {
                                                     <p>{content.duration}</p>
                                                 </div>
                                             </div>
-                                        </div>                                            
+                                        </div>
                                     ))}
                                 </div>
                             </>
@@ -319,7 +421,7 @@ const CourseUnits = () => {
                                 <span className="pointer-events-auto">Notes</span>
                             </div>
                             <div className={styles.courseUnitsFooterActions} onClick={() => { setIsChatbotOpen(true); }}>
-                                <img src="/icons/course/ai_course.png" alt="ai-course" />  
+                                <img src="/icons/course/ai_course.png" alt="ai-course" />
                                 <p>AI Course</p>
                             </div>
                     </div>

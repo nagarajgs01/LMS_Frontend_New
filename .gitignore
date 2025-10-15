@@ -1,6 +1,8 @@
 .DS_Store
 lms/.DS_Store
 lms/node_modules
+.vscode/launch.json
+.vscode/
 
 lms_chat_history/
 lms_course/
@@ -20,3 +22,7 @@ lms/dist
 lms/dist-ssr
 lms/lms@0.0.0
 lms/vite
+
+
+scripts/
+lms/scripts

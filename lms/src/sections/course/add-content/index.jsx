@@ -27,7 +27,7 @@ const AddContent = () => {
     const placeholderCourseName = "[Course Code] Course Name"
     // const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [courseInfo, setCourseInfo] = useState({
-        courseCode: "ctest01",
+        courseCode: "",
         teacherId: user.id,
         instructorName: user.name,
         school: "Test Uni",
@@ -130,6 +130,11 @@ const AddContent = () => {
             title: courseInfo.title ?? "",
             units: courseInfo.courseUnitCount ?? 0
         }));
+        {
+            const existingRaw = courseInfo.name ?? "";
+            const hasBracket = /^\s*\[[^\]]*\]/.test(existingRaw);
+            setRawCourseName(hasBracket ? existingRaw : formatRawCourseName(courseInfo.courseCode ?? "", existingRaw));
+        }
         const contents = await getCourseContentInfo(courseId, user.accessToken);
         setCourseInfo(prev => ({
             ...prev,
@@ -251,13 +256,33 @@ const AddContent = () => {
         setIsCourseContent(true);
     }
     
+    // Raw input string shown to user, e.g. "[CS01] Computer Programming"
+    const [rawCourseName, setRawCourseName] = useState("");
+    const formatRawCourseName = (code, name) => {
+        const trimmedCode = (code || "").trim();
+        const trimmedName = (name || "").trim();
+        if (!trimmedCode && !trimmedName) return "";
+        if (!trimmedCode) return trimmedName;
+        return `[${trimmedCode}] ${trimmedName}`.trim();
+    };
+
+    const parseCourseNameInput = (raw) => {
+        if (typeof raw !== "string") {
+            return { courseCode: courseInfo.courseCode, name: raw || "" };
+        }
+        const match = raw.match(/^\s*\[([^\]]*)\]\s*(.*)$/);
+        if (match) {
+            return { courseCode: (match[1] || "").trim(), name: (match[2] || "").trim() };
+        }
+        return { courseCode: courseInfo.courseCode, name: raw };
+    }
 
     useEffect(() => {
         if (courseNameRef.current) {
             courseNameRef.current.style.height = 'auto'; // Reset height
             courseNameRef.current.style.height = `${courseNameRef.current.scrollHeight}px`; // Set to scrollHeight
         }
-    }, [courseInfo.name]);
+    }, [rawCourseName]);
 
     const renderBlock = (block) => {
         if (block) {
@@ -284,9 +309,10 @@ const AddContent = () => {
         setCourseDetails(newDetails);
     };
     const updateCourseInfo = (field, value) => {
-        const newInfo = { ...courseInfo };
-        newInfo[field] = value;
-        setCourseInfo(newInfo);
+        setCourseInfo(prev => ({
+            ...prev,
+            [field]: value
+        }));
     };
 
     // Validate course name format: [TAG]NAME with only one pair of brackets
@@ -330,20 +356,16 @@ const AddContent = () => {
     const handlePublish = async () => {
         console.log("🧾 scheduleEvents", scheduleEvents);
         setIsLoading(true);
-        if (courseInfo.name === "") {
+        if (!courseInfo.name || courseInfo.name.trim() === "") {
             alert("Course name is required");
             setIsLoading(false);
             return;
         }
-
-        // Validate course name format
-        const validation = validateCourseName(courseInfo.name);
-        if (!validation.isValid) {
-            alert(validation.message);
+        if (!courseInfo.courseCode || courseInfo.courseCode.trim() === "") {
+            alert("Course code is required");
             setIsLoading(false);
             return;
         }
-
         try {
             // Extract course code from [coursecode] in course name
             const courseCodeMatch = courseInfo.name.match(/\[([^\]]+)\]/);
@@ -405,20 +427,16 @@ const AddContent = () => {
     const handleEdit = async () => {
         setIsLoading(true);
 
-        if (courseInfo.name === "") {
+        if (!courseInfo.name || courseInfo.name.trim() === "") {
             alert("Course name is required");
             setIsLoading(false);
             return;
         }
-
-        // Validate course name format
-        const validation = validateCourseName(courseInfo.name);
-        if (!validation.isValid) {
-            alert(validation.message);
+        if (!courseInfo.courseCode || courseInfo.courseCode.trim() === "") {
+            alert("Course code is required");
             setIsLoading(false);
             return;
         }
-
         try {
             // Extract course code from [coursecode] in course name
             const courseCodeMatch = courseInfo.name.match(/\[([^\]]+)\]/);
@@ -539,7 +557,7 @@ const AddContent = () => {
                 </button>
                 {/* Title */}
                 <div className="flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]">
-                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || placeholderCourseName}</span>
+                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${rawCourseName ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{rawCourseName || placeholderCourseName}</span>
                     <img className="ml-2" src="/icons/course/arrow-down-v2.png" alt="arrow-down" />
                 </div>
 
@@ -573,10 +591,14 @@ const AddContent = () => {
                     <div className="relative w-full max-w-full">
                         <textarea
                             ref={courseNameRef}
-                            value={courseInfo.name}
-                            // onChange={(e) => { updateCourseInfo("name", e.target.value) }}
+                            value={rawCourseName}
                             onChange={(e) => {
-                                updateCourseInfo("name", e.target.value);
+                                const raw = e.target.value;
+                                setRawCourseName(raw);
+                                const { courseCode, name } = parseCourseNameInput(raw);
+                                // Store full raw as name: "[TAG]NAME"
+                                updateCourseInfo("name", raw);
+                                updateCourseInfo("courseCode", courseCode);
                             }}
                             // onFocus={(e) => {
                             //     const closeIdx = e.target.value.indexOf("]");
@@ -652,12 +674,17 @@ const AddContent = () => {
                         <h3 className={styles.courseContentTitle}>{!isCourseContent ? "Weekly Summary" : "Course Summary"}</h3>
                         <input
                             type="text"
-                            value={!isCourseContent ? courseDetails[activeIndex].name : courseInfo.name}
+                            value={!isCourseContent ? courseDetails[activeIndex].name : rawCourseName}
                             onChange={(e) => {
                                 if (!isCourseContent) {
                                     updateCourseDetail(activeIndex, 'name', e.target.value)
                                 } else {
-                                    updateCourseInfo('name', e.target.value)
+                                    const raw = e.target.value;
+                                    setRawCourseName(raw);
+                                    const { courseCode } = parseCourseNameInput(raw);
+                                    // Store full raw as name: "[TAG]NAME"
+                                    updateCourseInfo('name', raw)
+                                    updateCourseInfo('courseCode', courseCode)
                                 }
                             }
                             }
