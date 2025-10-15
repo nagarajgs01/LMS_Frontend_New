@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 import styles from './styles.module.scss';
 import { ASSIGNMENT_TYPES } from '../../add-content/assignment/assignment_CRUD_utils';
+import fetchFileById from "./../../../../utils/getFileUsingFileId.js";
 const typeColorMap = {
   Homework: "bg-blue-500",
   Project: "bg-green-500",
@@ -18,10 +19,11 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
   // const fileAssignments = allAssignments.filter(assignment =>
   //   assignment.contents?.some(content => content.type === "file")
   // );
-  
+
   // Show More functionality
   const [showAll, setShowAll] = useState(false);
   const INITIAL_ITEMS_COUNT = 4; // Show 4 items initially
+
 
   const allAssignments = useMemo(() => {
     return isCourseContent
@@ -33,31 +35,9 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
     return allAssignments.filter(assignment =>
       assignment.contents?.some(content => content.type === "file" || ASSIGNMENT_TYPES.includes(content.type))
     );
+    console.log(allAssignments);
+    
   }, [allAssignments]);
-
-  // Flatten all file items for show more functionality
-  const allFileItems = useMemo(() => {
-    const items = [];
-    fileAssignments.forEach((assignment, aIndex) => {
-      const fileContents = (assignment.contents ?? []).filter(c => c.type === "file" || ASSIGNMENT_TYPES.includes(c.type));
-      fileContents.forEach((fileContent, fIndex) => {
-        items.push({
-          assignment,
-          fileContent,
-          key: `${aIndex}-${fIndex}`,
-          aIndex,
-          fIndex
-        });
-      });
-    });
-    return items.reverse(); // Show newest assignment files first
-  }, [fileAssignments]);
-
-  const displayedFileItems = useMemo(() => {
-    return showAll ? allFileItems : allFileItems.slice(0, INITIAL_ITEMS_COUNT);
-  }, [allFileItems, showAll]);
-
-  const hasMoreItems = allFileItems.length > INITIAL_ITEMS_COUNT;
 
   // Download handler
   const handleDownload = (fileContent) => {
@@ -141,19 +121,23 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
       </div>
       {/* <div className="space-y-3 max-h-[300px] overflow-y-auto"> */}
       <div className="flex flex-col gap-2">
-        {displayedFileItems.map((item) => {
-          const { assignment, fileContent, key } = item;
+        {displayedFileItems.map(({ assignment, fileContent, key }) => {
+          const type = fileContent?.assignmentType ?? "file";
+          const name = fileContent?.name ?? "Unnamed File";
+          const dueTime = assignment?.dueTime ? new Date(assignment.dueTime) : null;
+
           return (
-            <div key={key} className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
-             {/* <div key={index} className="flex items-center justify-between"> */}
-              <div className="flex items-center gap-2 ">
-                <div className="flex items-center gap-2 w-[110px]">
-                  <span className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(fileContent.type)}`}>
-                      {fileContent.type}
+            <div key={key} className="flex items-center justify-between px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer">
+              <div className="flex items-center gap-2">
+                <div className="w-[110px]">
+                  <span
+                    className={`px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(type)}`}
+                  >
+                    {type}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 w-[200px]">
-                  <span className="text-sm text-gray-800 cursor-pointer" onClick={() => handleOpenInNewTab(fileContent.content)}>
+                  <span className="text-sm text-gray-800 cursor-pointer" onClick={() => handleOpenInNewTab(fileContent)}>
                     {fileContent.name.length > 20   ? fileContent.name.slice(0, 20) + "..."  : fileContent.name}
                   </span>
                 </div>
@@ -166,7 +150,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
               </div>
               <button
                 className="ml-4 px-3 py-1 cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
-                onClick={() => handleDownload(fileContent.content)}
+                onClick={() => handleDownload(fileContent)}
                 disabled={!fileContent}
               >
                 Download
@@ -174,15 +158,16 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
             </div>
           );
         })}
-        
-        {/* Show More/Show Less Button */}
+
         {hasMoreItems && (
           <div className="flex justify-center mt-4">
             <button
               className="px-4 py-2 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors duration-200 border border-blue-200 hover:border-blue-300"
               onClick={() => setShowAll(!showAll)}
             >
-              {showAll ? `Show Less` : `Show More (${allFileItems.length - INITIAL_ITEMS_COUNT} more files)`}
+              {showAll
+                ? "Show Less"
+                : `Show More (${allFileItems.length - INITIAL_ITEMS_COUNT} more files)`}
             </button>
           </div>
         )}

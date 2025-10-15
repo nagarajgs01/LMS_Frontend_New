@@ -4,6 +4,7 @@ import BlockEditor from '../course-contentModal/BlockEditor';
 import { getBadgeColor, ASSIGNMENT_TYPES } from '../../add-content/assignment/assignment_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import fetchFileById from "./../../../../utils/getFileUsingFileId.js";
 
 import {
     getAssignmentSubmission,
@@ -77,35 +78,75 @@ const AssignmentModal = ({
 
     const handleClose = () => onClose?.();
 
-    const handleDownloadAll = () => {
-        const fileTypeList = ASSIGNMENT_TYPES.map((x) => (x || '').toLowerCase());
-        const files = (savedBlocks ?? []).filter((b) => {
+    const handleDownloadAll = async () => {
+        try {
+          const fileTypeList = ASSIGNMENT_TYPES.map((x) => (x || '').toLowerCase());
+          const files = (savedBlocks ?? []).filter((b) => {
             const t = (b?.type || '').toLowerCase();
             return t === 'file' || fileTypeList.includes(t);
-        });
-
-        if (!files.length) {
+          });
+      
+          if (!files.length) {
             alert('No files to download.');
             return;
-        }
-
-        files.forEach((f) => {
-            const name = f.name || 'file';
-            const blob =
-                f.content instanceof Blob
-                    ? f.content
-                    : new Blob([`placeholder for ${name}`], {
-                        type: 'application/octet-stream',
-                    });
-
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = name;
+          }
+      
+          const user = JSON.parse(localStorage.getItem("user"));
+          const token = user?.accessToken;
+          if (!token) {
+            alert("No token found. Please log in again.");
+            return;
+          }
+      
+          // download sequentially to avoid memory spikes
+          for (const f of files) {
+            const cacheKey = `file_${f.fileId}`;
+            let blobUrl, fileName, contentType;
+      
+            // Check localStorage first
+            const cached = localStorage.getItem(cacheKey);
+            if (cached) {
+              const cachedData = JSON.parse(cached);
+              blobUrl = cachedData.blobUrl;
+              fileName = cachedData.fileName;
+              contentType = cachedData.contentType;
+              console.log(`Using cached file: ${fileName}`);
+            } else {
+              // Fetch file only if not cached
+              console.log(`Fetching from server: ${f.name}`);
+              const fileData = await fetchFileById(f.fileId, token);
+              if (!fileData) {
+                console.warn(`Failed to fetch ${f.name}`);
+                continue;
+              }
+              const { blob, fileName: fName, contentType: cType } = fileData;
+              fileName = fName;
+              contentType = cType;
+      
+              blobUrl = URL.createObjectURL(blob);
+              localStorage.setItem(
+                cacheKey,
+                JSON.stringify({ blobUrl, fileName, contentType })
+              );
+            }
+      
+            // Trigger download
+            const a = document.createElement("a");
+            a.href = blobUrl;
+            a.download = fileName || "download";
             a.click();
-            URL.revokeObjectURL(url);
-        });
-    };
+      
+            // cleanup after delay
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 2 * 60 * 1000);
+          }
+      
+          console.log("All files processed for download.");
+        } catch (err) {
+          console.error("Error in handleDownloadAll:", err);
+          alert("Failed to download some files. Check console for details.");
+        }
+      };
+      
 
     const handleDetail = async () => {
         try {
