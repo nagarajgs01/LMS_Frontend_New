@@ -11,6 +11,8 @@ const typeColorMap = {
   // Add more mappings as needed
 };
 
+//NAGARAJ
+
 const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
   // Flatten all assignments from courseDetails
   // const allAssignments =
