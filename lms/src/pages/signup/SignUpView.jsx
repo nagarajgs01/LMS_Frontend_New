@@ -28,64 +28,65 @@ export default function SignUpView() {
   const [passwordError, setPasswordError] = useState('');
   const [verificationError, setVerificationError] = useState('');
 
- const handleSubmit = async (e) => {
-  e.preventDefault();
-  
-  if (!showOtpScreen) {
-    console.log("Step 1 validated, moving to OTP screen");
-    setShowOtpScreen(true);
-    return;
-  }
-  
-  setLoading(true);
-  setError('');
-  setSuccess('');
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  try {
-    // ✅ 只调用 LMS 注册，后端会自动创建 RocketChat 账户
-    console.log('🚀 Creating LMS account...');
-    const response = await axios.post(`${API_DOMAIN}/register`, {
-      username: nickname,
-      email: emailid,
-      password: passwordfield,
-      role: 'USER',
-      level: 'TEACHER',  
-      name: nickname,
-      invitation: invitationCode,
-      verification: verificationCode 
-    });
-    
-    console.log("register response", response)
-    
-    if (response.data.msg === 'Invitation Not Exist') {
-      alert('Invalid invitation code. Please try again.');
-      setSuccess('');
-    } else if (response.data.msg === 'Success') {
-      setError('');
-      console.log('✅ Account created successfully');
-      setTimeout(() => {
-        window.alert('Signup successful! Both your LMS and chat accounts have been created. Please login.');
-        navigate('/login');
-      }, 1500);
-    } else if (response.data?.msg) {
-      alert(response.data.msg + " Please try again!!");
-      setSuccess('');
-    } else {
-      alert('Signup failed. Please try again.');
-      setSuccess('');
+    if (!showOtpScreen) {
+      // If validation fails, the browser will show errors and this function won't run.
+      // If we get here, the required fields are valid.
+      console.log("Step 1 validated, moving to OTP screen");
+      setShowOtpScreen(true);
+      return; // Do not perform final submission yet.
     }
-  } catch (err) {
-    console.error('❌ Signup error:', err);
-    if (err.response?.data?.msg) {
-      alert(err.response.data.msg + " Please try again.");
-    } else {
-      alert('Signup failed. Please try again.');
-    }
+    setLoading(true);
+    setError('');
     setSuccess('');
-  } finally {
-    setLoading(false);
-  }
-};
+
+    try {
+      const response = await axios.post(`${API_DOMAIN}/register`, {
+        username: nickname,
+        email: emailid,
+        password: passwordfield,
+        role: 'USER',
+        level: 'STUDENT',
+        name: nickname,
+        invitation: invitationCode,
+        verification: verificationCode
+      });
+      console.log(inputUsername,
+        emailid,
+        passwordfield,
+        inputLevel,
+        nickname,
+        invitationCode,
+        verificationCode)
+
+      console.log("regiter response", response)
+      if (response.data.msg === 'Invitation Not Exist') {
+        alert('Invalid invitation code. Please try again.');
+        setSuccess('');
+      } else if (response.data.msg === 'Success') {
+        setError('');
+
+        setTimeout(() => {
+          window.alert('Signup successful! Please login.');
+          navigate('/login');
+        }, 1500);
+      } else if (response.data?.msg) {
+        alert(response.data.msg, "Please try again!!");
+        setSuccess('');
+      } else {
+        alert('Signup failed. Please try again.');
+        setSuccess('');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Signup failed. Please try again.');
+      setSuccess('');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleGoogleSignup = async () => {
     try {

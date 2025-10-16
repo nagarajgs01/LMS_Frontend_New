@@ -117,22 +117,40 @@ export default function LoginView() {
         password, 
         role: 'USER'
       });
-      
-      console.log(response, "res");
-      
-      if (response.data.data && response.data.data.accessToken) {
-        console.log('✅ LMS login successful');
-        setToken(response.data.data.accessToken);
-        setSuccess(response.data.message);
-        setError('');
+      console.log(response,"res");
+      console.log('login HTTP 200 payload =', JSON.stringify(response?.data, null, 2));
 
-        // ⭐ 保存用户数据到 AuthContext
-        login(response.data.data);
+      if (response?.data?.data) {
+        const rawMustChange = response?.data?.data?.mustChangePassword ?? response?.data?.mustChangePassword;
+        console.log('login raw mustChangePassword =', rawMustChange);
+        const mustChange = rawMustChange === true;
+        console.log('LOGIN RESP:', response.data);
+        console.log('mustChangePassword:', response?.data?.data?.mustChangePassword);
 
-        // ⭐ RocketChat 注册已在后端自动处理，无需前端操作
-        console.log('✅ User logged in, RocketChat user created on backend');
+        if (mustChange) {
+          console.log('login mustChange === TRUE, sending OTP…');
+          const formData = new FormData();
+          formData.append('email', emailid);
+          await axios.post(`${API_DOMAIN}/sendResetEmailVerification`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+          console.log('login OTP sent, clearing session and navigating to /forgotpassword');
+          try { localStorage.removeItem('account'); } catch { }
+          try { logout?.(); } catch { }
 
-        navigate('/');
+          navigate('/forgotpassword?forced=1&email=' + encodeURIComponent(emailid), { replace: true });
+          return;
+        }
+
+        if (response.data.data.accessToken) {
+          console.log('login normal login path, got accessToken');
+          setToken(response.data.data.accessToken);
+          setSuccess(response.data.message);
+          setError('');
+          login(response.data.data);
+          navigate('/');
+          return;
+        }
       }
       else if (response.data.code === "6001") {
         setFieldErrors({ password: 'Your account is locked. Please try again later.' });
@@ -145,6 +163,61 @@ export default function LoginView() {
       } else {
         setError('An unexpected error occurred. Please try again.');
       }
+      
+      // if (response.data.data && response.data.data.accessToken) {
+      //   console.log(response);
+      //   setToken(response.data.data.accessToken)
+      //   setSuccess(response.data.message);
+      //   setError('');
+
+      //   login(response.data.data)
+        
+      //   // Optionally authenticate with Rocket.Chat after successful LMS login
+      //   // Users can also authenticate later through the chat interface
+      //   try {
+      //     console.log('Attempting Rocket.Chat authentication...');
+      //     const rcResult = await rocketChatAPI.login(emailid, password);
+          
+      //     if (rcResult.success) {
+      //       console.log('✅ Rocket.Chat authentication successful');
+      //       const userDataWithRC = {
+      //         ...response.data.data,
+      //         rocketChat: {
+      //           authenticated: true,
+      //           user: rcResult.user
+      //         }
+      //       };
+      //       login(userDataWithRC);
+      //     } else {
+      //       console.warn('❌ Rocket.Chat authentication failed');
+      //       // Still login to LMS even if Rocket.Chat fails
+      //       login(response.data.data);
+      //     }
+      //   } catch (rcError) {
+      //     console.warn('❌ Rocket.Chat authentication error:', rcError.message);
+      //     // Still login to LMS even if Rocket.Chat fails
+      //     login(response.data.data);
+      //   }
+
+
+//        setAccount((prev) => { // Commented out AccountContext usage
+//          const updatedAccount = {
+//            ...prev,
+//            userName: response.data.data.username,
+//            official_name: response.data.data.name,
+//            email: response.data.data.email,
+//            role: "USER",
+//            level: response.data.data.level || '',
+//            id: response.data.data.id,
+//            token: response.data.data.accessToken
+//          };
+//      
+//          localStorage.setItem('account', JSON.stringify(updatedAccount));
+//      
+//          return updatedAccount;
+//        });
+    // navigate('/');
+      
     } catch (err) {
       console.log("Login Failed");
       setFieldErrors({ password: 'An unexpected error occurred. Please try again.' });

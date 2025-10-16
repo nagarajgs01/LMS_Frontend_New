@@ -15,7 +15,7 @@ const AddContent = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [courseInfo, setCourseInfo] = useState({
         name: "",
-        courseCode: "",
+        courseCode: "ctest01",
         teacherId: user.id,
         instructorName: user.name,
         school: "Test Uni",
@@ -74,14 +74,6 @@ const AddContent = () => {
       };
     const handlePublish = async () => {
         try {
-            if (!courseInfo.name || courseInfo.name.trim() === "") {
-                alert("Course name is required");
-                return;
-            }
-            if (!courseInfo.courseCode || courseInfo.courseCode.trim() === "") {
-                alert("Course code is required");
-                return;
-            }
             const payload = {
                 name: courseInfo.name,
                 courseCode: courseInfo.courseCode,

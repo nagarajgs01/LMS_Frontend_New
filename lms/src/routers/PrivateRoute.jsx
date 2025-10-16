@@ -4,11 +4,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 
 const PrivateRoute = ({ children }) => {
-  const auth = useAuth();
-  if (!auth) {
-    return <Navigate to="/login" replace />;
-  }
-  const { user, loading } = auth;
+  const { user, loading } = useAuth();
   const [tokenValid, setTokenValid] = useState(null);  // null: not checked yet
 
   useEffect(() => {

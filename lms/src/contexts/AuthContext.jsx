@@ -16,95 +16,15 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = (userData) => {
-    // Get previous user to check if it's the same account
-    const previousUser = localStorage.getItem('user');
-    const previousEmail = previousUser ? JSON.parse(previousUser).email : null;
-    const newEmail = userData.email;
-    
-    // If it's a different user, clear Rocket.Chat credentials
-    if (previousEmail && previousEmail !== newEmail) {
-      console.log(`🔄 Account switch detected: ${previousEmail} → ${newEmail}. Clearing Rocket.Chat credentials.`);
-      rocketChatAPI.clearCredentials();
-      
-      // 🆕 清除 RocketChat Cookies
-      clearRocketChatCookies();
-    }
-    
-    // Clear only specific localStorage items, preserve Rocket.Chat credentials for same user
-    const itemsToPreserve = [];
-    if (previousEmail === newEmail) {
-      // Same user - preserve Rocket.Chat credentials
-      const rcCredentials = localStorage.getItem('rc_credentials');
-      if (rcCredentials) {
-        itemsToPreserve.push(['rc_credentials', rcCredentials]);
-        console.log('🔒 Preserving Rocket.Chat credentials for same user');
-      }
-    }
-    
-    // Clear localStorage but preserve items for same user
     localStorage.clear();
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
   };
   
   const logout = () => {
-    // Properly logout from Rocket.Chat and clear all credentials
-    rocketChatAPI.logout().catch(err => console.warn('Rocket.Chat logout failed:', err));
-    
-    // 通知 RocketChat iframe 退出
-    const rocketChatIframe = document.querySelector('iframe[title="RocketChat"]');
-    if (rocketChatIframe) {
-      console.log('📤 Sending logout message to RocketChat iframe');
-      rocketChatIframe.contentWindow.postMessage({
-        event: 'call-api',
-        method: 'logout'
-      }, 'https://dev.chat.xlearnedu.com');
-    }
-    
-    // Clear all localStorage data on intentional logout
+    localStorage.removeItem('user');
     localStorage.clear();
     setUser(null);
-    
-    console.log('🚪 Complete logout - all credentials cleared');
-    
-    // 延迟跳转，给 iframe 时间退出
-    setTimeout(() => {
-      window.location.href = '/login';
-    }, 500);
-  };
-
-  // 🆕 清除 RocketChat Cookies 的辅助函数
-  const clearRocketChatCookies = () => {
-    const cookies = document.cookie.split(";");
-    
-    cookies.forEach(cookie => {
-      const cookieName = cookie.split("=")[0].trim();
-      
-      // 清除所有 rc_ 开头的 cookie
-      if (cookieName.startsWith('rc_') || 
-          cookieName === 'rc_token' || 
-          cookieName === 'rc_uid' ||
-          cookieName === 'rc_room_type') {
-        
-        // 删除 cookie（多个域名和路径）
-        const domains = [
-          '',
-          '.xlearnedu.com',
-          '.dev.chat.xlearnedu.com',
-          'dev.chat.xlearnedu.com'
-        ];
-        
-        const paths = ['/', '/home', '/api'];
-        
-        domains.forEach(domain => {
-          paths.forEach(path => {
-            document.cookie = `${cookieName}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=${path}${domain ? `;domain=${domain}` : ''}`;
-          });
-        });
-        
-        console.log(`🗑️ Cleared RocketChat cookie: ${cookieName}`);
-      }
-    });
   };
 
   return (

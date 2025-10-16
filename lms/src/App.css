@@ -1,1 +1,7 @@
-/* App.css - Additional app-specific styles */
+body, html, #root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background-color: #FFFFFF66; /* Change to your desired color */
+  font-family: 'Inter', sans-serif;
+}
