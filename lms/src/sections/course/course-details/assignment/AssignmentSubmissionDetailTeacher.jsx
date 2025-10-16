@@ -23,28 +23,43 @@ import {
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
+import fetchFileById from "./../../../../utils/getFileUsingFileId.js";
+
 
 function mimeFromDataUrl(s) {
     const m = /^data:([^;]+)/i.exec(s);
     return m ? m[1] : "application/octet-stream";
 }
+
 function buildAuthHeaders(token) {
     return token ? { token: token, Authorization: `Bearer ${token}` } : undefined;
 }
 
-function pdfBlobFromBytes(bytes) { return new Blob([bytes], { type: "application/pdf" }); }
+// CAHNGES MADE BY RAJ START
+
+const blobCache = new Map();
+
+function pdfBlobFromBytes(bytes) {
+    return new Blob([bytes], { type: "application/pdf" });
+}
+
 async function toPdfBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
 
+    //Case 1: Blob or File
     if (c instanceof Blob || c instanceof File) {
         const buf = await c.arrayBuffer();
         return URL.createObjectURL(pdfBlobFromBytes(buf));
     }
+
+    //Case 2: ArrayBuffer
     if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
         const buf = c instanceof ArrayBuffer ? c : c.buffer;
         return URL.createObjectURL(pdfBlobFromBytes(buf));
     }
+
+    //Case 3: Base64 data URL
     if (typeof c === "string" && c.startsWith("data:")) {
         const base64 = c.split(",")[1] || "";
         try {
@@ -56,32 +71,76 @@ async function toPdfBlobUrl(item, token) {
             return "";
         }
     }
+
+    //Case 4: HTTP/HTTPS URLs
     if (typeof c === "string" && /^https?:\/\//i.test(c)) {
         try {
-            const res = await fetch(c, { headers: buildAuthHeaders(token) });
+            const res = await fetch(c, { headers: { token } });
             const blob = await res.blob();
-            return URL.createObjectURL(new Blob([await blob.arrayBuffer()], { type: "application/pdf" }));
+            return URL.createObjectURL(blob);
         } catch {
             return "";
         }
     }
+
+    //Case 5: Base64-encoded raw PDF
     if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
         const bin = atob(c.trim());
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         return URL.createObjectURL(pdfBlobFromBytes(bytes));
     }
+
+    //Case 6: Plain PDF string
     if (typeof c === "string" && c.startsWith("%PDF-")) {
         const bytes = new Uint8Array(c.length);
         for (let i = 0; i < c.length; i++) bytes[i] = c.charCodeAt(i) & 0xff;
         return URL.createObjectURL(pdfBlobFromBytes(bytes));
     }
+
+    //Case 7: MinIO path ("disk/...") with caching (improved)
+    if (typeof c === "string" && c.startsWith("disk/")) {
+        try {
+            const res = await fetch(
+                `${import.meta.env.VITE_COURSE_API_DOMAIN_NAME}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(c)}`,
+                { headers: { token } }
+            );
+
+            if (!res.ok) throw new Error(`Fetch failed with ${res.status}`);
+
+            const arrayBuffer = await res.arrayBuffer();
+
+            const blob = new Blob([arrayBuffer], { type: "application/pdf" });
+            const blobUrl = URL.createObjectURL(blob);
+
+            blobCache.set(c, { blob, url: blobUrl });
+            return blobUrl;
+        } catch (err) {
+            console.error("Failed to fetch MinIO file path:", err);
+            return "";
+        }
+    }
+
+    // Default
     return "";
 }
 
+//CHANGE END BY RAJ
+
 async function toAnyBlobUrl(item, token) {
+    console.log("RAJ", item);
+
     if (!item) return "";
-    const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
+    let c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
+
+    // 🩹 If content is missing, fetch using fileId
+    if (!c && item?.id) {
+        const fileData = await fetchFileById(item.id, token);
+        if (fileData?.blob) {
+            c = fileData.blob;
+        }
+    }
+
 
     if (c instanceof Blob || c instanceof File) {
         const buf = await c.arrayBuffer();
@@ -292,6 +351,19 @@ const AssignmentSubmissionDetailTeacher = () => {
     }, [subs, user?.accessToken]);
 
     useEffect(() => {
+        if (!currentSub?.id) return;
+        (async () => {
+            console.log("NAGARAJ");
+            const raw = await getContentsBySubmissionId(currentSub.id, user?.accessToken);
+            console.log("RAW content:", raw);
+            const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
+            console.log("NORMALIZED content:", normalized);
+        })();
+    }, [currentSub, user?.accessToken]);
+
+
+
+    useEffect(() => {
         let cancelled = false;
         (async () => {
             setFiles([]); setSelIdx(0);
@@ -309,7 +381,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                 setFiles(fileItems.map((b, i) => ({
                     id: b.id ?? `f${i}`,
                     name: b.name || `file-${i + 1}`,
-                    content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
+                    content: b.content ?? b.url ?? b.src ?? b.path ?? b.fileId ?? null,
                     mime: b.mime || "",
                     type: "file",
                 })));
@@ -324,13 +396,24 @@ const AssignmentSubmissionDetailTeacher = () => {
     useEffect(() => {
         let alive = true;
         (async () => {
-            setPreviewUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
             if (!selected || !looksLikePdf(selected)) return;
+
             const url = await toPdfBlobUrl(selected, user?.accessToken);
+            console.log("📄 Previewing blob URL:", url);
+
             if (alive) setPreviewUrl(url);
         })();
-        return () => { alive = false; };
+
+        return () => {
+            // 🕒 revoke after a small delay to prevent premature unload
+            const lastUrl = previewUrl;
+            setTimeout(() => {
+                if (lastUrl) URL.revokeObjectURL(lastUrl);
+            }, 3000);
+            alive = false;
+        };
     }, [selected, user?.accessToken]);
+
 
     useEffect(() => {
         let alive = true;

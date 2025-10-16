@@ -76,52 +76,82 @@ function buildAuthHeaders(token) {
     return token ? { token: token, Authorization: `Bearer ${token}` } : undefined;
 }
 
+// CODE CHANGE START -RAJ
+const blobCache = new Map();
+
 async function toPdfBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
+    if (!c) return "";
 
+    // Case 1: Blob or File
     if (c instanceof Blob || c instanceof File) {
         const buf = await c.arrayBuffer();
         return URL.createObjectURL(new Blob([buf], { type: "application/pdf" }));
     }
+
+    // Case 2: ArrayBuffer
     if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
         const buf = c instanceof ArrayBuffer ? c : c.buffer;
         return URL.createObjectURL(new Blob([buf], { type: "application/pdf" }));
     }
-    if (typeof c === "string") {
-        const s = c.trim();
-        if (!s) return "";
 
-        if (s.startsWith("data:")) {
-            const base64 = s.split(",")[1] || "";
-            try {
-                const bin = atob(base64);
-                const bytes = new Uint8Array(bin.length);
-                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-            } catch { return ""; }
-        }
-        if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
-            // 原始 PDF 文本/BASE64
-            const bytes = s.startsWith("%PDF-")
-                ? new Uint8Array([...s].map(ch => ch.charCodeAt(0) & 0xff))
-                : Uint8Array.from(atob(s), c => c.charCodeAt(0));
-            return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    // Case 3: Base64 PDF
+    if (typeof c === "string" && (c.startsWith("%PDF-") || c.startsWith("JVBERi0"))) {
+        const bytes = c.startsWith("%PDF-")
+            ? new Uint8Array([...c].map(ch => ch.charCodeAt(0) & 0xff))
+            : Uint8Array.from(atob(c), ch => ch.charCodeAt(0));
+        return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    }
+
+    //Case 4: Data URL
+    if (typeof c === "string" && c.startsWith("data:")) {
+        const base64 = c.split(",")[1] || "";
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    }
+
+    // Case 5: MinIO "disk/" path (our missing part)
+    if (typeof c === "string" && c.startsWith("disk/")) {
+        // Cache hit
+        if (blobCache.has(c)) {
+            const cached = blobCache.get(c);
+            if (cached.url) return cached.url;
         }
 
-        // 👇 关键：把相对/绝对 URL 都当成可抓取的资源
-        if (!isLikelyFileRef(s)) return "";
         try {
-            const res = await fetch(s, { headers: buildAuthHeaders(token) });
-            const blob = await res.blob();
-            const buf = await blob.arrayBuffer();
-            return URL.createObjectURL(new Blob([buf], { type: "application/pdf" }));
-        } catch {
+            const res = await fetch(
+                `${import.meta.env.VITE_COURSE_API_DOMAIN_NAME}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(c)}`,
+                { headers: { token } }
+            );
+
+            if (!res.ok) throw new Error(`Fetch failed ${res.status}`);
+            const arrayBuffer = await res.arrayBuffer();
+            console.log("📦 Student PDF size:", arrayBuffer.byteLength);
+
+            const blob = new Blob([arrayBuffer], { type: "application/pdf" });
+            const blobUrl = URL.createObjectURL(blob);
+
+            blobCache.set(c, { blob, url: blobUrl });
+            return blobUrl;
+        } catch (err) {
+            console.error("MinIO fetch failed:", err);
             return "";
         }
     }
+
+    //Case 6: Remote HTTP URL
+    if (typeof c === "string" && /^https?:\/\//i.test(c)) {
+        const res = await fetch(c, { headers: { token } });
+        const blob = await res.blob();
+        return URL.createObjectURL(blob);
+    }
+
     return "";
 }
+//CHANGED CODE END BY RAJ
 
 async function toAnyBlobUrl(item, token) {
     if (!item) return "";

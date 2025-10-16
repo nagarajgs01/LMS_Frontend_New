@@ -29,6 +29,13 @@ export default async function fetchFileById(fileId, token) {
     //Create blob with MIME type
     const blob = new Blob([fileRes.data], { type: contentType });
 
+
+    console.log("🔍 Fetching file metadata:", `${API_DOMAIN}/diskFiles/selectById/${fileId}`);
+    console.log("🔍 Fetching MinIO file:", `${API_DOMAIN}/files/downloadFileMinIO`);
+    console.log("🔑 Using token:", token?.slice(0,10) + "...");
+
+
+
     //Return data needed to open or download the file
     return { blob, fileName: fileName || "downloaded-file", contentType };
   } catch (error) {
