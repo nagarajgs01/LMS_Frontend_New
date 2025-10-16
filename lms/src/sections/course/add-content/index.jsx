@@ -158,7 +158,7 @@ const AddContent = () => {
         // 3. normalize course contents
         const normalizedContentsArray = await Promise.all(
           rawCourseDetails.map(detail =>
-            normalizeCourseContentItems(detail.items ?? [], user.accessToken)
+            normalizeCourseContentItems(detail.items ?? [], user.accessToken, false)
           )
         );
       
@@ -177,7 +177,7 @@ const AddContent = () => {
             const assignmentsWithNormalizedContents = await Promise.all(
             assignments.map(async (assignment) => {
                 const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
-                const normalized = await normalizeCourseContentItems(rawContents, user.accessToken);
+                const normalized = await normalizeCourseContentItems(rawContents, user.accessToken, false);
                 return {
                 id: assignment.id,
                 title: assignment.title,

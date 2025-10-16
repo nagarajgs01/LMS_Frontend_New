@@ -175,7 +175,7 @@ const AssignmentModal = ({
 
                 if (latest?.id) {
                     const raw = await getContentsBySubmissionId(latest.id, user.accessToken);
-                    const normalized = await normalizeCourseContentItems(raw, user.accessToken);
+                    const normalized = await normalizeCourseContentItems(raw, user.accessToken, false);
                     filesToPreview = (normalized || [])
                         .filter((b) => isFileLike(b?.type))
                         .map((b, i) => ({
