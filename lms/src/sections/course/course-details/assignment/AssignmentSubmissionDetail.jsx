@@ -124,18 +124,16 @@ async function toPdfBlobUrl(item, token) {
         try {
             const res = await fetch(
                 `${import.meta.env.VITE_COURSE_API_DOMAIN_NAME}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(c)}`,
-                { headers: { token } }
+                { headers: buildAuthHeaders(token) }
             );
-
             if (!res.ok) throw new Error(`Fetch failed ${res.status}`);
-            const arrayBuffer = await res.arrayBuffer();
-            console.log("📦 Student PDF size:", arrayBuffer.byteLength);
 
+            const arrayBuffer = await res.arrayBuffer();
             const blob = new Blob([arrayBuffer], { type: "application/pdf" });
             const blobUrl = URL.createObjectURL(blob);
-
             blobCache.set(c, { blob, url: blobUrl });
             return blobUrl;
+
         } catch (err) {
             console.error("MinIO fetch failed:", err);
             return "";
@@ -151,51 +149,88 @@ async function toPdfBlobUrl(item, token) {
 
     return "";
 }
-//CHANGED CODE END BY RAJ
+
 
 async function toAnyBlobUrl(item, token) {
     if (!item) return "";
-    const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
-
+    const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item?.path ?? item ?? null;
+  
+    //Blob or File
     if (c instanceof Blob || c instanceof File) {
-        const buf = await c.arrayBuffer();
-        return URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
+      const buf = await c.arrayBuffer();
+      return URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
     }
+  
+    //ArrayBuffer
     if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
-        const buf = c instanceof ArrayBuffer ? c : c.buffer;
-        return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+      const buf = c instanceof ArrayBuffer ? c : c.buffer;
+      return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
     }
+  
+    //String cases
     if (typeof c === "string") {
-        const s = c.trim();
-        if (!s) return "";
-
-        if (s.startsWith("data:")) {
-            const base64 = s.split(",")[1] || "";
-            const mime = mimeFromDataUrl(s);
-            try {
-                const bin = atob(base64);
-                const bytes = new Uint8Array(bin.length);
-                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                return URL.createObjectURL(new Blob([bytes], { type: mime }));
-            } catch { return ""; }
-        }
-        if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
-            return toPdfBlobUrl({ content: s }, token);
-        }
-
-        // 👇 同样支持相对 URL
-        if (!isLikelyFileRef(s)) return "";
+      const s = c.trim();
+      if (!s) return "";
+  
+      // Base64 data URL
+      if (s.startsWith("data:")) {
+        const base64 = s.split(",")[1] || "";
+        const mime = mimeFromDataUrl(s);
         try {
-            const res = await fetch(s, { headers: buildAuthHeaders(token) });
-            const blob = await res.blob();
-            return URL.createObjectURL(blob);
+          const bin = atob(base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return URL.createObjectURL(new Blob([bytes], { type: mime }));
         } catch {
-            // 退而求其次：把原字符串当直链
-            return s;
+          return "";
         }
+      }
+  
+      // Inline PDF text
+      if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
+        return toPdfBlobUrl({ content: s }, token);
+      }
+  
+      //MinIO disk path (main fix)
+      if (s.startsWith("disk/")) {
+        try {
+          const api = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+          const res = await fetch(
+            `${api}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(s)}`,
+            { headers: buildAuthHeaders(token) }
+          );
+          if (!res.ok) throw new Error(`Fetch failed ${res.status}`);
+  
+          const arrayBuffer = await res.arrayBuffer();
+          const blob = new Blob([arrayBuffer], { type: "application/octet-stream" });
+          const url = URL.createObjectURL(blob);
+          return url;
+        } catch (err) {
+          console.error("MinIO fetch failed:", err);
+          return "";
+        }
+      }
+  
+      //HTTP / HTTPS URLs
+      if (/^https?:\/\//i.test(s)) {
+        try {
+          const res = await fetch(s, { headers: buildAuthHeaders(token) });
+          const blob = await res.blob();
+          return URL.createObjectURL(blob);
+        } catch {
+          return "";
+        }
+      }
+  
+      // Unknown string type
+      return "";
     }
+  
     return "";
-}
+  }
+  
+  //CHANGED CODE END BY RAJ
+
 
 const looksLikePdf = (f = {}) => {
     const name = String(f.name || "");

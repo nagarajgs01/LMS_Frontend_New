@@ -125,57 +125,126 @@ async function toPdfBlobUrl(item, token) {
     return "";
 }
 
-//CHANGE END BY RAJ
+
 
 async function toAnyBlobUrl(item, token) {
-    console.log("RAJ", item);
-
     if (!item) return "";
-    let c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
-
-    // 🩹 If content is missing, fetch using fileId
-    if (!c && item?.id) {
-        const fileData = await fetchFileById(item.id, token);
+  
+    // Try to reuse from cache first (by best available key)
+    const cacheKey =
+      (typeof item.content === "string" && item.content) ||
+      (typeof item.path === "string" && item.path) ||
+      (item.fileId != null ? `fileId:${item.fileId}` : null);
+  
+    if (cacheKey && blobCache.has(cacheKey)) {
+      return blobCache.get(cacheKey);
+    }
+  
+    // Resolve "content" candidate
+    let c =
+      item?.content ??
+      item?.blob ??
+      item?.src ??
+      item?.url ??
+      item?.path ??
+      null;
+  
+    // Fallback: fetch by fileId if we have one but no content
+    if (!c && item?.fileId != null) {
+      try {
+        const fileData = await fetchFileById(item.fileId, token);
         if (fileData?.blob) {
-            c = fileData.blob;
+          const url = URL.createObjectURL(fileData.blob);
+          if (cacheKey) blobCache.set(cacheKey, url);
+          return url;
         }
+      } catch {
+        // continue to other strategies
+      }
     }
-
-
+  
+    // Blob / File
     if (c instanceof Blob || c instanceof File) {
-        const buf = await c.arrayBuffer();
-        return URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
+      const buf = await c.arrayBuffer();
+      const url = URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
+      if (cacheKey) blobCache.set(cacheKey, url);
+      return url;
     }
+  
+    // ArrayBuffer / TypedArray
     if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
-        const buf = c instanceof ArrayBuffer ? c : c.buffer;
-        return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+      const buf = c instanceof ArrayBuffer ? c : c.buffer;
+      const url = URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+      if (cacheKey) blobCache.set(cacheKey, url);
+      return url;
     }
-    if (typeof c === "string" && c.startsWith("data:")) {
-        const base64 = c.split(",")[1] || "";
-        const mime = mimeFromDataUrl(c);
+  
+    // String forms
+    if (typeof c === "string") {
+      const s = c.trim();
+      if (!s) return "";
+  
+      // data: URL
+      if (s.startsWith("data:")) {
+        const base64 = s.split(",")[1] || "";
+        const mime = mimeFromDataUrl(s);
         try {
-            const bin = atob(base64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            return URL.createObjectURL(new Blob([bytes], { type: mime }));
+          const bin = atob(base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+          if (cacheKey) blobCache.set(cacheKey, url);
+          return url;
         } catch {
-            return "";
+          return "";
         }
-    }
-    if (typeof c === "string" && /^https?:\/\//i.test(c)) {
+      }
+  
+      // raw PDF strings -> delegate to PDF helper
+      if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
+        const url = await toPdfBlobUrl({ content: s }, token);
+        if (cacheKey && url) blobCache.set(cacheKey, url);
+        return url;
+      }
+  
+      // HTTP(S) direct
+      if (/^https?:\/\//i.test(s)) {
         try {
-            const res = await fetch(c, { headers: buildAuthHeaders(token) });
-            const blob = await res.blob();
-            return URL.createObjectURL(blob);
+          const res = await fetch(s, { headers: token ? { token, Authorization: `Bearer ${token}` } : undefined });
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          if (cacheKey) blobCache.set(cacheKey, url);
+          return url;
         } catch {
-            return c;
+          // fall through
         }
+      }
+  
+      // MinIO path like "disk/…"
+      if (s.startsWith("disk/")) {
+        try {
+          const api = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+          const res = await fetch(
+            `${api}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(s)}`,
+            { headers: token ? { token, Authorization: `Bearer ${token}` } : undefined }
+          );
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          if (cacheKey) blobCache.set(cacheKey, url);
+          return url;
+        } catch {
+          return "";
+        }
+      }
+  
+      // Unknown string: as a last resort, return empty (no reliable headers on <a> without token)
+      return "";
     }
-    if (typeof c === "string" && (c.startsWith("%PDF-") || c.trim().startsWith("JVBERi0"))) {
-        return toPdfBlobUrl({ content: c }, token);
-    }
+  
     return "";
-}
+  }
+  
+  //CHANGE END BY RAJ
 
 
 const looksLikePdf = (f) => {
@@ -517,20 +586,27 @@ const AssignmentSubmissionDetailTeacher = () => {
                         </select>
                     </div>
 
+                    {/* === File Preview Section === */}
                     {selected ? (
-                        looksLikePdf(selected) && previewUrl ? (
-                            <object
-                                data={previewUrl}
-                                type="application/pdf"
-                                className="w-full h-[640px] rounded bg-white"
-                            >
-                                <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
-                                    PDF preview not supported.
+                        looksLikePdf(selected) ? (
+                            previewUrl ? (
+                                <object
+                                    data={previewUrl}
+                                    type="application/pdf"
+                                    className="w-full h-[640px] rounded bg-white"
+                                >
+                                    <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
+                                        PDF preview not supported.
+                                    </div>
+                                </object>
+                            ) : (
+                                <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm">
+                                    Loading preview…
                                 </div>
-                            </object>
+                            )
                         ) : (
                             <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm text-center px-4">
-                                Only PDF review is supported.
+                                Preview not supported for this file type.
                             </div>
                         )
                     ) : (
@@ -539,19 +615,20 @@ const AssignmentSubmissionDetailTeacher = () => {
                         </div>
                     )}
 
+                    {/* === Download link: ALWAYS show when we have a file === */}
                     {selected && downloadUrl && (
                         <div className="mt-2 flex items-center gap-4 text-sm">
                             <a
-                                className="underline"
+                                className="underline text-gray-700 hover:text-gray-900"
                                 href={downloadUrl}
                                 download={ensureDownloadName(selected)}
                                 title={`Download ${ensureDownloadName(selected)}`}
                             >
                                 Download {ensureDownloadName(selected)}
                             </a>
-
                         </div>
                     )}
+
 
 
 
