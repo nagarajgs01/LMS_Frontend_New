@@ -23,28 +23,43 @@ import {
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
+import fetchFileById from "./../../../../utils/getFileUsingFileId.js";
+
 
 function mimeFromDataUrl(s) {
     const m = /^data:([^;]+)/i.exec(s);
     return m ? m[1] : "application/octet-stream";
 }
+
 function buildAuthHeaders(token) {
     return token ? { token: token, Authorization: `Bearer ${token}` } : undefined;
 }
 
-function pdfBlobFromBytes(bytes) { return new Blob([bytes], { type: "application/pdf" }); }
+// CAHNGES MADE BY RAJ START
+
+const blobCache = new Map();
+
+function pdfBlobFromBytes(bytes) {
+    return new Blob([bytes], { type: "application/pdf" });
+}
+
 async function toPdfBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
 
+    //Case 1: Blob or File
     if (c instanceof Blob || c instanceof File) {
         const buf = await c.arrayBuffer();
         return URL.createObjectURL(pdfBlobFromBytes(buf));
     }
+
+    //Case 2: ArrayBuffer
     if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
         const buf = c instanceof ArrayBuffer ? c : c.buffer;
         return URL.createObjectURL(pdfBlobFromBytes(buf));
     }
+
+    //Case 3: Base64 data URL
     if (typeof c === "string" && c.startsWith("data:")) {
         const base64 = c.split(",")[1] || "";
         try {
@@ -56,67 +71,180 @@ async function toPdfBlobUrl(item, token) {
             return "";
         }
     }
+
+    //Case 4: HTTP/HTTPS URLs
     if (typeof c === "string" && /^https?:\/\//i.test(c)) {
         try {
-            const res = await fetch(c, { headers: buildAuthHeaders(token) });
+            const res = await fetch(c, { headers: { token } });
             const blob = await res.blob();
-            return URL.createObjectURL(new Blob([await blob.arrayBuffer()], { type: "application/pdf" }));
+            return URL.createObjectURL(blob);
         } catch {
             return "";
         }
     }
+
+    //Case 5: Base64-encoded raw PDF
     if (typeof c === "string" && c.trim().startsWith("JVBERi0")) {
         const bin = atob(c.trim());
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         return URL.createObjectURL(pdfBlobFromBytes(bytes));
     }
+
+    //Case 6: Plain PDF string
     if (typeof c === "string" && c.startsWith("%PDF-")) {
         const bytes = new Uint8Array(c.length);
         for (let i = 0; i < c.length; i++) bytes[i] = c.charCodeAt(i) & 0xff;
         return URL.createObjectURL(pdfBlobFromBytes(bytes));
     }
-    return "";
-}
 
-async function toAnyBlobUrl(item, token) {
-    if (!item) return "";
-    const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item ?? null;
-
-    if (c instanceof Blob || c instanceof File) {
-        const buf = await c.arrayBuffer();
-        return URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
-    }
-    if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
-        const buf = c instanceof ArrayBuffer ? c : c.buffer;
-        return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
-    }
-    if (typeof c === "string" && c.startsWith("data:")) {
-        const base64 = c.split(",")[1] || "";
-        const mime = mimeFromDataUrl(c);
+    //Case 7: MinIO path ("disk/...") with caching (improved)
+    if (typeof c === "string" && c.startsWith("disk/")) {
         try {
-            const bin = atob(base64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            return URL.createObjectURL(new Blob([bytes], { type: mime }));
-        } catch {
+            const res = await fetch(
+                `${import.meta.env.VITE_COURSE_API_DOMAIN_NAME}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(c)}`,
+                { headers: { token } }
+            );
+
+            if (!res.ok) throw new Error(`Fetch failed with ${res.status}`);
+
+            const arrayBuffer = await res.arrayBuffer();
+
+            const blob = new Blob([arrayBuffer], { type: "application/pdf" });
+            const blobUrl = URL.createObjectURL(blob);
+
+            blobCache.set(c, { blob, url: blobUrl });
+            return blobUrl;
+        } catch (err) {
+            console.error("Failed to fetch MinIO file path:", err);
             return "";
         }
     }
-    if (typeof c === "string" && /^https?:\/\//i.test(c)) {
-        try {
-            const res = await fetch(c, { headers: buildAuthHeaders(token) });
-            const blob = await res.blob();
-            return URL.createObjectURL(blob);
-        } catch {
-            return c;
-        }
-    }
-    if (typeof c === "string" && (c.startsWith("%PDF-") || c.trim().startsWith("JVBERi0"))) {
-        return toPdfBlobUrl({ content: c }, token);
-    }
+
+    // Default
     return "";
 }
+
+
+
+async function toAnyBlobUrl(item, token) {
+    if (!item) return "";
+  
+    // Try to reuse from cache first (by best available key)
+    const cacheKey =
+      (typeof item.content === "string" && item.content) ||
+      (typeof item.path === "string" && item.path) ||
+      (item.fileId != null ? `fileId:${item.fileId}` : null);
+  
+    if (cacheKey && blobCache.has(cacheKey)) {
+      return blobCache.get(cacheKey);
+    }
+  
+    // Resolve "content" candidate
+    let c =
+      item?.content ??
+      item?.blob ??
+      item?.src ??
+      item?.url ??
+      item?.path ??
+      null;
+  
+    // Fallback: fetch by fileId if we have one but no content
+    if (!c && item?.fileId != null) {
+      try {
+        const fileData = await fetchFileById(item.fileId, token);
+        if (fileData?.blob) {
+          const url = URL.createObjectURL(fileData.blob);
+          if (cacheKey) blobCache.set(cacheKey, url);
+          return url;
+        }
+      } catch {
+        // continue to other strategies
+      }
+    }
+  
+    // Blob / File
+    if (c instanceof Blob || c instanceof File) {
+      const buf = await c.arrayBuffer();
+      const url = URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
+      if (cacheKey) blobCache.set(cacheKey, url);
+      return url;
+    }
+  
+    // ArrayBuffer / TypedArray
+    if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
+      const buf = c instanceof ArrayBuffer ? c : c.buffer;
+      const url = URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+      if (cacheKey) blobCache.set(cacheKey, url);
+      return url;
+    }
+  
+    // String forms
+    if (typeof c === "string") {
+      const s = c.trim();
+      if (!s) return "";
+  
+      // data: URL
+      if (s.startsWith("data:")) {
+        const base64 = s.split(",")[1] || "";
+        const mime = mimeFromDataUrl(s);
+        try {
+          const bin = atob(base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+          if (cacheKey) blobCache.set(cacheKey, url);
+          return url;
+        } catch {
+          return "";
+        }
+      }
+  
+      // raw PDF strings -> delegate to PDF helper
+      if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
+        const url = await toPdfBlobUrl({ content: s }, token);
+        if (cacheKey && url) blobCache.set(cacheKey, url);
+        return url;
+      }
+  
+      // HTTP(S) direct
+      if (/^https?:\/\//i.test(s)) {
+        try {
+          const res = await fetch(s, { headers: token ? { token, Authorization: `Bearer ${token}` } : undefined });
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          if (cacheKey) blobCache.set(cacheKey, url);
+          return url;
+        } catch {
+          // fall through
+        }
+      }
+  
+      // MinIO path like "disk/…"
+      if (s.startsWith("disk/")) {
+        try {
+          const api = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+          const res = await fetch(
+            `${api}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(s)}`,
+            { headers: token ? { token, Authorization: `Bearer ${token}` } : undefined }
+          );
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          if (cacheKey) blobCache.set(cacheKey, url);
+          return url;
+        } catch {
+          return "";
+        }
+      }
+  
+      // Unknown string: as a last resort, return empty (no reliable headers on <a> without token)
+      return "";
+    }
+  
+    return "";
+  }
+  
+  //CHANGE END BY RAJ
 
 
 const looksLikePdf = (f) => {
@@ -292,6 +420,19 @@ const AssignmentSubmissionDetailTeacher = () => {
     }, [subs, user?.accessToken]);
 
     useEffect(() => {
+        if (!currentSub?.id) return;
+        (async () => {
+            console.log("NAGARAJ");
+            const raw = await getContentsBySubmissionId(currentSub.id, user?.accessToken);
+            console.log("RAW content:", raw);
+            const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
+            console.log("NORMALIZED content:", normalized);
+        })();
+    }, [currentSub, user?.accessToken]);
+
+
+
+    useEffect(() => {
         let cancelled = false;
         (async () => {
             setFiles([]); setSelIdx(0);
@@ -301,7 +442,7 @@ const AssignmentSubmissionDetailTeacher = () => {
             if (!currentSub?.id) return;
             try {
                 const raw = await getContentsBySubmissionId(currentSub.id, user?.accessToken);
-                const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
+                const normalized = await normalizeCourseContentItems(raw, user?.accessToken, false);
                 const allowedTypes = new Set(["file", ...ASSIGNMENT_TYPES.map(t => (t || "").toLowerCase())]);
                 const fileItems = (normalized || []).filter(b => allowedTypes.has((b?.type || "").toLowerCase()));
 
@@ -309,7 +450,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                 setFiles(fileItems.map((b, i) => ({
                     id: b.id ?? `f${i}`,
                     name: b.name || `file-${i + 1}`,
-                    content: b.content ?? b.blob ?? b.url ?? b.src ?? null,
+                    content: b.content ?? b.url ?? b.src ?? b.path ?? b.fileId ?? null,
                     mime: b.mime || "",
                     type: "file",
                 })));
@@ -324,13 +465,24 @@ const AssignmentSubmissionDetailTeacher = () => {
     useEffect(() => {
         let alive = true;
         (async () => {
-            setPreviewUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
             if (!selected || !looksLikePdf(selected)) return;
+
             const url = await toPdfBlobUrl(selected, user?.accessToken);
+            console.log("📄 Previewing blob URL:", url);
+
             if (alive) setPreviewUrl(url);
         })();
-        return () => { alive = false; };
+
+        return () => {
+            // 🕒 revoke after a small delay to prevent premature unload
+            const lastUrl = previewUrl;
+            setTimeout(() => {
+                if (lastUrl) URL.revokeObjectURL(lastUrl);
+            }, 3000);
+            alive = false;
+        };
     }, [selected, user?.accessToken]);
+
 
     useEffect(() => {
         let alive = true;
@@ -434,20 +586,27 @@ const AssignmentSubmissionDetailTeacher = () => {
                         </select>
                     </div>
 
+                    {/* === File Preview Section === */}
                     {selected ? (
-                        looksLikePdf(selected) && previewUrl ? (
-                            <object
-                                data={previewUrl}
-                                type="application/pdf"
-                                className="w-full h-[640px] rounded bg-white"
-                            >
-                                <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
-                                    PDF preview not supported.
+                        looksLikePdf(selected) ? (
+                            previewUrl ? (
+                                <object
+                                    data={previewUrl}
+                                    type="application/pdf"
+                                    className="w-full h-[640px] rounded bg-white"
+                                >
+                                    <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
+                                        PDF preview not supported.
+                                    </div>
+                                </object>
+                            ) : (
+                                <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm">
+                                    Loading preview…
                                 </div>
-                            </object>
+                            )
                         ) : (
                             <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm text-center px-4">
-                                Only PDF review is supported.
+                                Preview not supported for this file type.
                             </div>
                         )
                     ) : (
@@ -456,19 +615,20 @@ const AssignmentSubmissionDetailTeacher = () => {
                         </div>
                     )}
 
+                    {/* === Download link: ALWAYS show when we have a file === */}
                     {selected && downloadUrl && (
                         <div className="mt-2 flex items-center gap-4 text-sm">
                             <a
-                                className="underline"
+                                className="underline text-gray-700 hover:text-gray-900"
                                 href={downloadUrl}
                                 download={ensureDownloadName(selected)}
                                 title={`Download ${ensureDownloadName(selected)}`}
                             >
                                 Download {ensureDownloadName(selected)}
                             </a>
-
                         </div>
                     )}
+
 
 
 

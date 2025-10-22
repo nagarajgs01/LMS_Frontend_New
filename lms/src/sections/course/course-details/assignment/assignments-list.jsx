@@ -16,17 +16,19 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
     const { user } = useAuth();
 
     const [submittedMap, setSubmittedMap] = useState({}); // { [assignmentId]: true|false }
-    
-    // Show More functionality
+
+    // Show More / Show Less state and logic
     const [showAll, setShowAll] = useState(false);
-    const INITIAL_ITEMS_COUNT = 4; // Show 4 items initially
+    const INITIAL_ITEMS_COUNT = 4; // Show 4 assignments initially
 
     const displayedAssignments = useMemo(() => {
-        const reversedAssignments = [...assignments].reverse(); // Show newest assignments first
-        return showAll ? reversedAssignments : reversedAssignments.slice(0, INITIAL_ITEMS_COUNT);
+        const reversed = [...assignments].reverse();
+        return showAll ? reversed : reversed.slice(0, INITIAL_ITEMS_COUNT);
     }, [assignments, showAll]);
 
+
     const hasMoreItems = assignments.length > INITIAL_ITEMS_COUNT;
+
 
     useEffect(() => {
         setAssignments(value);
@@ -122,64 +124,70 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
             </div>
 
             <div className="flex flex-col gap-2">
-                {displayedAssignments.map((a, index) => {
-                    // Get the original index for proper functionality
-                    const originalIndex = assignments.findIndex(assignment => assignment.id === a.id);
-                    return (
-                    <div
-                        key={a.id}
-                        className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
-                        onClick={() => {
-                            setActiveIndex(originalIndex);
-                            setInitialDetails(a);
-                            openModal();
-                        }}
-                    >
-                        <div className="flex items-center gap-2">
-                            <div className="flex items-center gap-2 w-[110px]">
-                                <span
-                                    className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(
-                                        a.type
-                                    )}`}
-                                >
-                                    {a.type}
-                                </span>
-                            </div>
-                            <span className="text-sm text-gray-800">
-                                {a.weekLabel ? `(${a.weekLabel}) ` : ''}
-                                {a.title}
-                            </span>
-                        </div>
+            {displayedAssignments.map((a) => {
+  // define originalIndex before using it
+  const originalIndex = assignments.findIndex((x) => x.id === a.id);
+  if (originalIndex === -1) return null; // skip if not found
 
-                        {user.level === 'STUDENT' && (
-                            <button
-                                className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveIndex(originalIndex);
-                                    setInitialDetails(a);
-                                    openStudentModal();
-                                }}
-                            >
-                                {submittedMap[a.id] ? 'Resubmit' : 'Submit'}
-                            </button>
-                        )}
-                    </div>
-                    );
-                })}
-                
-                {/* Show More/Show Less Button */}
-                {hasMoreItems && (
-                    <div className="flex justify-center mt-4">
-                        <button
-                            className="px-4 py-2 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors duration-200 border border-blue-200 hover:border-blue-300"
-                            onClick={() => setShowAll(!showAll)}
-                        >
-                            {showAll ? `Show Less` : `Show More (${assignments.length - INITIAL_ITEMS_COUNT} more assignments)`}
-                        </button>
-                    </div>
-                )}
-            </div>
+  return (
+    <div
+      key={a.id}
+      className="flex items-center justify-between px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
+      onClick={() => {
+        setActiveIndex(originalIndex); // now safe
+        setInitialDetails(a);
+        openModal();
+      }}
+    >
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-[110px]">
+          <span
+            className={`flex items-center px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(
+              a?.type || "assignment"
+            )}`}
+          >
+            {a?.type || "Assignment"}
+          </span>
+        </div>
+        <span className="text-sm text-gray-800">
+          {a?.weekLabel ? `(${a.weekLabel}) ` : ""}
+          {a?.title || "Untitled"}
+        </span>
+      </div>
+
+      {user?.level === "STUDENT" && (
+        <button
+          className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
+          onClick={(e) => {
+            e.stopPropagation();
+            setActiveIndex(originalIndex); // use same index for student modal
+            setInitialDetails(a);
+            openStudentModal();
+          }}
+        >
+          {submittedMap[a?.id] ? "Resubmit" : "Submit"}
+        </button>
+      )}
+    </div>
+  );
+            })}
+
+
+  {/* ✅ Show More / Less Button */}
+  {hasMoreItems && (
+    <div className="flex justify-center mt-4">
+      <button
+        className="px-4 py-2 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors duration-200 border border-blue-200 hover:border-blue-300"
+        onClick={() => setShowAll(!showAll)}
+      >
+        {showAll
+          ? "Show Less"
+          : `Show More (${assignments.length - INITIAL_ITEMS_COUNT} more assignments)`}
+      </button>
+    </div>
+  )}
+</div>
+
 
             <AssignmentModal
                 key={Date.now() + '1'}
