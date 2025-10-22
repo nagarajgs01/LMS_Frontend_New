@@ -11,11 +11,9 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
 import { useMemo } from "react";
 import { getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, 
-         handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems, preloadFileMetadata } from "../add-content/course_CRUD_utils";
+         handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems } from "../add-content/course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents } from "../add-content/assignment/assignment_CRUD_utils";
 import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "../add-content/schedule/schedule_CRUD_utils.jsx";
-import { collectFileIds } from '../../../utils/fileUtils';
-import { deduplicateRequest } from "../../../utils/requestDeduplication";
 import Schedule from "./schedule/schedule2";
 const CourseDetailsPage = () => {
     const navigate = useNavigate();
@@ -69,34 +67,14 @@ const CourseDetailsPage = () => {
       }, [courseDetails]);
     useEffect(() => {
         const fetchCourseOptions = async () => {
-            return deduplicateRequest(`course-options-${user.id}`, async () => {
-                // 检查缓存，避免重复调用
-                const cacheKey = `courseOptions-${user.id}`;
-                const cached = localStorage.getItem(cacheKey);
-                const cacheExpiry = localStorage.getItem(`${cacheKey}-expiry`);
-                
-                if (cached && cacheExpiry && Date.now() < parseInt(cacheExpiry)) {
-                    setCourseOptions(JSON.parse(cached));
-                    return;
+            const courseOptions = await  axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
+                headers: {
+                    'token': user.accessToken,
+                    // 'X-Timezone': getBrowserTimeZone(),
+
                 }
-                
-                const courseOptions = await axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
-                    headers: {
-                        'token': user.accessToken,
-                    }
-                });
-                
-                const options = courseOptions.data.data.map(course => ({ 
-                    courseName: course.name, 
-                    courseId: course.id 
-                }));
-                
-                setCourseOptions(options);
-                
-                // 缓存课程选项（5分钟）
-                localStorage.setItem(cacheKey, JSON.stringify(options));
-                localStorage.setItem(`${cacheKey}-expiry`, Date.now() + 5 * 60 * 1000);
             });
+            setCourseOptions(courseOptions.data.data.map(course => { return {  courseName: course.name, courseId: course.id } }));
         }
         fetchCourseOptions();
     }, []);
@@ -108,189 +86,93 @@ const CourseDetailsPage = () => {
 
     useEffect(() => {
         if (courseId) {
-            setInitialCourseData(courseId);
+            setInitialCourseInfo(courseId);
+            setInitialCourseDetails(courseId);
+            setInitialScheduleEvents(courseId);
         }
-        
-        // 组件卸载时清理待处理请求
-        return () => {
-            // 这里可以添加清理逻辑，但requestDeduplication会自动清理完成的请求
-        };
     }, [courseId]);
 
-    // 合并的API调用函数 - 并行获取所有必要数据
-    const setInitialCourseData = async (courseId) => {
-        try {
-            const startTime = performance.now();
-            
-            // 检查是否有缓存数据
-            const cacheKey = `courseData-${courseId}`;
-            const cached = localStorage.getItem(cacheKey);
-            const cacheExpiry = localStorage.getItem(`${cacheKey}-expiry`);
-            
-            if (cached && cacheExpiry && Date.now() < parseInt(cacheExpiry)) {
-                const cachedData = JSON.parse(cached);
-                
-                setCourseInfo(cachedData.courseInfo);
-                setCourseDetails(cachedData.courseDetails);
-                setScheduleEvents(cachedData.scheduleEvents);
-                return;
-            }
-            
-            // 检查是否有其他组件的缓存数据
-            const alternativeCacheKey = `course-${courseId}`;
-            const alternativeCached = localStorage.getItem(alternativeCacheKey);
-            const alternativeCacheExpiry = localStorage.getItem(`${alternativeCacheKey}-expiry`);
-            
-            if (alternativeCached && alternativeCacheExpiry && Date.now() < parseInt(alternativeCacheExpiry)) {
-                const alternativeCachedData = JSON.parse(alternativeCached);
-                
-                // 转换数据格式以匹配我们的需求
-                if (alternativeCachedData.courseName) {
-                    setCourseInfo(prev => ({ ...prev, name: alternativeCachedData.courseName }));
-                }
-                return;
-            }
-            
-            // 并行调用主要API，减少等待时间
-            const [courseInfo, rawCourseDetails, assignmentsListResponse] = await Promise.all([
-                getCourseInfo(courseId, user.accessToken),
-                getCourseDetails(courseId, user.accessToken),
-                getAssignmentListByCourseId(courseId, user.accessToken)
-            ]);
-            
-            const parallelTime = performance.now();
 
-            // 获取课程内容信息（可能需要单独调用，因为API不同）
-            const courseContents = await getCourseContentInfo(courseId, user.accessToken);
-            
-            // 设置课程基本信息
-            const updatedCourseInfo = {
-                courseCode: courseInfo.courseCode ?? "",
-                teacherId: courseInfo.teacherId ?? "",
-                school: courseInfo.school ?? "",
-                semester: courseInfo.semester ?? "",
-                teacherName: courseInfo.teacherName ?? "",
-                teacherPhone: courseInfo.teacherPhone ?? "",
-                teacherEmail: courseInfo.teacherEmail ?? "",
-                name: courseInfo.name ?? "",
-                title: courseInfo.title ?? "",
-                units: courseInfo.courseUnitCount ?? 0,
-                contents: courseContents
-            };
-            
-            setCourseInfo(prev => ({ ...prev, ...updatedCourseInfo }));
-
-            // 处理课程详情和作业数据
-            const processedCourseDetails = await processCourseDetailsAndAssignments(rawCourseDetails, assignmentsListResponse, courseId);
-
-            // 获取课程安排（需要teacherId，所以放在最后）
-            const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);
-            setScheduleEvents(scheduleEvents);
-            
-            // 缓存数据（10分钟）
-            const cacheData = {
-                courseInfo: updatedCourseInfo,
-                courseDetails: processedCourseDetails,
-                scheduleEvents: scheduleEvents
-            };
-            
-            localStorage.setItem(cacheKey, JSON.stringify(cacheData));
-            localStorage.setItem(`${cacheKey}-expiry`, Date.now() + 10 * 60 * 1000);
-            
-            const totalTime = performance.now();
-
-        } catch (error) {
-            console.error("Error loading course data:", error);
-        }
+    const setInitialCourseInfo = async (courseId) => {
+        const courseInfo = await getCourseInfo(courseId, user.accessToken);
+        setCourseInfo(prev => ({
+            ...prev,
+            courseCode: courseInfo.courseCode ?? "",
+            teacherId: courseInfo.teacherId ?? "",
+            school: courseInfo.school ?? "",
+            semester: courseInfo.semester ?? "",
+            teacherName: courseInfo.teacherName ?? "",
+            teacherPhone: courseInfo.teacherPhone ?? "",
+            teacherEmail: courseInfo.teacherEmail ?? "",
+            name: courseInfo.name ?? "",
+            title: courseInfo.title ?? "",
+            units: courseInfo.courseUnitCount ?? 0
+        }));
+        const contents = await getCourseContentInfo(courseId, user.accessToken);
+        setCourseInfo(prev => ({
+            ...prev,
+            contents: contents
+        }));
     }
-
-    // 处理课程详情和作业数据的辅助函数
-    const processCourseDetailsAndAssignments = async (rawCourseDetails, assignmentsListResponse, courseId) => {
+    const setInitialCourseDetails = async (courseId) => {
+        // 1. default course details
+        const rawCourseDetails = await getCourseDetails(courseId, user.accessToken);
+      
         const initialized = rawCourseDetails.map(detail => ({
-            id: detail.id,
-            name: detail.name ?? "",
-            title: detail.title ?? "",
-            description: detail.description ?? "",
-            contents: [],
-            assignments: []
+          id: detail.id,
+          name: detail.name ?? "",
+          title: detail.title ?? "",
+          description: detail.description ?? "",
+          contents: [],
+          assignments: []
         }));
-
-        // 设置初始课程详情
+      
+        // 2. initialize course details
         setCourseDetails(initialized);
-
-        // 收集所有需要预加载的文件ID
-        const allFileIds = new Set();
-        
-        // 从课程详情中收集文件ID
-        rawCourseDetails.forEach(detail => {
-            const fileIds = collectFileIds(detail.items || []);
-            fileIds.forEach(fileId => allFileIds.add(fileId));
-        });
-        
-        // 从作业中收集文件ID（提前收集，避免重复预加载）
-        for (const { assignments } of assignmentsListResponse) {
-            for (const assignment of assignments) {
-                const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
-                const fileIds = collectFileIds(rawContents);
-                fileIds.forEach(fileId => allFileIds.add(fileId));
-            }
-        }
-
-        // 批量预加载文件元数据
-        if (allFileIds.size > 0) {
-            const { getBatchFileMetadata } = await import('../../../utils/fileMetadataCache');
-            await getBatchFileMetadata(Array.from(allFileIds), user.accessToken);
-        }
-
-        // 并行处理课程内容标准化（使用缓存）
+      
+        // 3. normalize course contents
         const normalizedContentsArray = await Promise.all(
-            rawCourseDetails.map(detail =>
-                normalizeCourseContentItems(detail.items ?? [], user.accessToken, false) // 不加载文件内容
-            )
+          rawCourseDetails.map(detail =>
+            normalizeCourseContentItems(detail.items ?? [], user.accessToken)
+          )
         );
-
-        // 应用标准化的内容
+      
+        // 4. apply normalized contents
         let updatedCourseDetails = initialized.map((detail, index) => ({
-            ...detail,
-            contents: normalizedContentsArray[index] ?? []
+          ...detail,
+          contents: normalizedContentsArray[index] ?? []
         }));
-
-        // 处理作业数据（文件元数据已经预加载，无需重复处理）
+        // 5. get assignments list and apply to course details
+        const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
+        // 4. normalize assignment contents
         for (const { courseContentId, assignments } of assignmentsListResponse) {
             const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
             if (courseDetailIndex === -1) continue;
 
-            // 缓存作业内容（避免重复API调用）
-            const assignmentContentsMap = new Map();
-            
-            for (const assignment of assignments) {
-                const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
-                assignmentContentsMap.set(assignment.id, rawContents);
-            }
-
             const assignmentsWithNormalizedContents = await Promise.all(
-                assignments.map(async (assignment) => {
-                    // 使用缓存的内容，文件元数据已在前面预加载
-                    const rawContents = assignmentContentsMap.get(assignment.id);
-                    const normalized = await normalizeCourseContentItems(rawContents, user.accessToken, false); // 不加载文件内容
-                    return {
-                        id: assignment.id,
-                        title: assignment.title,
-                        type: assignment.criteria,
-                        dueTime: assignment.due,
-                        contents: normalized ?? []
-                    };
-                })
+            assignments.map(async (assignment) => {
+                const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
+                const normalized = await normalizeCourseContentItems(rawContents, user.accessToken);
+                return {
+                id: assignment.id,
+                title: assignment.title,
+                type: assignment.criteria,        // rename
+                dueTime: assignment.due,
+                contents: normalized ?? []
+                };
+            })
             );
             updatedCourseDetails[courseDetailIndex].assignments = assignmentsWithNormalizedContents;
         }
 
-        // 最终更新课程详情
+        // 5. final update
         setCourseDetails(updatedCourseDetails);
-        
-        // 返回处理后的数据用于缓存
-        return updatedCourseDetails;
-    }
+      };
+
+    const setInitialScheduleEvents = async (courseId) => {
+        const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);
+        setScheduleEvents(scheduleEvents);
+    };
     const toggleDropdown = () => {
         setIsCourseListOpen((prev) => !prev);
     };
