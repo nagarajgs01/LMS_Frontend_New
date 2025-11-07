@@ -9,7 +9,7 @@ export default function CreateGroupModal({
   open,
   onClose,
   courseId,
-  existingGroupCount = 0, // Roster에서 전달
+  existingGroupCount = 0, // passed from Roster so we can continue numbering
 }) {
   const { user } = useAuth();
   const isTeacher = user?.level === "TEACHER";
@@ -24,7 +24,7 @@ export default function CreateGroupModal({
   const [howToJoin, setHowToJoin] = useState(HOW_TO_JOIN.FREE);
   const [desc, setDesc] = useState("");
   const containerRef = useRef(null);
-  const [totalStudents, setTotalStudents] = useState(null); // number | null, STUDENT만
+  const [totalStudents, setTotalStudents] = useState(null); // number | null, STUDENT only
   const [loadingTotal, setLoadingTotal] = useState(false);
   const [totalErr, setTotalErr] = useState(null);
   const [numStudents, setNumStudents] = useState("");
@@ -42,7 +42,7 @@ export default function CreateGroupModal({
     "data-placeholder": "Type your description...",
   };
 
-  // initialize
+  // initialize on open
   useEffect(() => {
     if (!open) return;
     setSummary("");
@@ -67,7 +67,7 @@ export default function CreateGroupModal({
     if (open) containerRef.current?.focus();
   }, [open]);
 
-  // 총 학생 수 (TEACHER 제외) 계산
+  // Fetch total number of students in course (excluding TEACHER / non-students)
   const fetchTotal = useCallback(async () => {
     if (!open || !courseId || !COURSE_API_DOMAIN) return;
     setLoadingTotal(true);
@@ -86,7 +86,7 @@ export default function CreateGroupModal({
       }
 
       const list = res.data.data ?? [];
-      // STUDENT만 카운트 (TEACHER, TA 등은 제외)
+      // Count only STUDENT level (exclude TEACHER, TA, etc.)
       const onlyStudents = list.filter((s) => {
         const lvl = (s.level ?? s.type ?? "").toString().toUpperCase();
         return lvl === "STUDENT";
@@ -106,7 +106,7 @@ export default function CreateGroupModal({
     if (open && courseId) fetchTotal();
   }, [open, courseId, fetchTotal]);
 
-  // show how many groups will be there
+  // Preview: how many groups will be created in total
   const groupsToCreate = useMemo(() => {
     const total = Number(totalStudents);
     const per = Number(numStudents);
@@ -133,7 +133,8 @@ export default function CreateGroupModal({
     const total = Number(totalStudents);
     let perGroup = Number(numStudents);
 
-    // Students per group 미입력 시: 추가 그룹만 생성하는 경우 허용
+    // If "Students per group" is not provided:
+    // allow creating only extra empty groups, but still provide a valid max_student
     if (!perGroup || perGroup < 1) {
       perGroup = Number(totalStudents) || 1;
     }
@@ -157,20 +158,20 @@ export default function CreateGroupModal({
     const n = autoGroups + extras;
     if (n < 1)
       return alert(
-      "Nothing to create. Set 'Students per group' or 'Extra empty groups'."
+        "Nothing to create. Set 'Students per group' or 'Extra empty groups'."
       );
 
     const baseName = (summary || "Group").trim();
-    // create 시: FREE = 1, APPROVAL = 0
+    // For creation: FREE = 1, APPROVAL = 0 (per your backend convention)
     const join_mode = howToJoin === HOW_TO_JOIN.FREE ? 1 : 0;
 
-    // 기존 그룹 개수만큼 offset
+    // Offset by existing groups so we don't restart numbering from 1
     const startIndex = Number(existingGroupCount) || 0;
 
     try {
-      // 1) 그룹 생성
+      // 1) Create groups
       const newGroupNames = [];
-      const autoGroupNames = []; // 앞의 autoGroups 개수만 자동 배정 대상
+      const autoGroupNames = []; // only the first `autoGroups` are for auto-assignment
 
       for (let i = 1; i <= n; i++) {
         const index = startIndex + i;
@@ -200,16 +201,23 @@ export default function CreateGroupModal({
         }
       }
 
-      // 2) Students per group 설정되어 있으면 자동 배정 (STUDENT만)
-      if (Number(numStudents) > 0 && autoGroupNames.length > 0) {
-        // 2-1) 수강자 목록 가져오기
+      // 2) Auto-assign students only when:
+      //    - "Students per group" is given
+      //    - and "How to join" is "Approval required"
+      //    - "Free to join" should create empty groups only
+      if (
+        howToJoin === HOW_TO_JOIN.APPROVAL &&
+        Number(numStudents) > 0 &&
+        autoGroupNames.length > 0
+      ) {
+        // 2-1) Fetch course enrollments
         const studentsRes = await axios.get(
           `${COURSE_API_DOMAIN}/learn/selectByCourseId/${courseId}`,
           { headers: { token: user.accessToken } }
         );
         const allRaw = studentsRes.data?.data ?? [];
 
-        // STUDENT만 남기고, id 숫자로 정제
+        // Keep only STUDENT level, normalize id to number
         const allStudents = allRaw
           .filter((s) => {
             const lvl = (s.level ?? s.type ?? "")
@@ -220,7 +228,7 @@ export default function CreateGroupModal({
           .map((s) => ({ id: Number(s.id) }))
           .filter((s) => Number.isFinite(s.id));
 
-        // 2-2) 이미 다른 그룹에 속한 학생 찾기
+        // 2-2) Find all students who are already a member of any group
         const groupsRes = await axios.get(
           `${GROUPING_API_DOMAIN}/grouping/selectByCourse/${courseId}`,
           { headers: { token: user.accessToken } }
@@ -241,13 +249,13 @@ export default function CreateGroupModal({
           }
         }
 
-        // 2-3) 아직 어떤 그룹에도 속하지 않은 STUDENT만 남기기
+        // 2-3) Only students who are not yet in any group
         const ungroupedStudents = allStudents.filter(
           (s) => !alreadyInGroup.has(s.id)
         );
 
         if (ungroupedStudents.length > 0) {
-          // 2-4) 방금 만든 그룹을 다시 조회해서 id 매핑
+          // 2-4) Fetch groups again to map created group names to ids
           const groupsRes2 = await axios.get(
             `${GROUPING_API_DOMAIN}/grouping/selectByCourse/${courseId}`,
             { headers: { token: user.accessToken } }
@@ -263,13 +271,13 @@ export default function CreateGroupModal({
             }
           }
 
-          // auto 그룹들 id만 순서대로
+          // Collect ids of the auto groups only, in the same order
           const autoGroupIds = autoGroupNames
             .map((name) => nameToId[name])
             .filter((id) => id != null)
             .map((id) => Number(id));
 
-          // 2-5) auto 그룹에만 순서대로 채우기 (extra 그룹은 비워둠)
+          // 2-5) Fill only the auto groups in order (extras stay empty)
           let groupIdx = 0;
           let inCurrent = 0;
           const per = Number(numStudents);
