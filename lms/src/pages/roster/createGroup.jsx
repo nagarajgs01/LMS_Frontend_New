@@ -461,7 +461,7 @@ export default function CreateGroupModal({
                     <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
                   )}
                 </span>
-                <span>Approval required</span>
+                <span>Auto Assign</span>
               </div>
             </div>
           </div>
