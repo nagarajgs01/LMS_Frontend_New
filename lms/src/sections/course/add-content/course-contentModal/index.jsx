@@ -60,8 +60,16 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
         setDetails(prev => ({ ...prev, [field]: value }));
     };
 
+
     const handleChangeContent = (index, field, value) => {
-        setDetails(prev => ({ ...prev, contents: [...prev.contents.slice(0, index), { [field]: value }, ...prev.contents.slice(index + 1)] }));
+        setDetails(prev => ({
+            ...prev,
+            contents: [
+                ...prev.contents.slice(0, index),
+                { ...(prev.contents?.[index] || {}), [field]: value },
+                ...prev.contents.slice(index + 1)
+            ]
+        }));
     };
 
     const handleSave = () => {
@@ -111,28 +119,8 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                         type="text"
                         value={details ? details.name : ""}
                         onChange={(e) => {
-                            if (isCourseContent) {
-                            let val = e.target.value;
-                        
-                            // Ensure brackets exist at the start
-                            if (!val.startsWith("[")) {
-                                val = "[" + val;
-                                }
-                                // If closing bracket missing, insert after course code
-                                const closingIndex = val.indexOf("]");
-                                if (closingIndex === -1) {
-                                // Assume course code is first word
-                                const parts = val.replace(/^\[/, "").split(" ");
-                                const code = parts.shift();
-                                const name = parts.join(" ");
-                                val = `[${code || ""}] ${name}`;
-                                }
-                                handleChange('name', val);
+                            handleChange('name', e.target.value);
                             if (titleError) setTitleError("");
-                            } else {
-                                handleChange('name', e.target.value);
-                                if (titleError) setTitleError(""); // clear error while typing
-                            }
                         }}
                         // onChange={(e) => {
                         //     handleChange('name', e.target.value);

@@ -1,6 +1,8 @@
 import axios from 'axios';
-import fetchFileById from "../../../utils/getFileUsingFileId";
 import { ASSIGNMENT_TYPES } from './assignment/assignment_CRUD_utils';
+import { getFileMetadata, getBatchFileMetadata } from '../../../utils/fileMetadataCache';
+import { collectFileIds, buildFileObject, createDefaultFileMetadata } from '../../../utils/fileUtils';
+import { deduplicateRequest } from '../../../utils/requestDeduplication';
 
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
@@ -27,123 +29,198 @@ export const getBadgeColor = (type) => {
   }
 };
 
-export const normalizeCourseContentItems = async (items, token) => {
-    const sortedItems = [...items].sort((a, b) => a.orderIndex - b.orderIndex);
+
+// export const normalizeCourseContentItems = async (items, token) => {
+//     const sortedItems = [...items].sort((a, b) => a.orderIndex - b.orderIndex);
+
+//     console.log("IN NORMALIZE COURSE CONTENT FUNCTION")
   
-    const simplified = await Promise.all(
-      sortedItems.map(async (item) => {
-        if (item.type === "file" || FILE_TYPES.includes(item.type) || ASSIGNMENT_TYPES.includes(item.type)) {
-          const result = await fetchFileById(item.fileId, token);
-          if (!result) {
-            return {
-              type: item.type,
-              id: item.id,
-              content: null,
-              fileId: item.fileId,
-            };
-          }
+//     const simplified = await Promise.all(
+//       sortedItems.map(async (item) => {
+//         if (item.type === "file" || FILE_TYPES.includes(item.type) || ASSIGNMENT_TYPES.includes(item.type)) {
+//           const result = await fetchFileById(item.fileId, token);
+//           if (!result) {
+//             return {
+//               type: item.type,
+//               id: item.id,
+//               content: null,
+//               fileId: item.fileId,
+//             };
+//           }
   
-          const { meta, file } = result;
+//           const { meta, file } = result;
   
-          if (meta.category === "image") {
-            const base64 = await blobToBase64(file);
-            return {
-              type: "image",
-              id: item.id,
-              content: file,
-              src: base64,
-              fileId: item.fileId,
-            };
-          }
+//           if (meta.category === "image") {
+//             const base64 = await blobToBase64(file);
+//             return {
+//               type: "image",
+//               id: item.id,
+//               content: file,
+//               src: base64,
+//               fileId: item.fileId,
+//             };
+//           }
   
-          if (meta.category === "file" || FILE_TYPES.includes(meta.category) || ASSIGNMENT_TYPES.includes(meta.category)) {
-            return {
-              type: meta.category,
-              id: item.id,
-              content: file,
-              name: meta.name,
-              size: meta.size,
-              mime: meta.type,
-              fileId: item.fileId,
-            };
-          }
+//           if (meta.category === "file" || FILE_TYPES.includes(meta.category) || ASSIGNMENT_TYPES.includes(meta.category)) {
+//             return {
+//               type: meta.category,
+//               id: item.id,
+//               content: file,
+//               name: meta.name,
+//               size: meta.size,
+//               mime: meta.type,
+//               fileId: item.fileId,
+//             };
+//           }
   
-          return {
-            type: meta.category ?? "file",
-            id: item.id,
-            content: file,
-            fileId: item.fileId,
-          };
+//           return {
+//             type: meta.category ?? "file",
+//             id: item.id,
+//             content: file,
+//             fileId: item.fileId,
+//           };
+//         }
+  
+//         return {
+//           type: item.type,
+//           id: item.id,
+//           content: item.content,
+//         };
+//       })
+//     );
+  
+//     return simplified;
+//   };
+
+// START OF NEW CODE FOR REDUCING LOADING TIME
+
+/**
+ * 优化的课程内容项标准化函数 - 使用文件元数据缓存
+ * @param {Array} items - 课程内容项数组
+ * @param {string} token - 访问令牌
+ * @param {boolean} loadFileContent - 是否加载文件内容（默认false，只获取元数据）
+ * @returns {Promise<Array>} 标准化后的内容项数组
+ */
+export const normalizeCourseContentItems = async (items, token, loadFileContent = false) => {
+  if (!items || items.length === 0) return [];
+
+  const sortedItems = [...items].sort((a, b) => a.orderIndex - b.orderIndex);
+
+  return await Promise.all(
+    sortedItems.map(async (item) => {
+      if (item.type === "file" && item.fileId) {
+        try {
+          // 使用缓存的文件元数据获取（依赖外部预加载）
+          const metadata = await getFileMetadata(item.fileId, token);
+          return buildFileObject(item, metadata, token, loadFileContent);
+        } catch (err) {
+          console.error("Error fetching file metadata:", err);
+          return buildFileObject(item, createDefaultFileMetadata(item.fileId), token, loadFileContent);
         }
+      }
+
+      // For text/content type items
+      return {
+        id: item.id,
+        type: item.type,
+        content: item.content ?? "",
+      };
+    })
+  );
+};
+
+/**
+ * 批量预加载文件元数据
+ * @param {Array} items - 课程内容项数组
+ * @param {string} token - 访问令牌
+ * @returns {Promise<Set>} 文件ID集合
+ */
+export const preloadFileMetadata = async (items, token) => {
+  if (!items || items.length === 0) return new Set();
   
-        return {
-          type: item.type,
-          id: item.id,
-          content: item.content,
-        };
-      })
-    );
+  const fileIds = collectFileIds(items);
   
-    return simplified;
-  };
+  if (fileIds.length > 0) {
+    await getBatchFileMetadata(fileIds, token);
+  }
+  
+  return new Set(fileIds);
+};
+
+
+
+// END OF NEW CODE
+
 
 export const getCourseInfo = async (courseId, token) => {
-    try {
-        const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectById/${courseId}`, {
-            headers: {
-                'token': token
+    return deduplicateRequest(`course-info-${courseId}`, async () => {
+        try {
+            const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/course/selectById/${courseId}`, {
+                headers: {
+                    'token': token
+                }
+            });
+            if (response.data.code !== "200") {
+                // alert("Error fetching course info");
+                return;
             }
-        });
-        if (response.data.code !== "200") {
-            // alert("Error fetching course info");
-            return;
+            const responseData = response.data.data;
+            return responseData;
+        } catch (error) {
+            console.error("Error fetching course info:", error);
         }
-        const responseData = response.data.data;
-        return responseData;
-    } catch (error) {
-        console.error("Error fetching course info:", error);
-    }
+    });
 }
 
 export const getCourseDetails = async (courseId, token) => {
-    try {
-        const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/courseContent/selectByCourseIdWithItems/${courseId}`, {
-            headers: {
-                'token': token
+    return deduplicateRequest(`course-details-${courseId}`, async () => {
+        try {
+            const response = await axios.get(`${VITE_COURSE_API_DOMAIN}/courseContent/selectByCourseIdWithItems/${courseId}`, {
+                headers: {
+                    'token': token
+                }
+            });
+            if (response.data.code !== "200") {
+                // alert("Error fetching course details");
+                return;
             }
-        });
-        if (response.data.code !== "200") {
-            // alert("Error fetching course details");
-            return;
+            
+            return response.data.data;
+        } catch (error) {
+            console.error("Error fetching course details:", error);
         }
-        return response.data.data;
-    } catch (error) {
-        console.error("Error fetching course details:", error);
-    }
+    });
 }
 
 export const getCourseContentInfo = async (courseId, token) => {
-    const API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
-  
-    try {
-      const response = await axios.get(`${API_DOMAIN}/courseContentItem/selectCourseInfo/${courseId}`, {
-        headers: { token },
-      });
-  
-      if (response.data.code !== "200") {
-        // alert("Error fetching course content info");
-        return [];
-      }
-  
-      const responseData = response.data.data;
-      const simplifiedContents = await normalizeCourseContentItems(responseData, token);
-      return simplifiedContents;
-  
-    } catch (error) {
-      console.error("Error fetching course content info:", error);
-      return [];
-    }
-  };
+    return deduplicateRequest(`course-content-info-${courseId}`, async () => {
+        const API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+      
+        try {
+          const response = await axios.get(`${API_DOMAIN}/courseContentItem/selectCourseInfo/${courseId}`, {
+            headers: { token },
+          });
+      
+          if (response.data.code !== "200") {
+            // alert("Error fetching course content info");
+            return [];
+          }
+      
+          const responseData = response.data.data;
+          
+          // 预加载文件元数据
+          await preloadFileMetadata(responseData, token);
+          
+          // 使用优化的标准化函数（不加载文件内容）
+          const simplifiedContents = await normalizeCourseContentItems(responseData, token, false);
+          return simplifiedContents;
+      
+        } catch (error) {
+          console.error("Error fetching course content info:", error);
+          return [];
+        }
+    });
+};
 
 export const handleCourseAdd = async (courseInfo, token) => {
     try {

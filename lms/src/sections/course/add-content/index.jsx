@@ -158,7 +158,7 @@ const AddContent = () => {
         // 3. normalize course contents
         const normalizedContentsArray = await Promise.all(
           rawCourseDetails.map(detail =>
-            normalizeCourseContentItems(detail.items ?? [], user.accessToken)
+            normalizeCourseContentItems(detail.items ?? [], user.accessToken, false)
           )
         );
       
@@ -177,7 +177,7 @@ const AddContent = () => {
             const assignmentsWithNormalizedContents = await Promise.all(
             assignments.map(async (assignment) => {
                 const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
-                const normalized = await normalizeCourseContentItems(rawContents, user.accessToken);
+                const normalized = await normalizeCourseContentItems(rawContents, user.accessToken, false);
                 return {
                 id: assignment.id,
                 title: assignment.title,
@@ -288,6 +288,44 @@ const AddContent = () => {
         newInfo[field] = value;
         setCourseInfo(newInfo);
     };
+
+    // Validate course name format: [TAG]NAME with only one pair of brackets
+    const validateCourseName = (courseName) => {
+        // Check if it starts with [
+        if (!courseName.startsWith("[")) {
+            return { isValid: false, message: "Course name must start with [" };
+        }
+
+        // Count opening and closing brackets
+        const openBrackets = (courseName.match(/\[/g) || []).length;
+        const closeBrackets = (courseName.match(/\]/g) || []).length;
+
+        // Must have exactly one pair of brackets
+        if (openBrackets !== 1 || closeBrackets !== 1) {
+            return { isValid: false, message: "Course name must contain exactly one pair of brackets [TAG]NAME" };
+        }
+
+        // Check if there's content between brackets and after brackets
+        const match = courseName.match(/^\[([^\]]+)\](.+)$/);
+        if (!match) {
+            return { isValid: false, message: "Invalid format. Use [TAG]NAME" };
+        }
+
+        const tag = match[1].trim();
+        const name = match[2].trim();
+
+        // Check if tag and name are not empty
+        if (!tag) {
+            return { isValid: false, message: "Tag inside brackets cannot be empty" };
+        }
+
+        if (!name) {
+            return { isValid: false, message: "Course name after brackets cannot be empty" };
+        }
+
+        return { isValid: true, message: "" };
+    };
+
     // handle publish a general course
     const handlePublish = async () => {
         console.log("🧾 scheduleEvents", scheduleEvents);
@@ -297,8 +335,27 @@ const AddContent = () => {
             setIsLoading(false);
             return;
         }
+
+        // Validate course name format
+        const validation = validateCourseName(courseInfo.name);
+        if (!validation.isValid) {
+            alert(validation.message);
+            setIsLoading(false);
+            return;
+        }
+
         try {
-            const response = await handleCourseAdd(courseInfo, user.accessToken);
+            // Extract course code from [coursecode] in course name
+            const courseCodeMatch = courseInfo.name.match(/\[([^\]]+)\]/);
+            const extractedCourseCode = courseCodeMatch ? courseCodeMatch[1].trim() : "";
+            
+            // Create course info with extracted course code
+            const courseInfoWithCode = {
+                ...courseInfo,
+                courseCode: extractedCourseCode || courseInfo.courseCode
+            };
+            
+            const response = await handleCourseAdd(courseInfoWithCode, user.accessToken);
             if (response.data.code !== "200") {
                 alert("Error publishing course");
                 return;
@@ -353,8 +410,27 @@ const AddContent = () => {
             setIsLoading(false);
             return;
         }
+
+        // Validate course name format
+        const validation = validateCourseName(courseInfo.name);
+        if (!validation.isValid) {
+            alert(validation.message);
+            setIsLoading(false);
+            return;
+        }
+
         try {
-            const response = await handleCourseEdit(courseId, courseInfo, user.accessToken);
+            // Extract course code from [coursecode] in course name
+            const courseCodeMatch = courseInfo.name.match(/\[([^\]]+)\]/);
+            const extractedCourseCode = courseCodeMatch ? courseCodeMatch[1].trim() : "";
+            
+            // Create course info with extracted course code
+            const courseInfoWithCode = {
+                ...courseInfo,
+                courseCode: extractedCourseCode || courseInfo.courseCode
+            };
+            
+            const response = await handleCourseEdit(courseId, courseInfoWithCode, user.accessToken);
             if (response.data.code !== "200") {
                 alert("Error editing course");
                 return;
@@ -500,24 +576,7 @@ const AddContent = () => {
                             value={courseInfo.name}
                             // onChange={(e) => { updateCourseInfo("name", e.target.value) }}
                             onChange={(e) => {
-                                let val = e.target.value;
-                            
-                                // Ensure brackets exist at the start
-                                if (!val.startsWith("[")) {
-                                  val = "[" + val;
-                                }
-                                // If closing bracket missing, insert after course code
-                                const closingIndex = val.indexOf("]");
-                                
-                                if (closingIndex === -1) {
-                                  // Assume course code is first word
-                                  
-                                  const parts = val.replace(/^\[/, "").split(" ");  
-                                  const code = parts.shift();
-                                  const name = parts.join(" ");
-                                  val = `[${code || ""}] ${name}`;
-                                }
-                                updateCourseInfo("name", val);
+                                updateCourseInfo("name", e.target.value);
                             }}
                             // onFocus={(e) => {
                             //     const closeIdx = e.target.value.indexOf("]");
