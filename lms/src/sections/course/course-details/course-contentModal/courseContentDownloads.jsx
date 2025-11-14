@@ -167,6 +167,8 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   // };
 
   const handleOpenInNewTab = async (fileContent) => {
+    console.log(fileContent);
+    
     try {
       const user = JSON.parse(localStorage.getItem("user"));
       const token = user?.accessToken;
@@ -239,10 +241,10 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
               <div className="flex items-center gap-2 w-[110px]">
                 <span
                   className={`flex items-center px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(
-                    courseContent.badgeType
+                    courseContent.category
                   )}`}
                 >
-                  {courseContent.badgeType}
+                  {courseContent.category}
                 </span>
               </div>
               <div className="flex items-center gap-2 w-[220px]">
@@ -253,6 +255,8 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
                   {courseContent.name.length > 20
                     ? courseContent.name.slice(0, 20) + "..."
                     : courseContent.name}
+
+
                 </span>
               </div>
             </div>

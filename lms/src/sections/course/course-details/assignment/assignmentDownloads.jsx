@@ -12,7 +12,9 @@ const typeColorMap = {
 
 //NAGARAJ
 
-const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
+const AssignmentDownloads = ({ assignments, assignmentFiles, isCourseContent }) => {
+  console.log(assignmentFiles);
+
   // Flatten all assignments from courseDetails
   // const allAssignments =
   // isCourseContent ? courseDetails.flatMap(detail => detail.assignments ?? []) : courseDetails.assignments ?? [];
@@ -27,19 +29,6 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
   const INITIAL_ITEMS_COUNT = 4; // Show 4 items initially
 
 
-  const allAssignments = useMemo(() => {
-    return isCourseContent
-      ? courseDetails.flatMap(detail => detail.assignments ?? [])
-      : courseDetails.assignments ?? [];
-  }, [courseDetails, isCourseContent]);
-
-  const fileAssignments = useMemo(() => {
-    return allAssignments.filter(assignment =>
-      assignment.contents?.some(content => content.type === "file" || ASSIGNMENT_TYPES.includes(content.type))
-    );
-    console.log(allAssignments);
-
-  }, [allAssignments]);
 
   // // Download handler
   // const handleDownload = (fileContent) => {
@@ -154,7 +143,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
         blob = await res.blob();
       } else {
         console.log("Fetching file...");
-        const fileData = await fetchFileById(fileContent.fileId, token);
+        const fileData = await fetchFileById(fileContent, token);
         if (!fileData) {
           alert("Failed to fetch file");
           return;
@@ -216,7 +205,7 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
         fileName = cachedData.fileName;
       } else {
         console.log("Fetching file for download...");
-        const fileData = await fetchFileById(fileContent.fileId, token);
+        const fileData = await fetchFileById(fileContent, token);
         if (!fileData) {
           alert("Failed to fetch file");
           return;
@@ -245,33 +234,42 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
   };
 
   const allFileItems = useMemo(() => {
-    const items = [];
-    fileAssignments.forEach((assignment, aIndex) => {
-      const fileContents = (assignment.contents ?? []).filter(
-        (c) => c.type === "file" || ASSIGNMENT_TYPES.includes(c.type)
+    if (!assignments || !assignmentFiles) return [];
+
+    return assignmentFiles.map((file) => {
+      const parent = assignments.find(
+        a => a.courseContentId === file.courseContentId
       );
-      fileContents.forEach((fileContent, fIndex) => {
-        items.push({
-          assignment,
-          fileContent: {
-            ...fileContent,
-            assignmentType: assignment.assignmentType || assignment.type || "file",
-            dueTime: assignment.dueTime,
-            parentId: assignment.id,
-          },
-          key: `${aIndex}-${fIndex}`,
-        });
-      });
+
+      return {
+        assignment: parent || { dueTime: file.dueTime },
+
+        fileContent: {
+          ...file,
+          fileId: file.id,
+          name: file.name ?? "Untitled",
+          assignmentType:
+            parent?.criteria ??
+            file.assignmentType ??
+            file.category ??
+            "Assignment",
+        },
+
+        key: `${file.courseContentId ?? "no-ccid"}-${file.id ?? crypto.randomUUID()}`,
+      };
     });
-    return items.reverse();
-  }, [fileAssignments]);
-  
+  }, [assignments, assignmentFiles]);
+ 
+
+
+
+
   const displayedFileItems = useMemo(() => {
     return showAll ? allFileItems : allFileItems.slice(0, INITIAL_ITEMS_COUNT);
   }, [allFileItems, showAll]);
-  
+
   const hasMoreItems = allFileItems.length > INITIAL_ITEMS_COUNT;
-  
+
 
 
   return (
@@ -309,13 +307,17 @@ const AssignmentDownloads = ({ courseDetails, isCourseContent }) => {
               </div>
             </div>
             <div className="text-sm text-gray-600">
-              {new Date(assignment.dueTime).toLocaleString("en-US", {
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-              })}
+              {assignment?.dueTime
+                ? new Date(assignment.dueTime).toLocaleString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                })
+                : ""}
+
             </div>
+
             <button
               className="ml-4 px-3 py-1 cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
               onClick={() => handleDownload(fileContent)}

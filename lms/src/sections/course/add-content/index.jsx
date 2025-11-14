@@ -15,6 +15,8 @@ import { getAssignmentListByCourseId, getAssignmentContents, handleAssignmentsDe
 import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "./schedule/schedule_CRUD_utils.jsx";
 /*import Assignments from "./assignments";*/
 import Schedule from "./schedule/schedule2";
+import { fetchCoursePageBundle } from "./course_CRUD_utils";
+
 const AddContent = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -108,100 +110,155 @@ const AddContent = () => {
     };
 
     useEffect(() => {
-        if (courseId) {
-            setInitialCourseInfo(courseId);
-            setInitialCourseDetails(courseId);
-            setInitialScheduleEvents(courseId);
-        }
-    }, [courseId]);
-
-    const setInitialCourseInfo = async (courseId) => {
-        const courseInfo = await getCourseInfo(courseId, user.accessToken);
-        setCourseInfo(prev => ({
-            ...prev,
-            courseCode: courseInfo.courseCode ?? "",
-            teacherId: courseInfo.teacherId ?? "",
-            school: courseInfo.school ?? "",
-            semester: courseInfo.semester ?? "",
-            teacherName: courseInfo.teacherName ?? "",
-            teacherPhone: courseInfo.teacherPhone ?? "",
-            teacherEmail: courseInfo.teacherEmail ?? "",
-            name: courseInfo.name ?? "",
-            title: courseInfo.title ?? "",
-            units: courseInfo.courseUnitCount ?? 0
-        }));
-        const contents = await getCourseContentInfo(courseId, user.accessToken);
-        setCourseInfo(prev => ({
-            ...prev,
-            contents: contents
-        }));
-        setInitialCourseInfoContents(contents);
-    }
-
-    const setInitialCourseDetails = async (courseId) => {
-        // 1. default course details
-        const rawCourseDetails = await getCourseDetails(courseId, user.accessToken);
-
-        const initialized = rawCourseDetails.map(detail => ({
-            id: detail.id,
-            name: detail.name ?? "",
-            title: detail.title ?? "",
-            description: detail.description ?? "",
-            contents: [],
-            assignments: [],
-            status: "L" // L: Loaded, D: Deleted, E: Edited
-        }));
-
-        // 2. initialize course details
-        setCourseDetails(initialized);
-
-        // 3. normalize course contents
-        const normalizedContentsArray = await Promise.all(
-            rawCourseDetails.map(detail =>
-                normalizeCourseContentItems(detail.items ?? [], user.accessToken, false)
-            )
-        );
-
-        // 4. apply normalized contents
-        let updatedCourseDetails = initialized.map((detail, index) => ({
-            ...detail,
-            contents: normalizedContentsArray[index] ?? []
-        }));
-        // 5. get assignments list and apply to course details
-        const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
-        // 4. normalize assignment contents
-        for (const { courseContentId, assignments } of assignmentsListResponse) {
-            const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
-            if (courseDetailIndex === -1) continue;
-
-            const assignmentsWithNormalizedContents = await Promise.all(
-                assignments.map(async (assignment) => {
-                    const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
-                    const normalized = await normalizeCourseContentItems(rawContents, user.accessToken, false);
-                    return {
-                        id: assignment.id,
-                        title: assignment.title,
-                        type: assignment.criteria,        // rename
-                        dueTime: assignment.due,
-                        contents: normalized ?? [],
-                        status: 'L' // L: Loaded, D: Deleted, E: Edited
-                    };
-                })
+        if (!courseId) return;
+      
+        const hydrateFromBundle = async () => {
+          try {
+            const bundle = await fetchCoursePageBundle({
+              courseId,
+              userId: user.id,
+              token: user.accessToken,
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            });
+      
+            // 1) Course header (name, units, teacher, etc.)
+            setCourseInfo((prev) => ({
+              ...prev,
+              courseCode: bundle.course?.courseCode ?? "",
+              teacherId: bundle.course?.teacherId ?? "",
+              school: bundle.course?.school ?? "",
+              semester: bundle.course?.semester ?? "",
+              teacherName: bundle.course?.teacherName ?? "",
+              teacherPhone: bundle.course?.teacherPhone ?? "",
+              teacherEmail: bundle.course?.teacherEmail ?? "",
+              name: bundle.course?.name ?? "",
+              title: bundle.course?.title ?? "",
+              units: bundle.course?.courseUnitCount ?? 0,
+              // merge “About/Course Summary” blocks
+              contents: bundle.courseInfoBlocks ?? [],
+            }));
+      
+            // 2) Weeks (Unit list) + NO assignment hydration here (view page shows downloads separately)
+            setCourseDetails(
+              (bundle.weeks ?? []).map((w) => ({
+                id: w.id,
+                name: w.name,
+                title: w.title ?? "",
+                description: w.description ?? "",
+                contents: w.items ?? [],
+                assignments: [], // list page shows downloads; if you want to group, you can wire it later
+              }))
             );
-            updatedCourseDetails[courseDetailIndex].assignments = assignmentsWithNormalizedContents;
-        }
+      
+            // 3) Assignments (flat list for right-panel list)
+            const assignments = bundle.assignmentList?.map((a) => ({
+              id: a.id,
+              title: a.title,
+              type: a.criteria,
+              dueTime: a.due,
+              contents: [], // files are in downloads widget; keep list lightweight
+              unitIndex: null, // unknown grouping unless you map to week IDs
+            })) ?? [];
+            setAssignmentsList(assignments);
+      
+            // 4) Schedule
+            setScheduleEvents(bundle.schedule ?? []);
+          } catch (err) {
+            console.error("⚠️ Error hydrating CourseDetailsPage:", err);
+          }
+        };
+      
+        hydrateFromBundle();
+      }, [courseId, user?.id, user?.accessToken]);
+       
 
-        // 5. final update
-        setCourseDetails(updatedCourseDetails);
-        setInitialCourseContents(updatedCourseDetails);
-    };
+    // const setInitialCourseInfo = async (courseId) => {
+    //     const courseInfo = await getCourseInfo(courseId, user.accessToken);
+    //     setCourseInfo(prev => ({
+    //         ...prev,
+    //         courseCode: courseInfo.courseCode ?? "",
+    //         teacherId: courseInfo.teacherId ?? "",
+    //         school: courseInfo.school ?? "",
+    //         semester: courseInfo.semester ?? "",
+    //         teacherName: courseInfo.teacherName ?? "",
+    //         teacherPhone: courseInfo.teacherPhone ?? "",
+    //         teacherEmail: courseInfo.teacherEmail ?? "",
+    //         name: courseInfo.name ?? "",
+    //         title: courseInfo.title ?? "",
+    //         units: courseInfo.courseUnitCount ?? 0
+    //     }));
+    //     const contents = await getCourseContentInfo(courseId, user.accessToken);
+    //     setCourseInfo(prev => ({
+    //         ...prev,
+    //         contents: contents
+    //     }));
+    //     setInitialCourseInfoContents(contents);
+    // }
 
-    const setInitialScheduleEvents = async (courseId) => {
-        // const rawScheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
-        const rawScheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
-        setScheduleEvents(rawScheduleEvents);
-        setInitialScheduleInfoEvents(rawScheduleEvents);
-    };
+    // const setInitialCourseDetails = async (courseId) => {
+    //     // 1. default course details
+    //     const rawCourseDetails = await getCourseDetails(courseId, user.accessToken);
+
+    //     const initialized = rawCourseDetails.map(detail => ({
+    //         id: detail.id,
+    //         name: detail.name ?? "",
+    //         title: detail.title ?? "",
+    //         description: detail.description ?? "",
+    //         contents: [],
+    //         assignments: [],
+    //         status: "L" // L: Loaded, D: Deleted, E: Edited
+    //     }));
+
+    //     // 2. initialize course details
+    //     setCourseDetails(initialized);
+
+    //     // 3. normalize course contents
+    //     const normalizedContentsArray = await Promise.all(
+    //         rawCourseDetails.map(detail =>
+    //             normalizeCourseContentItems(detail.items ?? [], user.accessToken, false)
+    //         )
+    //     );
+
+    //     // 4. apply normalized contents
+    //     let updatedCourseDetails = initialized.map((detail, index) => ({
+    //         ...detail,
+    //         contents: normalizedContentsArray[index] ?? []
+    //     }));
+    //     // 5. get assignments list and apply to course details
+    //     const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
+    //     // 4. normalize assignment contents
+    //     for (const { courseContentId, assignments } of assignmentsListResponse) {
+    //         const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
+    //         if (courseDetailIndex === -1) continue;
+
+    //         const assignmentsWithNormalizedContents = await Promise.all(
+    //             assignments.map(async (assignment) => {
+    //                 const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
+    //                 const normalized = await normalizeCourseContentItems(rawContents, user.accessToken, false);
+    //                 return {
+    //                     id: assignment.id,
+    //                     title: assignment.title,
+    //                     type: assignment.criteria,        // rename
+    //                     dueTime: assignment.due,
+    //                     contents: normalized ?? [],
+    //                     status: 'L' // L: Loaded, D: Deleted, E: Edited
+    //                 };
+    //             })
+    //         );
+    //         updatedCourseDetails[courseDetailIndex].assignments = assignmentsWithNormalizedContents;
+    //     }
+
+    //     // 5. final update
+    //     setCourseDetails(updatedCourseDetails);
+    //     setInitialCourseContents(updatedCourseDetails);
+    // };
+
+    // const setInitialScheduleEvents = async (courseId) => {
+    //     // const rawScheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
+    //     const rawScheduleEvents = await getScheduleEvents(courseId, user.id, user.accessToken);
+    //     setScheduleEvents(rawScheduleEvents);
+    //     setInitialScheduleInfoEvents(rawScheduleEvents);
+    // };
 
     let content = "";
     let block = null;
