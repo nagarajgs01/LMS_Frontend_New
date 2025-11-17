@@ -149,9 +149,9 @@ const Roster = () => {
         g.join_type;
       let joinMode = 0;
       if (typeof rawMode === "string") {
-        const u = rawMode.toUpperCase();
+        const u = rawMode.toLowerCase();
         joinMode =
-          u === "FREE" || u === "OPEN" || u === "SELF" ? 1 : 0;
+          u === "free" || u === "open" || u === "self" ? 1 : 0;
       } else if (rawMode != null) {
         const n = Number(rawMode);
         joinMode = Number.isFinite(n) ? n : 0;
@@ -377,9 +377,9 @@ const Roster = () => {
     // joinMode string for API ("FREE" / "APPROVAL")
     let joinModeToSend;
     if (Number(group.joinMode) === 1) {
-      joinModeToSend = "FREE";
+      joinModeToSend = "free";
     } else if (Number(group.joinMode) === 0) {
-      joinModeToSend = "APPROVAL";
+      joinModeToSend = "approval";
     } else {
       joinModeToSend = String(group.joinMode ?? "");
     }
@@ -456,9 +456,9 @@ const Roster = () => {
 
     let joinModeToSend;
     if (Number(group.joinMode) === 1) {
-      joinModeToSend = "FREE";
+      joinModeToSend = "free";
     } else if (Number(group.joinMode) === 0) {
-      joinModeToSend = "APPROVAL";
+      joinModeToSend = "approval";
     } else {
       joinModeToSend = String(group.joinMode ?? "");
     }
