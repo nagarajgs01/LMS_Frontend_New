@@ -3,7 +3,7 @@ import styles from "./modal.module.scss";
 import axios from "axios";
 import { useAuth } from "../../contexts/AuthContext";
 
-const HOW_TO_JOIN = { FREE: "FREE", APPROVAL: "APPROVAL" };
+const HOW_TO_JOIN = { FREE: "free", APPROVAL: "approval" };
 
 export default function CreateGroupModal({
   open,
