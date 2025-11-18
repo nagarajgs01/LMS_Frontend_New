@@ -4,12 +4,18 @@ import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
 import { getBadgeColor } from './assignment_CRUD_utils';
 import { ASSIGNMENT_TYPES } from './assignment_CRUD_utils';
-const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent }) => {
+import { getAssignmentContents, normalizeAssignmentItems } from "./assignment_CRUD_utils";
+
+
+const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent, assignmentFiles }) => {
     const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
     const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
 
+
+    console.log("RAJ ASSIGNMENT :", assignmentFiles);
+    
     useEffect(() => {
         setAssignments(value);
     }, [value]);
@@ -103,11 +109,31 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent 
                     <div
                         key={a.id}
                         className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
-                        onClick={() => {
-                            setActiveIndex(index);
-                            setInitialDetails(a);
+                        onClick={async () => {
+                            console.log("👉 Opening assignment:", a);
+                        
+                            try {
+                                const token = JSON.parse(localStorage.getItem("user"))?.accessToken;
+                        
+                                const raw = await getAssignmentContents(a.id, token);
+                                console.log("📥 RAW API ASSIGNMENT CONTENTS:", raw);
+                        
+                                const formattedContents = normalizeAssignmentItems(raw, assignmentFiles);
+                                console.log("📦 FORMATTED BLOCKS:", formattedContents);
+                        
+                                setInitialDetails({
+                                    ...a,
+                                    contents: formattedContents
+                                });
+                        
+                            } catch (error) {
+                                console.error("❌ Failed loading assignment contents:", error);
+                            }
+                        
                             openModal();
-                        }}
+                        }}                        
+                        
+                        
                     >
                         <div className="flex items-center gap-2">
                             <div className="flex items-center gap-2 w-[110px]">

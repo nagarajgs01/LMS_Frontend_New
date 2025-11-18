@@ -24,6 +24,47 @@ const formatToDateTimeString = (input) => {
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   };
 
+  export const normalizeAssignmentItems = (items = [], assignmentFiles = []) => {
+    console.log("🛠 NORMALIZING ITEMS:", items);
+
+    if (!Array.isArray(items)) {
+        console.warn("⚠ normalizeAssignmentItems: items is not an array", items);
+        return [];
+    }
+
+    return items.map(item => {
+        // 📝 TEXT BLOCKS
+        if (item.type === "text") {
+            return {
+                id: item.id,
+                type: "text",
+                content: item.content ?? "<div><br></div>"
+            };
+        }
+
+        // 📄 FILE BLOCKS
+        if (item.type === "file") {
+            const meta = assignmentFiles.find(f => f.fileId === item.fileId);
+
+            return {
+                id: item.id,
+                type: "file",
+                fileId: item.fileId,
+                name: meta?.name || "Unknown file",
+                size: meta?.size || 0,
+                path: meta?.path || "",
+                assignmentType: meta?.assignmentType || "",
+                content: null,   // NO blob here because backend does not send it
+            };
+        }
+
+        return item;
+    });
+};
+
+
+  
+
   export const getBadgeColor = (type) => {
     switch (type.toLowerCase()) {
       case 'homework':
@@ -69,6 +110,8 @@ export const getAssignmentContents = async (assignmentId, token) => {
                     'X-Timezone': getBrowserTimeZone(),
                 }
             });
+            console.log("RAJ RAJ RAJ", response);
+            
             if (response.data.code !== "200") {
                 // alert("Error fetching assignment contents");
                 return;

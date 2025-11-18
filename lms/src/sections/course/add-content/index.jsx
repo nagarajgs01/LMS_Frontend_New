@@ -27,6 +27,18 @@ const AddContent = () => {
     const [isCourseContent, setIsCourseContent] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
     const placeholderCourseName = "[Course Code] Course Name"
+
+    const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
+    const [initialCourseContents, setInitialCourseContents] = useState([]);
+    const [initialScheduleInfoEvents, setInitialScheduleInfoEvents] = useState([]);
+
+    const [scheduleEvents, setScheduleEvents] = useState([]);
+    
+
+    const [courseFiles, setCourseFiles] = useState([]);
+    const [assignmentFiles, setAssignmentFiles] = useState([]);
+
+
     // const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
@@ -53,6 +65,7 @@ const AddContent = () => {
         }
     ])
     const [assignmentsList, setAssignmentsList] = useState([]);
+    
 
     useEffect(() => {
         if (courseDetails.length > 0) {
@@ -72,12 +85,6 @@ const AddContent = () => {
             : assignmentsList;
     }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
 
-    const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
-    const [initialCourseContents, setInitialCourseContents] = useState([]);
-    const [initialScheduleInfoEvents, setInitialScheduleInfoEvents] = useState([]);
-    // const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
-    // const [initialCourseDetails, setInitialCourseDetailsContents] = useState([]);
-    const [scheduleEvents, setScheduleEvents] = useState([]);
     const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
     const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
 
@@ -111,66 +118,172 @@ const AddContent = () => {
 
     useEffect(() => {
         if (!courseId) return;
-      
+
         const hydrateFromBundle = async () => {
-          try {
-            const bundle = await fetchCoursePageBundle({
-              courseId,
-              userId: user.id,
-              token: user.accessToken,
-              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            });
-      
-            // 1) Course header (name, units, teacher, etc.)
-            setCourseInfo((prev) => ({
-              ...prev,
-              courseCode: bundle.course?.courseCode ?? "",
-              teacherId: bundle.course?.teacherId ?? "",
-              school: bundle.course?.school ?? "",
-              semester: bundle.course?.semester ?? "",
-              teacherName: bundle.course?.teacherName ?? "",
-              teacherPhone: bundle.course?.teacherPhone ?? "",
-              teacherEmail: bundle.course?.teacherEmail ?? "",
-              name: bundle.course?.name ?? "",
-              title: bundle.course?.title ?? "",
-              units: bundle.course?.courseUnitCount ?? 0,
-              // merge “About/Course Summary” blocks
-              contents: bundle.courseInfoBlocks ?? [],
-            }));
-      
-            // 2) Weeks (Unit list) + NO assignment hydration here (view page shows downloads separately)
-            setCourseDetails(
-              (bundle.weeks ?? []).map((w) => ({
-                id: w.id,
-                name: w.name,
-                title: w.title ?? "",
-                description: w.description ?? "",
-                contents: w.items ?? [],
-                assignments: [], // list page shows downloads; if you want to group, you can wire it later
-              }))
-            );
-      
-            // 3) Assignments (flat list for right-panel list)
-            const assignments = bundle.assignmentList?.map((a) => ({
-              id: a.id,
-              title: a.title,
-              type: a.criteria,
-              dueTime: a.due,
-              contents: [], // files are in downloads widget; keep list lightweight
-              unitIndex: null, // unknown grouping unless you map to week IDs
-            })) ?? [];
-            setAssignmentsList(assignments);
-      
-            // 4) Schedule
-            setScheduleEvents(bundle.schedule ?? []);
-          } catch (err) {
-            console.error("⚠️ Error hydrating CourseDetailsPage:", err);
-          }
+            try {
+                const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+                // 🔹 Use the same signature as Details page
+                const bundle = await fetchCoursePageBundle(
+                    courseId,
+                    user.id,
+                    user.accessToken,
+                    timezone
+                );
+
+                console.log("📦 EditPage bundle:", JSON.parse(JSON.stringify(bundle)));
+
+                //
+                // 1) COURSE HEADER + COURSE SUMMARY (left top + right summary card)
+                //
+                setCourseInfo((prev) => ({
+                    ...prev,
+                    courseCode: bundle.course?.courseCode ?? "",
+                    teacherId: bundle.course?.teacherId ?? "",
+                    school: bundle.course?.school ?? "",
+                    semester: bundle.course?.semester ?? "",
+                    teacherName: bundle.course?.teacherName ?? "",
+                    teacherPhone: bundle.course?.teacherPhone ?? "",
+                    teacherEmail: bundle.course?.teacherEmail ?? "",
+                    name: bundle.course?.name ?? "",
+                    title: bundle.course?.title ?? "",
+                    units: bundle.course?.courseUnitCount ?? 0,
+                    contents: (bundle.courseInfoBlocks ?? []).map((block) =>
+                        typeof block === "string"
+                            ? { type: "text", content: block }
+                            : block
+                    ),
+                }));
+
+                // keep raw original course info blocks for delete-on-edit logic
+                setInitialCourseInfoContents(bundle.courseInfoBlocks ?? []);
+
+                //
+                // 2) ASSIGNMENTS (flat list)
+                //
+                const assignments = (bundle.assignmentList ?? []).map((a) => ({
+                    id: a.id,
+                    title: a.title ?? "Untitled",
+                    criteria: a.criteria ?? "Assignment",
+                    type: a.criteria ?? "Assignment",
+                    dueTime: a.due ?? null,
+                    courseContentId: a.courseContentId ?? null,
+                    contents: [],        // loaded lazily in the modal
+                    status: "L",         // existing from backend
+                }));
+
+                setAssignmentsList(assignments);
+
+                //
+                // 3) WEEKS (units) + assign assignments to their week
+                //
+                const weeksWithAssignments = (bundle.weeks ?? []).map((w) => ({
+                    id: w.id,
+                    name: w.name,
+                    title: w.title ?? "",
+                    description: w.description ?? "",
+                    contents: w.items ?? [],
+                    assignments: assignments.filter(
+                        (a) => a.courseContentId === w.id
+                    ),
+                    status: "L",
+                }));
+                
+
+                setCourseDetails(weeksWithAssignments);
+                // deep copy for diffing later in handleEdit / handleSaveModal
+                setInitialCourseContents(
+                    JSON.parse(JSON.stringify(weeksWithAssignments))
+                );
+
+                //
+                // 4) FILES (for downloads + assignment modal file blocks)
+                //
+                setCourseFiles(
+                    (bundle.courseFiles ?? []).map((f) => ({
+                        id: f.fileId,
+                        fileId: f.fileId,
+                        type: "file",
+                        name: f.name || "Untitled",
+                        category: f.category || "File",
+                        path: f.path,
+                        size: f.size,
+                    }))
+                );
+
+                setAssignmentFiles(
+                    (bundle.assignmentFiles ?? []).map((f) => ({
+                        id: f.fileId,
+                        fileId: f.fileId,
+                        assignmentId: f.assignmentId,
+                        name: f.name || "Untitled",
+                        assignmentType: f.assignmentType || "Assignment",
+                        type: f.type,
+                        path: f.path,
+                        size: f.size,
+                        dueTime: f.dueTime,
+                    }))
+                );
+
+                //
+                // 5) SCHEDULE — convert backend format into Schedule2 UI format
+                //
+                const parseHour24 = (t) => {
+                    if (!t || typeof t !== "string") return null;    // expect "16:00:00"
+                    const [h] = t.split(":");
+                    const hour = Number(h);
+                    return Number.isNaN(hour) ? null : hour;
+                };
+
+                const weekdayToDayIdx = {
+                    1: 0, // Monday
+                    2: 1, // Tuesday
+                    3: 2, // Wednesday
+                    4: 3, // Thursday
+                    5: 4, // Friday
+                };
+
+                const uiScheduleEvents = (bundle.schedule ?? [])
+                    .map((ev) => {
+                        const dayIdx = weekdayToDayIdx[ev.weekday];
+                        if (dayIdx == null) return null;
+
+                        const startHour = parseHour24(ev.startTime);
+                        const endHour = parseHour24(ev.endTime);
+
+                        if (startHour == null || endHour == null) return null;
+
+                        const slotIdx = Math.max(0, startHour - 9);      // 09:00 → 0
+                        const endIdx = Math.max(slotIdx + 1, endHour - 9);
+
+                        return {
+                            id: ev.id,
+                            dayIdx,
+                            slotIdx,
+                            duration: endIdx - slotIdx,
+                            startIdx: slotIdx,
+                            endIdx,
+                            dateStart: ev.startDate ?? "",
+                            dateEnd: ev.endDate ?? "",
+                            building: ev.location ?? "",
+                            classRoom: "",
+                        };
+                    })
+                    .filter(Boolean);
+
+                setScheduleEvents(uiScheduleEvents);
+
+                // keep raw events so handleScheduleEventDelete can remove old ones
+                setInitialScheduleInfoEvents(bundle.schedule ?? []);
+            } catch (err) {
+                console.error("⚠️ Error hydrating Edit AddContent:", err);
+            }
         };
-      
+
         hydrateFromBundle();
-      }, [courseId, user?.id, user?.accessToken]);
-       
+    }, [courseId, user?.id, user?.accessToken]);
+
+
 
     // const setInitialCourseInfo = async (courseId) => {
     //     const courseInfo = await getCourseInfo(courseId, user.accessToken);
@@ -816,7 +929,11 @@ const AddContent = () => {
                             }
                         }}
                         isCourseContent={isCourseContent}
+                        isViewMode={false}
+                        courseId={courseId}
+                        assignmentFiles={assignmentFiles}
                     />
+
                     {/* <Assignments /> */}
                     {isCourseContent && (
                         <Schedule
