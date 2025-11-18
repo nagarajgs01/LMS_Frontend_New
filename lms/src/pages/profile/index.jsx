@@ -24,6 +24,7 @@ const Profile = () => {
     const [zoom, setZoom] = useState(1);
     const [avatarUrl, setAvatarUrl] = useState(null);
     const [editModalOpen, setEditModalOpen] = useState(false);
+    const [profileData, setProfileData] = useState(null);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -69,6 +70,26 @@ const Profile = () => {
         console.log("Avatar updated:", avatarUrl);
       }
     }, [avatarUrl]);
+
+    useEffect(() => {
+      const fetchProfileData = async () => {
+        try {
+          const response = await axios.get(
+            `${VITE_PROFILE_API_DOMAIN}/profile/user/${user.id}`,
+            { headers: { 'token': user.accessToken } }
+          );
+          if (response.data && response.data.data) {
+            setProfileData(response.data.data);
+          }
+        } catch (err) {
+          console.error("Profile data fetch error:", err);
+        }
+      };
+
+      if (user?.id) {
+        fetchProfileData();
+      }
+    }, [user]);
 
     const name = user?.name;
 
@@ -152,7 +173,9 @@ const Profile = () => {
         {/* Name and Info */}
         <div className="flex flex-col gap-1">
             <h2 className="mt-3 text-2xl font-medium tracking-wide">{name}</h2>
-            <p className="text-lg text-[rgba(113,128,150,1)]">Manhattan College · Class of 2023</p>
+            <p className="text-lg text-[rgba(113,128,150,1)]">
+              {profileData?.schoolName || 'School not set'} · Class of {profileData?.graduationYear || 'N/A'}
+            </p>
         </div>
         <div className="flex-1"/>
       

@@ -28,12 +28,23 @@ const About = () => {
                     }
                 });
                 if (response.data.data) {
+                    // const transformedCourses = response.data.data.map(course => ({
+                    //     id: course.id,
+                    //     title: course.name,
+                    //     progress: courseTemplate.progress,
+                    //     timeLeft: courseTemplate.timeLeft,
+                    //     units: courseTemplate.units,
+                    //     skills: courseTemplate.skills,
+                    // }));
+
+
                     const transformedCourses = response.data.data.map(course => ({
                         id: course.id,
-                        title: course.name,
+                        title: `[${course.courseCode}] ${course.title}`,
+                        //title: course.name,
                         progress: courseTemplate.progress,
                         timeLeft: courseTemplate.timeLeft,
-                        units: courseTemplate.units,
+                        units: courseTemplate.courseUnitCount,
                         skills: courseTemplate.skills,
                     }));
                     setCourseList(transformedCourses.slice(0, 6));

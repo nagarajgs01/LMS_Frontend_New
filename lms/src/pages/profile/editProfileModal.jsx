@@ -111,11 +111,11 @@ const EditProfileModal = ({ isOpen, onClose }) => {
         <button className={styles.closeBtn} onClick={onClose}>&times;</button>
         <h2 className="text-2xl font-semibold mb-6">Profile</h2>
         <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
-          <label className="text-[12px] font-lite">Full Name</label>
+          <label className="text-[12px] font-lite">Nick Name</label>
           <input className="border rounded-xl text-[12px] ont-lite px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={user?.name || user?.fullName || ""} readOnly />
-          <label className="text-[12px]">Email</label>
+          <label className="text-[12px]">Date of Birth</label>
           <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="email" value={user?.email || ""} readOnly />
-          <div className="border-t-2 border-dashed border-gray-300 w-full my-5" />
+          {/* <div className="border-t-2 border-dashed border-gray-300 w-full my-5" />
           <label className="text-[12px]">Role</label>
           <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={user?.role || "Student"} readOnly />
           <label className="text-[12px]">Level</label>
@@ -123,7 +123,7 @@ const EditProfileModal = ({ isOpen, onClose }) => {
           <label className="text-[12px]">School</label>
           <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={profileData?.schoolName ?? "Manhattan College"} onChange={e => handleChange('schoolName', e.target.value)} />
           <label className="text-[12px]">Order N</label>
-          <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={profileData?.orderN ?? "8547921"} readOnly />
+          <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={profileData?.orderN ?? "8547921"} readOnly /> */}
           <div className="flex justify-end gap-2 mt-4">
             <button type="button" className="px-4 py-1 border border-[#CBD5E0] rounded-lg text-[12px] cursor-pointer" onClick={onClose}>Cancel</button>
             <button type="submit" className="px-4 py-1 bg-[#566FE8] text-white rounded-lg text-[12px] cursor-pointer">Save changes</button>

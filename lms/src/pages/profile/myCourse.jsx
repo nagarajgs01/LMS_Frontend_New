@@ -5,17 +5,20 @@ import axios from "axios";
 import { useAuth } from "../../contexts/AuthContext";
 
 const MyCourse = () => {
+    console.log("useEffect running in MyCourse");
     const VITE_COURSE_API_DOMAIN_NAME = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const courseTemplate = {
         title: "[CS01] Computer Science",
-        progress: 40,
-        timeLeft: "3 hours",
+        //progress: 40,
+        //timeLeft: "3 hours",
         units: "8",
         skills: "95",
         id: 1
     }
     const [courseList, setCourseList] = useState([]);
     const { user } = useAuth();
+
+
 
     useEffect(() => {
         const fetchData = async () => {
@@ -26,12 +29,15 @@ const MyCourse = () => {
                     }
                 });
                 if (response.data.data) {
+                    console.log("Response data:", response.data.data);
+
                     const transformedCourses = response.data.data.map(course => ({
                         id: course.id,
-                        title: course.name,
+                        title: `[${course.courseCode}] ${course.title}`,
+                        //title: course.name,
                         progress: courseTemplate.progress,
                         timeLeft: courseTemplate.timeLeft,
-                        units: courseTemplate.units,
+                        units: courseTemplate.courseUnitCount,
                         skills: courseTemplate.skills,
                     }));
                     setCourseList(transformedCourses);
@@ -42,6 +48,67 @@ const MyCourse = () => {
         }
         fetchData();
     }, []);
+
+
+//   useEffect(() => {
+//     const fetchData = async () => {
+//         try {
+//             const response = await axios.get(`${VITE_COURSE_API_DOMAIN_NAME}/course/selectByUserId/${user.id}`, {
+//                 headers: {
+//                     'token': user.accessToken
+//                 }
+//             });
+//             if (response.data.data) {
+//                 const transformedCourses = response.data.data.map(course => ({
+
+//                     // console.log("Transforming course:", course); 
+//                     // console.log("courseCode:", course.courseCode); 
+//                     // console.log("title:", course.title);          
+
+//                     courseCode: course.courseCode,
+//                     title: course.title,
+//                     name: course.name,
+//                     units: courseTemplate.units,
+//                     skills: courseTemplate.skills,
+                  
+//                 }));
+//                 setCourseList(transformedCourses);
+//             }
+//         } catch (error) {
+//             console.error("Error fetching courses:", error);
+//         }
+//     }
+//     fetchData();
+// }, []);
+
+
+
+    // useEffect(() => {
+    //     console.log("useEffect running in MyCourse");
+
+    //     // Temporarily use hardcoded data to test UI
+    //     const hardcodedCourses = [
+    //         {
+    //             id: 1,
+    //             title: "[CS01] Computer Science",
+    //             progress: 40,
+    //             timeLeft: "3 hours",
+    //             units: "8",
+    //             skills: "95",
+    //         },
+    //         {
+    //             id: 2,
+    //             title: "[MATH101] Mathematics",
+    //             progress: 60,
+    //             timeLeft: "2 hours",
+    //             units: "10",
+    //             skills: "80",
+    //         }
+    //     ];
+    //     setCourseList(hardcodedCourses);
+    // }, []);
+
+
 
     return (
         <div className="w-[90%] mt-10">
@@ -54,6 +121,7 @@ const MyCourse = () => {
                     <img className="ml-3" src="/icons/roster/sort.png" alt="sort" />
                 </button>
             </div>
+
             {/* Course List */}
             <div className={styles.courseListContainer}>
                 {courseList.map((course, index) => (
