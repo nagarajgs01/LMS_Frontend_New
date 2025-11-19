@@ -24,8 +24,6 @@ const CourseDetailsPage = () => {
     const { user } = useAuth();
     const { courseId } = useParams();
     const [activeIndex, setActiveIndex] = useState(null);
-    // const [activeCourseContentMenuIndex, setActiveCourseContentMenuIndex] = useState(null);
-    // const [editingCourseContentIndex, setEditingCourseContentIndex] = useState(null); // if it is null, it means the course content is not being edited
     const [isCourseListOpen, setIsCourseListOpen] = useState(false);
     const [courseOptions, setCourseOptions] = useState([]);
     const dropdownRef = useRef(null);
@@ -34,6 +32,7 @@ const CourseDetailsPage = () => {
 
     const [courseFiles, setCourseFiles] = useState([]);
     const [assignmentFiles, setAssignmentFiles] = useState([]);
+
 
     const isViewMode = true;
     const [courseInfo, setCourseInfo] = useState({
@@ -103,6 +102,8 @@ const CourseDetailsPage = () => {
             try {
                 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+                console.log("Calling bundle with:", courseId, user.id, user.accessToken);
+
                 const bundle = await fetchCoursePageBundle(
                     courseId,
                     user.id,
@@ -150,14 +151,63 @@ const CourseDetailsPage = () => {
                     name: w.name,
                     title: w.title ?? "",
                     description: w.description ?? "",
-                    contents: (w.items ?? []).map((item) =>
-                        typeof item === "string" ? { type: "text", content: item } : item
-                    ),
-                    assignments: assignments.filter(
-                        (assignment) => assignment.courseContentId === w.id
-                    ),
+                    contents: (w.items ?? []).map(item => {
+                        if (typeof item === "string") return { type: "text", content: item };
+                        if (item?.type === "file") {
+                            const meta = bundle.courseFiles.find(f => f.fileId === item.fileId);
+                            return {
+                                type: "file",
+                                fileId: item.fileId,
+                                name: meta?.name || "",
+                                path: meta?.path || "",
+                                size: meta?.size || 0,
+                                category: meta?.category || "File"
+                            };
+                        }
+                        return null;
+                    }).filter(Boolean),
+
+                    // 🟩 THIS IS THE FIX
+                    assignments: assignments.filter(a => a.courseContentId === w.id)
                 }));
 
+
+                // Build mapping: assignmentId → courseContentId (weekId)
+                const assignmentToWeek = {};
+                weeksWithAssignments.forEach(week => {
+                    week.assignments.forEach(asg => {
+                        assignmentToWeek[asg.id] = week.id;
+                    });
+                });
+
+                const assignmentToFiles = {};
+
+                for (const asg of bundle.assignmentList ?? []) {
+                    const contents = await getAssignmentContents(asg.id, user.accessToken);
+
+                    assignmentToFiles[asg.id] = contents
+                        .filter(c => c.type === "file")
+                        .map(c => c.fileId);
+                }
+
+
+                const enrichedAssignmentFiles = (bundle.assignmentFiles ?? []).map(file => {
+                    let matchedAssignmentId = null;
+                
+                    // find which assignment this file belongs to
+                    for (const [asgId, fileIds] of Object.entries(assignmentToFiles)) {
+                        if (fileIds.includes(file.fileId)) {
+                            matchedAssignmentId = Number(asgId);
+                            break;
+                        }
+                    }
+                
+                    return {
+                        ...file,
+                        assignmentId: matchedAssignmentId
+                    };
+                });
+                
                 setCourseDetails(weeksWithAssignments);
 
                 // 4) 🔹 Global list for "All Assignments" (right panel)
@@ -176,35 +226,10 @@ const CourseDetailsPage = () => {
                         path: f.path,
                         size: f.size,
                     }))
-                );
-
-                
-
-                setAssignmentFiles(
-                    (bundle.assignmentFiles ?? []).map((f) => {
-                
-                        // Try to match assignment by courseContentId (week)
-                        const ownerAssignment = (bundle.assignmentList ?? []).find(a =>
-                            a.courseContentId === f.folderId || a.courseContentId === f.courseContentId
-                        );
-                
-                        return {
-                            ...f,
-                            assignmentId: ownerAssignment?.id ?? null,
-                        };
-                    })
-                );
-                
+                )
 
 
-
-                console.log("RAJU");
-
-                console.log("WEEKS:", bundle.weeks);
-                console.log("COURSE FILES:", bundle.courseFiles);
-                console.log("ASSIGNMENT FILES:", bundle.assignmentFiles);
-                console.log("ASSIGNMENTS:", bundle.assignmentList);
-
+                setAssignmentFiles(enrichedAssignmentFiles);
 
 
                 // 5) Schedule
@@ -260,6 +285,23 @@ const CourseDetailsPage = () => {
                 setScheduleEvents(safeEvents);
 
 
+                console.log("==== DEBUG WEEKS ====");
+                bundle.weeks.forEach(w => {
+                    console.log("WEEK:", w.id, w.name);
+                });
+
+                console.log("==== DEBUG ASSIGNMENT LIST ====");
+                bundle.assignmentList.forEach(a => {
+                    console.log("ASSIGNMENT:", a.id, "→ weekId:", a.courseContentId);
+                });
+
+                console.log("==== DEBUG MAPPED WEEKS ====");
+                assignments.forEach(a => {
+                    console.log("Assign", a.id, "belongs to week", a.courseContentId);
+                });
+
+
+
 
             } catch (err) {
                 console.error("⚠️ Error hydrating CourseDetailsPage:", err);
@@ -271,89 +313,6 @@ const CourseDetailsPage = () => {
     }, [courseId, user?.id, user?.accessToken]);
 
 
-
-
-
-    const setInitialCourseInfo = async (courseId) => {
-        const courseInfo = await getCourseInfo(courseId, user.accessToken);
-        setCourseInfo(prev => ({
-            ...prev,
-            courseCode: courseInfo.courseCode ?? "",
-            teacherId: courseInfo.teacherId ?? "",
-            school: courseInfo.school ?? "",
-            semester: courseInfo.semester ?? "",
-            teacherName: courseInfo.teacherName ?? "",
-            teacherPhone: courseInfo.teacherPhone ?? "",
-            teacherEmail: courseInfo.teacherEmail ?? "",
-            name: courseInfo.name ?? "",
-            title: courseInfo.title ?? "",
-            units: courseInfo.courseUnitCount ?? 0
-        }));
-        const contents = await getCourseContentInfo(courseId, user.accessToken);
-        setCourseInfo(prev => ({
-            ...prev,
-            contents: contents
-        }));
-    }
-    const setInitialCourseDetails = async (courseId) => {
-        // 1. default course details
-        const rawCourseDetails = await getCourseDetails(courseId, user.accessToken);
-
-        const initialized = rawCourseDetails.map(detail => ({
-            id: detail.id,
-            name: detail.name ?? "",
-            title: detail.title ?? "",
-            description: detail.description ?? "",
-            contents: [],
-            assignments: []
-        }));
-
-        // 2. initialize course details
-        setCourseDetails(initialized);
-
-        // 3. normalize course contents
-        const normalizedContentsArray = await Promise.all(
-            rawCourseDetails.map(detail =>
-                normalizeCourseContentItems(detail.items ?? [], user.accessToken)
-            )
-        );
-
-        // 4. apply normalized contents
-        let updatedCourseDetails = initialized.map((detail, index) => ({
-            ...detail,
-            contents: normalizedContentsArray[index] ?? []
-        }));
-        // 5. get assignments list and apply to course details
-        const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
-        // 4. normalize assignment contents
-        for (const { courseContentId, assignments } of assignmentsListResponse) {
-            const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
-            if (courseDetailIndex === -1) continue;
-
-            const assignmentsWithNormalizedContents = await Promise.all(
-                assignments.map(async (assignment) => {
-                    const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
-                    const normalized = await normalizeCourseContentItems(rawContents, user.accessToken);
-                    return {
-                        id: assignment.id,
-                        title: assignment.title,
-                        type: assignment.criteria,        // rename
-                        dueTime: assignment.due,
-                        contents: normalized ?? []
-                    };
-                })
-            );
-            updatedCourseDetails[courseDetailIndex].assignments = assignmentsWithNormalizedContents;
-        }
-
-        // 5. final update
-        setCourseDetails(updatedCourseDetails);
-    };
-
-    const setInitialScheduleEvents = async (courseId) => {
-        const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);
-        setScheduleEvents(scheduleEvents);
-    };
     const toggleDropdown = () => {
         setIsCourseListOpen((prev) => !prev);
     };
@@ -375,19 +334,32 @@ const CourseDetailsPage = () => {
         };
     }, []);
 
-    let content = "";
     let block = null;
+    let content = "";
+
     if (!isCourseContent) {
-        if (courseDetails[activeIndex].contents.length > 0 && courseDetails[activeIndex].contents[0].content !== "<div><br></div>") {
-            content = courseDetails[activeIndex].contents[0].content;
-            block = courseDetails[activeIndex].contents[0];
+        const week = courseDetails[activeIndex];
+
+        if (week && Array.isArray(week.contents)) {
+            // find first *non-file*
+            block = week.contents.find(b => b?.type !== "file") || null;
+            content = block?.content || "";
         }
     } else {
-        if (courseInfo.contents.length > 0 && courseInfo.contents[0].content !== "<div><br></div>") {
-            content = courseInfo.contents[0].content;
-            block = courseInfo.contents[0];
+        const info = courseInfo;
+
+        if (info && Array.isArray(info.contents)) {
+            block = info.contents.find(b => b?.type !== "file") || null;
+            content = block?.content || "";
         }
     }
+
+    // 🔥 MUST-HAVE fallback (fixes blank screen + BlockEditor errors)
+    if (!block) {
+        block = { type: "text", content: "<div><br></div>" };
+        content = block.content;
+    }
+
     const getEachUnitContent = (detail) => {
         let content = "";
         if (detail.contents.length > 0 && detail.contents[0].content !== "<div><br></div>") {
@@ -491,6 +463,31 @@ const CourseDetailsPage = () => {
 
 
 
+    const currentWeekAssignmentIds = new Set(
+        (!isCourseContent && activeIndex !== null)
+            ? (courseDetails[activeIndex]?.assignments ?? []).map(a => a.id)
+            : assignmentsList.map(a => a.id) // course summary → all assignments
+    );
+
+
+    const filteredAssignmentFiles = useMemo(() => {
+        // If viewing course summary → show ALL assignment files
+        if (isCourseContent || activeIndex === null) {
+            return assignmentFiles;
+        }
+    
+        const currentWeek = courseDetails[activeIndex];
+        if (!currentWeek) return [];
+    
+        const assignmentIds = currentWeek.assignments.map(a => a.id);
+    
+        return assignmentFiles.filter(file =>
+            assignmentIds.includes(file.assignmentId)
+        );
+    }, [assignmentFiles, isCourseContent, activeIndex, courseDetails]);
+       
+
+
     return (
 
         <div className="w-full">
@@ -576,6 +573,10 @@ const CourseDetailsPage = () => {
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
                         {courseDetails.map((detail, index) => (
                             <div key={index} className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`} onClick={() => {
+                                console.log("Week object:", courseDetails[index]);
+                                console.log("Week contents:", courseDetails[index]?.contents);
+                                console.log("Week assignments:", courseDetails[index]?.assignments);
+
                                 setActiveIndex(index);
                                 setIsCourseContent(false);
                             }}>
@@ -747,12 +748,9 @@ const CourseDetailsPage = () => {
 
                     <AssignmentDownloads
                         assignments={visibleAssignments}
-                        assignmentFiles={assignmentFiles}
+                        assignmentFiles={filteredAssignmentFiles}
                         isCourseContent={isCourseContent}
                     />
-
-
-
 
 
                     {/* <Assignments /> */}
