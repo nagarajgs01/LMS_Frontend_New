@@ -34,6 +34,8 @@ const CourseDetailsPage = () => {
     const [assignmentFiles, setAssignmentFiles] = useState([]);
 
     const [weekAssignmentFiles, setWeekAssignmentFiles] = useState([]);
+    const [isWeekLoading, setIsWeekLoading] = useState(false);
+
 
 
 
@@ -598,6 +600,7 @@ const CourseDetailsPage = () => {
                                         console.log("Week contents:", courseDetails[index]?.contents);
                                         console.log("Week assignments:", courseDetails[index]?.assignments);
 
+                                        setIsWeekLoading(true);   // <-- START LOADING
                                         setActiveIndex(index);
                                         setIsCourseContent(false);
 
@@ -618,7 +621,6 @@ const CourseDetailsPage = () => {
                                                 items
                                                     .filter(i => i.type === "file")
                                                     .forEach(i => {
-                                                        // Use assignmentFiles because that has correct metadata
                                                         const meta = assignmentFiles.find(f => f.fileId === i.fileId);
 
                                                         allFiles.push({
@@ -632,8 +634,8 @@ const CourseDetailsPage = () => {
                                                             assignmentType: meta?.assignmentType || "Assignment",
                                                             dueTime: meta?.dueTime || null
                                                         });
-
                                                     });
+
                                             } catch (err) {
                                                 console.error("Error fetching assignment files:", err);
                                             }
@@ -641,6 +643,8 @@ const CourseDetailsPage = () => {
 
                                         console.log("📌 WEEK FILES:", allFiles);
                                         setWeekAssignmentFiles(allFiles);
+
+                                        setIsWeekLoading(false); // <-- STOP LOADING
                                     }}
 
                                 >
@@ -801,11 +805,19 @@ const CourseDetailsPage = () => {
                         assignmentFiles={assignmentFiles}   // ⬅️ REQUIRED FOR FILE NAMES + DOWNLOAD
                     />
 
-                    <AssignmentDownloads
-                        assignments={visibleAssignments}
-                        assignmentFiles={isCourseContent ? assignmentFiles : weekAssignmentFiles}
-                        isCourseContent={isCourseContent}
-                    />
+                    {isWeekLoading ? (
+                        <div className="w-full text-center py-10">
+                        </div>
+                    ) : (
+                        <AssignmentDownloads
+                            assignments={visibleAssignments}
+                            assignmentFiles={
+                                isCourseContent ? assignmentFiles : weekAssignmentFiles
+                            }
+                            isCourseContent={isCourseContent}
+                        />
+                    )}
+
 
 
                     {/* <Assignments /> */}
