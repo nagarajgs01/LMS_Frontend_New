@@ -33,6 +33,9 @@ const CourseDetailsPage = () => {
     const [courseFiles, setCourseFiles] = useState([]);
     const [assignmentFiles, setAssignmentFiles] = useState([]);
 
+    const [weekAssignmentFiles, setWeekAssignmentFiles] = useState([]);
+
+
 
     const isViewMode = true;
     const [courseInfo, setCourseInfo] = useState({
@@ -59,6 +62,7 @@ const CourseDetailsPage = () => {
             assignments: []
         }
     ])
+
     const [assignmentsList, setAssignmentsList] = useState([]);
     const [scheduleEvents, setScheduleEvents] = useState([]);
     // useEffect(() => {
@@ -112,9 +116,6 @@ const CourseDetailsPage = () => {
                 );
 
                 console.log("📦 fetchCoursePageBundle RESULT:", JSON.parse(JSON.stringify(bundle)));
-                const assignment = bundle.assignmentList;
-                const assignmentFiles = bundle.assignmentFiles;
-
 
                 // 1) Course header …
                 setCourseInfo((prev) => ({
@@ -135,24 +136,85 @@ const CourseDetailsPage = () => {
                 }));
 
                 // 2) 🔹 Build assignments array from bundle
-                const assignments = (bundle.assignmentList ?? []).map((a) => ({
+                // 2) Build assignments
+                const assignments = (bundle.assignmentList ?? []).map(a => ({
                     id: a.id,
                     title: a.title ?? "Untitled",
                     criteria: a.criteria ?? "Assignment",
                     type: a.criteria ?? "Assignment",
                     dueTime: a.due ?? null,
                     courseContentId: a.courseContentId ?? null,
-                    contents: a.contents ?? [],
+                    contents: a.contents ?? []
                 }));
 
-                // 3) 🔹 Attach assignments to their weeks using courseContentId
-                const weeksWithAssignments = (bundle.weeks ?? []).map((w) => ({
+                // 3) Build weekId → assignmentId map
+                const weekToAssignment = {};
+                assignments.forEach(asg => {
+                    if (asg.courseContentId) {
+                        weekToAssignment[asg.courseContentId] = asg.id;
+                    }
+                });
+
+                // Build: assignmentId → array of fileIds
+                const assignmentIdToFileIds = {};
+
+                bundle.assignmentContents?.forEach(item => {
+                    if (item.type === "file") {
+                        if (!assignmentIdToFileIds[item.assignmentId]) {
+                            assignmentIdToFileIds[item.assignmentId] = [];
+                        }
+                        assignmentIdToFileIds[item.assignmentId].push(item.fileId);
+                    }
+                });
+
+
+                // 4) Correct assignment files mapping
+                const enrichedAssignmentFiles = (bundle.assignmentFiles ?? []).map(f => ({
+                    fileId: f.fileId || f.id,
+                    assignmentId: f.assignmentId,          // <-- backend gives correct ID
+                    courseContentId: f.courseContentId,    // <-- critical for week filtering
+                    name: f.name ?? "Untitled",
+                    path: f.path,
+                    type: f.type,
+                    size: f.size,
+                    assignmentType: f.assignmentType ?? f.category ?? "Homework",
+                    dueTime: f.createTime ?? null,
+                }));
+
+                console.log("🔥 FINAL assignment files:", enrichedAssignmentFiles);
+                setAssignmentFiles(enrichedAssignmentFiles);
+
+
+                setAssignmentFiles(enrichedAssignmentFiles);
+
+                console.log("==== DEBUG enrichedAssignmentFiles ====");
+                enrichedAssignmentFiles.forEach(f => {
+                    console.log({
+                        fileId: f.fileId,
+                        assignmentId: f.assignmentId,
+                        name: f.name,
+                        type: f.type,
+                        path: f.path
+                    });
+                });
+
+                console.log("==== DEBUG Week Assignments ====");
+                courseDetails.forEach((w, i) => {
+                    console.log("Week", i, "id:", w.id, "assignments:", w.assignments.map(a => a.id));
+                });
+
+
+
+                // 5) Build weeks with assignments
+                const weeksWithAssignments = (bundle.weeks ?? []).map(w => ({
                     id: w.id,
                     name: w.name,
                     title: w.title ?? "",
                     description: w.description ?? "",
                     contents: (w.items ?? []).map(item => {
                         if (typeof item === "string") return { type: "text", content: item };
+                        if (item?.type === "text") return { type: "text", content: item.content ?? "" };
+
                         if (item?.type === "file") {
                             const meta = bundle.courseFiles.find(f => f.fileId === item.fileId);
                             return {
@@ -161,75 +223,30 @@ const CourseDetailsPage = () => {
                                 name: meta?.name || "",
                                 path: meta?.path || "",
                                 size: meta?.size || 0,
-                                category: meta?.category || "File"
+                                category: meta?.category || "File",
                             };
                         }
                         return null;
                     }).filter(Boolean),
 
-                    // 🟩 THIS IS THE FIX
                     assignments: assignments.filter(a => a.courseContentId === w.id)
                 }));
 
-
-                // Build mapping: assignmentId → courseContentId (weekId)
-                const assignmentToWeek = {};
-                weeksWithAssignments.forEach(week => {
-                    week.assignments.forEach(asg => {
-                        assignmentToWeek[asg.id] = week.id;
-                    });
-                });
-
-                const assignmentToFiles = {};
-
-                for (const asg of bundle.assignmentList ?? []) {
-                    const contents = await getAssignmentContents(asg.id, user.accessToken);
-
-                    assignmentToFiles[asg.id] = contents
-                        .filter(c => c.type === "file")
-                        .map(c => c.fileId);
-                }
-
-
-                const enrichedAssignmentFiles = (bundle.assignmentFiles ?? []).map(file => {
-                    let matchedAssignmentId = null;
-                
-                    // find which assignment this file belongs to
-                    for (const [asgId, fileIds] of Object.entries(assignmentToFiles)) {
-                        if (fileIds.includes(file.fileId)) {
-                            matchedAssignmentId = Number(asgId);
-                            break;
-                        }
-                    }
-                
-                    return {
-                        ...file,
-                        assignmentId: matchedAssignmentId
-                    };
-                });
-                
                 setCourseDetails(weeksWithAssignments);
-
-                // 4) 🔹 Global list for "All Assignments" (right panel)
                 setAssignmentsList(assignments);
 
-
-
-                // 4) 💾 NEW: course files + assignment files for download widgets
+                // 6) course files
                 setCourseFiles(
-                    (bundle.courseFiles ?? []).map((f) => ({
+                    (bundle.courseFiles ?? []).map(f => ({
                         id: f.fileId,
-                        fileId: f.fileId,                         // important for open/download
-                        type: "file",                         // required for file filtering
-                        name: f.name || "Untitled",           // required for rendering
-                        category: f.category || "File",       // required by getBadgeColor
+                        fileId: f.fileId,
+                        name: f.name,
+                        type: "file",
                         path: f.path,
                         size: f.size,
+                        category: f.category || "File"
                     }))
-                )
-
-
-                setAssignmentFiles(enrichedAssignmentFiles);
+                );
 
 
                 // 5) Schedule
@@ -340,25 +357,25 @@ const CourseDetailsPage = () => {
     if (!isCourseContent) {
         const week = courseDetails[activeIndex];
 
-        if (week && Array.isArray(week.contents)) {
-            // find first *non-file*
-            block = week.contents.find(b => b?.type !== "file") || null;
-            content = block?.content || "";
+        if (week && week.contents?.length > 0) {
+            // pick FIRST text block
+            const textBlock = week.contents.find(c => c.type !== "file");
+            block = textBlock || null;
+            content = textBlock?.content || "";
         }
     } else {
-        const info = courseInfo;
-
-        if (info && Array.isArray(info.contents)) {
-            block = info.contents.find(b => b?.type !== "file") || null;
-            content = block?.content || "";
-        }
+        // COURSE SUMMARY
+        const textBlock = (courseInfo.contents ?? []).find(c => c.type !== "file");
+        block = textBlock || null;
+        content = textBlock?.content || "";
     }
 
-    // 🔥 MUST-HAVE fallback (fixes blank screen + BlockEditor errors)
+
     if (!block) {
-        block = { type: "text", content: "<div><br></div>" };
-        content = block.content;
+        block = null;
+        content = "";
     }
+
 
     const getEachUnitContent = (detail) => {
         let content = "";
@@ -471,21 +488,17 @@ const CourseDetailsPage = () => {
 
 
     const filteredAssignmentFiles = useMemo(() => {
-        // If viewing course summary → show ALL assignment files
         if (isCourseContent || activeIndex === null) {
-            return assignmentFiles;
+            return assignmentFiles;   // summary → all files
         }
-    
-        const currentWeek = courseDetails[activeIndex];
-        if (!currentWeek) return [];
-    
-        const assignmentIds = currentWeek.assignments.map(a => a.id);
-    
-        return assignmentFiles.filter(file =>
-            assignmentIds.includes(file.assignmentId)
-        );
+
+        const weekId = courseDetails[activeIndex]?.id;
+        if (!weekId) return [];
+
+        return assignmentFiles.filter(f => f.courseContentId === weekId);
     }, [assignmentFiles, isCourseContent, activeIndex, courseDetails]);
-       
+
+
 
 
     return (
@@ -571,45 +584,88 @@ const CourseDetailsPage = () => {
                     </div>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
-                        {courseDetails.map((detail, index) => (
-                            <div key={index} className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`} onClick={() => {
-                                console.log("Week object:", courseDetails[index]);
-                                console.log("Week contents:", courseDetails[index]?.contents);
-                                console.log("Week assignments:", courseDetails[index]?.assignments);
+                        {courseDetails.map((detail, index) => {
+                            // 👇 safe: works even if contents is undefined or empty
+                            const nonFileContents = (detail.contents || []).filter(c => c.type !== "file");
+                            const previewBlock = nonFileContents.length > 0 ? nonFileContents[0] : null;
 
-                                setActiveIndex(index);
-                                setIsCourseContent(false);
-                            }}>
-                                <div className={styles.courseUnitsItemHeader}>
-                                    <input
-                                        readOnly={isViewMode}
-                                        type="text"
-                                        value={detail.name}
-                                        onChange={(e) => updateCourseDetail(index, 'name', e.target.value)}
-                                        className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"}`}
-                                        placeholder="Unit"
-                                    />
-                                    <div
-                                        className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
-                                        dangerouslySetInnerHTML={{ __html: renderUnitContent(detail.contents[0]) }}
-                                    />
-                                    {/* <input
-                                        readOnly={isViewMode}
-                                        type="text"
-                                        value={getEachUnitContent(detail)}
-                                        onChange={(e) => updateCourseDetail(index, 'description', e.target.value)}
-                                        className={`bg-transparent border-none focus:outline-none ${detail.contents[0]?.content === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"} `}
-                                        placeholder="Add new content"
-                                    /> */}
+                            return (
+                                <div
+                                    key={index}
+                                    className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`}
+                                    onClick={async () => {
+                                        console.log("Week object:", courseDetails[index]);
+                                        console.log("Week contents:", courseDetails[index]?.contents);
+                                        console.log("Week assignments:", courseDetails[index]?.assignments);
+
+                                        setActiveIndex(index);
+                                        setIsCourseContent(false);
+
+                                        const currentWeek = courseDetails[index];
+                                        const assignments = currentWeek.assignments || [];
+
+                                        const allFiles = [];
+
+                                        for (const asg of assignments) {
+                                            try {
+                                                const res = await axios.get(
+                                                    `https://dev.xlearnedu.com:8084/api/assignmentContentItem/selectByAssignmentId/${asg.id}`,
+                                                    { headers: { token: user.accessToken } }
+                                                );
+
+                                                const items = res.data.data || [];
+
+                                                items
+                                                    .filter(i => i.type === "file")
+                                                    .forEach(i => {
+                                                        // Use assignmentFiles because that has correct metadata
+                                                        const meta = assignmentFiles.find(f => f.fileId === i.fileId);
+
+                                                        allFiles.push({
+                                                            assignmentId: asg.id,
+                                                            fileId: i.fileId,
+                                                            courseContentId: asg.courseContentId,
+                                                            name: meta?.name || "Untitled",
+                                                            path: meta?.path || "",
+                                                            type: meta?.type || "",
+                                                            size: meta?.size || 0,
+                                                            assignmentType: meta?.assignmentType || "Assignment",
+                                                            dueTime: meta?.dueTime || null
+                                                        });
+
+                                                    });
+                                            } catch (err) {
+                                                console.error("Error fetching assignment files:", err);
+                                            }
+                                        }
+
+                                        console.log("📌 WEEK FILES:", allFiles);
+                                        setWeekAssignmentFiles(allFiles);
+                                    }}
+
+                                >
+                                    <div className={styles.courseUnitsItemHeader}>
+                                        <input
+                                            readOnly={isViewMode}
+                                            type="text"
+                                            value={detail.name}
+                                            onChange={(e) => updateCourseDetail(index, 'name', e.target.value)}
+                                            className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"
+                                                }`}
+                                            placeholder="Unit"
+                                        />
+                                        <div
+                                            className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
+                                            dangerouslySetInnerHTML={{
+                                                __html: renderUnitContent(previewBlock),
+                                            }}
+                                        />
+                                    </div>
                                 </div>
-                                {/* <img src="/icons/course/more.png" alt="edit-icon"  
-                                     onClick={(e) => {
-                                        
-                                        
-                                      }}/> */}
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
+
                 </div>
                 {/* Right Column */}
                 <div className={styles.rightColumn}>
@@ -745,10 +801,9 @@ const CourseDetailsPage = () => {
                         assignmentFiles={assignmentFiles}   // ⬅️ REQUIRED FOR FILE NAMES + DOWNLOAD
                     />
 
-
                     <AssignmentDownloads
                         assignments={visibleAssignments}
-                        assignmentFiles={filteredAssignmentFiles}
+                        assignmentFiles={isCourseContent ? assignmentFiles : weekAssignmentFiles}
                         isCourseContent={isCourseContent}
                     />
 
