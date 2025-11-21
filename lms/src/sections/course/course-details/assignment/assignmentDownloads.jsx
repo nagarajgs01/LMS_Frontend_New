@@ -129,115 +129,88 @@ console.log("isCourseContent:", isCourseContent);
     try {
       const user = JSON.parse(localStorage.getItem("user"));
       const token = user?.accessToken;
-      if (!token) {
-        console.error("No token found");
-        return;
-      }
-
+  
       const cacheKey = `file_${fileContent.fileId}`;
+      let fileName = "";
+      let contentType = "";
+  
       const cached = localStorage.getItem(cacheKey);
-
-      let blob, fileName, contentType;
-
       if (cached) {
-        console.log("Using cached file");
         const cachedData = JSON.parse(cached);
         fileName = cachedData.fileName;
         contentType = cachedData.contentType;
-
-        const res = await fetch(cachedData.blobUrl);
-        blob = await res.blob();
-      } else {
-        console.log("Fetching file...");
-        const fileData = await fetchFileById(fileContent, token);
-        if (!fileData) {
-          alert("Failed to fetch file");
-          return;
-        }
-
-        blob = fileData.blob;
-        fileName = fileData.fileName;
-        contentType = fileData.contentType;
-
-        const blobUrl = URL.createObjectURL(blob);
-        localStorage.setItem(cacheKey, JSON.stringify({ blobUrl, fileName, contentType }));
       }
-
-      //Check extension instead of just contentType
+  
+      // ALWAYS fetch fresh blob
+      const fileData = await fetchFileById(fileContent, token);
+      if (!fileData) {
+        alert("Failed to fetch file");
+        return;
+      }
+  
+      const { blob } = fileData;
+      fileName = fileName || fileData.fileName;
+      contentType = contentType || fileData.contentType;
+  
+      // store only metadata
+      localStorage.setItem(
+        cacheKey,
+        JSON.stringify({ fileName, contentType })
+      );
+  
       const isPdf = fileName.toLowerCase().endsWith(".pdf");
-
+  
       if (isPdf) {
-        console.log("Opening PDF inline");
-        const pdfBlob = new Blob([blob], { type: "application/pdf" }); // force pdf mime
+        const pdfBlob = new Blob([blob], { type: "application/pdf" });
         const pdfUrl = URL.createObjectURL(pdfBlob);
-        const newTab = window.open(pdfUrl, "_blank");
-        if (!newTab) alert("Popup blocked, please allow popups");
+        window.open(pdfUrl, "_blank");
       } else {
-        console.log("Downloading non-PDF file");
-        const blobUrl = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
-        a.href = blobUrl;
+        a.href = url;
         a.download = fileName;
         a.click();
-        URL.revokeObjectURL(blobUrl);
+        URL.revokeObjectURL(url);
       }
-
+  
     } catch (err) {
       console.error("Error opening file:", err);
     }
-  };
-
-
-
+  };  
 
 
   const handleDownload = async (fileContent) => {
     try {
       const user = JSON.parse(localStorage.getItem("user"));
       const token = user?.accessToken;
+  
       if (!token) {
         console.error("No token found");
         return;
       }
-
-      const cacheKey = `file_${fileContent.fileId}`;
-      let blobUrl, fileName;
-
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        console.log("Using cached file for download");
-        const cachedData = JSON.parse(cached);
-        blobUrl = cachedData.blobUrl;
-        fileName = cachedData.fileName;
-      } else {
-        console.log("Fetching file for download...");
-        const fileData = await fetchFileById(fileContent, token);
-        if (!fileData) {
-          alert("Failed to fetch file");
-          return;
-        }
-        const { blob, fileName: fName, contentType } = fileData;
-        fileName = fName;
-        blobUrl = URL.createObjectURL(blob);
-
-        localStorage.setItem(
-          cacheKey,
-          JSON.stringify({ blobUrl, fileName, contentType })
-        );
+  
+      // ALWAYS fetch real blob — do NOT cache blobUrl
+      const fileData = await fetchFileById(fileContent, token);
+      if (!fileData) {
+        alert("Failed to fetch file");
+        return;
       }
-
-      // Trigger actual browser download
+  
+      const { blob, fileName } = fileData;
+  
+      // Trigger browser download using fresh blob
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = blobUrl;
+      a.href = url;
       a.download = fileName;
       a.click();
-
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 5 * 60 * 1000);
-
+  
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       console.error("Error downloading file:", err);
     }
   };
+  
 
   const allFileItems = useMemo(() => {
     if (!assignments || !assignmentFiles) return [];
