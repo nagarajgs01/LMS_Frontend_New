@@ -19,14 +19,15 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
 
     const [submittedMap, setSubmittedMap] = useState({}); // { [assignmentId]: true|false }
 
-    // Show More functionality
+    // Show More / Show Less state and logic
     const [showAll, setShowAll] = useState(false);
-    const INITIAL_ITEMS_COUNT = 4; // Show 4 items initially
+    const INITIAL_ITEMS_COUNT = 4; // Show 4 assignments initially
 
     const displayedAssignments = useMemo(() => {
-        const reversedAssignments = [...assignments].reverse(); // Show newest assignments first
-        return showAll ? reversedAssignments : reversedAssignments.slice(0, INITIAL_ITEMS_COUNT);
+        const reversed = [...assignments].reverse();
+        return showAll ? reversed : reversed.slice(0, INITIAL_ITEMS_COUNT);
     }, [assignments, showAll]);
+
 
     const hasMoreItems = assignments.length > INITIAL_ITEMS_COUNT;
 

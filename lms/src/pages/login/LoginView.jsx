@@ -4,8 +4,6 @@ import axios from 'axios';
 import { useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { useAuth } from "../../contexts/AuthContext";
-import rocketChatAPI from '../../services/rocketChatApi';
-
 export default function LoginView() {
   const [emailid, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -110,116 +108,69 @@ export default function LoginView() {
     setLoading(true);
     setError('');
     setSuccess('');
-    try {
-      console.log(API_DOMAIN);
-      const response = await axios.post(`${API_DOMAIN}/login`, { 
-        email: emailid, 
-        password, 
-        role: 'USER'
-      });
-      console.log(response,"res");
-      console.log('login HTTP 200 payload =', JSON.stringify(response?.data, null, 2));
+    setFieldErrors({}); // ✅ 清掉旧的字段错误
 
+    try {
+      console.log('API_DOMAIN =', API_DOMAIN);
+      const response = await axios.post(`${API_DOMAIN}/login`, {
+        email: emailid,
+        password,
+        role: 'USER'
+      }/*, { withCredentials: true } */); // 如需拿到 refreshToken Cookie，可打开
+
+      console.log('login raw payload =', JSON.stringify(response?.data, null, 2));
+
+      // 1) 必改密码分支（后端 mustChangePassword=true）
       if (response?.data?.data) {
-        const rawMustChange = response?.data?.data?.mustChangePassword ?? response?.data?.mustChangePassword;
-        console.log('login raw mustChangePassword =', rawMustChange);
+        const rawMustChange =
+          response?.data?.data?.mustChangePassword ??
+          response?.data?.mustChangePassword;
         const mustChange = rawMustChange === true;
-        console.log('LOGIN RESP:', response.data);
-        console.log('mustChangePassword:', response?.data?.data?.mustChangePassword);
 
         if (mustChange) {
-          console.log('login mustChange === TRUE, sending OTP…');
           const formData = new FormData();
           formData.append('email', emailid);
           await axios.post(`${API_DOMAIN}/sendResetEmailVerification`, formData, {
             headers: { 'Content-Type': 'multipart/form-data' },
           });
-          console.log('login OTP sent, clearing session and navigating to /forgotpassword');
-          try { localStorage.removeItem('account'); } catch { }
-          try { logout?.(); } catch { }
-
+          try { localStorage.removeItem('account'); } catch {}
+          try { logout?.(); } catch {}
           navigate('/forgotpassword?forced=1&email=' + encodeURIComponent(emailid), { replace: true });
           return;
         }
-
-        if (response.data.data.accessToken) {
-          console.log('login normal login path, got accessToken');
-          setToken(response.data.data.accessToken);
-          setSuccess(response.data.message);
-          setError('');
-          login(response.data.data);
-          navigate('/');
-          return;
-        }
       }
-      else if (response.data.code === "6001") {
+
+      // 2) ✅ 成功条件（两种形态都支持）
+      const hasToken = !!response?.data?.data?.accessToken;
+      const okByCode =
+        (response?.data?.code === '200' || response?.status === 200) &&
+        (response?.data?.msg?.toLowerCase?.() === 'success' || response?.data?.success === true);
+
+      if (hasToken || okByCode) {
+        if (hasToken) setToken(response.data.data.accessToken);
+        setFieldErrors({});                 // ✅ 再清一次，确保红字不残留
+        setError('');
+        setSuccess(response?.data?.msg || 'Success'); // ✅ 后端字段是 msg
+
+        // 交给全局（里头会存 localStorage('user')）
+        login(response?.data?.data || {});
+        console.log('✅ Login success, navigating to /');
+        navigate('/');
+        return;                              // ✅ 别漏了 return
+      }
+
+      // 3) 业务错误码
+      if (response?.data?.code === '6001') {
         setFieldErrors({ password: 'Your account is locked. Please try again later.' });
-      } 
-      else if (response.data.code === "4021") {
+      } else if (response?.data?.code === '4021') {
         setFieldErrors({ email: 'User Does Not Exist. Please Signup' });
-      }      
-      else if (response.data.code === "6003") {
+      } else if (response?.data?.code === '6003') {
         setFieldErrors({ password: 'Please, make sure your passwords match.' });
       } else {
         setError('An unexpected error occurred. Please try again.');
       }
-      
-      // if (response.data.data && response.data.data.accessToken) {
-      //   console.log(response);
-      //   setToken(response.data.data.accessToken)
-      //   setSuccess(response.data.message);
-      //   setError('');
-
-      //   login(response.data.data)
-        
-      //   // Optionally authenticate with Rocket.Chat after successful LMS login
-      //   // Users can also authenticate later through the chat interface
-      //   try {
-      //     console.log('Attempting Rocket.Chat authentication...');
-      //     const rcResult = await rocketChatAPI.login(emailid, password);
-          
-      //     if (rcResult.success) {
-      //       console.log('✅ Rocket.Chat authentication successful');
-      //       const userDataWithRC = {
-      //         ...response.data.data,
-      //         rocketChat: {
-      //           authenticated: true,
-      //           user: rcResult.user
-      //         }
-      //       };
-      //       login(userDataWithRC);
-      //     } else {
-      //       console.warn('❌ Rocket.Chat authentication failed');
-      //       // Still login to LMS even if Rocket.Chat fails
-      //       login(response.data.data);
-      //     }
-      //   } catch (rcError) {
-      //     console.warn('❌ Rocket.Chat authentication error:', rcError.message);
-      //     // Still login to LMS even if Rocket.Chat fails
-      //     login(response.data.data);
-      //   }
-
-
-//        setAccount((prev) => { // Commented out AccountContext usage
-//          const updatedAccount = {
-//            ...prev,
-//            userName: response.data.data.username,
-//            official_name: response.data.data.name,
-//            email: response.data.data.email,
-//            role: "USER",
-//            level: response.data.data.level || '',
-//            id: response.data.data.id,
-//            token: response.data.data.accessToken
-//          };
-//      
-//          localStorage.setItem('account', JSON.stringify(updatedAccount));
-//      
-//          return updatedAccount;
-//        });
-    // navigate('/');
-      
     } catch (err) {
-      console.log("Login Failed");
+      console.log('Login Failed', err);
       setFieldErrors({ password: 'An unexpected error occurred. Please try again.' });
       setSuccess('');
     } finally {

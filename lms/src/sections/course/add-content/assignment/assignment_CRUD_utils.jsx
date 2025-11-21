@@ -1,4 +1,5 @@
 import axios from "axios";
+import { deduplicateRequest } from "../../../../utils/requestDeduplication";
 
 const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
 export const ASSIGNMENT_TYPES = [
@@ -63,42 +64,47 @@ const formatToDateTimeString = (input) => {
     }
   }
 
-  export const getAssignmentContents = async (assignmentId, token) => {
-    try {
-        const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/selectByAssignmentId/${assignmentId}`, {
-            headers: {
-                'token': token,
-                'X-Timezone': getBrowserTimeZone(),
+export const getAssignmentContents = async (assignmentId, token) => {
+    return deduplicateRequest(`assignment-contents-${assignmentId}`, async () => {
+        try {
+            const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/selectByAssignmentId/${assignmentId}`, {
+                headers: {
+                    'token': token,
+                    'X-Timezone': getBrowserTimeZone(),
+                }
+            });
+            if (response.data.code !== "200") {
+                // alert("Error fetching assignment contents");
+                return;
             }
-        });
-        if (response.data.code !== "200") {
-            // alert("Error fetching assignment contents");
-            return;
+            const responseData = response.data.data;
+            return responseData;
+        } catch (error) {
+            console.error("Error fetching assignment contents:", error);
         }
-        const responseData = response.data.data;
-        return responseData;
-    } catch (error) {
-        console.error("Error fetching assignment contents:", error);
-    }
-  }
+    });
+}
   // get assignment list by course id
   export const getAssignmentListByCourseId = async (courseId, token) => {
-    try {
-      const response = await axios.get(`https://dev.xlearnedu.com:8084/api/assignment/selectByCourseId/${courseId}`, {
+    return deduplicateRequest(`assignment-list-${courseId}`, async () => {
+        try {
+          const response = await axios.get(`https://dev.xlearnedu.com:8084/api/assignment/selectByCourseId/${courseId}`, {
         //const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
-            headers: {
-                'token': token,
-                'X-Timezone': getBrowserTimeZone(),
+                headers: {
+                    'token': token,
+                    'X-Timezone': getBrowserTimeZone(),
+                }
+            });
+            if (response.data.code !== "200") {
+                // alert("Error fetching assignment list");
+                return;
             }
-        });
-        if (response.data.code !== "200") {
-            // alert("Error fetching assignment list");
-            return;
+            const responseData = response.data.data;
+            return responseData;
+        } catch (error) {
+            console.error("Error fetching assignment list:", error);
         }
-        const responseData = response.data.data;
-        return responseData;
-    } catch (error) {
-  }
+    });
 }
 
   export const handleAssignmentsPerWeekAdd = async (courseId, courseContentId, assignments, userId, token) => {

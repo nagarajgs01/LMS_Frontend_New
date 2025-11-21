@@ -158,7 +158,7 @@ const AddContent = () => {
         // 3. normalize course contents
         const normalizedContentsArray = await Promise.all(
             rawCourseDetails.map(detail =>
-                normalizeCourseContentItems(detail.items ?? [], user.accessToken)
+                normalizeCourseContentItems(detail.items ?? [], user.accessToken, false)
             )
         );
 
