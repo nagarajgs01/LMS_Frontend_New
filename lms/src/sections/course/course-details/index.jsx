@@ -614,7 +614,7 @@ const CourseDetailsPage = () => {
                                             try {
                                                 const res = await axios.get(
                                                     // `${VITE_COURSE_API_DOMAIN}/assignmentContentItem/selectByAssignmentId/${asg.id}`,
-                                                    `$https://dev.xlearnedu.com:8084/api/assignmentContentItem/selectByAssignmentId/${asg.id}`,
+                                                    `https://api.xlearnedu.com:8084/api/assignmentContentItem/selectByAssignmentId/${asg.id}`,
                                                     { headers: { token: user.accessToken } }
                                                 );
 
