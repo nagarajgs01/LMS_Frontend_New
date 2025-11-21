@@ -36,9 +36,6 @@ const CourseDetailsPage = () => {
 
     const [weekAssignmentFiles, setWeekAssignmentFiles] = useState([]);
     const [isWeekLoading, setIsWeekLoading] = useState(false);
-    const [isContentReady, setIsContentReady] = useState(true);
-    const [isAssignmentsReady, setIsAssignmentsReady] = useState(true);
-
 
 
 
@@ -600,25 +597,13 @@ const CourseDetailsPage = () => {
                                     key={index}
                                     className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`}
                                     onClick={async () => {
-                                        // Hide sections immediately
-                                        setIsContentReady(false);
-                                        setIsAssignmentsReady(false);
+                                        console.log("Week object:", courseDetails[index]);
+                                        console.log("Week contents:", courseDetails[index]?.contents);
+                                        console.log("Week assignments:", courseDetails[index]?.assignments);
 
-                                        // Switch active week
+                                        setIsWeekLoading(true);   // <-- START LOADING
                                         setActiveIndex(index);
                                         setIsCourseContent(false);
-
-                                        // Your assignment files loader continues as-is...
-
-                                        // After finishing ONLY assignmentDownloads:
-                                        setWeekAssignmentFiles(allFiles);
-
-                                        // AssignmentDownloads can show now
-                                        setIsWeekLoading(false);
-
-                                        // Now allow CourseContent + AssignmentsList to show
-                                        setIsContentReady(true);
-                                        setIsAssignmentsReady(true);
 
                                         const currentWeek = courseDetails[index];
                                         const assignments = currentWeek.assignments || [];
@@ -784,14 +769,11 @@ const CourseDetailsPage = () => {
                             />
                         </div>
                     </div>
-                    {!isContentReady ? (
-                        <div className="w-full text-center py-10"></div>
-                    ) : (
-                        <CourseContentDownloads
-                            courseDetails={weekFiles}
-                            isCourseContent={isCourseContent}
-                        />
-                    )}
+
+                    <CourseContentDownloads
+                        courseDetails={weekFiles}
+                        isCourseContent={isCourseContent}
+                    />
 
                     {/* Weighting Groups */}
                     {/* <AssignmentGroups
@@ -799,36 +781,30 @@ const CourseDetailsPage = () => {
                         onChange={setAssignmentGroups}
                     /> */}
                     {/* Assignments List */}
-                    {!isAssignmentsReady ? (
-                        <div className="w-full text-center py-10"></div>
-                    ) : (
-                        <AssignmentsList
-                            ref={assignmentsListRef}
-                            value={memoizedValue}
-                            onChange={(updatedAssignments) => {
-                                if (!isCourseContent) {
-                                    // Update assignments inside a specific WEEK
-                                    const updated = [...courseDetails];
-                                    updated[activeIndex] = {
-                                        ...updated[activeIndex],
-                                        assignments: updatedAssignments,
-                                    };
-                                    setCourseDetails(updated);
-                                } else {
-                                    // Course summary mode → assignmentsList only
-                                    setAssignmentsList(updatedAssignments);
-                                }
-                            }}
+                    <AssignmentsList
+                        ref={assignmentsListRef}
+                        value={memoizedValue}
+                        onChange={(updatedAssignments) => {
+                            if (!isCourseContent) {
+                                // Update assignments inside a specific WEEK
+                                const updated = [...courseDetails];
+                                updated[activeIndex] = {
+                                    ...updated[activeIndex],
+                                    assignments: updatedAssignments,
+                                };
+                                setCourseDetails(updated);
+                            } else {
+                                // Course summary mode → assignmentsList only
+                                setAssignmentsList(updatedAssignments);
+                            }
+                        }}
 
-                            isViewMode={isViewMode}
-                            isCourseContent={isCourseContent}
-                            courseId={courseId}
+                        isViewMode={isViewMode}
+                        isCourseContent={isCourseContent}
+                        courseId={courseId}
 
-                            assignmentFiles={assignmentFiles}   // ⬅️ REQUIRED FOR FILE NAMES + DOWNLOAD
-                        />
-                    )}
-
-
+                        assignmentFiles={assignmentFiles}   // ⬅️ REQUIRED FOR FILE NAMES + DOWNLOAD
+                    />
 
                     {isWeekLoading ? (
                         <div className="w-full text-center py-10">
