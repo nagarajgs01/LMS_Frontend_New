@@ -182,124 +182,130 @@ const normalizeItems = (items = []) =>
       }
   );
 
-// 🚀 NEW: one parallel fetch using ONLY your new endpoints
-export async function fetchCoursePageBundle(courseId, userId, token, timezone) {
-  try {
-    const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // 8080
-    const FILE_API = "https://api.xlearnedu.com:8084/api";   // 8084
-
-    const headers = {
-      token,
-      "X-Timezone": timezone,
-    };
-
-    console.log("📡 Fetching in parallel:", { courseId, userId });
-
-    // ----------------------------------------------------
-    // 🔥 Fetch everything in parallel (FAST LOADING)
-    // ----------------------------------------------------
-    const [
-      courseRes,
-      weeksRes,
-      courseInfoRes,
-      assignmentsRes,
-      courseFilesRes,
-      assignmentFilesRes,
-      scheduleRes
-    ] = await Promise.all([
-      // COURSE INFO
-      axios.get(`${API}/course/selectById/${courseId}`, { headers }),
-
-      // WEEKS WITH ITEMS
-      axios.get(`${API}/courseContent/selectByCourseIdWithItems/${courseId}`, { headers }),
-
-      // ABOUT / SUMMARY blocks
-      axios.get(`${API}/courseContentItem/selectCourseInfo/${courseId}`, { headers }),
-
-      // ASSIGNMENT LIST
-      axios.get(`${API}/assignment/selectByCourseId/${courseId}`, { headers }),
-
-      // FILES (8084)
-      axios.get(`${FILE_API}/courseContentItem/selectCourseFilesByCourseId`, {
-        params: { courseId },
-        headers: { token },
-      }),
-
-      // ASSIGNMENT FILES (8084)
-      axios.get(`${FILE_API}/assignmentContentItem/selectAssignmentFilesByCourseId`, {
-        params: { courseId },
-        headers: { token },
-      }),
-
-      // SCHEDULE
-      axios.get(
-        `${API}/courseSchedule/selectAll?courseId=${courseId}&professorId=${userId}`,
-        { headers }
-      )
-    ]);
-
-    // ----------------------------------------------------
-    // 🔍 Assignment Flattening (Your Updated API Format)
-    // ----------------------------------------------------
-    const assignmentList =
-      (assignmentsRes?.data?.data ?? []).flatMap((group) =>
-        (group.assignments ?? []).map((a) => ({
-          id: a.id,
-          title: a.title,
-          criteria: a.criteria,
-          due: a.due,
-          courseContentId: a.courseContentId,
-        }))
-      );
-
-    // ----------------------------------------------------
-    // 📁 COURSE FILES
-    // ----------------------------------------------------
-    const courseFiles = (courseFilesRes?.data?.data ?? []).map(f => ({
-      fileId: f.id,
-      name: f.name ?? "Untitled",
-      path: f.path,
-      type: f.type,
-      category: f.category ?? "Course Slides",
-      badgeType: f.category ?? "Course Slides",
-  }));
+  export async function fetchCoursePageBundle(courseId, userId, token, timezone) {
+    try {
+      const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // 8080
+      const FILE_API = "https://dev.xlearnedu.com:8084/api";   // 8084
   
-
-    // ----------------------------------------------------
-    // 📁 ASSIGNMENT FILES
-    // ----------------------------------------------------
-    console.log(assignmentFilesRes);
-    
-    const assignmentFiles = (assignmentFilesRes?.data?.data ?? []).map(f => ({
-      fileId: f.id,
-      assignmentId: f.assignmentId,   // <-- add this IF backend supports it  
-      name: f.name ?? "Untitled",
-      path: f.path,
-      type: f.type,
-      assignmentType: f.category ?? "Homework",
-      dueTime:f.createTime,
-  }));
+      const headers = {
+        token,
+        "X-Timezone": timezone,
+      };
+  
+      console.log("📡 Fetching in parallel:", { courseId, userId });
   
   
-
-    // ----------------------------------------------------
-    // 🎁 RETURN CLEAN BUNDLE
-    // ----------------------------------------------------
-    return {
-      course: courseRes?.data?.data ?? {},
-      weeks: weeksRes?.data?.data ?? [],
-      courseInfoBlocks: courseInfoRes?.data?.data ?? [],
-      assignmentList,
-      courseFiles,
-      assignmentFiles,
-      schedule: scheduleRes?.data?.data ?? [],
-    };
-  } catch (err) {
-    console.error("❌ Error fetching course bundle:", err);
-    throw err;
-  }
-}
-
+      // ----------------------------------------------------
+      // 1️⃣ Pre-fetch ONLY the teacherId
+      // (Does NOT modify or disturb your Promise.all order)
+      // ----------------------------------------------------
+      const courseLookup = await axios.get(`${API}/course/selectById/${courseId}`, { headers });
+      const teacherId = courseLookup?.data?.data?.teacherId;
+      console.log("👨‍🏫 teacherId for schedule =", teacherId);
+  
+  
+      // ----------------------------------------------------
+      // 2️⃣ Now run your EXACT Promise.all — NO CHANGES
+      // ----------------------------------------------------
+      const [
+        courseRes,
+        weeksRes,
+        courseInfoRes,
+        assignmentsRes,
+        courseFilesRes,
+        assignmentFilesRes,
+        scheduleRes
+      ] = await Promise.all([
+        // COURSE INFO
+        axios.get(`${API}/course/selectById/${courseId}`, { headers }),
+  
+        // WEEKS WITH ITEMS
+        axios.get(`${API}/courseContent/selectByCourseIdWithItems/${courseId}`, { headers }),
+  
+        // ABOUT / SUMMARY blocks
+        axios.get(`${API}/courseContentItem/selectCourseInfo/${courseId}`, { headers }),
+  
+        // ASSIGNMENT LIST
+        axios.get(`${API}/assignment/selectByCourseId/${courseId}`, { headers }),
+  
+        // FILES (8084)
+        axios.get(`${FILE_API}/courseContentItem/selectCourseFilesByCourseId`, {
+          params: { courseId },
+          headers: { token },
+        }),
+  
+        // ASSIGNMENT FILES (8084)
+        axios.get(`${FILE_API}/assignmentContentItem/selectAssignmentFilesByCourseId`, {
+          params: { courseId },
+          headers: { token },
+        }),
+  
+        // ⭐ FIXED SCHEDULE API — ONLY THIS LINE CHANGED
+        axios.get(
+          `${API}/courseSchedule/selectAll?courseId=${courseId}&professorId=${teacherId}`,
+          { headers }
+        )
+      ]);
+  
+      // ----------------------------------------------------
+      // 🔍 Assignment Flattening (unchanged)
+      // ----------------------------------------------------
+      const assignmentList =
+        (assignmentsRes?.data?.data ?? []).flatMap((group) =>
+          (group.assignments ?? []).map((a) => ({
+            id: a.id,
+            title: a.title,
+            criteria: a.criteria,
+            due: a.due,
+            courseContentId: a.courseContentId,
+          }))
+        );
+  
+      // ----------------------------------------------------
+      // 📁 COURSE FILES (unchanged)
+      // ----------------------------------------------------
+      const courseFiles = (courseFilesRes?.data?.data ?? []).map(f => ({
+        fileId: f.id,
+        name: f.name ?? "Untitled",
+        path: f.path,
+        type: f.type,
+        category: f.category ?? "Course Slides",
+        badgeType: f.category ?? "Course Slides",
+      }));
+  
+  
+      // ----------------------------------------------------
+      // 📁 ASSIGNMENT FILES (unchanged)
+      // ----------------------------------------------------
+      const assignmentFiles = (assignmentFilesRes?.data?.data ?? []).map(f => ({
+        fileId: f.id,
+        assignmentId: f.assignmentId,
+        name: f.name ?? "Untitled",
+        path: f.path,
+        type: f.type,
+        assignmentType: f.category ?? "Homework",
+        dueTime: f.createTime,
+      }));
+  
+  
+      // ----------------------------------------------------
+      // 🎁 RETURN CLEAN BUNDLE (unchanged)
+      // ----------------------------------------------------
+      return {
+        course: courseRes?.data?.data ?? {},
+        weeks: weeksRes?.data?.data ?? [],        // ✔ untouched
+        courseInfoBlocks: courseInfoRes?.data?.data ?? [],
+        assignmentList,
+        courseFiles,
+        assignmentFiles,
+        schedule: scheduleRes?.data?.data ?? [],  // ✔ now correct
+      };
+  
+    } catch (err) {
+      console.error("❌ Error fetching course bundle:", err);
+      throw err;
+    }
+  }  
 
 
 // --- END NEW CODE BY RAJ ---
