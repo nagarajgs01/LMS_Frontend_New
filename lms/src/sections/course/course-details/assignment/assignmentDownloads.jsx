@@ -130,53 +130,44 @@ console.log("isCourseContent:", isCourseContent);
       const user = JSON.parse(localStorage.getItem("user"));
       const token = user?.accessToken;
   
-      const cacheKey = `file_${fileContent.fileId}`;
-      let fileName = "";
-      let contentType = "";
-  
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        const cachedData = JSON.parse(cached);
-        fileName = cachedData.fileName;
-        contentType = cachedData.contentType;
-      }
-  
-      // ALWAYS fetch fresh blob
+      // ALWAYS fetch fresh file first
       const fileData = await fetchFileById(fileContent, token);
       if (!fileData) {
         alert("Failed to fetch file");
         return;
       }
   
-      const { blob } = fileData;
-      fileName = fileName || fileData.fileName;
-      contentType = contentType || fileData.contentType;
+      const { blob, fileName, contentType } = fileData;
   
-      // store only metadata
+      // Determine type based on THIS fetch (NOT cached)
+      const isPdf = fileName.toLowerCase().endsWith(".pdf");
+  
+      // Store metadata only (optional)
       localStorage.setItem(
-        cacheKey,
+        `file_${fileContent.fileId}`,
         JSON.stringify({ fileName, contentType })
       );
-  
-      const isPdf = fileName.toLowerCase().endsWith(".pdf");
   
       if (isPdf) {
         const pdfBlob = new Blob([blob], { type: "application/pdf" });
         const pdfUrl = URL.createObjectURL(pdfBlob);
-        window.open(pdfUrl, "_blank");
+        window.open(pdfUrl, "_blank", "noopener,noreferrer");
+  
+        setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
         a.download = fileName;
         a.click();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
   
     } catch (err) {
       console.error("Error opening file:", err);
     }
-  };  
+  };
+   
 
 
   const handleDownload = async (fileContent) => {
