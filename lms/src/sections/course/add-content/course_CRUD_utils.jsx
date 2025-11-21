@@ -186,7 +186,7 @@ const normalizeItems = (items = []) =>
 export async function fetchCoursePageBundle(courseId, userId, token, timezone) {
   try {
     const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // 8080
-    const FILE_API = "https://dev.xlearnedu.com:8084/api";   // 8084
+    const FILE_API = "https://api.xlearnedu.com:8084/api";   // 8084
 
     const headers = {
       token,
