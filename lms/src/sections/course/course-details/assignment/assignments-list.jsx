@@ -6,8 +6,10 @@ import AssignmentModalStudent from './assignmentModuleStudent';
 import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
 import { useAuth } from "../../../../contexts/AuthContext";
 import { getAssignmentSubmission } from './assignment_submission_CRUD_utils';
+import { useNavigate } from 'react-router-dom';
 
-const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseContent, courseId }) => {
+const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseContent, courseId, onQuizClick }) => {
+
     const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isModalStudentOpen, setIsModalStudentOpen] = useState(false);
@@ -16,7 +18,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
     const { user } = useAuth();
 
     const [submittedMap, setSubmittedMap] = useState({}); // { [assignmentId]: true|false }
-    
+
     // Show More functionality
     const [showAll, setShowAll] = useState(false);
     const INITIAL_ITEMS_COUNT = 4; // Show 4 items initially
@@ -27,6 +29,8 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
     }, [assignments, showAll]);
 
     const hasMoreItems = assignments.length > INITIAL_ITEMS_COUNT;
+
+    const navigate = useNavigate();
 
     useEffect(() => {
         setAssignments(value);
@@ -126,48 +130,71 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                     // Get the original index for proper functionality
                     const originalIndex = assignments.findIndex(assignment => assignment.id === a.id);
                     return (
-                    <div
-                        key={a.id}
-                        className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
-                        onClick={() => {
-                            setActiveIndex(originalIndex);
-                            setInitialDetails(a);
-                            openModal();
-                        }}
-                    >
-                        <div className="flex items-center gap-2">
-                            <div className="flex items-center gap-2 w-[110px]">
-                                <span
-                                    className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(
-                                        a.type
-                                    )}`}
-                                >
-                                    {a.type}
+                        <div
+                            key={a.id}
+                            className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
+                            onClick={() => {
+                                // check if quiz
+                                const isQuizItem =
+                                    a.isQuiz === true ||
+                                    a.quizId != null ||
+                                    a.type === 'Quiz' ||
+                                    a.type === 'quiz' ||
+                                    a.criteria === 'Quiz';
+
+                                console.log('[AssignmentsList-submission] clicked:', a, 'isQuizItem:', isQuizItem);
+
+                                // quiz
+                                if (isQuizItem) {
+                                    if (typeof onQuizClick === 'function') {
+                                        onQuizClick(a);
+                                    } else {
+                                        console.warn('Quiz clicked but onQuizClick not provided', a);
+                                    }
+                                    return;
+                                }
+
+                                // not quiz
+                                const originalIndex = assignments.findIndex(assignment => assignment.id === a.id);
+                                setActiveIndex(originalIndex);
+                                setInitialDetails(a);
+                                openModal();
+                            }}
+
+                        >
+                            <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 w-[110px]">
+                                    <span
+                                        className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(
+                                            a.type
+                                        )}`}
+                                    >
+                                        {a.type}
+                                    </span>
+                                </div>
+                                <span className="text-sm text-gray-800">
+                                    {a.weekLabel ? `(${a.weekLabel}) ` : ''}
+                                    {a.title}
                                 </span>
                             </div>
-                            <span className="text-sm text-gray-800">
-                                {a.weekLabel ? `(${a.weekLabel}) ` : ''}
-                                {a.title}
-                            </span>
-                        </div>
 
-                        {user.level === 'STUDENT' && (
-                            <button
-                                className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveIndex(originalIndex);
-                                    setInitialDetails(a);
-                                    openStudentModal();
-                                }}
-                            >
-                                {submittedMap[a.id] ? 'Resubmit' : 'Submit'}
-                            </button>
-                        )}
-                    </div>
+                            {user.level === 'STUDENT' && (
+                                <button
+                                    className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setActiveIndex(originalIndex);
+                                        setInitialDetails(a);
+                                        openStudentModal();
+                                    }}
+                                >
+                                    {submittedMap[a.id] ? 'Resubmit' : 'Submit'}
+                                </button>
+                            )}
+                        </div>
                     );
                 })}
-                
+
                 {/* Show More/Show Less Button */}
                 {hasMoreItems && (
                     <div className="flex justify-center mt-4">

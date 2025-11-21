@@ -10,11 +10,15 @@ import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
 import { useMemo } from "react";
-import { getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, 
-         handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems } from "../add-content/course_CRUD_utils";
+import {
+    getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload,
+    handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems
+} from "../add-content/course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents } from "../add-content/assignment/assignment_CRUD_utils";
 import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "../add-content/schedule/schedule_CRUD_utils.jsx";
 import Schedule from "./schedule/schedule2";
+import QuizTakeModal from "./quiz/QuizTakeModal";
+
 const CourseDetailsPage = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -54,35 +58,42 @@ const CourseDetailsPage = () => {
     ])
     const [assignmentsList, setAssignmentsList] = useState([]);
     const [scheduleEvents, setScheduleEvents] = useState([]);
+
+    //quiz
+    const [selectedQuiz, setSelectedQuiz] = useState(null);
+    const [isQuizModalOpen, setIsQuizModalOpen] = useState(false);
+    const [quizItems, setQuizItems] = useState([]);
+    const QUIZ_API_DOMAIN = 'https://dev.xlearnedu.com:8084/api';//modify later
+
     useEffect(() => {
         if (courseDetails.length > 0) {
-          const combinedAssignments = courseDetails.flatMap((unit, index) =>
-            (unit.assignments || []).map((assignment) => ({
-              ...assignment,
-              unitIndex: index,        // index
-            }))
-          );
-          setAssignmentsList(combinedAssignments);
+            const combinedAssignments = courseDetails.flatMap((unit, index) =>
+                (unit.assignments || []).map((assignment) => ({
+                    ...assignment,
+                    unitIndex: index,        // index
+                }))
+            );
+            setAssignmentsList(combinedAssignments);
         }
-      }, [courseDetails]);
+    }, [courseDetails]);
     useEffect(() => {
         const fetchCourseOptions = async () => {
-            const courseOptions = await  axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
+            const courseOptions = await axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
                 headers: {
                     'token': user.accessToken,
                     // 'X-Timezone': getBrowserTimeZone(),
 
                 }
             });
-            setCourseOptions(courseOptions.data.data.map(course => { return {  courseName: course.name, courseId: course.id } }));
+            setCourseOptions(courseOptions.data.data.map(course => { return { courseName: course.name, courseId: course.id } }));
         }
         fetchCourseOptions();
     }, []);
     const memoizedValue = useMemo(() => {
         return !isCourseContent
-          ? courseDetails[activeIndex]?.assignments ?? []
-          : assignmentsList;
-      }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
+            ? courseDetails[activeIndex]?.assignments ?? []
+            : assignmentsList;
+    }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
 
     useEffect(() => {
         if (courseId) {
@@ -117,57 +128,80 @@ const CourseDetailsPage = () => {
     const setInitialCourseDetails = async (courseId) => {
         // 1. default course details
         const rawCourseDetails = await getCourseDetails(courseId, user.accessToken);
-      
+
         const initialized = rawCourseDetails.map(detail => ({
-          id: detail.id,
-          name: detail.name ?? "",
-          title: detail.title ?? "",
-          description: detail.description ?? "",
-          contents: [],
-          assignments: []
+            id: detail.id,
+            name: detail.name ?? "",
+            title: detail.title ?? "",
+            description: detail.description ?? "",
+            contents: [],
+            assignments: []
         }));
-      
+
         // 2. initialize course details
         setCourseDetails(initialized);
-      
+
         // 3. normalize course contents
         const normalizedContentsArray = await Promise.all(
-          rawCourseDetails.map(detail =>
-            normalizeCourseContentItems(detail.items ?? [], user.accessToken)
-          )
+            rawCourseDetails.map(detail =>
+                normalizeCourseContentItems(detail.items ?? [], user.accessToken)
+            )
         );
-      
+
         // 4. apply normalized contents
         let updatedCourseDetails = initialized.map((detail, index) => ({
-          ...detail,
-          contents: normalizedContentsArray[index] ?? []
+            ...detail,
+            contents: normalizedContentsArray[index] ?? []
         }));
+
         // 5. get assignments list and apply to course details
         const assignmentsListResponse = await getAssignmentListByCourseId(courseId, user.accessToken);
-        // 4. normalize assignment contents
-        for (const { courseContentId, assignments } of assignmentsListResponse) {
+
+        for (const { courseContentId, assignments = [], quizzes = [] } of assignmentsListResponse) {
             const courseDetailIndex = updatedCourseDetails.findIndex(d => d.id === courseContentId);
             if (courseDetailIndex === -1) continue;
 
+            // hw
             const assignmentsWithNormalizedContents = await Promise.all(
-            assignments.map(async (assignment) => {
-                const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
-                const normalized = await normalizeCourseContentItems(rawContents, user.accessToken);
-                return {
-                id: assignment.id,
-                title: assignment.title,
-                type: assignment.criteria,        // rename
-                dueTime: assignment.due,
-                contents: normalized ?? []
-                };
-            })
+                assignments.map(async (assignment) => {
+                    const rawContents = await getAssignmentContents(assignment.id, user.accessToken);
+                    const normalized = await normalizeCourseContentItems(rawContents, user.accessToken);
+
+                    return {
+                        id: assignment.id,
+                        title: assignment.title,
+                        type: assignment.criteria,
+                        dueTime: assignment.due,
+                        contents: normalized ?? [],
+                        isQuiz: false,
+                    };
+                })
             );
-            updatedCourseDetails[courseDetailIndex].assignments = assignmentsWithNormalizedContents;
+
+            // quiz
+            const quizzesMapped = quizzes.map((quiz) => ({
+                id: quiz.id,
+                title: quiz.title,
+                type: "Quiz",
+                dueTime: quiz.dueAt,
+                contents: [],
+                isQuiz: true,
+                attemptsAllowed: quiz.attemptsAllowed,
+                timeLimitMinutes: quiz.timeLimitMinutes,
+                integrityOn: quiz.integrityOn,
+                publishState: quiz.publishState,
+            }));
+
+            updatedCourseDetails[courseDetailIndex].assignments = [
+                ...assignmentsWithNormalizedContents,
+                ...quizzesMapped,
+            ];
         }
 
-        // 5. final update
+        // 6. final update
         setCourseDetails(updatedCourseDetails);
-      };
+    };
+
 
     const setInitialScheduleEvents = async (courseId) => {
         const scheduleEvents = await getScheduleEvents(courseId, courseInfo.teacherId, user.accessToken);
@@ -183,16 +217,16 @@ const CourseDetailsPage = () => {
 
     useEffect(() => {
         const handleClickOutside = (event) => {
-          if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-            setIsCourseListOpen(false);
-          }
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setIsCourseListOpen(false);
+            }
         };
-    
+
         document.addEventListener("mousedown", handleClickOutside);
         return () => {
-          document.removeEventListener("mousedown", handleClickOutside);
+            document.removeEventListener("mousedown", handleClickOutside);
         };
-      }, []);
+    }, []);
 
     let content = "";
     let block = null;
@@ -211,7 +245,7 @@ const CourseDetailsPage = () => {
         let content = "";
         if (detail.contents.length > 0 && detail.contents[0].content !== "<div><br></div>") {
             content = detail.contents[0].content;
-        } 
+        }
         return content;
     }
     const isPlaceholderVisible = (content) => {
@@ -225,12 +259,12 @@ const CourseDetailsPage = () => {
     const courseContentModealRef = useRef(null); // for course content modal
     const assignmentsListRef = useRef(null); // for assignments list
 
-    
+
     const handleClickCourseTitle = () => {
         setActiveIndex(null);
         setIsCourseContent(true);
     }
-    
+
     useEffect(() => {
         if (courseNameRef.current) {
             courseNameRef.current.style.height = 'auto'; // Reset height
@@ -268,8 +302,8 @@ const CourseDetailsPage = () => {
         newInfo[field] = value;
         setCourseInfo(newInfo);
     };
-  
-    
+
+
     const handleSaveModal = (updatedDetails) => {
         if (!isCourseContent) {
             const newDetails = [...courseDetails];
@@ -279,6 +313,23 @@ const CourseDetailsPage = () => {
             setCourseInfo(updatedDetails);
         }
     };
+
+    const handleQuizClick = (quiz) => {
+        if (user.level !== "STUDENT") {
+            navigate(`/course/${courseId}/create-quiz`, {
+                state: {
+                    quizId: quiz.id,
+                    fromCourseDetail: true,
+                },
+            });
+            return;
+        }
+
+        setSelectedQuiz(quiz);
+        setIsQuizModalOpen(true);
+    };
+
+
     return (
 
         <div className="w-full">
@@ -291,22 +342,22 @@ const CourseDetailsPage = () => {
                 {/* Title */}
                 <div className="relative flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]" ref={dropdownRef}>
                     <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
-                    <img className="ml-2 cursor-pointer" src="/icons/course/arrow-down-v2.png" alt="arrow-down" onClick={toggleDropdown}/>
+                    <img className="ml-2 cursor-pointer" src="/icons/course/arrow-down-v2.png" alt="arrow-down" onClick={toggleDropdown} />
                     {isCourseListOpen && (
-                         <div className="absolute top-full mt-2 w-60 rounded-md shadow-lg bg-white ring-1 ring-black/5 z-10">
-                         {courseOptions.map((item, index) => (
-                             <div
-                             key={index}
-                             onClick={() => handleSelect(item)}
-                             className="cursor-pointer px-4 py-2 hover:bg-gray-100 text-primary-color"
-                             >
-                             {item.courseName}
-                             </div>
-                         ))}
-                         </div>
-                     )}
+                        <div className="absolute top-full mt-2 w-60 rounded-md shadow-lg bg-white ring-1 ring-black/5 z-10">
+                            {courseOptions.map((item, index) => (
+                                <div
+                                    key={index}
+                                    onClick={() => handleSelect(item)}
+                                    className="cursor-pointer px-4 py-2 hover:bg-gray-100 text-primary-color"
+                                >
+                                    {item.courseName}
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
-                
+
 
                 {/* Publish Button */}
                 <div className="flex items-center gap-3">
@@ -318,13 +369,13 @@ const CourseDetailsPage = () => {
                         <span className="font-[550] text-white">Manage group</span>
                     </button>
                     {user.level !== "STUDENT" && (
-                    <button
-                        // disabled={true}
-                         className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
-                        onClick={() => navigate(`/course/add-content/${courseId}`)}
-                    >
-                        <span className="font-[550] text-white">Edit course</span>
-                    </button>
+                        <button
+                            // disabled={true}
+                            className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
+                            onClick={() => navigate(`/course/add-content/${courseId}`)}
+                        >
+                            <span className="font-[550] text-white">Edit course</span>
+                        </button>
                     )}
                     {/* <button
                         disabled={true}
@@ -341,7 +392,7 @@ const CourseDetailsPage = () => {
                 {/* Course Units Category */}
                 <div className={styles.courseUnitsCategory}>
                     <div className="relative w-full max-w-full">
-                        <textarea 
+                        <textarea
                             readOnly={isViewMode}
                             ref={courseNameRef}
                             value={courseInfo.name}
@@ -420,7 +471,7 @@ const CourseDetailsPage = () => {
                         <div className={styles.descriptionWrapper}>
                             {isPlaceholderVisible(content) && (
                                 <>
-                              </>
+                                </>
                             )}
                             <div
                                 className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
@@ -431,11 +482,11 @@ const CourseDetailsPage = () => {
                     <CourseContentDownloads
                         courseDetails={
                             isCourseContent
-                            ? [
-                                ...(courseInfo.contents || []),
-                                ...courseDetails.flatMap(detail => detail.contents || [])
+                                ? [
+                                    ...(courseInfo.contents || []),
+                                    ...courseDetails.flatMap(detail => detail.contents || [])
                                 ]
-                            : courseDetails[activeIndex]?.contents || []
+                                : courseDetails[activeIndex]?.contents || []
                         }
                         isCourseContent={isCourseContent}
                     />
@@ -444,34 +495,35 @@ const CourseDetailsPage = () => {
                         value={assignmentGroups}
                         onChange={setAssignmentGroups}
                     /> */}
-                    {/* Assignments List */ } 
+                    {/* Assignments List */}
                     <AssignmentsList
                         ref={assignmentsListRef}
                         value={memoizedValue}
                         onChange={(updatedAssignments) => {
                             if (!isCourseContent) {
-                              const updated = [...courseDetails];
-                              updated[activeIndex] = {
-                                ...updated[activeIndex],
-                                assignments: updatedAssignments,
-                              };
-                              setCourseDetails(updated);
+                                const updated = [...courseDetails];
+                                updated[activeIndex] = {
+                                    ...updated[activeIndex],
+                                    assignments: updatedAssignments,
+                                };
+                                setCourseDetails(updated);
                             } else {
                                 const grouped = updatedAssignments.map((assignment, idx) => ({
                                     ...unit,
                                     assignments: courseDetails.filter((a, index) => index === assignment.unit),
-                                  }));
+                                }));
                                 setCourseDetails(grouped);
                             }
-                          }}
+                        }}
                         isViewMode={isViewMode}
                         isCourseContent={isCourseContent}
                         courseId={courseId}
+                        onQuizClick={handleQuizClick}
                     />
-                    <AssignmentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent}/>
-                    {/* <Assignments /> */} 
+                    <AssignmentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent} />
+                    {/* <Assignments /> */}
                     {/* Schedule temporarily hidden */}
-                    {/* <Schedule />  Sandeep  */ } 
+                    {/* <Schedule />  Sandeep  */}
                     {isCourseContent && (
                         <Schedule
                             events={scheduleEvents}
@@ -485,16 +537,29 @@ const CourseDetailsPage = () => {
                 onClose={() => setIsModalOpen(false)}
                 initialDetails={
                     !isCourseContent
-                      ? courseDetails[activeIndex]
-                      : courseInfo
+                        ? courseDetails[activeIndex]
+                        : courseInfo
                 }
                 onSave={handleSaveModal}
                 isCourseInfo={isCourseContent}
                 ref={courseContentModealRef}
             />
 
+            {user.level === "STUDENT" && (
+                <QuizTakeModal
+                    isOpen={isQuizModalOpen}
+                    onClose={() => setIsQuizModalOpen(false)}
+                    quiz={selectedQuiz}
+                    user={user}
+                    onStart={(quizAttemptId) => {
+                        if (!selectedQuiz) return;
+                        const url = `/course/${courseId}/quiz/${selectedQuiz.id}/take?attemptId=${quizAttemptId}`;
+                        window.open(url, "_blank", "noopener,noreferrer");
+                    }}
+                />
+            )}
         </div>
-    )
-}
+    );
+};
 
 export default CourseDetailsPage;

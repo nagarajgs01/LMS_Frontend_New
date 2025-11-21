@@ -4,11 +4,32 @@ import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
 import { getBadgeColor } from './assignment_CRUD_utils';
 import { ASSIGNMENT_TYPES } from './assignment_CRUD_utils';
-const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent }) => {
+import CreateAssignmentTypeModal from './createAssignmentTypeModal';
+import CreateQuizOptionModal from './CreateQuizOptionModal';
+import QuizInitModal from './QuizInitModal';
+import { useNavigate, useParams } from 'react-router-dom';
+
+const AssignmentsList = ({
+    ref,
+    value = [],
+    onChange,
+    onDelete,
+    isCourseContent,
+    onQuizClick,
+    isViewMode,
+}) => {
+
     const [assignments, setAssignments] = useState(value.length ? value : []);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
+    const [isQuizOptionModalOpen, setIsQuizOptionModalOpen] = useState(false);
+    const [isQuizInitOpen, setIsQuizInitOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
     const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
+
+
+    const navigate = useNavigate();
+    const { courseId } = useParams();
 
     useEffect(() => {
         setAssignments(value);
@@ -33,6 +54,16 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent 
         setIsModalOpen(false);
     };
 
+    const openTypeChooser = () => setIsTypeModalOpen(true);
+    const closeTypeChooser = () => setIsTypeModalOpen(false);
+
+    const openQuizOptions = () => setIsQuizOptionModalOpen(true);
+    const closeQuizOptions = () => setIsQuizOptionModalOpen(false);
+
+    const openQuizInit = () => setIsQuizInitOpen(true);
+    const closeQuizInit = () => setIsQuizInitOpen(false);
+
+
     const handleModalSave = (assignment) => {
         if (!assignment) return;
         if (activeIndex === null) {
@@ -55,7 +86,7 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent 
         setActiveIndex(null);
         setInitialDetails({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [], status: "N", isGroup: false });
         setTimeout(() => {
-            openModal();
+            openTypeChooser();
         }, 0);
     };
 
@@ -104,10 +135,40 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent 
                         key={a.id}
                         className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
                         onClick={() => {
+                            console.log('clicked row:', a);
+                            const isQuizItem =
+                                a.isQuiz === true ||
+                                a.quizId != null ||
+                                a.type === 'Quiz' ||
+                                a.type === 'quiz' ||
+                                a.criteria === 'Quiz';
+
+                            console.log('isQuizItem =', isQuizItem, 'onQuizClick type =', typeof onQuizClick);
+
+                            //quiz
+                            if (isQuizItem) {
+                                if (typeof onQuizClick === 'function') {
+                                    onQuizClick(a);
+                                } else {
+                                    const quizId = a.quizId || a.id;
+                                    if (quizId) {
+                                        sessionStorage.setItem('current_quiz_id', String(Number(quizId)));
+                                        navigate(`/course/${courseId}/create-quiz`, {
+                                            state: { quizId: Number(quizId), fromAssignments: true },
+                                        });
+                                    } else {
+                                        console.warn('Quiz row clicked but no quizId / id on item', a);
+                                    }
+                                }
+                                return;
+                            }
+
+                            //not quiz
                             setActiveIndex(index);
                             setInitialDetails(a);
                             openModal();
                         }}
+
                     >
                         <div className="flex items-center gap-2">
                             <div className="flex items-center gap-2 w-[110px]">
@@ -135,7 +196,56 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent 
                     </div>
                 ))}
             </div>
-            <AssignmentModal key={Date.now()} isOpen={isModalOpen} onClose={closeModal} onSave={handleModalSave} initialDetails={initialDetails} isCourseInfo={isCourseContent} />
+            <AssignmentModal
+                key={isModalOpen ? 'open' : 'closed'}
+                isOpen={isModalOpen}
+                onClose={closeModal}
+                onSave={handleModalSave}
+                initialDetails={initialDetails}
+                isCourseInfo={isCourseContent}
+            />
+
+            <CreateAssignmentTypeModal
+                isOpen={isTypeModalOpen}
+                onClose={closeTypeChooser}
+                onSelect={(type) => {
+                    closeTypeChooser();
+                    if (type === "homework") {
+                        setTimeout(() => openModal(), 0);
+                    } else if (type === "quiz") {
+                        openQuizOptions();
+                    }
+                }}
+            />
+
+            <CreateQuizOptionModal
+                isOpen={isQuizOptionModalOpen}
+                onBack={() => { closeQuizOptions(); openTypeChooser(); }}
+                onClose={closeQuizOptions}
+                onCreate={(mode) => {
+                    closeQuizOptions();
+                    setIsQuizInitOpen(true);
+                }}
+            />
+            <QuizInitModal
+                isOpen={isQuizInitOpen}
+                onBack={() => { setIsQuizInitOpen(false); openQuizOptions(); }}
+                onClose={() => setIsQuizInitOpen(false)}
+                courseId={courseId}
+                onCreated={(quizId, meta) => {
+                    const prefill = {
+                        title: meta?.title || '',
+                        checkIntegrity: !!meta?.integrityOn,
+                        quizId: Number(quizId),
+                    };
+                    sessionStorage.setItem('quiz_prefill', JSON.stringify(prefill));   // {"quizId":123,...}
+                    sessionStorage.setItem('current_quiz_id', String(Number(quizId)));
+                    setIsQuizInitOpen(false);
+                    navigate(`/course/${courseId}/create-quiz`, {
+                        state: { prefill, quizId: Number(quizId) },
+                    });
+                }}
+            />
         </div>
     );
 };

@@ -5,6 +5,7 @@ export const ASSIGNMENT_TYPES = [
   "Homework",
   "Lab Manual",
   "Team Project",
+  "Quiz",
   "Others"
 ];
 
@@ -33,6 +34,8 @@ const formatToDateTimeString = (input) => {
       case 'project':
       case 'team project':
         return 'bg-green-500';
+      case 'quiz':
+        return 'bg-orange-400';
       case 'others':
         return 'bg-gray-400';
       default:
@@ -42,7 +45,8 @@ const formatToDateTimeString = (input) => {
 
   export const getAssignmentInfo = async (courseId, token) => {
     try {
-        const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
+      const response = await axios.get(`https://dev.xlearnedu.com:8084/api/assignment/selectByCourseId/${courseId}`, {
+        //const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
             headers: {
                 'token': token,
                 'X-Timezone': getBrowserTimeZone(),
@@ -80,7 +84,8 @@ const formatToDateTimeString = (input) => {
   // get assignment list by course id
   export const getAssignmentListByCourseId = async (courseId, token) => {
     try {
-        const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
+      const response = await axios.get(`https://dev.xlearnedu.com:8084/api/assignment/selectByCourseId/${courseId}`, {
+        //const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
             headers: {
                 'token': token,
                 'X-Timezone': getBrowserTimeZone(),

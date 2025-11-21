@@ -15,7 +15,12 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 13010,
     //    allowedHosts: ['ec2.dev.xlearnedu.com']
-    allowedHosts: ['ec2.dev.xlearnedu.com'], // avoids "host not allowed" error
+    allowedHosts: [
+      'dev.xlearnedu.com',
+      'ec2.dev.xlearnedu.com',
+      'localhost',
+      '127.0.0.1',
+    ], // avoids "host not allowed" error
     proxy: {
       '/rcapi': {
         target: 'https://ec2.dev.xlearnedu.com:4000',
