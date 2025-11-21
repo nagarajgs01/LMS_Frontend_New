@@ -18,6 +18,7 @@ import { getAssignmentListByCourseId, getAssignmentContents } from "../add-conte
 import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "../add-content/schedule/schedule_CRUD_utils.jsx";
 import Schedule from "./schedule/schedule2";
 import { fetchCoursePageBundle } from "../add-content/course_CRUD_utils";
+const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
 const CourseDetailsPage = () => {
     const navigate = useNavigate();
@@ -612,7 +613,7 @@ const CourseDetailsPage = () => {
                                         for (const asg of assignments) {
                                             try {
                                                 const res = await axios.get(
-                                                    `https://dev.xlearnedu.com:8084/api/assignmentContentItem/selectByAssignmentId/${asg.id}`,
+                                                    `${VITE_COURSE_API_DOMAIN}/assignmentContentItem/selectByAssignmentId/${asg.id}`,
                                                     { headers: { token: user.accessToken } }
                                                 );
 
