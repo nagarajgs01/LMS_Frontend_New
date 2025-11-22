@@ -133,11 +133,6 @@ const AddContent = () => {
                     timezone
                 );
 
-                console.log("📦 EditPage bundle:", JSON.parse(JSON.stringify(bundle)));
-
-                //
-                // 1) COURSE HEADER + COURSE SUMMARY (left top + right summary card)
-                //
                 setCourseInfo((prev) => ({
                     ...prev,
                     courseCode: bundle.course?.courseCode ?? "",
@@ -160,9 +155,7 @@ const AddContent = () => {
                 // keep raw original course info blocks for delete-on-edit logic
                 setInitialCourseInfoContents(bundle.courseInfoBlocks ?? []);
 
-                //
-                // 2) ASSIGNMENTS (flat list)
-                //
+            
                 const assignments = (bundle.assignmentList ?? []).map((a) => ({
                     id: a.id,
                     title: a.title ?? "Untitled",
@@ -170,15 +163,12 @@ const AddContent = () => {
                     type: a.criteria ?? "Assignment",
                     dueTime: a.due ?? null,
                     courseContentId: a.courseContentId ?? null,
-                    contents: [],        // loaded lazily in the modal
-                    status: "L",         // existing from backend
+                    contents: [],        
+                    status: "L",         
                 }));
 
                 setAssignmentsList(assignments);
 
-                //
-                // 3) WEEKS (units) + assign assignments to their week
-                //
                 const weeksWithAssignments = (bundle.weeks ?? []).map((w) => ({
                     id: w.id,
                     name: w.name,
@@ -193,14 +183,11 @@ const AddContent = () => {
                 
 
                 setCourseDetails(weeksWithAssignments);
-                // deep copy for diffing later in handleEdit / handleSaveModal
+
                 setInitialCourseContents(
                     JSON.parse(JSON.stringify(weeksWithAssignments))
                 );
 
-                //
-                // 4) FILES (for downloads + assignment modal file blocks)
-                //
                 setCourseFiles(
                     (bundle.courseFiles ?? []).map((f) => ({
                         id: f.fileId,
@@ -227,9 +214,6 @@ const AddContent = () => {
                     }))
                 );
 
-                //
-                // 5) SCHEDULE — convert backend format into Schedule2 UI format
-                //
                 const parseHour24 = (t) => {
                     if (!t || typeof t !== "string") return null;    // expect "16:00:00"
                     const [h] = t.split(":");
@@ -503,7 +487,6 @@ const AddContent = () => {
 
     // handle publish a general course
     const handlePublish = async () => {
-        console.log("🧾 scheduleEvents", scheduleEvents);
         setIsLoading(true);
         if (courseInfo.name === "") {
             alert("Course name is required");
@@ -614,24 +597,21 @@ const AddContent = () => {
             const hasChanged = JSON.stringify(initialCourseInfoContents) !== JSON.stringify(courseInfo.contents);
 
             if (hasChanged) {
-                console.log("📦 Course Info changed — deleting & re-uploading");
                 await handleCourseInfoContentDelete(initialCourseInfoContents, user.accessToken);
                 await handleCourseContentUpload(courseId, courseInfo.contents, user.id, user.accessToken);
             } else {
-                console.log("✅ Course Info unchanged — skipping delete/upload");
+                console.log("Course Info unchanged — skipping delete/upload");
             }
 
 
 
             // 🧹 derive deletions from courseDetails (latest state)
             const deletedWeeks = courseDetails.filter(week => week.status === "D");
-            console.log("🗑️ Weeks to delete:", deletedWeeks);
 
             if (deletedWeeks.length > 0) {
                 await handleCourseContentDelete(deletedWeeks, user.accessToken);
 
                 const deletedAssignments = deletedWeeks.flatMap(w => w.assignments || []);
-                console.log("🗑️ Assignments to delete:", deletedAssignments);
                 await handleAssignmentDelete(deletedAssignments, user.accessToken);
             }
 

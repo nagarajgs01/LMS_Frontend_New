@@ -167,7 +167,6 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   // };
 
   const handleOpenInNewTab = async (fileContent) => {
-    console.log(fileContent);
     
     try {
       const user = JSON.parse(localStorage.getItem("user"));

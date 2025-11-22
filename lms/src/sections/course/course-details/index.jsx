@@ -66,6 +66,8 @@ const CourseDetailsPage = () => {
         }
     ])
 
+    //CHANGES MADE BY RAJ
+
     const [assignmentsList, setAssignmentsList] = useState([]);
     const [scheduleEvents, setScheduleEvents] = useState([]);
     // useEffect(() => {
@@ -109,8 +111,6 @@ const CourseDetailsPage = () => {
             try {
                 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-                console.log("Calling bundle with:", courseId, user.id, user.accessToken);
-
                 const bundle = await fetchCoursePageBundle(
                     courseId,
                     user.id,
@@ -118,9 +118,6 @@ const CourseDetailsPage = () => {
                     timezone
                 );
 
-                console.log("📦 fetchCoursePageBundle RESULT:", JSON.parse(JSON.stringify(bundle)));
-
-                // 1) Course header …
                 setCourseInfo((prev) => ({
                     ...prev,
                     courseCode: bundle.course?.courseCode ?? "",
@@ -138,8 +135,6 @@ const CourseDetailsPage = () => {
                     ),
                 }));
 
-                // 2) 🔹 Build assignments array from bundle
-                // 2) Build assignments
                 const assignments = (bundle.assignmentList ?? []).map(a => ({
                     id: a.id,
                     title: a.title ?? "Untitled",
@@ -150,7 +145,6 @@ const CourseDetailsPage = () => {
                     contents: a.contents ?? []
                 }));
 
-                // 3) Build weekId → assignmentId map
                 const weekToAssignment = {};
                 assignments.forEach(asg => {
                     if (asg.courseContentId) {
@@ -158,7 +152,6 @@ const CourseDetailsPage = () => {
                     }
                 });
 
-                // Build: assignmentId → array of fileIds
                 const assignmentIdToFileIds = {};
 
                 bundle.assignmentContents?.forEach(item => {
@@ -171,11 +164,10 @@ const CourseDetailsPage = () => {
                 });
 
 
-                // 4) Correct assignment files mapping
                 const enrichedAssignmentFiles = (bundle.assignmentFiles ?? []).map(f => ({
                     fileId: f.fileId || f.id,
-                    assignmentId: f.assignmentId,          // <-- backend gives correct ID
-                    courseContentId: f.courseContentId,    // <-- critical for week filtering
+                    assignmentId: f.assignmentId,          
+                    courseContentId: f.courseContentId,    
                     name: f.name ?? "Untitled",
                     path: f.path,
                     type: f.type,
@@ -184,31 +176,11 @@ const CourseDetailsPage = () => {
                     dueTime: f.createTime ?? null,
                 }));
 
-                console.log("🔥 FINAL assignment files:", enrichedAssignmentFiles);
                 setAssignmentFiles(enrichedAssignmentFiles);
 
 
                 setAssignmentFiles(enrichedAssignmentFiles);
 
-                console.log("==== DEBUG enrichedAssignmentFiles ====");
-                enrichedAssignmentFiles.forEach(f => {
-                    console.log({
-                        fileId: f.fileId,
-                        assignmentId: f.assignmentId,
-                        name: f.name,
-                        type: f.type,
-                        path: f.path
-                    });
-                });
-
-                console.log("==== DEBUG Week Assignments ====");
-                courseDetails.forEach((w, i) => {
-                    console.log("Week", i, "id:", w.id, "assignments:", w.assignments.map(a => a.id));
-                });
-
-
-
-                // 5) Build weeks with assignments
                 const weeksWithAssignments = (bundle.weeks ?? []).map(w => ({
                     id: w.id,
                     name: w.name,
@@ -238,7 +210,6 @@ const CourseDetailsPage = () => {
                 setCourseDetails(weeksWithAssignments);
                 setAssignmentsList(assignments);
 
-                // 6) course files
                 setCourseFiles(
                     (bundle.courseFiles ?? []).map(f => ({
                         id: f.fileId,
@@ -252,14 +223,10 @@ const CourseDetailsPage = () => {
                 );
 
 
-                // 5) Schedule
                 const safeEvents = (bundle.schedule ?? [])
                     .map(ev => {
                         if (!ev) return null;
 
-                        console.log("Event:", ev);
-
-                        // backend gives weekday = 1..5 (Mon-Fri)
                         const weekday = ev.weekday;
                         if (!weekday) return null;
 
@@ -288,10 +255,10 @@ const CourseDetailsPage = () => {
 
                         return {
                             id: ev.id,
-                            weekday,            // for isValidEvent()
-                            dayIdx,             // for column placement
-                            slotIdx,            // for top: slotIdx * 40
-                            duration,           // for height: duration * 40
+                            weekday,            
+                            dayIdx,             
+                            slotIdx,            
+                            duration,           
                             startIdx: slotIdx,
                             endIdx,
                             dateStart: ev.startDate ?? "",
@@ -303,24 +270,6 @@ const CourseDetailsPage = () => {
                     .filter(Boolean);
 
                 setScheduleEvents(safeEvents);
-
-
-                console.log("==== DEBUG WEEKS ====");
-                bundle.weeks.forEach(w => {
-                    console.log("WEEK:", w.id, w.name);
-                });
-
-                console.log("==== DEBUG ASSIGNMENT LIST ====");
-                bundle.assignmentList.forEach(a => {
-                    console.log("ASSIGNMENT:", a.id, "→ weekId:", a.courseContentId);
-                });
-
-                console.log("==== DEBUG MAPPED WEEKS ====");
-                assignments.forEach(a => {
-                    console.log("Assign", a.id, "belongs to week", a.courseContentId);
-                });
-
-
 
 
             } catch (err) {
@@ -337,7 +286,7 @@ const CourseDetailsPage = () => {
         setIsCourseListOpen((prev) => !prev);
     };
     const handleSelect = async (item) => {
-        setIsCourseListOpen(false); // Close dropdown after selecting
+        setIsCourseListOpen(false); 
         navigate(`/course/${item.courseId}`);
     };
 
@@ -390,8 +339,7 @@ const CourseDetailsPage = () => {
     const isPlaceholderVisible = (content) => {
         return content === "" || content === "<div><br></div>";
     };
-    // const textareaRef = useRef(null); // for course content
-    // const courseTitleRef = useRef(null); // for course title
+
     const courseNameRef = useRef(null); // for course name
     const courseUnitsRef = useRef(null); // for course untis
     const courseContentRef = useRef(null); // for course content (right column)
@@ -597,9 +545,6 @@ const CourseDetailsPage = () => {
                                     key={index}
                                     className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`}
                                     onClick={async () => {
-                                        console.log("Week object:", courseDetails[index]);
-                                        console.log("Week contents:", courseDetails[index]?.contents);
-                                        console.log("Week assignments:", courseDetails[index]?.assignments);
 
                                         setIsWeekLoading(true);   // <-- START LOADING
                                         setActiveIndex(index);
@@ -613,6 +558,9 @@ const CourseDetailsPage = () => {
                                         for (const asg of assignments) {
                                             try {
                                                 const res = await axios.get(
+
+                                                    //NEED TO SWAP THIS UNCOMMENTED CODE WITH THE NEXT LINE AND DELETE THE API LINK (RAJ)
+
                                                     // `${VITE_COURSE_API_DOMAIN}/assignmentContentItem/selectByAssignmentId/${asg.id}`,
                                                     `https://api.xlearnedu.com:8084/api/assignmentContentItem/selectByAssignmentId/${asg.id}`,
                                                     { headers: { token: user.accessToken } }
@@ -642,8 +590,6 @@ const CourseDetailsPage = () => {
                                                 console.error("Error fetching assignment files:", err);
                                             }
                                         }
-
-                                        console.log("📌 WEEK FILES:", allFiles);
                                         setWeekAssignmentFiles(allFiles);
 
                                         setIsWeekLoading(false); // <-- STOP LOADING
@@ -680,7 +626,6 @@ const CourseDetailsPage = () => {
                         className={`${styles.courseContentCard}`}
                         onClick={() => {
                             if (isCourseContent) {
-                                // 🟦 COURSE SUMMARY MODE
                                 const normalizedContents = (courseInfo.contents ?? []).map(block => {
                                     if (block.type !== "file") return block;
 
@@ -699,7 +644,6 @@ const CourseDetailsPage = () => {
                                     contents: normalizedContents,
                                 }));
                             } else if (activeIndex != null) {
-                                // 🟩 WEEK SUMMARY MODE
                                 const currentWeek = courseDetails[activeIndex];
 
                                 const normalizedWeekContents = (currentWeek?.contents ?? []).map(block => {
@@ -795,7 +739,7 @@ const CourseDetailsPage = () => {
                                 };
                                 setCourseDetails(updated);
                             } else {
-                                // Course summary mode → assignmentsList only
+                                // Course summary mode -> assignmentsList only
                                 setAssignmentsList(updatedAssignments);
                             }
                         }}
@@ -804,7 +748,7 @@ const CourseDetailsPage = () => {
                         isCourseContent={isCourseContent}
                         courseId={courseId}
 
-                        assignmentFiles={assignmentFiles}   // ⬅️ REQUIRED FOR FILE NAMES + DOWNLOAD
+                        assignmentFiles={assignmentFiles}   
                     />
 
                     {isWeekLoading ? (

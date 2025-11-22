@@ -10,6 +10,8 @@ const timeSlots = [
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 
 
+//FUNCTION ADDD BY RAJ
+
 export const parseLocation = (location = "") => {
   const parts = location
     .split(",")
@@ -22,6 +24,7 @@ export const parseLocation = (location = "") => {
   };
 };
 
+//END OF CHANGES BY RAJ
 
 export const handleScheduleEventsAdd = async (courseId, scheduleEvents, userId, accessToken) => {
   try {

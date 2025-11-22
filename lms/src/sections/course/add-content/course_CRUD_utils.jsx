@@ -153,7 +153,6 @@ export const preloadFileMetadata = async (items, token) => {
 
 // --- NEW CODE BY RAJ
 
-// helper: normalize file rows into the “content block” the UI expects
 const fileRowToBlock = (row) => ({
   id: row.id,
   type: "file",
@@ -165,8 +164,6 @@ const fileRowToBlock = (row) => ({
 });
 
 
-
-// helper: normalize “items” from /courseContent/selectByCourseIdWithItems
 const normalizeItems = (items = []) =>
   items.map((it) =>
     it.type === "text"
@@ -184,29 +181,21 @@ const normalizeItems = (items = []) =>
 
   export async function fetchCoursePageBundle(courseId, userId, token, timezone) {
     try {
-      const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // 8080
-      const FILE_API = "https://api.xlearnedu.com:8084/api";   // 8084
+      //THIS IS JUST TILL WE HAVE THE API PORT FIXED IT SHOULD BE SAME FOR ALL API 8080, THEN REMOVE FILE_API
+
+      const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // Uses 8080
+      const FILE_API = "https://api.xlearnedu.com:8084/api";   // uses 8084
   
       const headers = {
         token,
         "X-Timezone": timezone,
       };
   
-      console.log("📡 Fetching in parallel:", { courseId, userId });
   
-  
-      // ----------------------------------------------------
-      // 1️⃣ Pre-fetch ONLY the teacherId
-      // (Does NOT modify or disturb your Promise.all order)
-      // ----------------------------------------------------
       const courseLookup = await axios.get(`${API}/course/selectById/${courseId}`, { headers });
       const teacherId = courseLookup?.data?.data?.teacherId;
-      console.log("👨‍🏫 teacherId for schedule =", teacherId);
   
-  
-      // ----------------------------------------------------
-      // 2️⃣ Now run your EXACT Promise.all — NO CHANGES
-      // ----------------------------------------------------
+
       const [
         courseRes,
         weeksRes,
@@ -216,40 +205,32 @@ const normalizeItems = (items = []) =>
         assignmentFilesRes,
         scheduleRes
       ] = await Promise.all([
-        // COURSE INFO
         axios.get(`${API}/course/selectById/${courseId}`, { headers }),
   
-        // WEEKS WITH ITEMS
         axios.get(`${API}/courseContent/selectByCourseIdWithItems/${courseId}`, { headers }),
   
-        // ABOUT / SUMMARY blocks
         axios.get(`${API}/courseContentItem/selectCourseInfo/${courseId}`, { headers }),
   
-        // ASSIGNMENT LIST
         axios.get(`${API}/assignment/selectByCourseId/${courseId}`, { headers }),
   
-        // FILES (8084)
+        // NEED TO CHANGE THE FILE_API(8084) TO API(8080) WHEN THE API IS DEPLOYED IN STABLE SERVER
         axios.get(`${FILE_API}/courseContentItem/selectCourseFilesByCourseId`, {
           params: { courseId },
           headers: { token },
         }),
   
-        // ASSIGNMENT FILES (8084)
+        // NEED TO CHANGE THE FILE_API(8084) TO API(8080) WHEN THE API IS DEPLOYED IN STABLE SERVER
         axios.get(`${FILE_API}/assignmentContentItem/selectAssignmentFilesByCourseId`, {
           params: { courseId },
           headers: { token },
         }),
   
-        // ⭐ FIXED SCHEDULE API — ONLY THIS LINE CHANGED
         axios.get(
           `${API}/courseSchedule/selectAll?courseId=${courseId}&professorId=${teacherId}`,
           { headers }
         )
       ]);
   
-      // ----------------------------------------------------
-      // 🔍 Assignment Flattening (unchanged)
-      // ----------------------------------------------------
       const assignmentList =
         (assignmentsRes?.data?.data ?? []).flatMap((group) =>
           (group.assignments ?? []).map((a) => ({
@@ -261,9 +242,6 @@ const normalizeItems = (items = []) =>
           }))
         );
   
-      // ----------------------------------------------------
-      // 📁 COURSE FILES (unchanged)
-      // ----------------------------------------------------
       const courseFiles = (courseFilesRes?.data?.data ?? []).map(f => ({
         fileId: f.id,
         name: f.name ?? "Untitled",
@@ -274,9 +252,6 @@ const normalizeItems = (items = []) =>
       }));
   
   
-      // ----------------------------------------------------
-      // 📁 ASSIGNMENT FILES (unchanged)
-      // ----------------------------------------------------
       const assignmentFiles = (assignmentFilesRes?.data?.data ?? []).map(f => ({
         fileId: f.id,
         assignmentId: f.assignmentId,
@@ -287,22 +262,18 @@ const normalizeItems = (items = []) =>
         dueTime: f.createTime,
       }));
   
-  
-      // ----------------------------------------------------
-      // 🎁 RETURN CLEAN BUNDLE (unchanged)
-      // ----------------------------------------------------
       return {
         course: courseRes?.data?.data ?? {},
-        weeks: weeksRes?.data?.data ?? [],        // ✔ untouched
+        weeks: weeksRes?.data?.data ?? [],       
         courseInfoBlocks: courseInfoRes?.data?.data ?? [],
         assignmentList,
         courseFiles,
         assignmentFiles,
-        schedule: scheduleRes?.data?.data ?? [],  // ✔ now correct
+        schedule: scheduleRes?.data?.data ?? [], 
       };
   
     } catch (err) {
-      console.error("❌ Error fetching course bundle:", err);
+      console.error("Error fetching course bundle:", err);
       throw err;
     }
   }  
@@ -469,7 +440,7 @@ export const handleCourseContentDelete = async (initialCourseContents, token) =>
           );
 
           if (contentRes.data.code !== "200") {
-            console.error(`❌ Failed to delete content with id ${c.id}`);
+            console.error(`Failed to delete content with id ${c.id}`);
           }
 
           // delete file if exists
@@ -482,7 +453,7 @@ export const handleCourseContentDelete = async (initialCourseContents, token) =>
             );
 
             if (fileRes.data.code !== "200") {
-              console.error(`❌ Failed to delete file with id ${c.fileId}`);
+              console.error(`Failed to delete file with id ${c.fileId}`);
             }
           }
 
@@ -498,7 +469,7 @@ export const handleCourseContentDelete = async (initialCourseContents, token) =>
           });
 
           if (response.data.code !== "200") {
-            console.error(`❌ Failed to delete content with id ${content.id}`);
+            console.error(`Failed to delete content with id ${content.id}`);
           }
           const contents = content.contents ?? [];
           for (const c of contents) {
@@ -513,7 +484,7 @@ export const handleCourseContentDelete = async (initialCourseContents, token) =>
             );
 
             if (contentRes.data.code !== "200") {
-              console.error(`❌ Failed to delete content with id ${content.id}`);
+              console.error(`Failed to delete content with id ${content.id}`);
             }
             // delete file if exists
             if (c.fileId) {
@@ -525,7 +496,7 @@ export const handleCourseContentDelete = async (initialCourseContents, token) =>
               );
 
               if (fileRes.data.code !== "200") {
-                console.error(`❌ Failed to delete file with id ${c.fileId}`);
+                console.error(`Failed to delete file with id ${c.fileId}`);
               }
             }
           }
@@ -565,7 +536,7 @@ export const handleCourseInfoContentDelete = async (contents, token) => {
         });
 
         if (response.data.code !== "200") {
-          console.error(`❌ Failed to delete content with id ${content.id}`);
+          console.error(`Failed to delete content with id ${content.id}`);
         }
         if (content.fileId) {
           const fileRes = await axios.delete(
@@ -578,11 +549,11 @@ export const handleCourseInfoContentDelete = async (contents, token) => {
           );
 
           if (fileRes.data.code !== "200") {
-            console.error(`❌ Failed to delete file with id ${content.fileId}`);
+            console.error(`Failed to delete file with id ${content.fileId}`);
           }
         }
       } catch (error) {
-        console.error(`⚠️ Error deleting content with id ${content.id}:`, error);
+        console.error(`Error deleting content with id ${content.id}:`, error);
       }
     });
 
@@ -600,10 +571,10 @@ export const handleAssignmentDelete = async (initialAssignmentsList, token) => {
           }
         });
         if (response.data.code !== "200") {
-          console.error(`❌ Failed to delete assignment with id ${assignment.id}`);
+          console.error(`Failed to delete assignment with id ${assignment.id}`);
         }
       } catch (error) {
-        console.error(`⚠️ Error deleting assignment with id ${assignment.id}:`, error);
+        console.error(`Error deleting assignment with id ${assignment.id}:`, error);
       }
     });
 
@@ -661,11 +632,10 @@ export const handleCourseContentUpload = async (courseId, contents, userId, toke
           }
         );
         if (response.data.code !== "200") {
-          // alert("Error uploading file content");
           return;
         }
       } catch (error) {
-        console.error("❌ Error uploading file content:", error);
+        console.error("Error uploading file content:", error);
       }
     } else {
       // text upload
@@ -692,18 +662,16 @@ export const handleCourseContentUpload = async (courseId, contents, userId, toke
         );
         if (response.data.code !== "200") {
           alert("Error uploading text content");
-          console.log("🧾 block", block);
-          console.log("🧾 response", response);
           return;
         }
       } catch (error) {
-        console.error("❌ Error uploading text content:", error);
+        console.error("Error uploading text content:", error);
       }
     }
   });
 };
 
-// handle upload course details content
+
 export const handleCourseDetailsContentUpload = async (courseId, courseContentId, contents, userId, token) => {
   contents.forEach(async (block, index) => {
     if (["image", "video", "file"].includes(block.type) || FILE_TYPES.includes(block.type)) {
@@ -731,12 +699,10 @@ export const handleCourseDetailsContentUpload = async (courseId, courseContentId
         );
         if (response.data.code !== "200") {
           alert("Error uploading file content");
-          console.log("🧾 block", block);
-          console.log("🧾 response", response);
           return;
         }
       } catch (error) {
-        console.error("❌ Error uploading file content:", error);
+        console.error("Error uploading file content:", error);
       }
     } else {
       // text upload
@@ -763,12 +729,10 @@ export const handleCourseDetailsContentUpload = async (courseId, courseContentId
         );
         if (response.data.code !== "200") {
           alert("Error uploading text content");
-          console.log("🧾 block", block);
-          console.log("🧾 response", response);
           return;
         }
       } catch (error) {
-        console.error("❌ Error uploading text content:", error);
+        console.error("Error uploading text content:", error);
       }
     }
   });

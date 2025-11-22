@@ -13,12 +13,7 @@ const typeColorMap = {
 //NAGARAJ
 
 const AssignmentDownloads = ({ assignments, assignmentFiles, isCourseContent }) => {
-  console.log(assignmentFiles);
 
-  console.log("📥 AssignmentDownloads props:");
-console.log("assignments:", assignments);
-console.log("assignmentFiles:", assignmentFiles);
-console.log("isCourseContent:", isCourseContent);
 
 
   // Flatten all assignments from courseDetails

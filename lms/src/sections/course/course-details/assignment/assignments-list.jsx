@@ -16,7 +16,7 @@ const AssignmentsList = ({
   isViewMode,
   isCourseContent,
   courseId,
-  assignmentFiles       // ⬅️ ADD THIS
+  assignmentFiles       
 }) => {
 
   const [assignments, setAssignments] = useState(value.length ? value : []);
@@ -128,7 +128,6 @@ const AssignmentsList = ({
     }, 0);
   };
 
-  // 🔹 Convert backend assignmentContentItems into modal-friendly format
   function normalizeAssignmentItems(raw = [], assignmentFiles = []) {
     return raw.map(item => {
       if (item.type === "text") {
@@ -169,9 +168,8 @@ const AssignmentsList = ({
 
       <div className="flex flex-col gap-2">
         {displayedAssignments.map((a) => {
-          // define originalIndex before using it
           const originalIndex = assignments.findIndex((x) => x.id === a.id);
-          if (originalIndex === -1) return null; // skip if not found
+          if (originalIndex === -1) return null;
 
           return (
             <div

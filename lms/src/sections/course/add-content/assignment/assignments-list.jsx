@@ -14,7 +14,6 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
     const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
 
 
-    console.log("RAJ ASSIGNMENT :", assignmentFiles);
     
     useEffect(() => {
         setAssignments(value);
@@ -116,10 +115,8 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
                                 const token = JSON.parse(localStorage.getItem("user"))?.accessToken;
                         
                                 const raw = await getAssignmentContents(a.id, token);
-                                console.log("📥 RAW API ASSIGNMENT CONTENTS:", raw);
                         
                                 const formattedContents = normalizeAssignmentItems(raw, assignmentFiles);
-                                console.log("📦 FORMATTED BLOCKS:", formattedContents);
                         
                                 setInitialDetails({
                                     ...a,
@@ -127,7 +124,7 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
                                 });
                         
                             } catch (error) {
-                                console.error("❌ Failed loading assignment contents:", error);
+                                console.error("Failed loading assignment contents:", error);
                             }
                         
                             openModal();
