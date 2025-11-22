@@ -16,6 +16,8 @@ import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete }
 /*import Assignments from "./assignments";*/
 import Schedule from "./schedule/schedule2";
 import { fetchCoursePageBundle } from "./course_CRUD_utils";
+import { parseLocation } from "./schedule/schedule_CRUD_utils";
+
 
 const AddContent = () => {
     const navigate = useNavigate();
@@ -256,6 +258,8 @@ const AddContent = () => {
                         const slotIdx = Math.max(0, startHour - 9);      // 09:00 → 0
                         const endIdx = Math.max(slotIdx + 1, endHour - 9);
 
+                        const { building, classRoom } = parseLocation(ev.location ?? "");
+
                         return {
                             id: ev.id,
                             dayIdx,
@@ -265,9 +269,10 @@ const AddContent = () => {
                             endIdx,
                             dateStart: ev.startDate ?? "",
                             dateEnd: ev.endDate ?? "",
-                            building: ev.location ?? "",
-                            classRoom: "",
+                            building,
+                            classRoom,
                         };
+                        
                     })
                     .filter(Boolean);
 
@@ -941,7 +946,7 @@ const AddContent = () => {
                             onAdd={handleAddEvent}
                             onEdit={handleEditEvent}
                             onDelete={handleDeleteEvent}
-                        />
+                        /> 
                     )}
 
                 </div>
