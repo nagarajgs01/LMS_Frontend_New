@@ -23,6 +23,9 @@ import {
 
 } from "./assignment_submission_CRUD_utils";
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
+//To Support LaTeX
+import { MathJax, MathJaxContext } from "better-react-mathjax";
+
 
 
 
@@ -154,82 +157,82 @@ async function toPdfBlobUrl(item, token) {
 async function toAnyBlobUrl(item, token) {
     if (!item) return "";
     const c = item?.content ?? item?.blob ?? item?.src ?? item?.url ?? item?.path ?? item ?? null;
-  
+
     //Blob or File
     if (c instanceof Blob || c instanceof File) {
-      const buf = await c.arrayBuffer();
-      return URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
+        const buf = await c.arrayBuffer();
+        return URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
     }
-  
+
     //ArrayBuffer
     if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
-      const buf = c instanceof ArrayBuffer ? c : c.buffer;
-      return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+        const buf = c instanceof ArrayBuffer ? c : c.buffer;
+        return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
     }
-  
+
     //String cases
     if (typeof c === "string") {
-      const s = c.trim();
-      if (!s) return "";
-  
-      // Base64 data URL
-      if (s.startsWith("data:")) {
-        const base64 = s.split(",")[1] || "";
-        const mime = mimeFromDataUrl(s);
-        try {
-          const bin = atob(base64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          return URL.createObjectURL(new Blob([bytes], { type: mime }));
-        } catch {
-          return "";
+        const s = c.trim();
+        if (!s) return "";
+
+        // Base64 data URL
+        if (s.startsWith("data:")) {
+            const base64 = s.split(",")[1] || "";
+            const mime = mimeFromDataUrl(s);
+            try {
+                const bin = atob(base64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return URL.createObjectURL(new Blob([bytes], { type: mime }));
+            } catch {
+                return "";
+            }
         }
-      }
-  
-      // Inline PDF text
-      if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
-        return toPdfBlobUrl({ content: s }, token);
-      }
-  
-      //MinIO disk path (main fix)
-      if (s.startsWith("disk/")) {
-        try {
-          const api = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
-          const res = await fetch(
-            `${api}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(s)}`,
-            { headers: buildAuthHeaders(token) }
-          );
-          if (!res.ok) throw new Error(`Fetch failed ${res.status}`);
-  
-          const arrayBuffer = await res.arrayBuffer();
-          const blob = new Blob([arrayBuffer], { type: "application/octet-stream" });
-          const url = URL.createObjectURL(blob);
-          return url;
-        } catch (err) {
-          console.error("MinIO fetch failed:", err);
-          return "";
+
+        // Inline PDF text
+        if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
+            return toPdfBlobUrl({ content: s }, token);
         }
-      }
-  
-      //HTTP / HTTPS URLs
-      if (/^https?:\/\//i.test(s)) {
-        try {
-          const res = await fetch(s, { headers: buildAuthHeaders(token) });
-          const blob = await res.blob();
-          return URL.createObjectURL(blob);
-        } catch {
-          return "";
+
+        //MinIO disk path (main fix)
+        if (s.startsWith("disk/")) {
+            try {
+                const api = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+                const res = await fetch(
+                    `${api}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(s)}`,
+                    { headers: buildAuthHeaders(token) }
+                );
+                if (!res.ok) throw new Error(`Fetch failed ${res.status}`);
+
+                const arrayBuffer = await res.arrayBuffer();
+                const blob = new Blob([arrayBuffer], { type: "application/octet-stream" });
+                const url = URL.createObjectURL(blob);
+                return url;
+            } catch (err) {
+                console.error("MinIO fetch failed:", err);
+                return "";
+            }
         }
-      }
-  
-      // Unknown string type
-      return "";
+
+        //HTTP / HTTPS URLs
+        if (/^https?:\/\//i.test(s)) {
+            try {
+                const res = await fetch(s, { headers: buildAuthHeaders(token) });
+                const blob = await res.blob();
+                return URL.createObjectURL(blob);
+            } catch {
+                return "";
+            }
+        }
+
+        // Unknown string type
+        return "";
     }
-  
+
     return "";
-  }
-  
-  //CHANGED CODE END BY RAJ
+}
+
+//CHANGED CODE END BY RAJ
 
 
 const looksLikePdf = (f = {}) => {
@@ -265,6 +268,17 @@ const AssignmentSubmissionDetail = () => {
     const [autoFiles, setAutoFiles] = useState([]);
 
     const [refreshKey, setRefreshKey] = useState(0);
+
+    //Added by RAJ TO SUPPORT LATEX
+    const mathJaxConfig = {
+        loader: { load: ["input/tex", "output/svg"] },
+        tex: {
+            inlineMath: [["$", "$"], ["\\(", "\\)"]],
+            displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+        },
+    };
+    //END OF LATEX SUPPORTING CODE
+
 
     function mapToFileItems(blocks = []) {
         return (blocks || [])
@@ -437,6 +451,9 @@ const AssignmentSubmissionDetail = () => {
 
     const [gradePublished, setGradePublished] = useState(false);
     const [myGrade, setMyGrade] = useState(null);
+
+    const [finalRec, setFinalRec] = useState(null);
+
     const [maxGrade, setMaxGrade] = useState(null);
     const [isGraded, setIsGraded] = useState(false);
 
@@ -579,6 +596,7 @@ const AssignmentSubmissionDetail = () => {
                     user.accessToken,
                     groupFlag
                 );
+                setFinalRec(finalRec);
                 if (finalRec && !cancelled) {
                     setIsGraded(finalRec.status === "graded");
                     setMyGrade(typeof finalRec.grade === "number" ? finalRec.grade : null);
@@ -786,62 +804,86 @@ const AssignmentSubmissionDetail = () => {
 
                 </div>
 
-                <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
-                    <div className="flex items-start justify-between mb-2">
-                        <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
-                        {(() => {
-                            const showAsGraded = gradePublished && isGraded;
-                            return (
-                                <span
-                                    className={`text-[11px] px-2 py-0.5 rounded-full ${showAsGraded ? "bg-green-200 text-green-800" : "bg-gray-200 text-gray-700"
-                                        }`}
-                                >
-                                    {showAsGraded ? "Graded" : "Ungraded"}
+                <div className="flex flex-col gap-6">
+                    <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
+                        <div className="flex items-start justify-between mb-2">
+                            <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
+                            {(() => {
+                                const showAsGraded = gradePublished && isGraded;
+                                return (
+                                    <span
+                                        className={`text-[11px] px-2 py-0.5 rounded-full ${showAsGraded ? "bg-green-200 text-green-800" : "bg-gray-200 text-gray-700"
+                                            }`}
+                                    >
+                                        {showAsGraded ? "Graded" : "Ungraded"}
+                                    </span>
+                                );
+                            })()}
+
+                        </div>
+
+                        <div className="text-sm text-gray-700 space-y-4 mt-4">
+                            <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>                            <div>
+                                <div className="font-medium">Student</div>
+                                <div>{user?.name || "Student"}</div>
+                            </div>
+
+                                {isGroup && (
+                                    <div>
+                                        <div className="font-medium">Group Name</div>
+                                        <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div>
+                                <div className="font-medium">Total Points</div>
+                                <div>
+                                    {gradePublished
+                                        ? (isGraded && myGrade != null
+                                            ? `${fmtScore(myGrade)} / ${fmtScore(maxGrade)} pts`
+                                            : `- / ${fmtScore(maxGrade)} pts`)
+                                        : "-"}
+                                </div>
+                                <div>
+                                    <div className="font-medium">Submit time</div>
+                                    <div>{lastSubmitAt ? formatShortDateTime(lastSubmitAt) : "-"}</div>
+                                </div>
+
+                                {lastLateInfo.late && (
+                                    <div>
+                                        <div className="font-medium">Late Submit time</div>
+                                        <div>{formatLateDuration(lastLateInfo.lateTime)}</div>
+                                    </div>
+                                )}
+
+                            </div>
+
+                        </div>
+                    </aside>
+                    {/* CHANGES MADE BY RAJ TO ADD FEEDBACK SECTION  START*/}
+                    <div className="flex flex-col">
+                        <div className="relative">
+                            <div className="flex items-center gap-2 mt-2">
+                                <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                    Feedback
                                 </span>
-                            );
-                        })()}
-
+                                <div className="flex-1 border-b border-gray-200"></div>
+                            </div>
+                            <div
+                                className="w-full min-h-[120px] text-sm bg-white border border-gray-300 rounded-xl p-4 shadow whitespace-pre-wrap text-gray-700"
+                            >
+                                <MathJaxContext version={3} config={mathJaxConfig}>
+                                    <MathJax dynamic>
+                                        {finalRec?.comment || "No feedback provided yet."}
+                                    </MathJax>
+                                </MathJaxContext>
+                            </div>
+                        </div>
                     </div>
 
-                    <div className="text-sm text-gray-700 space-y-4 mt-4">
-                        <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>                            <div>
-                            <div className="font-medium">Student</div>
-                            <div>{user?.name || "Student"}</div>
-                        </div>
-
-                            {isGroup && (
-                                <div>
-                                    <div className="font-medium">Group Name</div>
-                                    <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
-                                </div>
-                            )}
-                        </div>
-
-                        <div>
-                            <div className="font-medium">Total Points</div>
-                            <div>
-                                {gradePublished
-                                    ? (isGraded && myGrade != null
-                                        ? `${fmtScore(myGrade)} / ${fmtScore(maxGrade)} pts`
-                                        : `- / ${fmtScore(maxGrade)} pts`)
-                                    : "-"}
-                            </div>
-                            <div>
-                                <div className="font-medium">Submit time</div>
-                                <div>{lastSubmitAt ? formatShortDateTime(lastSubmitAt) : "-"}</div>
-                            </div>
-
-                            {lastLateInfo.late && (
-                                <div>
-                                    <div className="font-medium">Late Submit time</div>
-                                    <div>{formatLateDuration(lastLateInfo.lateTime)}</div>
-                                </div>
-                            )}
-
-                        </div>
-
-                    </div>
-                </aside>
+                    {/* CHANGES MADE BY RAJ TO ADD FEEDBACK SECTION  END*/}
+                </div>
             </div>
 
             {

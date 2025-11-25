@@ -184,7 +184,7 @@ const normalizeItems = (items = []) =>
       //THIS IS JUST TILL WE HAVE THE API PORT FIXED IT SHOULD BE SAME FOR ALL API 8080, THEN REMOVE FILE_API
 
       const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // Uses 8080
-      const FILE_API = "https://api.xlearnedu.com:8084/api";   // uses 8084
+      const FILE_API = "https://dev.xlearnedu.com:8084/api";   // uses 8084
   
       const headers = {
         token,
