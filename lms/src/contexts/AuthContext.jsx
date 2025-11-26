@@ -19,13 +19,19 @@ export const AuthProvider = ({ children }) => {
     // Get previous user to check if it's the same account
     const previousUser = localStorage.getItem('user');
     const previousEmail = previousUser ? JSON.parse(previousUser).email : null;
+    const previousUserId = previousUser ? JSON.parse(previousUser).id : null;
     const newEmail = userData.email;
-    
-    // If it's a different user, clear Rocket.Chat credentials
+    const newUserId = userData.id;
+
+    // If it's a different user, clear Rocket.Chat credentials and avatar cache
     if (previousEmail && previousEmail !== newEmail) {
       console.log(`🔄 Account switch detected: ${previousEmail} → ${newEmail}. Clearing Rocket.Chat credentials.`);
-      
-      
+
+      // Clear previous user's avatar cache
+      if (previousUserId) {
+        sessionStorage.removeItem(`avatar_${previousUserId}`);
+      }
+
       // 🆕 清除 RocketChat Cookies
       clearRocketChatCookies();
     }
@@ -49,8 +55,14 @@ export const AuthProvider = ({ children }) => {
   
   const logout = () => {
     // Properly logout from Rocket.Chat and clear all credentials
-    
-    
+
+    // Clear avatar cache for current user before clearing user data
+    const currentUser = localStorage.getItem('user');
+    if (currentUser) {
+      const userData = JSON.parse(currentUser);
+      sessionStorage.removeItem(`avatar_${userData.id}`);
+    }
+
     // 通知 RocketChat iframe 退出
     const rocketChatIframe = document.querySelector('iframe[title="RocketChat"]');
     if (rocketChatIframe) {
@@ -60,7 +72,7 @@ export const AuthProvider = ({ children }) => {
         method: 'logout'
       }, 'https://dev.chat.xlearnedu.com');
     }
-    
+
     // Clear all localStorage data on intentional logout
     localStorage.clear();
     setUser(null);

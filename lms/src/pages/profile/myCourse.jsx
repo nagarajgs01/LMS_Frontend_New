@@ -13,6 +13,7 @@ const MyCourse = () => {
         //timeLeft: "3 hours",
         units: "8",
         skills: "95",
+        weeks:"1",
         id: 1
     }
     const [courseList, setCourseList] = useState([]);
@@ -24,6 +25,7 @@ const MyCourse = () => {
         const fetchData = async () => {
             try {
                 const response = await axios.get(`${VITE_COURSE_API_DOMAIN_NAME}/course/selectByUserId/${user.id}`, {
+                   
                     headers: {
                         'token': user.accessToken
                     }
@@ -34,12 +36,10 @@ const MyCourse = () => {
                     const transformedCourses = response.data.data.map(course => ({
                         id: course.id,
                         title: `[${course.courseCode}] ${course.title}`,
-                        //title: course.name,
-                        progress: courseTemplate.progress,
-                        timeLeft: courseTemplate.timeLeft,
-                        units: courseTemplate.courseUnitCount,
+                        weeks: course.courseUnitCount?.toString() || '0',
                         skills: courseTemplate.skills,
                     }));
+
                     setCourseList(transformedCourses);
             }
             } catch (error) {

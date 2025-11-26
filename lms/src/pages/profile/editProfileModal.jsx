@@ -2,29 +2,36 @@ import React, { useState, useEffect } from "react";
 import styles from "./styles.module.scss";
 import axios from "axios";
 import { useAuth } from "../../contexts/AuthContext";
-import getCroppedImg from '../../utils/cropImage';
 
-const EditProfileModal = ({ isOpen, onClose }) => {
+const EditProfileModal = ({ isOpen, onClose, onSaveSuccess }) => {
   const { user } = useAuth();
   const [profileData, setProfileData] = useState(null);
-  const [showCrop, setShowCrop] = useState(false);
-  const [imageSrc, setImageSrc] = useState(null);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
-  const [crop, setCrop] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [croppedImage, setCroppedImage] = useState(null);
   
 
+  
   useEffect(() => {
     console.log("Modal open:", isOpen, "User:", user);
     const fetchProfile = async () => {
       if (isOpen && user?.id) {
         console.log("Fetching profile for userId:", user.id);
         try {
+          //const res = await axios.get(
+          //  `${import.meta.env.VITE_PROFILE_API_DOMAIN_NAME}/profile/user/${user.id}`,
+          //  {
+          //    headers: { 'token': user.accessToken },
+          //    params: { self_user_id: user.id }
+          //  }
+          //);
           const res = await axios.get(
-            `${import.meta.env.VITE_API_DOMAIN_NAME}/profile/user/${user.id}`
+            `https://dev.xlearnedu.com:8083/api/profile/user/${user.id}`,
+            {
+              headers: { 'token': user.accessToken },
+              params: { self_user_id: user.id }
+            }
           );
-          setProfileData(res.data);
+          if (res.data && res.data.data) {
+            setProfileData(res.data.data);
+          }
         } catch (err) {
           console.error("Profile fetch error:", err);
           setProfileData(null);
@@ -40,70 +47,172 @@ const EditProfileModal = ({ isOpen, onClose }) => {
     setProfileData(prev => ({ ...prev, [field]: value }));
   };
 
-  const onSelectFile = (e) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const reader = new FileReader();
-      reader.addEventListener('load', () => {
-        setImageSrc(reader.result);
-        setShowCrop(true);
-      });
-      reader.readAsDataURL(e.target.files[0]);
-    }
-  };
+  // ===== OLD CODE (Legacy) =====
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+  //   const userId = user?.id;
+  //   if (!userId || !profileData) {
+  //     alert("User ID not found");
+  //     return;
+  //   }
+  //   const formData = new FormData();
+  //   formData.append("userId", userId);
+  //   formData.append(
+  //     "profile",
+  //     JSON.stringify({
+  //       userId,
+  //       id: profileData.id || userId,
+  //       level: profileData.level,
+  //       schoolName: profileData.schoolName ?? "",
+  //       orderN: profileData.orderN,
+  //     })
+  //   );
+  //   if (croppedImage) {
+  //     formData.append("avatar", croppedImage, "avatar.jpg");
+  //   } else {
+  //     formData.append("avatar", null);
+  //   }
+  //   try {
+  //     const res = await axios.post(
+  //       `${import.meta.env.VITE_API_DOMAIN_NAME}/profile/update`,
+  //       formData,
+  //       { headers: { "Content-Type": "multipart/form-data" } }
+  //     );
+  //
+  //     onClose();
+  //   } catch (err) {
+  //     alert("Error updating profile");
+  //     console.error("Profile update error:", err);
+  //   }
+  // };
 
-  const onCropComplete = (croppedArea, croppedAreaPixels) => {
-    setCroppedAreaPixels(croppedAreaPixels);
-  };
+  // // ===== NEW CODE =====
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+  //   const userId = user?.id;
+  //   if (!userId || !profileData) {
+  //     alert("User ID not found");
+  //     return;
+  //   }
 
-  const showCroppedImage = async () => {
-    try {
-      const croppedImg = await getCroppedImg(imageSrc, croppedAreaPixels);
-      setCroppedImage(croppedImg);
-      setShowCrop(false);
-    } catch (e) {
-      console.error(e);
-    }
-  };
+  //   const formData = new FormData();
+  //   formData.append("userId", userId);
+  //   formData.append(
+  //     "profile",
+  //     JSON.stringify({
+  //       userId,
+  //       id: profileData.id || userId,
+  //       preferredName: profileData.preferredName ?? "",
+  //       dateOfBirth: profileData.dateOfBirth ?? "",
+  //     })
+  //   );
+  //   formData.append("avatar", null);
+
+  //   try {
+  //     const res = await axios.post(
+  //       `${import.meta.env.VITE_PROFILE_API_DOMAIN_NAME}/profile/update`,
+  //       formData,
+  //       {
+  //         headers: {
+  //           "Content-Type": "multipart/form-data",
+  //           'token': user.accessToken
+  //         },
+  //         params: { key: userId }
+  //       }
+  //     );
+
+  //     alert("Profile updated successfully!");
+  //     onClose();
+  //   } catch (err) {
+  //     alert("Error updating profile");
+  //     console.error("Profile update error:", err);
+  //   }
+  // };
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const userId = user?.id;
+
+    console.log("=== SUBMIT DEBUG START ===");
+    console.log("userId:", userId);
+    console.log("profileData:", profileData);
+    console.log("Current avatar path:", profileData?.avatar);
+
     if (!userId || !profileData) {
       alert("User ID not found");
       return;
     }
+
     const formData = new FormData();
     formData.append("userId", userId);
-    formData.append(
-      "profile",
-      JSON.stringify({
-        userId,
-        id: profileData.id || userId,
-        level: profileData.level,
-        schoolName: profileData.schoolName ?? "",
-        orderN: profileData.orderN,
-      })
-    );
-    if (croppedImage) {
-      formData.append("avatar", croppedImage, "avatar.jpg");
-    } else {
-      formData.append("avatar", null);
-    }
+
+    // Include ALL profile fields (required by API)
+    const profilePayload = {
+      userId,
+      preferredName: profileData.preferredName ?? "",
+      pronouns: profileData.pronouns ?? "",
+      introduction: profileData.introduction ?? "",
+      avatar: profileData.avatar || "null", // Preserve existing avatar path or "null" if none
+      schoolName: profileData.schoolName ?? "",
+      graduationYear: profileData.graduationYear ?? "",
+      major: profileData.major ?? "",
+      interest: profileData.interest ?? "",
+      profile: profileData.profile ?? "",
+      // dateOfBirth: profileData.dateOfBirth ?? "",
+    };
+
+    console.log("Profile payload being sent:", profilePayload);
+    console.log("Avatar value in payload:", profilePayload.avatar);
+    formData.append("profile", JSON.stringify(profilePayload));
+    // Don't append empty avatar - backend will use avatar path from JSON
+
+
+    //const updateUrl = `${import.meta.env.VITE_PROFILE_API_DOMAIN_NAME}/profile/update`;
+    const updateUrl = `https://dev.xlearnedu.com:8083/api/profile/update`;
+    console.log("Update URL:", updateUrl);
+    console.log("Params:", { user_id: userId });
+    console.log("Token:", user.accessToken);
+
     try {
+      console.log("Sending POST request...");
       const res = await axios.post(
-        `${import.meta.env.VITE_API_DOMAIN_NAME}/profile/update`,
+        updateUrl,
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } }
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+            'token': user.accessToken
+          },
+          params: { user_id: userId }
+        }
       );
-      
+
+      console.log("Update response:", res);
+      console.log("Update response data:", res.data);
+      alert("Profile updated successfully!");
+
+      // Notify parent to re-fetch profile data
+      if (onSaveSuccess) {
+        onSaveSuccess();
+      }
+
       onClose();
     } catch (err) {
-      alert("Error updating profile");
+      console.error("=== ERROR DEBUG ===");
       console.error("Profile update error:", err);
+      console.error("Error response:", err.response);
+      console.error("Error response data:", err.response?.data);
+      console.error("Error response status:", err.response?.status);
+      console.error("Error response headers:", err.response?.headers);
+      alert("Error updating profile - check console for details");
     }
+    console.log("=== SUBMIT DEBUG END ===");
   };
 
   if (!isOpen) return null;
+
+
 
   return (
     <div className={styles.modalOverlay}>
@@ -111,10 +220,21 @@ const EditProfileModal = ({ isOpen, onClose }) => {
         <button className={styles.closeBtn} onClick={onClose}>&times;</button>
         <h2 className="text-2xl font-semibold mb-6">Profile</h2>
         <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
-          <label className="text-[12px] font-lite">Nick Name</label>
-          <input className="border rounded-xl text-[12px] ont-lite px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={user?.name || user?.fullName || ""} readOnly />
+          <label className="text-[12px] font-lite">Preferred Name</label>
+          <input
+            className="border rounded-xl text-[12px] ont-lite px-3 py-2 h-[40px] border-[#E2E8F0]"
+            type="text"
+            value={profileData?.preferredName || ""}
+            onChange={(e) => handleChange('preferredName', e.target.value)}
+          />
           <label className="text-[12px]">Date of Birth</label>
-          <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="email" value={user?.email || ""} readOnly />
+          <input
+            className="border rounded-xl text-[12px] px-3 py-2 h-[40px] border-[#E2E8F0]"
+            type="text"
+            placeholder="MM/DD/YY"
+            // value={profileData?.dateOfBirth || ""}
+            // onChange={(e) => handleChange('dateOfBirth', e.target.value)}
+          />
           {/* <div className="border-t-2 border-dashed border-gray-300 w-full my-5" />
           <label className="text-[12px]">Role</label>
           <input  className="border rounded-xl text-[12px]  px-3 py-2 h-[40px] border-[#E2E8F0]" type="text" value={user?.role || "Student"} readOnly />
