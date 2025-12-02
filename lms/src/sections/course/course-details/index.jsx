@@ -63,7 +63,6 @@ const CourseDetailsPage = () => {
     const [selectedQuiz, setSelectedQuiz] = useState(null);
     const [isQuizModalOpen, setIsQuizModalOpen] = useState(false);
     const [quizItems, setQuizItems] = useState([]);
-    const QUIZ_API_DOMAIN = 'https://dev.xlearnedu.com:8084/api';//modify later
 
     useEffect(() => {
         if (courseDetails.length > 0) {

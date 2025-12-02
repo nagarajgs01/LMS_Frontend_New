@@ -2,6 +2,7 @@ import axios from "axios";
 import { deduplicateRequest } from "../../../../utils/requestDeduplication";
 
 const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
+const VITE_QUIZ_API_DOMAIN = import.meta.env.VITE_QUIZ_API_DOMAIN_NAME;
 export const ASSIGNMENT_TYPES = [
   "Homework",
   "Lab Manual",
@@ -46,8 +47,8 @@ const formatToDateTimeString = (input) => {
 
   export const getAssignmentInfo = async (courseId, token) => {
     try {
-      const response = await axios.get(`https://dev.xlearnedu.com:8084/api/assignment/selectByCourseId/${courseId}`, {
-        //const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
+      //const response = await axios.get(`https://dev.xlearnedu.com:8084/api/assignment/selectByCourseId/${courseId}`, {
+        const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
             headers: {
                 'token': token,
                 'X-Timezone': getBrowserTimeZone(),
@@ -88,8 +89,8 @@ export const getAssignmentContents = async (assignmentId, token) => {
   export const getAssignmentListByCourseId = async (courseId, token) => {
     return deduplicateRequest(`assignment-list-${courseId}`, async () => {
         try {
-          const response = await axios.get(`https://dev.xlearnedu.com:8084/api/assignment/selectByCourseId/${courseId}`, {
-        //const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
+          //const response = await axios.get(`https://dev.xlearnedu.com:8084/api/assignment/selectByCourseId/${courseId}`, {
+        const response = await axios.get(`${VITE_ASSIGNMENT_API_DOMAIN}/assignment/selectByCourseId/${courseId}`, {
                 headers: {
                     'token': token,
                     'X-Timezone': getBrowserTimeZone(),
@@ -265,105 +266,128 @@ export const handleAssignmentContentUpload = async (courseId, assignmentId, cont
 };
 
 export const handleAssignmentsDelete = async (initialCourseDetails, token) => {
-  const deletePromises = initialCourseDetails
-    .flatMap(detail => detail.assignments ?? [])
-    .map(async (assignment) => {
-        if (assignment.status && assignment.status === "E") {
-          // delete contents under this assignment
-          const contents = assignment.contents ?? [];
-          for (const content of contents) {
-            if (!content.id) continue;
+  // 防御：没有数据就直接返回空数组，避免 undefined.flatMap 报错
+  const list = Array.isArray(initialCourseDetails) ? initialCourseDetails : [];
+  const items = list.flatMap((detail) => detail.assignments ?? []);
 
-            // delete course content
-            const contentRes = await axios.delete(
-              `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${content.id}`,
-              {
-                headers: { token },
-              }
-            );
+  const deletePromises = items.map(async (item) => {
+    const isQuiz =
+      item.isQuiz === true ||
+      item.quizId != null ||
+      item.type === "Quiz" ||
+      item.type === "quiz" ||
+      item.criteria === "Quiz";
 
-            if (contentRes.data.code !== "200") {
-              console.error(`❌ Failed to delete content with id ${content.id}`);
-            }
+    // ---- 不删情况：status 不是 "D" 一律跳过 ----
+    if (!item?.status || item.status === "E") {
+      // E = editing / 原始状态；其它未标记的也不删
+      return { id: item.id, success: true, skipped: true };
+    }
+    if (item.status !== "D") {
+      return { id: item.id, success: true, skipped: true };
+    }
 
-            // delete file if exists
-            if (content.fileId) {
-              const fileRes = await axios.delete(
-                `${VITE_ASSIGNMENT_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
-                {
-                  headers: { token },
-                }
-              );
-              
-            if (fileRes.data.code !== "200") {
-              console.error(`❌ Failed to delete file with id ${content.fileId}`);
-            }
+    try {
+      // ================= ① Quiz 删除 =================
+      if (isQuiz) {
+        const quizId = item.quizId || item.id;
+        if (!quizId) {
+          console.warn("Quiz item to delete has no id:", item);
+          return { id: item.id, success: false, isQuiz: true, error: "missing quizId" };
+        }
+
+        const quizRes = await axios.delete(
+          `${VITE_QUIZ_API_DOMAIN}/quiz/delete/${quizId}`,
+          {
+            headers: {
+              token,
+              "X-Timezone": getBrowserTimeZone(),
+            },
           }
+        );
+
+        const ok = quizRes?.data?.code === "200";
+        if (!ok) {
+          console.error(`❌ Failed to delete quiz ${quizId}:`, quizRes?.data);
         }
-        }
-        else if (assignment.status && assignment.status === "D") {
+
+        return {
+          id: quizId,
+          success: ok,
+          isQuiz: true,
+          data: quizRes?.data,
+        };
+      }
+
+      // ================= ② 普通作业删除 =================
+      const contents = item.contents ?? [];
+
+      // 先删 assignment 底下的 content item + 文件
+      for (const content of contents) {
+        if (!content?.id) continue;
+
+        // 删除 assignmentContentItem
         try {
-          // Step 1: delete contents under this assignment
-          const contents = assignment.contents ?? [];
-
-          for (const content of contents) {
-            if (!content.id) continue;
-            
-            // delete course content
-            const contentRes = await axios.delete(
-              `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${content.id}`,
-              {
-                headers: { token },
-              }
-            );
-
-            if (contentRes.data.code !== "200") {
-              console.error(`❌ Failed to delete content with id ${content.id}`);
-            }
-            // delete file if exists
-            if (content.fileId) {
-              const fileRes = await axios.delete(
-                `${VITE_ASSIGNMENT_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
-                {
-                  headers: { token },
-                }
-              );
-
-              if (fileRes.data.code !== "200") {
-                console.error(`❌ Failed to delete file with id ${content.fileId}`);
-              }
-            }
-          }
-
-          // Step 2: delete the assignment itself
-          const assignmentRes = await axios.delete(
-            `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${assignment.id}`,
-            {
-              headers: {
-                token,
-                'X-Timezone': getBrowserTimeZone(),
-              },
-            }
+          const contentRes = await axios.delete(
+            `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${content.id}`,
+            { headers: { token } }
           );
 
-          const isSuccess = assignmentRes.data.code === "200";
-          if (!isSuccess) {
-            console.error(`❌ Failed to delete assignment ${assignment.id}:`, assignmentRes.data);
-          } 
+          if (contentRes?.data?.code !== "200") {
+            console.error(`❌ Failed to delete content with id ${content.id}`, contentRes?.data);
+          }
+        } catch (e) {
+          console.error(`⚠️ Error deleting content ${content.id}:`, e);
+        }
 
-          return { id: assignment.id, success: isSuccess, data: assignmentRes.data };
-        } catch (error) {
-          console.error(`⚠️ Error deleting assignment ${assignment.id}:`, error);
-          return { id: assignment.id, success: false, error };
+        // 如果有 fileId，再删文件
+        if (content.fileId) {
+          try {
+            const fileRes = await axios.delete(
+              `${VITE_ASSIGNMENT_API_DOMAIN}/diskFiles/delete/${content.fileId}`,
+              { headers: { token } }
+            );
+
+            if (fileRes?.data?.code !== "200") {
+              console.error(`❌ Failed to delete file with id ${content.fileId}`, fileRes?.data);
+            }
+          } catch (e) {
+            console.error(`⚠️ Error deleting file ${content.fileId}:`, e);
+          }
         }
       }
 
-    });
+      // 再删 assignment 本身
+      const assignmentRes = await axios.delete(
+        `${VITE_ASSIGNMENT_API_DOMAIN}/assignment/delete/${item.id}`,
+        {
+          headers: {
+            token,
+            "X-Timezone": getBrowserTimeZone(),
+          },
+        }
+      );
+
+      const ok = assignmentRes?.data?.code === "200";
+      if (!ok) {
+        console.error(`❌ Failed to delete assignment ${item.id}:`, assignmentRes?.data);
+      }
+
+      return {
+        id: item.id,
+        success: ok,
+        isQuiz: false,
+        data: assignmentRes?.data,
+      };
+    } catch (error) {
+      console.error(`⚠️ Error deleting item ${item.id}:`, error);
+      return { id: item.id, success: false, error };
+    }
+  });
 
   const results = await Promise.all(deletePromises);
   return results;
 };
-
 // export const handleAssignmentsDelete = async (initialCourseDetails, token) => {
 //     const assignmentIds = initialCourseDetails
 //       .flatMap(detail => detail.assignments ?? [])

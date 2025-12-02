@@ -14,8 +14,8 @@ const readCurrentCourseContentId = () => {
 };
 
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
-//const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
-const API_DOMAIN = `https://dev.xlearnedu.com:8084/api`
+//const QUIZ_API_DOMAIN = "https://dev.xlearnedu.com:8084/api";
+const VITE_QUIZ_API_DOMAIN = import.meta.env.VITE_QUIZ_API_DOMAIN_NAME;
 const PRIMARY = "#566FE8";
 const LINE = "#A0AEC0";
 
@@ -150,7 +150,7 @@ const QuizInitModal = ({ isOpen, onBack, onClose, courseId, onCreated }) => {
             const user = JSON.parse(localStorage.getItem("user") || "{}");
 
             const res = await axios.post(
-                `${API_DOMAIN}/quiz/add`,
+                `${VITE_QUIZ_API_DOMAIN}/quiz/add`,
                 //`https://dev.xlearnedu.com:8084/api/quiz/add`,
                 payload,
                 {
@@ -261,7 +261,7 @@ const QuizInitModal = ({ isOpen, onBack, onClose, courseId, onCreated }) => {
                         <p className="text-sm text-gray-500">
                             I affirm my commitment to academic integrity by certifying that I have neither sought nor received any
                             unauthorized assistance, directly or indirectly, in completing this quiz, and that all submitted answers
-                            represent my own independent work
+                            represent my own independent work.
                         </p>
                     </div>
 
@@ -281,7 +281,7 @@ const QuizInitModal = ({ isOpen, onBack, onClose, courseId, onCreated }) => {
                         Cancel
                     </button>
                     <button className={modalStyles.publishButton} onClick={verify} disabled={submitting}>
-                        {submitting ? "Verifying..." : "Verify"}
+                        {submitting ? "Creating..." : "Create"}
                     </button>
                 </div>
             </div>

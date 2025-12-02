@@ -13,8 +13,7 @@ import dayjs from "dayjs";
 import axios from "axios";
 import { useAuth } from "../../../../contexts/AuthContext";
 
-const QUIZ_API_DOMAIN = "https://dev.xlearnedu.com:8084/api";
-
+const VITE_QUIZ_API_DOMAIN = import.meta.env.VITE_QUIZ_API_DOMAIN_NAME;
 const QuizTakePage = () => {
     const { courseId, quizId } = useParams();
     const [searchParams] = useSearchParams();
@@ -34,6 +33,15 @@ const QuizTakePage = () => {
 
     const questionRefs = useRef([]); // for scroll to question
 
+    const handleBack = () => {
+        if (window.history.length > 1) {
+            navigate(-1);
+        } else {
+            window.close();
+            navigate(`/course/${courseId}`);
+        }
+    };
+
     // --------- load quiz + items ----------
     useEffect(() => {
         if (!user?.accessToken || !quizId) return;
@@ -42,10 +50,10 @@ const QuizTakePage = () => {
             setLoading(true);
             try {
                 const [qRes, iRes] = await Promise.all([
-                    axios.get(`${QUIZ_API_DOMAIN}/quiz/selectById/${quizId}`, {
+                    axios.get(`${VITE_QUIZ_API_DOMAIN}/quiz/selectById/${quizId}`, {
                         headers: { token: user.accessToken },
                     }),
-                    axios.get(`${QUIZ_API_DOMAIN}/quizItem/selectByQuizId/${quizId}`, {
+                    axios.get(`${VITE_QUIZ_API_DOMAIN}/quizItem/selectByQuizId/${quizId}`, {
                         headers: { token: user.accessToken },
                     }),
                 ]);
@@ -123,7 +131,7 @@ const QuizTakePage = () => {
 
             if (attemptItemsPayload.length) {
                 await axios.post(
-                    `${QUIZ_API_DOMAIN}/attemptItem/addBatch`,
+                    `${VITE_QUIZ_API_DOMAIN}/attemptItem/addBatch`,
                     attemptItemsPayload,
                     { headers: { token: user.accessToken } }
                 );
@@ -145,7 +153,7 @@ const QuizTakePage = () => {
             };
 
             await axios.put(
-                `${QUIZ_API_DOMAIN}/quizAttempt/update`,
+                `${VITE_QUIZ_API_DOMAIN}/quizAttempt/update`,
                 payload,
                 { headers: { token: user.accessToken } }
             );
@@ -202,12 +210,8 @@ const QuizTakePage = () => {
         <div className="w-full min-h-screen bg-[#F7FAFC] flex flex-col">
             {/* top header bar */}
             <div className="w-full flex items-center justify-between px-8 py-4 border-b border-gray-200 bg-white">
-                <button
-                    className="flex items-center gap-2 px-3 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm"
-                    onClick={() => navigate(-1)}
-                >
-                    <span>←</span>
-                    <span>Back</span>
+                <button onClick={handleBack}>
+                    ← Back
                 </button>
 
                 <div className="flex items-center gap-3 text-sm text-gray-500">
@@ -250,7 +254,11 @@ const QuizTakePage = () => {
                                 const qType = q.type;
                                 const value = answers[it.id] || {};
                                 const points = it.points ?? q.points ?? 0;
-
+                                const isMulti =
+                                    qType === "MCQ_MULTI" ||
+                                    (qType === "MCQ_SINGLE" &&
+                                        Array.isArray(q.answerKey?.correct) &&
+                                        q.answerKey.correct.length > 1);
                                 return (
                                     <div
                                         key={it.id}
@@ -260,8 +268,10 @@ const QuizTakePage = () => {
                                         className="pb-6 border-b border-gray-100 last:border-b-0"
                                     >
                                         <div className="text-xs text-gray-500 mb-1">
+                                            {isMulti && <span className="text-red-500 mr-1">*</span>}
                                             Question {index + 1}
                                         </div>
+
                                         <div className="flex items-start justify-between gap-4">
                                             <div className="flex-1">
                                                 <div className="text-base font-medium text-gray-800 mb-3">
@@ -311,9 +321,7 @@ const QuizTakePage = () => {
                                                 {qType === "MCQ_MULTI" && (
                                                     <div className="space-y-2 mt-2">
                                                         {(q.choices || []).map((c) => {
-                                                            const selectedSet = new Set(
-                                                                value.selected || []
-                                                            );
+                                                            const selectedSet = new Set(value.selected || []);
                                                             const checked = selectedSet.has(c.label);
                                                             return (
                                                                 <label
@@ -325,9 +333,7 @@ const QuizTakePage = () => {
                                                                         className="accent-[rgba(86,111,232,1)]"
                                                                         checked={checked}
                                                                         onChange={(e) => {
-                                                                            const next = new Set(
-                                                                                value.selected || []
-                                                                            );
+                                                                            const next = new Set(value.selected || []);
                                                                             if (e.target.checked) {
                                                                                 next.add(c.label);
                                                                             } else {
@@ -359,6 +365,7 @@ const QuizTakePage = () => {
                                     </div>
                                 );
                             })}
+
                         </div>
                     </div>
                 </div>
@@ -376,7 +383,14 @@ const QuizTakePage = () => {
 
                         <div className="space-y-2 text-sm">
                             {parsedItems.map((it, index) => {
-                                const points = it.points ?? it.snapshot?.points ?? 0;
+                                const snap = it.snapshot || {};
+                                const points = it.points ?? snap.points ?? 0;
+                                const isMulti =
+                                    snap.type === "MCQ_MULTI" ||
+                                    (snap.type === "MCQ_SINGLE" &&
+                                        Array.isArray(snap.answerKey?.correct) &&
+                                        snap.answerKey.correct.length > 1);
+
                                 return (
                                     <button
                                         key={it.id}
@@ -393,8 +407,10 @@ const QuizTakePage = () => {
                                         className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-gray-200 text-left hover:bg-indigo-50"
                                     >
                                         <span className="text-gray-700">
+                                            {isMulti && <span className="text-red-500 mr-1">*</span>}
                                             Question {index + 1}
                                         </span>
+
                                         <span className="flex items-center gap-1 text-xs text-gray-500">
                                             <span>Points</span>
                                             <span className="text-[rgba(86,111,232,1)] font-semibold">
@@ -404,6 +420,7 @@ const QuizTakePage = () => {
                                     </button>
                                 );
                             })}
+
                         </div>
                     </div>
 

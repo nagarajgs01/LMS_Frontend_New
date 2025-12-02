@@ -8,6 +8,13 @@ import { useAuth } from "../../../../contexts/AuthContext";
 import { getAssignmentSubmission } from './assignment_submission_CRUD_utils';
 import { useNavigate } from 'react-router-dom';
 
+const isQuizItem = (a) =>
+    a?.isQuiz === true ||
+    a?.quizId != null ||
+    a?.type === 'Quiz' ||
+    a?.type === 'quiz' ||
+    a?.criteria === 'Quiz';
+
 const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseContent, courseId, onQuizClick }) => {
 
     const [assignments, setAssignments] = useState(value.length ? value : []);
@@ -84,6 +91,7 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
         onChange && onChange(next);
     };
 
+
     const openModal = () => setIsModalOpen(true);
     const openStudentModal = () => setIsModalStudentOpen(true);
     const closeModal = () => setIsModalOpen(false);
@@ -128,25 +136,22 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
 
             <div className="flex flex-col gap-2">
                 {displayedAssignments.map((a, index) => {
-                    // Get the original index for proper functionality
                     const originalIndex = assignments.findIndex(assignment => assignment.id === a.id);
+                    const quizItem = isQuizItem(a);
+
+                    // check if theres allowed attempts
+                    const attemptsAllowed = a.attemptsAllowed ?? null;
+                    const quizCompleted =
+                        quizItem &&
+                        attemptsAllowed != null &&
+                        attemptsAllowed > 0;
+
                     return (
                         <div
                             key={a.id}
                             className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
                             onClick={() => {
-                                // check if quiz
-                                const isQuizItem =
-                                    a.isQuiz === true ||
-                                    a.quizId != null ||
-                                    a.type === 'Quiz' ||
-                                    a.type === 'quiz' ||
-                                    a.criteria === 'Quiz';
-
-                                console.log('[AssignmentsList-submission] clicked:', a, 'isQuizItem:', isQuizItem);
-
-                                // quiz
-                                if (isQuizItem) {
+                                if (quizItem) {
                                     if (typeof onQuizClick === 'function') {
                                         onQuizClick(a);
                                     } else {
@@ -155,18 +160,15 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                                     return;
                                 }
 
-                                // not quiz
-                                const originalIndex = assignments.findIndex(assignment => assignment.id === a.id);
                                 setActiveIndex(originalIndex);
                                 setInitialDetails(a);
                                 openModal();
                             }}
-
                         >
                             <div className="flex items-center gap-2">
                                 <div className="flex items-center gap-2 w-[110px]">
                                     <span
-                                        className={`flex items-center  px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(
+                                        className={`flex items-center px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(
                                             a.type
                                         )}`}
                                     >
@@ -180,21 +182,40 @@ const AssignmentsList = ({ ref, value = [], onChange, isViewMode, isCourseConten
                             </div>
 
                             {user.level === 'STUDENT' && (
-                                <button
-                                    className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setActiveIndex(originalIndex);
-                                        setInitialDetails(a);
-                                        openStudentModal();
-                                    }}
-                                >
-                                    {submittedMap[a.id] ? 'Resubmit' : 'Submit'}
-                                </button>
+                                <>
+                                    {quizItem ? (
+                                        <button
+                                            className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
+                                            disabled={quizCompleted}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (quizCompleted) return;
+                                                if (typeof onQuizClick === 'function') {
+                                                    onQuizClick(a);
+                                                }
+                                            }}
+                                        >
+                                            {quizCompleted ? 'Completed' : 'Start'}
+                                        </button>
+                                    ) : (
+                                        <button
+                                            className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setActiveIndex(originalIndex);
+                                                setInitialDetails(a);
+                                                openStudentModal();
+                                            }}
+                                        >
+                                            {submittedMap[a.id] ? 'Resubmit' : 'Submit'}
+                                        </button>
+                                    )}
+                                </>
                             )}
                         </div>
                     );
                 })}
+
 
                 {/* Show More/Show Less Button */}
                 {hasMoreItems && (

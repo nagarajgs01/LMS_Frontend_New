@@ -1,16 +1,21 @@
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
+import QuizAttachmentModal from "./QuizAttachmentModal";
+
 
 const COLOR = { purple: "#566FE8", gray: "#CBD5E0", red: "#F56565", line: "#A0AEC0" };
-const TYPES = { MCQ: "Multiple Choice", FREE: "Free Response" };
 
-const TYPE_MCQ = "MCQ_SINGLE";
+const TYPES = { MCQ: "Multiple Choice", FREE: "Free Response" };
+const TYPE_MCQ_SINGLE = "MCQ_SINGLE";
+const TYPE_MCQ_MULTI = "MCQ_MULTI";
 const TYPE_FREE = "FREE_RESPONSE";
 
 
-//const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
-const API_DOMAIN = `https://dev.xlearnedu.com:8084/api`
+
+
+
+const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Los_Angeles";
 const getAuthHeaders = () => {
     const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -58,6 +63,7 @@ const TypeMenu = ({ onPick, onClose }) => {
 const PointsControl = ({ value, onChange }) => {
     const inc = () => onChange((value || 0) + 1);
     const dec = () => onChange(Math.max(0, (value || 0) - 1));
+
     return (
         <div className="flex items-center gap-2 select-none">
             <span className="text-sm text-gray-700">Points</span>
@@ -67,17 +73,43 @@ const PointsControl = ({ value, onChange }) => {
                     min={0}
                     value={value ?? 0}
                     onChange={(e) => onChange(Number(e.target.value || 0))}
-                    className="w-12 text-center outline-none"
+                    className="w-12 text-center outline-none points-input"
                     style={{ borderBottom: `2px solid ${COLOR.line}` }}
                 />
                 <div className="flex flex-col">
-                    <button type="button" onClick={inc} className="leading-none text-sm" style={{ color: COLOR.gray }}>▲</button>
-                    <button type="button" onClick={dec} className="leading-none text-sm" style={{ color: COLOR.gray }}>▼</button>
+                    <button
+                        type="button"
+                        onClick={inc}
+                        className="leading-none text-sm"
+                        style={{ color: COLOR.gray }}
+                    >
+                        ▲
+                    </button>
+                    <button
+                        type="button"
+                        onClick={dec}
+                        className="leading-none text-sm"
+                        style={{ color: COLOR.gray }}
+                    >
+                        ▼
+                    </button>
                 </div>
             </div>
+
+            <style>{`
+                .points-input::-webkit-outer-spin-button,
+                .points-input::-webkit-inner-spin-button {
+                    -webkit-appearance: none;
+                    margin: 0;
+                }
+                .points-input[type="number"] {
+                    -moz-appearance: textfield;
+                }
+            `}</style>
         </div>
     );
 };
+
 
 const QuestionTextBox = ({ value, onChange, placeholder, rightSlot }) => {
     const editorRef = React.useRef(null);
@@ -130,10 +162,12 @@ const QuestionTextBox = ({ value, onChange, placeholder, rightSlot }) => {
     );
 };
 
-const UploadButton = () => (
+const UploadButton = ({ onClick }) => (
     <button
+        type="button"
         className="flex items-center gap-2 px-3 py-1 rounded text-sm transition-colors"
         style={{ background: "transparent", color: "#4A5568" }}
+        onClick={onClick}
         onMouseEnter={(e) => (e.currentTarget.style.background = "#CBD5E0")}
         onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
     >
@@ -142,29 +176,43 @@ const UploadButton = () => (
     </button>
 );
 
-// ======= 构建题目 payload（按题型）=======
+
 function buildQuestionPayload(q) {
     const stem = (q.title || "").trim();
 
     if (q.type === TYPES.MCQ) {
         const choices = (q.options || []).map((text, i) => ({
-            label: String.fromCharCode(65 + i), // A/B/C/D...
+            label: String.fromCharCode(65 + i), // A / B / C / ...
             text: text || "",
         }));
-        const correct =
-            typeof q.correctIndex === "number" && q.correctIndex >= 0
-                ? [String.fromCharCode(65 + q.correctIndex)]
-                : [];
-        return {
-            type: TYPE_MCQ,
+
+        let indices = Array.isArray(q.correctIndices) ? q.correctIndices : [];
+        if (!indices.length && typeof q.correctIndex === "number" && q.correctIndex >= 0) {
+            indices = [q.correctIndex];
+        }
+
+        const correctLabels = indices
+            .filter((i) => i >= 0 && i < choices.length)
+            .map((i) => String.fromCharCode(65 + i));
+
+        const type =
+            correctLabels.length > 1 ? TYPE_MCQ_MULTI : TYPE_MCQ_SINGLE;
+
+        const basePayload = {
+            type,
             stem,
             choices,
-            answerKey: { correct },
             status: "draft",
         };
+
+        if (correctLabels.length) {
+            basePayload.answerKey = { correct: correctLabels };
+        }
+
+        return basePayload;
     }
 
-    // Free response：不传 answerKey，choices 设为 null
+    // Free response
     return {
         type: TYPE_FREE,
         stem,
@@ -174,22 +222,58 @@ function buildQuestionPayload(q) {
 }
 
 // ======= 题目编辑器（MCQ）=======
-const MCQEditor = ({ q, onChange, onDelete, onSaveOrUpdate }) => {
+const MCQEditor = ({ q, onChange, onDelete, onSaveOrUpdate, onUploadClick }) => {
     const update = (patch) => onChange({ ...q, ...patch });
-    const setOpt = (i, v) => { const o = [...q.options]; o[i] = v; update({ options: o }); };
-    const delOpt = (i) => {
-        const o = q.options.filter((_, idx) => idx !== i);
-        let correct = q.correctIndex;
-        if (i === correct) correct = -1;
-        if (i < correct) correct = correct - 1;
-        update({ options: o, correctIndex: correct });
+    const normalizedCorrect = Array.isArray(q.correctIndices)
+        ? q.correctIndices
+        : typeof q.correctIndex === "number" && q.correctIndex >= 0
+            ? [q.correctIndex]
+            : [];
+
+    const isCorrect = (i) => normalizedCorrect.includes(i);
+
+    const toggleCorrect = (i) => {
+        let arr = [...normalizedCorrect];
+        if (arr.includes(i)) {
+            arr = arr.filter((x) => x !== i);
+        } else {
+            arr.push(i);
+        }
+        update({
+            correctIndices: arr,
+            correctIndex: arr.length === 1 ? arr[0] : -1,
+        });
     };
-    const addOpt = () => update({ options: [...q.options, ""] });
+
+    const setOpt = (i, v) => {
+        const o = [...(q.options || [])];
+        o[i] = v;
+        update({ options: o });
+    };
+
+    const delOpt = (i) => {
+        const o = (q.options || []).filter((_, idx) => idx !== i);
+        const newCorrect = normalizedCorrect
+            .filter((idx) => idx !== i)
+            .map((idx) => (idx > i ? idx - 1 : idx));
+        update({
+            options: o,
+            correctIndices: newCorrect,
+            correctIndex: newCorrect.length === 1 ? newCorrect[0] : -1,
+        });
+    };
+
+    const addOpt = () => update({ options: [...(q.options || []), ""] });
+
+    const isMulti = normalizedCorrect.length > 1;
 
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between">
-                <div className="text-sm text-gray-700">Questions {q.index + 1}</div>
+                <div className="text-sm text-gray-700">
+                    {isMulti && <span className="text-red-500 mr-1">*</span>}
+                    Questions {q.index + 1}
+                </div>
                 <div className="flex items-center gap-4">
                     <PointsControl value={q.points} onChange={(v) => update({ points: v })} />
                     <button
@@ -200,7 +284,12 @@ const MCQEditor = ({ q, onChange, onDelete, onSaveOrUpdate }) => {
                     >
                         {q._saved ? "Update" : "Save"}
                     </button>
-                    <button type="button" onClick={onDelete} className="flex items-center gap-1" style={{ color: COLOR.red }}>
+                    <button
+                        type="button"
+                        onClick={onDelete}
+                        className="flex items-center gap-1"
+                        style={{ color: COLOR.red }}
+                    >
                         <span>Delete</span>
                         <img src="/icons/add-content/trash.png" alt="delete" className="w-4 h-4" />
                     </button>
@@ -212,13 +301,17 @@ const MCQEditor = ({ q, onChange, onDelete, onSaveOrUpdate }) => {
                 value={q.title}
                 onChange={(v) => update({ title: v })}
                 placeholder="What is today?"
-                rightSlot={<UploadButton />}
+                rightSlot={<UploadButton onClick={onUploadClick} />}
             />
 
             <div className="space-y-2">
-                {q.options.map((opt, i) => (
+                {(q.options || []).map((opt, i) => (
                     <div key={i} className="flex items-center gap-2">
-                        <input type="radio" checked={q.correctIndex === i} onChange={() => update({ correctIndex: i })} />
+                        <input
+                            type="checkbox"
+                            checked={isCorrect(i)}
+                            onChange={() => toggleCorrect(i)}
+                        />
                         <input
                             className="flex-1 px-3 py-2 rounded outline-none"
                             style={{ border: `1px solid ${COLOR.line}` }}
@@ -236,14 +329,22 @@ const MCQEditor = ({ q, onChange, onDelete, onSaveOrUpdate }) => {
                         </button>
                     </div>
                 ))}
-                <button className="text-sm" style={{ color: COLOR.purple }} onClick={addOpt}>+ Answer</button>
+                <button
+                    className="text-sm"
+                    style={{ color: COLOR.purple }}
+                    onClick={addOpt}
+                >
+                    + Answer
+                </button>
             </div>
         </div>
     );
 };
 
+
+
 // ======= 题目编辑器（Free Response）=======
-const FreeEditor = ({ q, onChange, onDelete, onSaveOrUpdate }) => {
+const FreeEditor = ({ q, onChange, onDelete, onSaveOrUpdate, onUploadClick }) => {
     const update = (patch) => onChange({ ...q, ...patch });
     return (
         <div className="space-y-4">
@@ -271,7 +372,7 @@ const FreeEditor = ({ q, onChange, onDelete, onSaveOrUpdate }) => {
                 value={q.title}
                 onChange={(v) => update({ title: v })}
                 placeholder="What is today?"
-                rightSlot={<UploadButton />}
+                rightSlot={<UploadButton onClick={onUploadClick} />}
             />
 
             <textarea
@@ -299,6 +400,9 @@ const ManualCreateQuiz = () => {
     const [activeIndex, setActiveIndex] = useState(-1);
     const [menuOpen, setMenuOpen] = useState(false);
 
+    const [isUploadOpen, setIsUploadOpen] = useState(false);
+    const [uploadIndex, setUploadIndex] = useState(null);
+
     function readQuizIdStrict() {
         const s1 = (() => {
             try { return JSON.parse(sessionStorage.getItem('quiz_prefill') || 'null')?.quizId; }
@@ -323,6 +427,114 @@ const ManualCreateQuiz = () => {
         return Number.isFinite(id) ? id : null;
     }, [location?.state?.quizId, location?.state?.prefill?.quizId]);
 
+    useEffect(() => {
+        if (!quizId) return;
+
+        const fetchQuizDetail = async () => {
+            try {
+                const quizRes = await axios.get(
+                    `${API_DOMAIN}/quiz/selectById/${quizId}`,
+                    { headers: getAuthHeaders() }
+                );
+
+                const quizData = quizRes?.data?.data;
+                if (quizData) {
+                    if (quizData.title) setTitle(quizData.title);
+                    if (typeof quizData.checkIntegrity === "boolean") {
+                        setShowInstruction(quizData.checkIntegrity);
+                    }
+                }
+
+                const itemsRes = await axios.get(
+                    `${API_DOMAIN}/quizItem/selectByQuizId/${quizId}`,
+                    { headers: getAuthHeaders() }
+                );
+
+                const rawItems = itemsRes?.data?.data || [];
+
+                const mapped = rawItems
+                    .slice()
+                    .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
+                    .map((it, idx) => {
+                        let snap = {};
+                        try {
+                            snap =
+                                typeof it.questionSnapshot === "string"
+                                    ? JSON.parse(it.questionSnapshot)
+                                    : it.questionSnapshot || {};
+                        } catch {
+                            snap = {};
+                        }
+
+                        const base = {
+                            id: Date.now() + idx,
+                            index: idx,
+                            title: snap.stem || "",
+                            points: Number(it.points ?? 10),
+                            _saved: true,
+                            questionId: it.questionId,
+                            quizItemId: it.id,
+                            attachments: [],//waiting for api
+                        };
+
+                        if (snap.type === TYPE_FREE) {
+                            // Free Response
+                            return {
+                                ...base,
+                                type: TYPES.FREE,
+                                comment: "",
+                            };
+                        }
+
+                        if (
+                            snap.type === TYPE_MCQ_SINGLE ||
+                            snap.type === TYPE_MCQ_MULTI
+                        ) {
+                            const options = (snap.choices || []).map(
+                                (c) => c.text || ""
+                            );
+                            const correctLabels =
+                                snap.answerKey?.correct || [];
+
+                            const correctIndices = (correctLabels || [])
+                                .map((lbl) =>
+                                    typeof lbl === "string"
+                                        ? lbl.charCodeAt(0) - 65
+                                        : -1
+                                )
+                                .filter(
+                                    (i) =>
+                                        i >= 0 && i < options.length
+                                );
+
+                            return {
+                                ...base,
+                                type: TYPES.MCQ,
+                                options,
+                                correctIndices,
+                                correctIndex:
+                                    correctIndices.length === 1
+                                        ? correctIndices[0]
+                                        : -1,
+                            };
+                        }
+
+                        return {
+                            ...base,
+                            type: TYPES.FREE,
+                            comment: "",
+                        };
+                    });
+
+                setQuestions(mapped);
+                setActiveIndex(mapped.length ? 0 : -1);
+            } catch (e) {
+                console.error("load quiz detail failed:", e);
+            }
+        };
+
+        fetchQuizDetail();
+    }, [quizId]);
 
 
     useEffect(() => {
@@ -342,7 +554,7 @@ const ManualCreateQuiz = () => {
 
     const addByType = (type) => {
         const idx = questions.length;
-        const base = { id: Date.now(), index: idx, type, title: "", points: 0, _saved: false };
+        const base = { id: Date.now(), index: idx, type, title: "", points: 10, _saved: false };
         const nq =
             type === TYPES.MCQ
                 ? { ...base, options: ["", ""], correctIndex: -1 }
@@ -392,22 +604,39 @@ const ManualCreateQuiz = () => {
                 stateQuizId: location?.state?.quizId,
                 statePrefillQuizId: location?.state?.prefill?.quizId,
                 strictFromSS: readQuizIdStrict(),
-                rawPrefill: sessionStorage.getItem('quiz_prefill'),
-                rawCurrent: sessionStorage.getItem('current_quiz_id'),
+                rawPrefill: sessionStorage.getItem("quiz_prefill"),
+                rawCurrent: sessionStorage.getItem("current_quiz_id"),
             });
             window.alert("Missing quiz id. Please create the quiz first.");
             return;
         }
+
         const q = questions[activeIndex];
-        const payload = buildQuestionPayload(q);
+        const basePayload = buildQuestionPayload(q);  // { type, stem, choices, answerKey?, status }
+
+        const headers = getAuthHeaders();
+        const nowIso = new Date().toISOString();
 
         try {
             if (!q._saved) {
-                // 1) 新建题目
-                const resQ = await axios.post(`${API_DOMAIN}/question/add`, payload, { headers: getAuthHeaders() });
-                const newQuestionId = resQ?.data?.id || resQ?.data?.data?.questionId || resQ?.data?.data?.id || null;
+                // 1) /question/add
+                const resQ = await axios.post(`${API_DOMAIN}/question/add`, basePayload, {
+                    headers,
+                });
+                const newQuestionId =
+                    resQ?.data?.id ||
+                    resQ?.data?.data?.questionId ||
+                    resQ?.data?.data?.id ||
+                    null;
 
                 if (!newQuestionId) throw new Error("No questionId returned");
+
+                const snapshot = JSON.stringify({
+                    id: newQuestionId,
+                    ...basePayload,
+                });
+
+                // 2) /quizItem/addQuestion
                 const resItem = await axios.post(
                     `${API_DOMAIN}/quizItem/addQuestion`,
                     {
@@ -415,18 +644,71 @@ const ManualCreateQuiz = () => {
                         questionId: Number(newQuestionId),
                         points: Number(q.points || 0),
                         orderIndex: Number(q.index),
+                        questionSnapshot: snapshot,
                     },
-                    { headers: getAuthHeaders() }
+                    { headers }
                 );
-                const newQuizItemId = resItem?.data?.id || resItem?.data?.data?.id || null;
-                updateActive({ ...q, _saved: true, questionId: newQuestionId, quizItemId: newQuizItemId });
+
+                const newQuizItemId =
+                    resItem?.data?.id || resItem?.data?.data?.id || null;
+
+                updateActive({
+                    ...q,
+                    _saved: true,
+                    questionId: newQuestionId,
+                    quizItemId: newQuizItemId,
+                });
+                window.alert("Question saved.");
+                return;
             }
 
+            if (!q.questionId || !q.quizItemId) {
+                console.warn("Saved question missing ids:", q);
+                window.alert("Cannot update this question: missing id.");
+                return;
+            }
+
+            await axios.put(
+                `${API_DOMAIN}/question/update`,
+                {
+                    id: q.questionId,
+                    ...basePayload,
+                    updatedAt: nowIso,
+                },
+                { headers }
+            );
+
+            const snapshot = JSON.stringify({
+                id: q.questionId,
+                ...basePayload,
+            });
+
+            await axios.put(
+                `${API_DOMAIN}/quizItem/update`,
+                {
+                    id: q.quizItemId,
+                    quizId: Number(quizId),
+                    questionId: q.questionId,
+                    points: Number(q.points || 0),
+                    orderIndex: Number(q.index),
+                    questionSnapshot: snapshot,
+                    updatedAt: nowIso,
+                },
+                { headers }
+            );
+
+            updateActive({
+                ...q,
+                _saved: true,
+            });
+
+            window.alert("Question updated.");
         } catch (e) {
             console.error("Save/Update failed:", e);
             window.alert("Save/Update question failed. Please try again.");
         }
     };
+
 
     // 发布 quiz
     const publishQuiz = async () => {
@@ -493,6 +775,10 @@ const ManualCreateQuiz = () => {
                                     onChange={updateActive}
                                     onDelete={removeActive}
                                     onSaveOrUpdate={saveOrUpdateActive}
+                                    onUploadClick={() => {
+                                        setUploadIndex(activeIndex);
+                                        setIsUploadOpen(true);
+                                    }}
                                 />
                             ) : (
                                 <FreeEditor
@@ -500,8 +786,13 @@ const ManualCreateQuiz = () => {
                                     onChange={updateActive}
                                     onDelete={removeActive}
                                     onSaveOrUpdate={saveOrUpdateActive}
+                                    onUploadClick={() => {
+                                        setUploadIndex(activeIndex);
+                                        setIsUploadOpen(true);
+                                    }}
                                 />
                             )}
+
                             <div className="flex justify-center mt-6">
                                 <div className="relative flex flex-col items-center">
                                     <PlusButton open={menuOpen} setOpen={setMenuOpen} />
@@ -549,26 +840,42 @@ const ManualCreateQuiz = () => {
                         {questions.length === 0 && (
                             <div className="text-sm text-gray-400">No questions yet</div>
                         )}
-                        {questions.map((q, i) => (
-                            <div
-                                key={q.id}
-                                className="flex items-center justify-between rounded px-3 py-2 text-sm cursor-pointer hover:bg-gray-50"
-                                style={{
-                                    border: `1px solid ${COLOR.line}`,
-                                    background: q._saved ? "#FFFFFF" : COLOR.red, // 未保存高亮红色
-                                    color: q._saved ? "#111827" : "white",
-                                }}
-                                onClick={() => setActiveIndex(i)}
-                            >
-                                <div>Questions {i + 1}</div>
-                                <div className="flex items-center gap-1">
-                                    <span>Points</span>
-                                    <span style={{ color: q._saved ? COLOR.purple : "white", fontWeight: 600 }}>
-                                        {q.points || 0}
-                                    </span>
+                        {questions.map((q, i) => {
+                            const multi =
+                                q.type === TYPES.MCQ &&
+                                Array.isArray(q.correctIndices) &&
+                                q.correctIndices.length > 1;
+
+                            return (
+                                <div
+                                    key={q.id}
+                                    className="flex items-center justify-between rounded px-3 py-2 text-sm cursor-pointer hover:bg-gray-50"
+                                    style={{
+                                        border: `1px solid ${COLOR.line}`,
+                                        background: q._saved ? "#FFFFFF" : COLOR.red,
+                                        color: q._saved ? "#111827" : "white",
+                                    }}
+                                    onClick={() => setActiveIndex(i)}
+                                >
+                                    <div>
+                                        {multi && <span className="text-red-500 mr-1">*</span>}
+                                        Questions {i + 1}
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                        <span>Points</span>
+                                        <span
+                                            style={{
+                                                color: q._saved ? COLOR.purple : "white",
+                                                fontWeight: 600,
+                                            }}
+                                        >
+                                            {q.points || 0}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
+
                     </div>
 
                     <div className="mt-3 pt-3 text-right" style={{ borderTop: `1px solid ${COLOR.line}` }}>
@@ -578,6 +885,23 @@ const ManualCreateQuiz = () => {
                     </div>
                 </aside>
             </div>
+            <QuizAttachmentModal
+                isOpen={isUploadOpen}
+                onClose={() => setIsUploadOpen(false)}
+                initialFiles={uploadIndex != null ? (questions[uploadIndex]?.attachments || []) : []}
+                onSave={(files) => {
+                    if (uploadIndex == null) return;
+                    setQuestions((prev) => {
+                        const next = [...prev];
+                        next[uploadIndex] = {
+                            ...next[uploadIndex],
+                            attachments: files,
+                        };
+                        return next;
+                    });
+                }}
+            />
+
         </div>
     );
 };

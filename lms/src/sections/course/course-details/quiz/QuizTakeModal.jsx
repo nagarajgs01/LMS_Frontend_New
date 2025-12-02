@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import axios from "axios";
 
-const QUIZ_API_DOMAIN = "https://dev.xlearnedu.com:8084/api";
+const VITE_QUIZ_API_DOMAIN = import.meta.env.VITE_QUIZ_API_DOMAIN_NAME;
 
 const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
     const [integrityChecked, setIntegrityChecked] = useState(false);
@@ -46,7 +46,7 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
             };
 
             const res = await axios.post(
-                `${QUIZ_API_DOMAIN}/quizAttempt/add`,
+                `${VITE_QUIZ_API_DOMAIN}/quizAttempt/add`,
                 payload,
                 {
                     headers: { token: user.accessToken },
@@ -136,7 +136,9 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
                                     Check Integrity
                                 </label>
                                 <p className="text-xs text-gray-400 max-w-xl mt-1">
-                                    I affirm my commitment to academic integrity ...
+                                    I affirm my commitment to academic integrity by certifying that I have neither sought nor received any
+                                    unauthorized assistance, directly or indirectly, in completing this quiz, and that all submitted answers
+                                    represent my own independent work.
                                 </p>
                             </div>
                         </div>
@@ -152,8 +154,8 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
 
                         <button
                             className={`px-6 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 ${!integrityChecked || loading
-                                    ? "bg-[#A0AEC0] text-white cursor-not-allowed"
-                                    : "bg-[rgba(86,111,232,1)] hover:bg-[rgba(86,111,232,0.9)] text-white"
+                                ? "bg-[#A0AEC0] text-white cursor-not-allowed"
+                                : "bg-[rgba(86,111,232,1)] hover:bg-[rgba(86,111,232,0.9)] text-white"
                                 }`}
                             disabled={!integrityChecked || loading}
                             onClick={handleStart}
