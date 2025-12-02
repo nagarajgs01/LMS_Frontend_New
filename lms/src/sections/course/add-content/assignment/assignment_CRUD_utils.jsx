@@ -24,6 +24,44 @@ const formatToDateTimeString = (input) => {
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
   };
 
+  export const normalizeAssignmentItems = (items = [], assignmentFiles = []) => {
+
+    if (!Array.isArray(items)) {
+        console.warn("⚠ normalizeAssignmentItems: items is not an array", items);
+        return [];
+    }
+
+    return items.map(item => {
+        if (item.type === "text") {
+            return {
+                id: item.id,
+                type: "text",
+                content: item.content ?? "<div><br></div>"
+            };
+        }
+        
+        if (item.type === "file") {
+            const meta = assignmentFiles.find(f => f.fileId === item.fileId);
+
+            return {
+                id: item.id,
+                type: "file",
+                fileId: item.fileId,
+                name: meta?.name || "Unknown file",
+                size: meta?.size || 0,
+                path: meta?.path || "",
+                assignmentType: meta?.assignmentType || "",
+                content: null,   // NO blob here because backend does not send it
+            };
+        }
+
+        return item;
+    });
+};
+
+
+  
+
   export const getBadgeColor = (type) => {
     switch (type.toLowerCase()) {
       case 'homework':
@@ -69,6 +107,7 @@ export const getAssignmentContents = async (assignmentId, token) => {
                     'X-Timezone': getBrowserTimeZone(),
                 }
             });
+            
             if (response.data.code !== "200") {
                 // alert("Error fetching assignment contents");
                 return;
@@ -103,7 +142,6 @@ export const getAssignmentContents = async (assignmentId, token) => {
 }
 
   export const handleAssignmentsPerWeekAdd = async (courseId, courseContentId, assignments, userId, token) => {
-      console.log("🧾 assignments", assignments);
       for (const assignment of assignments) {
         if (!assignment.status || (assignment.status !== "D" && assignment.status !== "L")) {
           if (assignment.status === "E") {
@@ -219,12 +257,10 @@ export const handleAssignmentContentUpload = async (courseId, assignmentId, cont
           );
           if (response.data.code !== "200") {
             alert("Error uploading file content");
-            console.log("🧾 block", block);
-            console.log("🧾 response", response);
             return;
           }
         } catch (error) {
-          console.error("❌ Error uploading file content:", error);
+          console.error("Error uploading file content:", error);
         }
       } else {
         // text upload
@@ -248,12 +284,10 @@ export const handleAssignmentContentUpload = async (courseId, assignmentId, cont
           );
           if (response.data.code !== "200") {
             alert("Error uploading text content");
-            console.log("🧾 block", block);
-            console.log("🧾 response", response);
             return;
           }
         } catch (error) {
-          console.error("❌ Error uploading text content:", error);
+          console.error("Error uploading text content:", error);
         }
       }
     });
@@ -278,7 +312,7 @@ export const handleAssignmentsDelete = async (initialCourseDetails, token) => {
             );
 
             if (contentRes.data.code !== "200") {
-              console.error(`❌ Failed to delete content with id ${content.id}`);
+              console.error(`Failed to delete content with id ${content.id}`);
             }
 
             // delete file if exists
@@ -291,7 +325,7 @@ export const handleAssignmentsDelete = async (initialCourseDetails, token) => {
               );
               
             if (fileRes.data.code !== "200") {
-              console.error(`❌ Failed to delete file with id ${content.fileId}`);
+              console.error(`Failed to delete file with id ${content.fileId}`);
             }
           }
         }

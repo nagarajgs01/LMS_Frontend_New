@@ -12,7 +12,6 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         initialDetails.contents.length > 0 ? initialDetails.contents : null
     );
     const [isGroup, setIsGroup] = useState(!!initialDetails?.isGroup);
-    // console.log("🧾 initialDetails", initialDetails);
 
     useEffect(() => {
         if (isOpen) {
