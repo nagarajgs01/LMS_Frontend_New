@@ -562,7 +562,7 @@ const CourseDetailsPage = () => {
                                                     //NEED TO SWAP THIS UNCOMMENTED CODE WITH THE NEXT LINE AND DELETE THE API LINK (RAJ)
 
                                                     // `${VITE_COURSE_API_DOMAIN}/assignmentContentItem/selectByAssignmentId/${asg.id}`,
-                                                    `https://dev.xlearnedu.com:8084/api/assignmentContentItem/selectByAssignmentId/${asg.id}`,
+                                                    `https://dev.xlearnedu.com:8080/api/assignmentContentItem/selectByAssignmentId/${asg.id}`,
                                                     { headers: { token: user.accessToken } }
                                                 );
 
