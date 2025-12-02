@@ -23,7 +23,7 @@ const EditProfileModal = ({ isOpen, onClose, onSaveSuccess }) => {
           //  }
           //);
           const res = await axios.get(
-            `https://dev.xlearnedu.com:8083/api/profile/user/${user.id}`,
+            `${import.meta.env.VITE_PROFILE_API_DOMAIN_NAME}/profile/user/${user.id}`,
             {
               headers: { 'token': user.accessToken },
               params: { self_user_id: user.id }
@@ -168,8 +168,7 @@ const EditProfileModal = ({ isOpen, onClose, onSaveSuccess }) => {
     // Don't append empty avatar - backend will use avatar path from JSON
 
 
-    //const updateUrl = `${import.meta.env.VITE_PROFILE_API_DOMAIN_NAME}/profile/update`;
-    const updateUrl = `https://dev.xlearnedu.com:8083/api/profile/update`;
+    const updateUrl = `${import.meta.env.VITE_PROFILE_API_DOMAIN_NAME}/profile/update`;
     console.log("Update URL:", updateUrl);
     console.log("Params:", { user_id: userId });
     console.log("Token:", user.accessToken);

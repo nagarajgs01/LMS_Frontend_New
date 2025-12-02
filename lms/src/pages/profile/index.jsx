@@ -40,7 +40,7 @@ const Profile = () => {
       setAvatarLoading(true);
       try {
         // 1️⃣ Get the file path from your profile API
-        const res = await axios.get(`https://dev.xlearnedu.com:8083/api/profile/user/${user.id}`, {
+        const res = await axios.get(`${VITE_PROFILE_API_AVATAR_DOMAIN_NAME}/profile/user/${user.id}`, {
           headers: { 'token': user.accessToken },
           params: { self_user_id: user.id }
         });
@@ -131,7 +131,7 @@ const Profile = () => {
 
       try {
         const response = await axios.get(
-          `https://dev.xlearnedu.com:8083/api/profile/user/${user.id}`,
+          `${VITE_PROFILE_API_DOMAIN}/profile/user/${user.id}`,
           {
             headers: { 'token': user.accessToken },
             params: { self_user_id: user.id }
@@ -202,10 +202,9 @@ const Profile = () => {
 
         console.log("Uploading avatar for user:", user.id);
         console.log("Profile payload:", profilePayload);
-        console.log("Upload URL: https://dev.xlearnedu.com:8083/api/profile/update");
 
         const uploadRes = await axios.post(
-          `https://dev.xlearnedu.com:8083/api/profile/update`,
+          `${VITE_PROFILE_API_DOMAIN}/profile/update`,
           formData,
           {
             headers: {
