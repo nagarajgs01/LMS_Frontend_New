@@ -214,13 +214,13 @@ const normalizeItems = (items = []) =>
         axios.get(`${API}/assignment/selectByCourseId/${courseId}`, { headers }),
   
         // NEED TO CHANGE THE FILE_API(8084) TO API(8080) WHEN THE API IS DEPLOYED IN STABLE SERVER
-        axios.get(`${FILE_API}/courseContentItem/selectCourseFilesByCourseId`, {
+        axios.get(`${API}/courseContentItem/selectCourseFilesByCourseId`, {
           params: { courseId },
           headers: { token },
         }),
   
         // NEED TO CHANGE THE FILE_API(8084) TO API(8080) WHEN THE API IS DEPLOYED IN STABLE SERVER
-        axios.get(`${FILE_API}/assignmentContentItem/selectAssignmentFilesByCourseId`, {
+        axios.get(`${API}/assignmentContentItem/selectAssignmentFilesByCourseId`, {
           params: { courseId },
           headers: { token },
         }),
