@@ -765,7 +765,14 @@ const AssignmentSubmissionDetailTeacher = () => {
                     <MathJaxContext
                         version={3}
                         config={{
-                            tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]] }
+                            tex: {
+                                inlineMath: [["$", "$"], ["\\(", "\\)"]],
+                                displayMath: [["$$", "$$"], ["\\[", "\\]"]]
+                            },
+                            chtml: {
+                                displayAlign: "left",
+                                linebreaks: { automatic: true }
+                            }
                         }}
                     >
                         <div className="flex flex-col gap-3">
@@ -792,7 +799,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                                 </span>
                                 <div className="flex-1 border-b border-gray-200"></div>
                             </div>
-                            <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm whitespace-pre-wrap">
+                            <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm whitespace-pre-wrap break-words min-h-20 max-h-64 overflow-y-auto overflow-x-auto">
                                 <MathJax dynamic>{feedback}</MathJax>
                             </div>
 
