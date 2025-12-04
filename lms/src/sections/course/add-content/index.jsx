@@ -56,6 +56,11 @@ const AddContent = () => {
     //Helps to create filter and searchbar (RAJ)
     const [criteriaFilter, setCriteriaFilter] = useState("ALL");
     const [searchTerm, setSearchTerm] = useState("");
+
+    //Used to add show more/less button
+    const [showAllAssignments, setShowAllAssignments] = useState(false);
+    const INITIAL_ASSIGNMENT_COUNT = 4;
+
     //END (RAJ)
 
 
@@ -140,6 +145,14 @@ const AddContent = () => {
             return matchCriteria && matchSearch;
         });
     }, [memoizedValue, criteriaFilter, searchTerm]);
+
+    const displayedAssignments = useMemo(() => {
+        if (!filteredAssignments) return [];
+        return showAllAssignments
+            ? filteredAssignments
+            : filteredAssignments.slice(0, INITIAL_ASSIGNMENT_COUNT);
+    }, [filteredAssignments, showAllAssignments]);
+
 
     //Added by RAJ
 
@@ -1028,24 +1041,40 @@ const AddContent = () => {
                         onChange={setAssignmentGroups}
                     />
                     {/* Assignments List */}
-                    {/* Filter + Search for assignments */}
-
-                    {/* Assignments List */}
+                    {/* Filter and Search for assignments and also show more/less button */}
                     <AssignmentsList
                         ref={assignmentsListRef}
-                        value={filteredAssignments}     //using filtered list here
+                        value={displayedAssignments}     // 👈 only show some, not all
                         onChange={(updatedAssignments) => {
                             if (!isCourseContent) {
-                                const updated = [...courseDetails];
-                                updated[activeIndex] = {
-                                    ...updated[activeIndex],
-                                    assignments: updatedAssignments,
-                                };
-                                setCourseDetails(updated);
+                                setCourseDetails(prev => {
+                                    const updated = [...prev];
+                                    const week = updated[activeIndex];
 
+                                    const allAssignments = week.assignments || [];
+
+                                    // 🔁 Map: id -> updated assignment (only for visible ones)
+                                    const updatesById = new Map(
+                                        (updatedAssignments || []).map(a => [a.id, a])
+                                    );
+
+                                    // 🧩 Merge: if an assignment was updated in the visible slice, replace it
+                                    const mergedAssignments = allAssignments.map(a =>
+                                        updatesById.has(a.id) ? updatesById.get(a.id) : a
+                                    );
+
+                                    updated[activeIndex] = {
+                                        ...week,
+                                        assignments: mergedAssignments,
+                                    };
+
+                                    return updated;
+                                });
+
+                                // keep your status="E" logic using only the updated (visible) ones
                                 setInitialCourseContents(prev =>
                                     prev.map(course =>
-                                        course.id !== updated[activeIndex].id
+                                        course.id !== courseDetails[activeIndex].id
                                             ? course
                                             : {
                                                 ...course,
@@ -1060,23 +1089,12 @@ const AddContent = () => {
                                     )
                                 );
                             } else {
+                                // leave your existing summary-mode logic as-is (or adjust later if you use it)
                                 const grouped = updatedAssignments.map((assignment, idx) => ({
                                     ...unit,
                                     assignments: courseDetails.filter((a, index) => index === assignment.unit),
                                 }));
                                 setCourseDetails(grouped);
-                            }
-                        }}
-                        onDelete={(assignmentId) => {
-                            if (!isCourseContent) {
-                                const updated = [...initialCourseContents];
-                                const index = updated[activeIndex].assignments.findIndex(a => a.id === assignmentId);
-                                if (index !== -1) {
-                                    if (updated[activeIndex].assignments[index].status === 'L') {
-                                        updated[activeIndex].assignments[index].status = 'D';
-                                    }
-                                }
-                                setCourseDetails(updated);
                             }
                         }}
                         isCourseContent={isCourseContent}
@@ -1085,8 +1103,19 @@ const AddContent = () => {
                         assignmentFiles={assignmentFiles}
                     />
 
+                    {filteredAssignments.length > INITIAL_ASSIGNMENT_COUNT && (
+                        <div className="flex justify-center mt-4">
+                            <button
+                                className="px-4 py-2 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors duration-200 border border-blue-200 hover:border-blue-300"
+                                onClick={() => setShowAllAssignments(prev => !prev)}
+                            >
+                                {showAllAssignments
+                                    ? "Show Less"
+                                    : `Show More (${filteredAssignments.length - INITIAL_ASSIGNMENT_COUNT} more assignments)`}
+                            </button>
+                        </div>
+                    )}
 
-                    {/* <Assignments /> */}
                     {isCourseContent && (
                         <Schedule
                             events={scheduleEvents}
