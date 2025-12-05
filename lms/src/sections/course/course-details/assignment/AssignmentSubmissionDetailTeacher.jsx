@@ -803,11 +803,19 @@ const AssignmentSubmissionDetailTeacher = () => {
                                 <MathJax dynamic>{feedback}</MathJax>
                             </div>
 
+                            <div className="flex justify-end">
+                                <button
+                                    onClick={async () => {
+                                        await saveFeedbackIfChanged();
+                                        alert("Feedback saved.");
+                                    }}
+                                    className="px-3 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-500 text-sm w-fit self-start"
+                                >
+                                    Save Comment
+                                </button>
+                            </div>
                         </div>
                     </MathJaxContext>
-
-
-
                 </div>
 
                 {/* CHANGES MADE BY RAJ END*/}

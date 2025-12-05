@@ -862,20 +862,36 @@ const AssignmentSubmissionDetail = () => {
                         </div>
                     </aside>
                     {/* CHANGES MADE BY RAJ TO ADD FEEDBACK SECTION  START*/}
+                    
                     <div className="flex flex-col">
                         <div className="relative">
+                            {/* Header + publish status pill */}
                             <div className="flex items-center gap-2 mt-2">
                                 <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
                                     Feedback
                                 </span>
+
+                                <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${gradePublished
+                                            ? "bg-green-100 text-green-700"
+                                            : "bg-gray-100 text-gray-500"
+                                        }`}
+                                >
+                                    {gradePublished ? "Published" : "Not yet published"}
+                                </span>
+
                                 <div className="flex-1 border-b border-gray-200"></div>
                             </div>
+
+                            {/* Feedback content box with X/Y overflow & LaTeX */}
                             <div
-                                className="w-full min-h-[120px] text-sm bg-white border border-gray-300 rounded-xl p-4 shadow whitespace-pre-wrap text-gray-700"
+                                className="w-full min-h-[120px] max-h-64 text-sm bg-white border border-gray-300 rounded-xl p-4 shadow whitespace-pre-wrap break-words text-gray-700 overflow-y-auto overflow-x-auto"
                             >
                                 <MathJaxContext version={3} config={mathJaxConfig}>
                                     <MathJax dynamic>
-                                        {finalRec?.comment || "No feedback provided yet."}
+                                        {gradePublished
+                                            ? (finalRec?.comment || "No feedback provided yet.")
+                                            : "Feedback has not been published yet."}
                                     </MathJax>
                                 </MathJaxContext>
                             </div>
