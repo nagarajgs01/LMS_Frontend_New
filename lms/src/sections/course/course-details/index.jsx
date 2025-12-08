@@ -14,10 +14,6 @@ import {
     getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload,
     handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems
 } from "../add-content/course_CRUD_utils";
-import {
-    getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload,
-    handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems
-} from "../add-content/course_CRUD_utils";
 import { getAssignmentListByCourseId, getAssignmentContents } from "../add-content/assignment/assignment_CRUD_utils";
 import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "../add-content/schedule/schedule_CRUD_utils.jsx";
 import Schedule from "./schedule/schedule2";
@@ -93,17 +89,25 @@ const CourseDetailsPage = () => {
     //         setAssignmentsList(combinedAssignments);
     //     }
     // }, [courseDetails]);
+
+    const toggleDropdown = () => {
+        setIsCourseListOpen((prev) => !prev);
+    };
+    const handleSelect = async (item) => {
+        setIsCourseListOpen(false);
+        navigate(`/course/${item.courseId}`);
+    };
+
     useEffect(() => {
         const fetchCourseOptions = async () => {
             const courseOptions = await axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
-                const courseOptions = await axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
-                    headers: {
-                        'token': user.accessToken,
-                        // 'X-Timezone': getBrowserTimeZone(),
+                headers: {
+                    'token': user.accessToken,
+                    // 'X-Timezone': getBrowserTimeZone(),
 
-                    }
-                });
-                setCourseOptions(courseOptions.data.data.map(course => { return { courseName: course.name, courseId: course.id } }));
+                }
+            });
+            setCourseOptions(courseOptions.data.data.map(course => { return { courseName: course.name, courseId: course.id } }));
             setCourseOptions(courseOptions.data.data.map(course => { return { courseName: course.name, courseId: course.id } }));
         }
         fetchCourseOptions();
@@ -113,15 +117,11 @@ const CourseDetailsPage = () => {
             ? courseDetails[activeIndex]?.assignments ?? []
             : assignmentsList;
     }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
-            ?courseDetails[activeIndex]?.assignments ?? []
-            : assignmentsList;
-    }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
 
 
-const placeholderCourseName = "[Course Code] Course Name";
+    const placeholderCourseName = "[Course Code] Course Name";
 
 
-useEffect(() => {
     useEffect(() => {
         if (!courseId || !user?.id || !user?.accessToken) return;
 
@@ -289,7 +289,7 @@ useEffect(() => {
                         user.accessToken
                     );
 
-                const allAssignmentsForList: any[] = [];
+                const allAssignmentsForList = [];
 
                 weeksBase = weeksBase.map((week) => {
                     const match = assignmentsListResponse.find(
@@ -350,13 +350,13 @@ useEffect(() => {
         hydrateFromBundle();
     }, [courseId, user?.id, user?.accessToken]);
 
-    const toggleDropdown = () => {
-        setIsCourseListOpen((prev) => !prev);
-    };
-    const handleSelect = async (item) => {
-        setIsCourseListOpen(false);
-        navigate(`/course/${item.courseId}`);
-    };
+    //const toggleDropdown = () => {
+    //setIsCourseListOpen((prev) => !prev);
+    //};
+    //const handleSelect = async (item) => {
+    //setIsCourseListOpen(false);
+    //navigate(`/course/${item.courseId}`);
+    //};
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -371,461 +371,521 @@ useEffect(() => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
-}, []);
 
-let block = null;
-let content = "";
+    let block = null;
+    let content = "";
 
-if (!isCourseContent) {
-    const week = courseDetails[activeIndex];
+    if (!isCourseContent) {
+        const week = courseDetails[activeIndex];
 
-    if (week && week.contents?.length > 0) {
-        // pick FIRST text block
-        const textBlock = week.contents.find(c => c.type !== "file");
+        if (week && week.contents?.length > 0) {
+            // pick FIRST text block
+            const textBlock = week.contents.find(c => c.type !== "file");
+            block = textBlock || null;
+            content = textBlock?.content || "";
+        }
+    } else {
+        // COURSE SUMMARY
+        const textBlock = (courseInfo.contents ?? []).find(c => c.type !== "file");
         block = textBlock || null;
         content = textBlock?.content || "";
     }
-} else {
-    // COURSE SUMMARY
-    const textBlock = (courseInfo.contents ?? []).find(c => c.type !== "file");
-    block = textBlock || null;
-    content = textBlock?.content || "";
-}
 
 
-if (!block) {
-    block = null;
-    content = "";
-}
-
-
-const getEachUnitContent = (detail) => {
-    let content = "";
-    if (detail.contents.length > 0 && detail.contents[0].content !== "<div><br></div>") {
-        content = detail.contents[0].content;
+    if (!block) {
+        block = null;
+        content = "";
     }
-    return content;
-}
-const isPlaceholderVisible = (content) => {
-    return content === "" || content === "<div><br></div>";
-};
-
-const courseNameRef = useRef(null); // for course name
-const courseUnitsRef = useRef(null); // for course untis
-const courseContentRef = useRef(null); // for course content (right column)
-const courseContentModealRef = useRef(null); // for course content modal
-const assignmentsListRef = useRef(null); // for assignments list
 
 
-const handleClickCourseTitle = () => {
-    setActiveIndex(null);
-    setIsCourseContent(true);
-}
-
-useEffect(() => {
-    if (courseNameRef.current) {
-        courseNameRef.current.style.height = 'auto'; // Reset height
-        courseNameRef.current.style.height = `${courseNameRef.current.scrollHeight}px`; // Set to scrollHeight
-    }
-}, [courseInfo.name]);
-
-const renderBlock = (block) => {
-    if (block) {
-        if (block.type === "image") {
-            return `<img class="max-w-full w-auto h-auto max-h-[10rem]" style="max-width: 100%; height: auto;" src="${block.src}" alt="${block.alt || ''}" />`;
+    const getEachUnitContent = (detail) => {
+        let content = "";
+        if (detail.contents.length > 0 && detail.contents[0].content !== "<div><br></div>") {
+            content = detail.contents[0].content;
         }
-        return block.content;
+        return content;
     }
-    return "";
-}
+    const isPlaceholderVisible = (content) => {
+        return content === "" || content === "<div><br></div>";
+    };
 
-const renderUnitContent = (content) => {
-    if (content) {
-        if (content.type === "image") {
-            return `<img class="max-w-full w-auto h-auto max-h-[10rem]" style="max-width: 100%; height: auto;" src="${content.src}" alt="${content.alt || ''}" />`;
+    const courseNameRef = useRef(null); // for course name
+    const courseUnitsRef = useRef(null); // for course untis
+    const courseContentRef = useRef(null); // for course content (right column)
+    const courseContentModealRef = useRef(null); // for course content modal
+    const assignmentsListRef = useRef(null); // for assignments list
+
+
+    const handleClickCourseTitle = () => {
+        setActiveIndex(null);
+        setIsCourseContent(true);
+    }
+
+    useEffect(() => {
+        if (courseNameRef.current) {
+            courseNameRef.current.style.height = 'auto'; // Reset height
+            courseNameRef.current.style.height = `${courseNameRef.current.scrollHeight}px`; // Set to scrollHeight
         }
-        return content.content;
+    }, [courseInfo.name]);
+
+    const renderBlock = (block) => {
+        if (block) {
+            if (block.type === "image") {
+                return `<img class="max-w-full w-auto h-auto max-h-[10rem]" style="max-width: 100%; height: auto;" src="${block.src}" alt="${block.alt || ''}" />`;
+            }
+            return block.content;
+        }
+        return "";
     }
-    return `<div class="w-full h-full resize-none border-none bg-transparent focus:outline-none text-gray-400 placeholder-gray-400"></div>`;
-}
 
-const updateCourseDetail = (index, field, value) => {
-    const newDetails = [...courseDetails];
-    newDetails[index][field] = value;
-    setCourseDetails(newDetails);
-};
-const updateCourseInfo = (field, value) => {
-    const newInfo = { ...courseInfo };
-    newInfo[field] = value;
-    setCourseInfo(newInfo);
-};
+    const renderUnitContent = (content) => {
+        if (content) {
+            if (content.type === "image") {
+                return `<img class="max-w-full w-auto h-auto max-h-[10rem]" style="max-width: 100%; height: auto;" src="${content.src}" alt="${content.alt || ''}" />`;
+            }
+            return content.content;
+        }
+        return `<div class="w-full h-full resize-none border-none bg-transparent focus:outline-none text-gray-400 placeholder-gray-400"></div>`;
+    }
 
-
-const handleSaveModal = (updatedDetails) => {
-    if (!isCourseContent) {
+    const updateCourseDetail = (index, field, value) => {
         const newDetails = [...courseDetails];
-        newDetails[activeIndex] = updatedDetails;
+        newDetails[index][field] = value;
         setCourseDetails(newDetails);
-    } else {
-        setCourseInfo(updatedDetails);
-    }
-};
-return (
-
-    <div className="w-full">
-        {/* Header */}
-        <div className="w-full flex items-center justify-between px-6 py-3 mb-2">
-            {/* Back Button */}
-            <button className="cursor-pointer hover:opacity-70 transition-opacity duration-300" onClick={() => navigate(`/course`)}>
-                <img src="/icons/course/arrow-left-v2.png" alt="arrow-left" />
-            </button>
-            {/* Title */}
-            <div className="relative flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]" ref={dropdownRef}>
-                <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
-                <img className="ml-2 cursor-pointer" src="/icons/course/arrow-down-v2.png" alt="arrow-down" onClick={toggleDropdown} />
-                {isCourseListOpen && (
-                    <div className="absolute top-full mt-2 w-60 rounded-md shadow-lg bg-white ring-1 ring-black/5 z-10">
-                        {courseOptions.map((item, index) => (
-                            <div
-                                key={index}
-                                onClick={() => handleSelect(item)}
-                                className="cursor-pointer px-4 py-2 hover:bg-gray-100 text-primary-color"
-                            >
-                                {item.courseName}
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
+    };
+    const updateCourseInfo = (field, value) => {
+        const newInfo = { ...courseInfo };
+        newInfo[field] = value;
+        setCourseInfo(newInfo);
+    };
 
 
-            {/* Publish Button */}
-            <div className="flex items-center gap-3">
+    const handleSaveModal = (updatedDetails) => {
+        if (!isCourseContent) {
+            const newDetails = [...courseDetails];
+            newDetails[activeIndex] = updatedDetails;
+            setCourseDetails(newDetails);
+        } else {
+            setCourseInfo(updatedDetails);
+        }
+    };
 
-                <button
-                    className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
-                    onClick={() => navigate(`/roster/${courseId}`)}
-                >
-                    <span className="font-[550] text-white">Manage group</span>
+    const handleQuizClick = (quiz) => {
+        if (user.level !== "STUDENT") {
+            navigate(`/course/${courseId}/create-quiz`, {
+                state: {
+                    quizId: quiz.id,
+                    fromCourseDetail: true,
+                },
+            });
+            return;
+        }
+
+        setSelectedQuiz(quiz);
+        setIsQuizModalOpen(true);
+    };
+
+
+    const weekFiles = !isCourseContent
+        ? (courseDetails[activeIndex]?.contents || [])
+            .filter(c => c.type === "file")
+            .map(c => {
+                const meta = courseFiles.find(f => f.fileId === c.fileId);
+                return {
+                    fileId: c.fileId,
+                    id: c.fileId,
+                    name: meta?.name || "Untitled",
+                    path: meta?.path || "",
+                    type: meta?.type || "file",
+                    category: meta?.category || "File"
+                };
+            })
+        : courseFiles;
+
+
+    const weekAssignmentIds = !isCourseContent
+        ? (courseDetails[activeIndex]?.assignments ?? []).map(a => a.id)
+        : assignmentsList.map(a => a.id);
+
+    const visibleAssignments = useMemo(() => {
+        return !isCourseContent
+            ? courseDetails[activeIndex]?.assignments ?? []
+            : assignmentsList;
+    }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
+
+
+
+    const currentWeekAssignmentIds = new Set(
+        (!isCourseContent && activeIndex !== null)
+            ? (courseDetails[activeIndex]?.assignments ?? []).map(a => a.id)
+            : assignmentsList.map(a => a.id) // course summary → all assignments
+    );
+
+
+    const filteredAssignmentFiles = useMemo(() => {
+        if (isCourseContent || activeIndex === null) {
+            return assignmentFiles;   // summary → all files
+        }
+
+        const weekId = courseDetails[activeIndex]?.id;
+        if (!weekId) return [];
+
+        return assignmentFiles.filter(f => f.courseContentId === weekId);
+    }, [assignmentFiles, isCourseContent, activeIndex, courseDetails]);
+    return (
+
+        <div className="w-full">
+            {/* Header */}
+            <div className="w-full flex items-center justify-between px-6 py-3 mb-2">
+                {/* Back Button */}
+                <button className="cursor-pointer hover:opacity-70 transition-opacity duration-300" onClick={() => navigate(`/course`)}>
+                    <img src="/icons/course/arrow-left-v2.png" alt="arrow-left" />
                 </button>
-                {user.level !== "STUDENT" && (
+                {/* Title */}
+                <div className="relative flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]" ref={dropdownRef}>
+                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
+                    <img className="ml-2 cursor-pointer" src="/icons/course/arrow-down-v2.png" alt="arrow-down" onClick={toggleDropdown} />
+                    {isCourseListOpen && (
+                        <div className="absolute top-full mt-2 w-60 rounded-md shadow-lg bg-white ring-1 ring-black/5 z-10">
+                            {courseOptions.map((item, index) => (
+                                <div
+                                    key={index}
+                                    onClick={() => handleSelect(item)}
+                                    className="cursor-pointer px-4 py-2 hover:bg-gray-100 text-primary-color"
+                                >
+                                    {item.courseName}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+
+                {/* Publish Button */}
+                <div className="flex items-center gap-3">
+
                     <button
-                        // disabled={true}
                         className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
-                        onClick={() => navigate(`/course/add-content/${courseId}`)}
+                        onClick={() => navigate(`/roster/${courseId}`)}
                     >
-                        <span className="font-[550] text-white">Edit course</span>
+                        <span className="font-[550] text-white">Manage group</span>
                     </button>
-                )}
-                {/* <button
+                    {user.level !== "STUDENT" && (
+                        <button
+                            // disabled={true}
+                            className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
+                            onClick={() => navigate(`/course/add-content/${courseId}`)}
+                        >
+                            <span className="font-[550] text-white">Edit course</span>
+                        </button>
+                    )}
+                    {/* <button
                         disabled={true}
                         className="disabled:cursor-not-allowed bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
                         onClick={() => handlePublish()}
                     >
                         <span className=" font-[550] text-white"> {"Publish"}</span>
                     </button> */}
+                </div>
             </div>
-        </div>
-        <div className={styles.horizontalDivider}></div>
-        {/* Course Units Content */}
-        <div className={styles.courseUnitsContent}>
-            {/* Course Units Category */}
-            <div className={styles.courseUnitsCategory}>
-                <div className="relative w-full max-w-full">
-                    <textarea
-                        readOnly={isViewMode}
-                        ref={courseNameRef}
-                        value={courseInfo.name}
-                        onChange={(e) => updateCourseInfo('name', e.target.value)}
-                        onClick={handleClickCourseTitle}
-                        placeholder="[CS01]Computer programming - JavaScript and the web"
-                        className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
-                        rows={1} // dynamically grow height if needed
-                    />
-                    {/* <img
+            <div className={styles.horizontalDivider}></div>
+            {/* Course Units Content */}
+            <div className={styles.courseUnitsContent}>
+                {/* Course Units Category */}
+                <div className={styles.courseUnitsCategory}>
+                    <div className="relative w-full max-w-full">
+                        <textarea
+                            readOnly={isViewMode}
+                            ref={courseNameRef}
+                            value={courseInfo.name}
+                            onChange={(e) => updateCourseInfo('name', e.target.value)}
+                            onClick={handleClickCourseTitle}
+                            placeholder="[CS01]Computer programming - JavaScript and the web"
+                            className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
+                            rows={1} // dynamically grow height if needed
+                        />
+                        {/* <img
                             src="/icons/course/edit-2.png"
                             alt="edit-icon"
                             className="absolute right-0 top-1/2 transform -translate-y-1/2 cursor-pointer"
                         /> */}
-                </div>
-                <div className={styles.unitsSkills}>
-                    <p>{courseInfo.units} {courseInfo.units === 1 ? "WEEK" : "WEEKS"}</p>
-                </div>
-                <div className={styles.horizontalDivider}></div>
-                <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
-                    {courseDetails.map((detail, index) => {
-                        // 👇 safe: works even if contents is undefined or empty
-                        const nonFileContents = (detail.contents || []).filter(c => c.type !== "file");
-                        const previewBlock = nonFileContents.length > 0 ? nonFileContents[0] : null;
+                    </div>
+                    <div className={styles.unitsSkills}>
+                        <p>{courseInfo.units} {courseInfo.units === 1 ? "WEEK" : "WEEKS"}</p>
+                    </div>
+                    <div className={styles.horizontalDivider}></div>
+                    <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
+                        {courseDetails.map((detail, index) => {
+                            // 👇 safe: works even if contents is undefined or empty
+                            const nonFileContents = (detail.contents || []).filter(c => c.type !== "file");
+                            const previewBlock = nonFileContents.length > 0 ? nonFileContents[0] : null;
 
-                        return (
-                            <div
-                                key={index}
-                                className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`}
-                                onClick={async () => {
+                            return (
+                                <div
+                                    key={index}
+                                    className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`}
+                                    onClick={async () => {
 
-                                    setIsWeekLoading(true);   // <-- START LOADING
-                                    setActiveIndex(index);
-                                    setIsCourseContent(false);
+                                        setIsWeekLoading(true);   // <-- START LOADING
+                                        setActiveIndex(index);
+                                        setIsCourseContent(false);
 
-                                    const currentWeek = courseDetails[index];
-                                    const assignments = currentWeek.assignments || [];
+                                        const currentWeek = courseDetails[index];
+                                        const assignments = currentWeek.assignments || [];
 
-                                    const allFiles = [];
+                                        const allFiles = [];
 
-                                    for (const asg of assignments) {
-                                        try {
-                                            const res = await axios.get(
+                                        for (const asg of assignments) {
+                                            try {
+                                                const res = await axios.get(
 
-                                                //NEED TO SWAP THIS UNCOMMENTED CODE WITH THE NEXT LINE AND DELETE THE API LINK (RAJ)
+                                                    //NEED TO SWAP THIS UNCOMMENTED CODE WITH THE NEXT LINE AND DELETE THE API LINK (RAJ)
 
-                                                `${VITE_COURSE_API_DOMAIN}/assignmentContentItem/selectByAssignmentId/${asg.id}`,
-                                                // `https://api.xlearnedu.com:8084/api/assignmentContentItem/selectByAssignmentId/${asg.id}`,
-                                                { headers: { token: user.accessToken } }
-                                            );
+                                                    `${VITE_COURSE_API_DOMAIN}/assignmentContentItem/selectByAssignmentId/${asg.id}`,
+                                                    // `https://api.xlearnedu.com:8084/api/assignmentContentItem/selectByAssignmentId/${asg.id}`,
+                                                    { headers: { token: user.accessToken } }
+                                                );
 
-                                            const items = res.data.data || [];
+                                                const items = res.data.data || [];
 
-                                            items
-                                                .filter(i => i.type === "file")
-                                                .forEach(i => {
-                                                    const meta = assignmentFiles.find(f => f.fileId === i.fileId);
+                                                items
+                                                    .filter(i => i.type === "file")
+                                                    .forEach(i => {
+                                                        const meta = assignmentFiles.find(f => f.fileId === i.fileId);
 
-                                                    allFiles.push({
-                                                        assignmentId: asg.id,
-                                                        fileId: i.fileId,
-                                                        courseContentId: asg.courseContentId,
-                                                        name: meta?.name || "Untitled",
-                                                        path: meta?.path || "",
-                                                        type: meta?.type || "",
-                                                        size: meta?.size || 0,
-                                                        assignmentType: meta?.assignmentType || "Assignment",
-                                                        dueTime: meta?.dueTime || null
+                                                        allFiles.push({
+                                                            assignmentId: asg.id,
+                                                            fileId: i.fileId,
+                                                            courseContentId: asg.courseContentId,
+                                                            name: meta?.name || "Untitled",
+                                                            path: meta?.path || "",
+                                                            type: meta?.type || "",
+                                                            size: meta?.size || 0,
+                                                            assignmentType: meta?.assignmentType || "Assignment",
+                                                            dueTime: meta?.dueTime || null
+                                                        });
                                                     });
-                                                });
 
-                                        } catch (err) {
-                                            console.error("Error fetching assignment files:", err);
+                                            } catch (err) {
+                                                console.error("Error fetching assignment files:", err);
+                                            }
                                         }
-                                    }
-                                    setWeekAssignmentFiles(allFiles);
+                                        setWeekAssignmentFiles(allFiles);
 
-                                    setIsWeekLoading(false); // <-- STOP LOADING
-                                }}
+                                        setIsWeekLoading(false); // <-- STOP LOADING
+                                    }}
 
-                            >
-                                <div className={styles.courseUnitsItemHeader}>
-                                    <input
-                                        readOnly={isViewMode}
-                                        type="text"
-                                        value={detail.name}
-                                        onChange={(e) => updateCourseDetail(index, 'name', e.target.value)}
-                                        className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"
-                                            }`}
-                                        placeholder="Unit"
-                                    />
-                                    <div
-                                        className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
-                                        dangerouslySetInnerHTML={{
-                                            __html: renderUnitContent(previewBlock),
-                                        }}
-                                    />
+                                >
+                                    <div className={styles.courseUnitsItemHeader}>
+                                        <input
+                                            readOnly={isViewMode}
+                                            type="text"
+                                            value={detail.name}
+                                            onChange={(e) => updateCourseDetail(index, 'name', e.target.value)}
+                                            className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"
+                                                }`}
+                                            placeholder="Unit"
+                                        />
+                                        <div
+                                            className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
+                                            dangerouslySetInnerHTML={{
+                                                __html: renderUnitContent(previewBlock),
+                                            }}
+                                        />
+                                    </div>
                                 </div>
-                            </div>
-                        );
-                    })}
+                            );
+                        })}
+                    </div>
+
                 </div>
+                {/* Right Column */}
+                <div className={styles.rightColumn}>
+                    {/* Course Content */}
+                    <div
+                        className={`${styles.courseContentCard}`}
+                        onClick={() => {
+                            if (isCourseContent) {
+                                const normalizedContents = (courseInfo.contents ?? []).map(block => {
+                                    if (block.type !== "file") return block;
 
-            </div>
-            {/* Right Column */}
-            <div className={styles.rightColumn}>
-                {/* Course Content */}
-                <div
-                    className={`${styles.courseContentCard}`}
-                    onClick={() => {
-                        if (isCourseContent) {
-                            const normalizedContents = (courseInfo.contents ?? []).map(block => {
-                                if (block.type !== "file") return block;
+                                    const meta = courseFiles.find(f => f.fileId === block.fileId);
 
-                                const meta = courseFiles.find(f => f.fileId === block.fileId);
+                                    return {
+                                        ...block,
+                                        name: meta?.name || "Untitled File",
+                                        path: meta?.path || "",
+                                        size: meta?.size || 0,
+                                    };
+                                });
 
-                                return {
-                                    ...block,
-                                    name: meta?.name || "Untitled File",
-                                    path: meta?.path || "",
-                                    size: meta?.size || 0,
-                                };
-                            });
+                                setCourseInfo(prev => ({
+                                    ...prev,
+                                    contents: normalizedContents,
+                                }));
+                            } else if (activeIndex != null) {
+                                const currentWeek = courseDetails[activeIndex];
 
-                            setCourseInfo(prev => ({
-                                ...prev,
-                                contents: normalizedContents,
-                            }));
-                        } else if (activeIndex != null) {
-                            const currentWeek = courseDetails[activeIndex];
+                                const normalizedWeekContents = (currentWeek?.contents ?? []).map(block => {
+                                    if (block.type !== "file") return block;
 
-                            const normalizedWeekContents = (currentWeek?.contents ?? []).map(block => {
-                                if (block.type !== "file") return block;
+                                    const meta = courseFiles.find(f => f.fileId === block.fileId);
 
-                                const meta = courseFiles.find(f => f.fileId === block.fileId);
+                                    return {
+                                        ...block,
+                                        name: meta?.name || "Untitled File",
+                                        path: meta?.path || "",
+                                        size: meta?.size || 0,
+                                    };
+                                });
 
-                                return {
-                                    ...block,
-                                    name: meta?.name || "Untitled File",
-                                    path: meta?.path || "",
-                                    size: meta?.size || 0,
-                                };
-                            });
-
-                            setCourseDetails(prev => {
-                                const copy = [...prev];
-                                copy[activeIndex] = {
-                                    ...copy[activeIndex],
-                                    contents: normalizedWeekContents,
-                                };
-                                return copy;
-                            });
-                        }
-
-                        setIsModalOpen(true);
-                    }}
-                    ref={courseContentRef}
-                >
-
-                    <h3 className={styles.courseContentTitle}>
-                        {!isCourseContent ? "Weekly Summary" : "Course Summary"}
-                    </h3>
-
-                    <input
-                        type="text"
-                        value={
-                            !isCourseContent
-                                ? (courseDetails[activeIndex]?.name ?? "")
-                                : (courseInfo.name ?? "")
-                        }
-                        onChange={(e) => {
-                            if (!isCourseContent) {
-                                updateCourseDetail(activeIndex, 'name', e.target.value);
-                            } else {
-                                updateCourseInfo('name', e.target.value);
+                                setCourseDetails(prev => {
+                                    const copy = [...prev];
+                                    copy[activeIndex] = {
+                                        ...copy[activeIndex],
+                                        contents: normalizedWeekContents,
+                                    };
+                                    return copy;
+                                });
                             }
+
+                            setIsModalOpen(true);
                         }}
-                        placeholder={!isCourseContent ? "Untitled Page" : placeholderCourseName}
-                        className={styles.untitledPageInput}
+                        ref={courseContentRef}
+                    >
+
+                        <h3 className={styles.courseContentTitle}>
+                            {!isCourseContent ? "Weekly Summary" : "Course Summary"}
+                        </h3>
+
+                        <input
+                            type="text"
+                            value={
+                                !isCourseContent
+                                    ? (courseDetails[activeIndex]?.name ?? "")
+                                    : (courseInfo.name ?? "")
+                            }
+                            onChange={(e) => {
+                                if (!isCourseContent) {
+                                    updateCourseDetail(activeIndex, 'name', e.target.value);
+                                } else {
+                                    updateCourseInfo('name', e.target.value);
+                                }
+                            }}
+                            placeholder={!isCourseContent ? "Untitled Page" : placeholderCourseName}
+                            className={styles.untitledPageInput}
+                        />
+
+                        <div className={styles.descriptionWrapper}>
+                            {isPlaceholderVisible(content) && (
+                                <>
+                                    <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
+                                    <div className="w-full h-full resize-none border-none bg-transparent text-gray-400">
+                                        Write, press 'space' for AI, / for commands.
+                                    </div>
+                                </>
+                            )}
+
+                            <div
+                                className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
+                                dangerouslySetInnerHTML={{
+                                    __html: renderBlock(block)
+                                }}
+                            />
+                        </div>
+                    </div>
+
+                    <CourseContentDownloads
+                        courseDetails={weekFiles}
+                        isCourseContent={isCourseContent}
                     />
 
-                    <div className={styles.descriptionWrapper}>
-                        {isPlaceholderVisible(content) && (
-                            <>
-                                <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
-                                <div className="w-full h-full resize-none border-none bg-transparent text-gray-400">
-                                    Write, press 'space' for AI, / for commands.
-                                </div>
-                            </>
-                        )}
-
-                        <div
-                            className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
-                            dangerouslySetInnerHTML={{
-                                __html: renderBlock(block)
-                            }}
-                        />
-                    </div>
-                </div>
-
-                <CourseContentDownloads
-                    courseDetails={weekFiles}
-                    isCourseContent={isCourseContent}
-                />
-
-                {/* Weighting Groups */}
-                {/* <AssignmentGroups
+                    {/* Weighting Groups */}
+                    {/* <AssignmentGroups
                         value={assignmentGroups}
                         onChange={setAssignmentGroups}
                     /> */}
-                {/* Assignments List */}
-                <AssignmentsList
-                    ref={assignmentsListRef}
-                    value={memoizedValue}
-                    onChange={(updatedAssignments) => {
-                        if (!isCourseContent) {
-                            // Update assignments inside a specific WEEK
-                            const updated = [...courseDetails];
-                            updated[activeIndex] = {
-                                ...updated[activeIndex],
-                                assignments: updatedAssignments,
-                            };
-                            setCourseDetails(updated);
-                        } else {
-                            // Course summary mode -> assignmentsList only
-                            setAssignmentsList(updatedAssignments);
-                        }
-                    }}
-                    isViewMode={isViewMode}
-                    isCourseContent={isCourseContent}
-                    courseId={courseId}
-
-                    assignmentFiles={assignmentFiles}
-                />
-
-                {isWeekLoading ? (
-                    <div className="w-full text-center py-10">
-                    </div>
-                ) : (
-                    <AssignmentDownloads
-                        assignments={visibleAssignments}
-                        assignmentFiles={
-                            isCourseContent ? assignmentFiles : weekAssignmentFiles
-                        }
+                    {/* Assignments List */}
+                    <AssignmentsList
+                        ref={assignmentsListRef}
+                        value={memoizedValue}
+                        onChange={(updatedAssignments) => {
+                            if (!isCourseContent) {
+                                // Update assignments inside a specific WEEK
+                                const updated = [...courseDetails];
+                                updated[activeIndex] = {
+                                    ...updated[activeIndex],
+                                    assignments: updatedAssignments,
+                                };
+                                setCourseDetails(updated);
+                            } else {
+                                // Course summary mode -> assignmentsList only
+                                setAssignmentsList(updatedAssignments);
+                            }
+                        }}
+                        isViewMode={isViewMode}
                         isCourseContent={isCourseContent}
+                        courseId={courseId}
+
+                        assignmentFiles={assignmentFiles}
+                        onQuizClick={handleQuizClick}
                     />
-                )}
+
+                    {isWeekLoading ? (
+                        <div className="w-full text-center py-10">
+                        </div>
+                    ) : (
+                        <AssignmentDownloads
+                            assignments={visibleAssignments}
+                            assignmentFiles={
+                                isCourseContent ? assignmentFiles : weekAssignmentFiles
+                            }
+                            isCourseContent={isCourseContent}
+                        />
+                    )}
 
 
 
-                {/* <Assignments /> */}
-                onQuizClick={handleQuizClick}
-                    />
-                <AssignmentDownloads courseDetails={isCourseContent ? courseDetails : courseDetails[activeIndex]} isCourseContent={isCourseContent} />
-                {/* <Assignments /> */}
-                {/* Schedule temporarily hidden */}
-                {/* <Schedule />  Sandeep  */}
-                {isCourseContent && (
-                    <Schedule
-                        events={scheduleEvents}
-                    />
-                )}
+
+                    {/* Schedule temporarily hidden */}
+                    {/* <Schedule />  Sandeep  */}
+                    {isCourseContent && (
+                        <Schedule
+                            events={scheduleEvents}
+                        />
+                    )}
+                </div>
             </div>
-        </div>
-        <CourseContentModal
-            isOpen={isModalOpen}
-            isViewMode={isViewMode}
-            onClose={() => setIsModalOpen(false)}
-            initialDetails={
-                !isCourseContent
-                    ? courseDetails[activeIndex]
-                    : courseInfo
-            }
-            onSave={handleSaveModal}
-            isCourseInfo={isCourseContent}
-            ref={courseContentModealRef}
-        />
-
-        {user.level === "STUDENT" && (
-            <QuizTakeModal
-                isOpen={isQuizModalOpen}
-                onClose={() => setIsQuizModalOpen(false)}
-                quiz={selectedQuiz}
-                user={user}
-                onStart={(quizAttemptId) => {
-                    if (!selectedQuiz) return;
-                    const url = `/course/${courseId}/quiz/${selectedQuiz.id}/take?attemptId=${quizAttemptId}`;
-                    window.open(url, "_blank", "noopener,noreferrer");
-                }}
+            <CourseContentModal
+                isOpen={isModalOpen}
+                isViewMode={isViewMode}
+                onClose={() => setIsModalOpen(false)}
+                initialDetails={
+                    !isCourseContent
+                        ? courseDetails[activeIndex]
+                        : courseInfo
+                }
+                onSave={handleSaveModal}
+                isCourseInfo={isCourseContent}
+                ref={courseContentModealRef}
             />
-        )}
-    </div>
-);
+
+            {user.level === "STUDENT" && (
+                <QuizTakeModal
+                    isOpen={isQuizModalOpen}
+                    onClose={() => setIsQuizModalOpen(false)}
+                    quiz={selectedQuiz}
+                    user={user}
+                    onStart={(quizAttemptId) => {
+                        if (!selectedQuiz) return;
+                        const url = `/course/${courseId}/quiz/${selectedQuiz.id}/take?attemptId=${quizAttemptId}`;
+                        window.open(url, "_blank", "noopener,noreferrer");
+                    }}
+                />
+            )}
+        </div>
+    );
 };
+
 
 export default CourseDetailsPage;
