@@ -5,9 +5,9 @@ import fetchFileById from "./../../../../utils/getFileUsingFileId.js"
 
 
 const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
-  
-  
-  
+
+
+
   // console.log("courseDetails", courseDetails);
   // const allCourseContents = useMemo(() => {
   //   return isCourseContent
@@ -28,7 +28,19 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
       content => content.type === "file" || FILE_TYPES.includes(content.type)
     );
   }, [courseDetails]);
-  
+
+  // ✅ Show More / Show Less logic
+  const [showAll, setShowAll] = React.useState(false);
+  const INITIAL_ITEMS_COUNT = 4;
+
+  const displayedFiles = useMemo(() => {
+    const reversed = [...fileCourseContents].reverse();
+    return showAll ? reversed : reversed.slice(0, INITIAL_ITEMS_COUNT);
+  }, [fileCourseContents, showAll]);
+
+  const hasMoreItems = fileCourseContents.length > INITIAL_ITEMS_COUNT;
+
+
 
   // Clear cached blobs once per page reload
   if (!window.__cacheClearedOnce) {
@@ -60,10 +72,10 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
         console.error("No token found");
         return;
       }
-  
+
       const cacheKey = `file_${fileContent.fileId}`;
       let blobUrl, fileName;
-  
+
       const cached = localStorage.getItem(cacheKey);
       if (cached) {
         const cachedData = JSON.parse(cached);
@@ -80,7 +92,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
         blobUrl = URL.createObjectURL(blob);
         localStorage.setItem(cacheKey, JSON.stringify({ blobUrl, fileName, contentType }));
       }
-  
+
       const a = document.createElement("a");
       a.href = blobUrl;
       a.download = fileName;
@@ -99,10 +111,10 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   //     return;
   //   }
   //   const ext = fileName.split('.').pop().toLowerCase();
-    
+
   //   // Create a new blob with proper MIME type based on file extension
   //   let mimeType = 'application/octet-stream'; // default
-    
+
   //   switch (ext) {
   //     case 'pdf':
   //       mimeType = 'application/pdf';
@@ -138,7 +150,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
 
   //   const blob = new Blob([fileContent], { type: mimeType });
   //   const url = URL.createObjectURL(blob);
-    
+
   //   // const blobWithType = new Blob([fileContent], { type: mimeType });
   //   // const url = URL.createObjectURL(blobWithType);
 
@@ -155,6 +167,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   // };
 
   const handleOpenInNewTab = async (fileContent) => {
+    
     try {
       const user = JSON.parse(localStorage.getItem("user"));
       const token = user?.accessToken;
@@ -162,10 +175,10 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
         console.error("No token found");
         return;
       }
-  
+
       const cacheKey = `file_${fileContent.fileId}`;
       let blobUrl, fileName, contentType;
-  
+
       const cached = localStorage.getItem(cacheKey);
       if (cached) {
         const cachedData = JSON.parse(cached);
@@ -181,7 +194,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
         const { blob, fileName: fName, contentType: cType } = fileData;
         fileName = fName;
         contentType = cType;
-  
+
         //Force proper PDF blob if type is pdf
         const ext = fileName.split(".").pop().toLowerCase();
         let finalBlob = blob;
@@ -189,11 +202,11 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
           finalBlob = new Blob([blob], { type: "application/pdf" });
           contentType = "application/pdf";
         }
-  
+
         blobUrl = URL.createObjectURL(finalBlob);
         localStorage.setItem(cacheKey, JSON.stringify({ blobUrl, fileName, contentType }));
       }
-  
+
       //Now open PDF inline, others download
       if (contentType.includes("pdf")) {
         window.open(blobUrl, "_blank", "noopener,noreferrer");
@@ -207,7 +220,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
       console.error("Error opening file:", err);
     }
   };
-  
+
 
   return (
     <div className={`${styles.card}`}>
@@ -216,10 +229,9 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
         {/* <a href="#" className="text-blue-500 text-sm">See all</a> */}
       </div>
       {/* <div className="space-y-3 max-h-[300px] overflow-y-auto"> */}
-      
+
       <div className="flex flex-col gap-2">
-        {fileCourseContents.map((courseContent, aIndex) => {
-          return (
+        {displayedFiles.map((courseContent, aIndex) => (
           <div
             key={`${aIndex}`}
             className="flex items-center justify-between px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
@@ -227,9 +239,11 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-2 w-[110px]">
                 <span
-                  className={`flex items-center px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(courseContent.badgeType)}`}
+                  className={`flex items-center px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(
+                    courseContent.category
+                  )}`}
                 >
-                  {courseContent.badgeType}
+                  {courseContent.category}
                 </span>
               </div>
               <div className="flex items-center gap-2 w-[220px]">
@@ -237,7 +251,11 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
                   className="text-sm text-gray-800 cursor-pointer"
                   onClick={() => handleOpenInNewTab(courseContent)}
                 >
-                  {courseContent.name.length > 20   ? courseContent.name.slice(0, 20) + "..."  : courseContent.name}
+                  {courseContent.name.length > 20
+                    ? courseContent.name.slice(0, 20) + "..."
+                    : courseContent.name}
+
+
                 </span>
               </div>
             </div>
@@ -249,17 +267,23 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
               Download
             </button>
           </div>
-          )
-        })}
-{/*           
-          // const fileContents = (courseContent.contents ?? []).filter(c =>
-          //   FILE_TYPES.includes(c.type)
-          // );
+        ))}
 
+        {/* ✅ Show More / Less Button */}
+        {hasMoreItems && (
+          <div className="flex justify-center mt-4">
+            <button
+              className="px-4 py-2 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors duration-200 border border-blue-200 hover:border-blue-300"
+              onClick={() => setShowAll(!showAll)}
+            >
+              {showAll
+                ? "Show Less"
+                : `Show More (${fileCourseContents.length - INITIAL_ITEMS_COUNT} more files)`}
+            </button>
+          </div>
+        )}
+      </div>
 
-          // return fileContents.map((fileContent, fIndex) => (
-          // )); */}
-    </div>
     </div>
   );
 };

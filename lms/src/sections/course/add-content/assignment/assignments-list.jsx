@@ -4,6 +4,9 @@ import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
 import { getBadgeColor } from './assignment_CRUD_utils';
 import { ASSIGNMENT_TYPES } from './assignment_CRUD_utils';
+import { getAssignmentContents, normalizeAssignmentItems } from "./assignment_CRUD_utils";
+
+
 import CreateAssignmentTypeModal from './createAssignmentTypeModal';
 import CreateQuizOptionModal from './CreateQuizOptionModal';
 import QuizInitModal from './QuizInitModal';
@@ -21,7 +24,7 @@ const AssignmentsList = ({
     value = [],
     onChange,
     onDelete,
-    isCourseContent,
+    isCourseContent, assignmentFiles,
     onQuizClick,
     isViewMode,
 }) => {
@@ -40,6 +43,8 @@ const AssignmentsList = ({
 
     const navigate = useNavigate();
     const { courseId } = useParams();
+
+
 
     useEffect(() => {
         setAssignments(value || []);
@@ -178,43 +183,68 @@ const AssignmentsList = ({
                         (item) => item.id === a.id
                     );
 
+                    const handleRowClick = async () => {
+                        console.log('clicked row:', a);
+
+                        const quiz = isQuizItem(a);
+
+                        // 1. 先处理 quiz 的逻辑
+                        if (quiz) {
+                            if (typeof onQuizClick === 'function') {
+                                onQuizClick(a);
+                            } else {
+                                const quizId = a.quizId || a.id;
+                                if (quizId) {
+                                    sessionStorage.setItem(
+                                        'current_quiz_id',
+                                        String(Number(quizId))
+                                    );
+                                    navigate(`/course/${courseId}/create-quiz`, {
+                                        state: { quizId: Number(quizId), fromAssignments: true },
+                                    });
+                                } else {
+                                    console.warn(
+                                        'Quiz row clicked but no quizId / id on item',
+                                        a
+                                    );
+                                }
+                            }
+                            return;
+                        }
+
+                        // 2. 非 quiz 的 assignment
+                        console.log('👉 Opening assignment:', a);
+
+                        setActiveIndex(originalIndex);
+
+                        try {
+                            const token = JSON.parse(localStorage.getItem('user'))?.accessToken;
+
+                            const raw = await getAssignmentContents(a.id, token);
+
+                            const formattedContents = normalizeAssignmentItems(
+                                raw,
+                                assignmentFiles
+                            );
+
+                            setInitialDetails({
+                                ...a,
+                                contents: formattedContents,
+                            });
+                        } catch (error) {
+                            console.error('Failed loading assignment contents:', error);
+                            // 可选：失败时至少把原始信息放进去
+                            setInitialDetails(a);
+                        }
+
+                        openModal();
+                    };
+
                     return (
                         <div
                             key={a.id}
                             className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
-                            onClick={() => {
-                                console.log('clicked row:', a);
-
-                                const quiz = isQuizItem(a);
-
-                                if (quiz) {
-                                    if (typeof onQuizClick === 'function') {
-                                        onQuizClick(a);
-                                    } else {
-                                        const quizId = a.quizId || a.id;
-                                        if (quizId) {
-                                            sessionStorage.setItem(
-                                                'current_quiz_id',
-                                                String(Number(quizId))
-                                            );
-                                            navigate(`/course/${courseId}/create-quiz`, {
-                                                state: { quizId: Number(quizId), fromAssignments: true },
-                                            });
-                                        } else {
-                                            console.warn(
-                                                'Quiz row clicked but no quizId / id on item',
-                                                a
-                                            );
-                                        }
-                                    }
-                                    return;
-                                }
-
-                                // not quiz
-                                setActiveIndex(originalIndex);
-                                setInitialDetails(a);
-                                openModal();
-                            }}
+                            onClick={handleRowClick}
                         >
                             <div className="flex items-center gap-2">
                                 <div className="flex items-center gap-2 w-[110px]">
@@ -235,6 +265,7 @@ const AssignmentsList = ({
                                 <button
                                     className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-red-400 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"
                                     onClick={(e) => {
+                                        e.stopPropagation(); // 防止点垃圾桶触发行点击
                                         handleDeleteAssignment(e, originalIndex);
                                     }}
                                 >
@@ -244,6 +275,7 @@ const AssignmentsList = ({
                         </div>
                     );
                 })}
+
             </div>
             <AssignmentModal
                 key={isModalOpen ? 'open' : 'closed'}
