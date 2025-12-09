@@ -14,7 +14,7 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
     const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
 
 
-    
+
     useEffect(() => {
         setAssignments(value);
     }, [value]);
@@ -40,19 +40,27 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
 
     const handleModalSave = (assignment) => {
         if (!assignment) return;
+
         if (activeIndex === null) {
             // add new assignment
-            update([...assignments, { ...assignment, id: Date.now() }]);
+            update([
+                ...assignments,
+                {
+                    ...assignment,
+                    id: assignment.id || Date.now(),
+                    status: assignment.status || "N",
+                },
+            ]);
         } else {
             // edit existing assignment
             const updatedAssignments = [...assignments];
             updatedAssignments[activeIndex] = {
                 ...updatedAssignments[activeIndex],
-                ...assignment
+                ...assignment,
             };
             update(updatedAssignments);
         }
-        // reset index after saving
+
         setActiveIndex(null);
     };
 
@@ -110,27 +118,27 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
                         className="flex items-center justify-between  px-4 py-2 rounded-md shadow-sm hover:bg-gray-50 cursor-pointer"
                         onClick={async () => {
                             console.log("👉 Opening assignment:", a);
-                        
+
                             try {
                                 const token = JSON.parse(localStorage.getItem("user"))?.accessToken;
-                        
+
                                 const raw = await getAssignmentContents(a.id, token);
-                        
+
                                 const formattedContents = normalizeAssignmentItems(raw, assignmentFiles);
-                        
+
                                 setInitialDetails({
                                     ...a,
                                     contents: formattedContents
                                 });
-                        
+
                             } catch (error) {
                                 console.error("Failed loading assignment contents:", error);
                             }
-                        
+
                             openModal();
-                        }}                        
-                        
-                        
+                        }}
+
+
                     >
                         <div className="flex items-center gap-2">
                             <div className="flex items-center gap-2 w-[110px]">

@@ -105,9 +105,15 @@ const AddContent = () => {
     }, [courseDetails]);
 
     const memoizedValue = useMemo(() => {
-        return !isCourseContent
-            ? courseDetails[activeIndex]?.assignments ?? []
-            : assignmentsList;
+        if (!isCourseContent) {
+            const week = courseDetails[activeIndex];
+            const weekAssignments = week?.assignments ?? [];
+            // 🔹 Hide deleted ones
+            return weekAssignments.filter(a => a.status !== "D");
+        }
+
+        // Course Summary view
+        return (assignmentsList ?? []).filter(a => a.status !== "D");
     }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
 
     //Added by RAJ
@@ -684,6 +690,15 @@ const AddContent = () => {
                 await handleAssignmentDelete(deletedAssignments, user.accessToken);
             }
 
+            const deletedAssignmentsInKeptWeeks = courseDetails
+                .filter(week => week.status !== "D")     // only weeks we keep
+                .flatMap(week => (week.assignments || []).filter(a => a.status === "D"));
+
+            if (deletedAssignmentsInKeptWeeks.length > 0) {
+                await handleAssignmentDelete(deletedAssignmentsInKeptWeeks, user.accessToken);
+            }
+
+
 
             await handleScheduleEventDelete(initialScheduleInfoEvents, user.accessToken);
             //CHANGED BY RAJ   
@@ -722,11 +737,15 @@ const AddContent = () => {
                         );
                     }
 
-                    // Always sync assignments for existing weeks
+                    // 🔹 Only keep non-deleted assignments when syncing
+                    const activeAssignments = (week.assignments || []).filter(
+                        a => a.status !== "D"
+                    );
+
                     handleAssignmentsPerWeekAdd(
                         courseId,
                         week.id,
-                        week.assignments ?? [],
+                        activeAssignments,
                         user.id,
                         user.accessToken
                     );
@@ -759,10 +778,14 @@ const AddContent = () => {
                             user.accessToken
                         );
 
+                        const activeAssignments = (week.assignments || []).filter(
+                            a => a.status !== "D"
+                        );
+
                         handleAssignmentsPerWeekAdd(
                             courseId,
                             courseContentId,
-                            week.assignments ?? [],
+                            activeAssignments,
                             user.id,
                             user.accessToken
                         );
@@ -772,6 +795,7 @@ const AddContent = () => {
                         alert(`An error occurred while publishing section ${i + 1}`);
                     }
                 }
+
             }
             //CHANGED BY RAJ            
             // handleAssignmentsAdd
@@ -1044,34 +1068,38 @@ const AddContent = () => {
                     {/* Filter and Search for assignments and also show more/less button */}
                     <AssignmentsList
                         ref={assignmentsListRef}
-                        value={displayedAssignments}     // 👈 only show some, not all
+                        value={displayedAssignments}     // still fine
                         onChange={(updatedAssignments) => {
                             if (!isCourseContent) {
                                 setCourseDetails(prev => {
                                     const updated = [...prev];
                                     const week = updated[activeIndex];
+                                    if (!week) return prev;
 
-                                    const allAssignments = week.assignments || [];
+                                    const existing = week.assignments || [];
 
-                                    // 🔁 Map: id -> updated assignment (only for visible ones)
+                                    // 🔹 Map id → updated object for visible assignments
                                     const updatesById = new Map(
                                         (updatedAssignments || []).map(a => [a.id, a])
                                     );
 
-                                    // 🧩 Merge: if an assignment was updated in the visible slice, replace it
-                                    const mergedAssignments = allAssignments.map(a =>
-                                        updatesById.has(a.id) ? updatesById.get(a.id) : a
+                                    // 1) update existing ones
+                                    const mergedExisting = existing.map(a =>
+                                        updatesById.has(a.id) ? { ...a, ...updatesById.get(a.id) } : a
                                     );
 
-                                    updated[activeIndex] = {
-                                        ...week,
-                                        assignments: mergedAssignments,
-                                    };
+                                    // 2) append new assignments (those not in existing)
+                                    const newOnes = (updatedAssignments || []).filter(
+                                        a => !existing.some(e => e.id === a.id)
+                                    );
 
+                                    week.assignments = [...mergedExisting, ...newOnes];
+
+                                    updated[activeIndex] = { ...week };
                                     return updated;
                                 });
 
-                                // keep your status="E" logic using only the updated (visible) ones
+                                // keep your "status = E" logic if you want, or simplify later
                                 setInitialCourseContents(prev =>
                                     prev.map(course =>
                                         course.id !== courseDetails[activeIndex].id
@@ -1089,12 +1117,36 @@ const AddContent = () => {
                                     )
                                 );
                             } else {
-                                // leave your existing summary-mode logic as-is (or adjust later if you use it)
-                                const grouped = updatedAssignments.map((assignment, idx) => ({
-                                    ...unit,
-                                    assignments: courseDetails.filter((a, index) => index === assignment.unit),
-                                }));
-                                setCourseDetails(grouped);
+                                // (You can ignore / simplify summary-mode logic for now)
+                            }
+                        }}
+                        onDelete={(assignmentId) => {
+                            if (!isCourseContent) {
+                                setCourseDetails(prev => {
+                                    const updated = [...prev];
+                                    const week = updated[activeIndex];
+                                    if (!week) return prev;
+
+                                    week.assignments = (week.assignments || []).map(a => {
+                                        if (a.id !== assignmentId) return a;
+
+                                        // 🔹 If it already exists in backend (L/E), mark as deleted
+                                        if (a.status === "L" || a.status === "E") {
+                                            return { ...a, status: "D" };
+                                        }
+
+                                        // 🔹 If it’s a new local assignment (N), mark to fully remove
+                                        return { ...a, status: "REMOVED_LOCAL" };
+                                    });
+
+                                    // Remove new unsaved ones entirely from list
+                                    week.assignments = week.assignments.filter(
+                                        a => a.status !== "REMOVED_LOCAL"
+                                    );
+
+                                    updated[activeIndex] = { ...week };
+                                    return updated;
+                                });
                             }
                         }}
                         isCourseContent={isCourseContent}

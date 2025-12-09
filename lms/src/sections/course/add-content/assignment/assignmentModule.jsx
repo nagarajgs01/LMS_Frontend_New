@@ -62,7 +62,26 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
 
         setTitleError("");
         setDueTimeError("");
-        const blocks = blockEditorRef.current.getBlocks();
+
+        // 🔹 Get blocks from BlockEditor
+        const rawBlocks = (blockEditorRef.current?.getBlocks?.() || []);
+
+        // 🔹 Ensure file blocks carry a proper name
+        const blocks = rawBlocks.map((block) => {
+            if (block.type !== "file") return block;
+
+            const inferredName =
+                block.name ||                    // already set?
+                block.originalName ||            // alternative key, if any
+                block.fileName ||                // alternative key, if any
+                (block.content && block.content.name); // File object name
+
+            return {
+                ...block,
+                name: inferredName || "Untitled File", // final fallback
+            };
+        });
+
         setSavedBlocks(blocks);
 
         const updatedDetails = {
@@ -70,8 +89,9 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
             type: selectedType,
             contents: blocks,
             isGroup,
-            status: details.status === "L" ? "E" : details.status
+            status: details.status === "L" ? "E" : details.status || "N",
         };
+
         onSave(updatedDetails);
         onClose();
     };
