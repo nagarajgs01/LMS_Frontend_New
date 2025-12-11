@@ -64,7 +64,6 @@ const AddContent = () => {
     //END (RAJ)
 
 
-    // const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
         teacherId: user.id,
@@ -78,7 +77,7 @@ const AddContent = () => {
         title: "",
         contents: []
     })
-    // course details info (weeks)
+
     const [courseDetails, setCourseDetails] = useState([
         {
             name: "WEEK 1",
@@ -97,7 +96,7 @@ const AddContent = () => {
             const combinedAssignments = courseDetails.flatMap((unit, index) =>
                 (unit.assignments || []).map((assignment) => ({
                     ...assignment,
-                    unitIndex: index,        // index
+                    unitIndex: index,  
                 }))
             );
             setAssignmentsList(combinedAssignments);
@@ -108,11 +107,8 @@ const AddContent = () => {
         if (!isCourseContent) {
             const week = courseDetails[activeIndex];
             const weekAssignments = week?.assignments ?? [];
-            // 🔹 Hide deleted ones
             return weekAssignments.filter(a => a.status !== "D");
         }
-
-        // Course Summary view
         return (assignmentsList ?? []).filter(a => a.status !== "D");
     }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
 

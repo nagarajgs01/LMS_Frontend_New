@@ -52,7 +52,6 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
                 },
             ]);
         } else {
-            // edit existing assignment
             const updatedAssignments = [...assignments];
             updatedAssignments[activeIndex] = {
                 ...updatedAssignments[activeIndex],

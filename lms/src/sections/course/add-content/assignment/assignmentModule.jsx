@@ -26,7 +26,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         "Project",
         "Others"
     ];
-    const [selectedType, setSelectedType] = useState(details.type); // or initialize with 'assignment'
+    const [selectedType, setSelectedType] = useState(details.type);
 
     const [fields, setFields] = useState({
         title: '',
@@ -63,22 +63,19 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         setTitleError("");
         setDueTimeError("");
 
-        // 🔹 Get blocks from BlockEditor
         const rawBlocks = (blockEditorRef.current?.getBlocks?.() || []);
 
-        // 🔹 Ensure file blocks carry a proper name
         const blocks = rawBlocks.map((block) => {
             if (block.type !== "file") return block;
 
             const inferredName =
-                block.name ||                    // already set?
-                block.originalName ||            // alternative key, if any
-                block.fileName ||                // alternative key, if any
-                (block.content && block.content.name); // File object name
-
+                block.name ||                    
+                block.originalName ||            
+                block.fileName ||                
+                (block.content && block.content.name); 
             return {
                 ...block,
-                name: inferredName || "Untitled File", // final fallback
+                name: inferredName || "Untitled File", 
             };
         });
 
@@ -122,7 +119,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                         value={details ? details.title : ""}
                         onChange={(e) => {
                             handleChange('title', e.target.value);
-                            if (titleError) setTitleError(""); // clear error while typing
+                            if (titleError) setTitleError("");
                             if (dueTimeError) setDueTimeError("");
                         }}
                         placeholder="Enter an assignment name"
