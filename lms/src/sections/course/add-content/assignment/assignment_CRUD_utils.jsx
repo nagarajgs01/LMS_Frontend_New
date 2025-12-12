@@ -51,7 +51,7 @@ const formatToDateTimeString = (input) => {
                 size: meta?.size || 0,
                 path: meta?.path || "",
                 assignmentType: meta?.assignmentType || "",
-                content: null,   // NO blob here because backend does not send it
+                content: null,   
             };
         }
 
@@ -88,7 +88,6 @@ const formatToDateTimeString = (input) => {
             }
         });
         if (response.data.code !== "200") {
-            // alert("Error fetching assignment info");
             return;
         }
         const responseData = response.data.data;

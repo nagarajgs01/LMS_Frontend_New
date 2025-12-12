@@ -8,9 +8,22 @@ import CourseContentModal from "./course-contentModal";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useParams } from 'react-router-dom';
 import {
-    getCourseInfo, getCourseContentInfo, handleCourseAdd, handleCourseContentUpload, handleCourseContentDelete, handleCourseInfoContentDelete,
-    handleInstructorAdd, handleContentAdd, handleCourseDetailsContentUpload, handleCourseEdit, getCourseDetails, normalizeCourseContentItems, handleAssignmentDelete
+    getCourseInfo,
+    getCourseContentInfo,
+    handleCourseAdd,
+    handleCourseContentUpload,
+    handleCourseContentDelete,
+    handleCourseInfoContentDelete,
+    handleInstructorAdd,
+    handleContentAdd,
+    handleCourseDetailsContentUpload,
+    handleCourseEdit,
+    getCourseDetails,
+    normalizeCourseContentItems,
+    handleAssignmentDelete,
+    handleCourseContentUpdate,
 } from "./course_CRUD_utils";
+
 import { getAssignmentListByCourseId, getAssignmentContents, handleAssignmentsDelete, handleAssignmentsPerWeekAdd } from "./assignment/assignment_CRUD_utils";
 import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "./schedule/schedule_CRUD_utils.jsx";
 /*import Assignments from "./assignments";*/
@@ -35,13 +48,22 @@ const AddContent = () => {
     const [initialScheduleInfoEvents, setInitialScheduleInfoEvents] = useState([]);
 
     const [scheduleEvents, setScheduleEvents] = useState([]);
-    
+
 
     const [courseFiles, setCourseFiles] = useState([]);
     const [assignmentFiles, setAssignmentFiles] = useState([]);
 
+    //Helps to create filter and searchbar (RAJ)
+    const [criteriaFilter, setCriteriaFilter] = useState("ALL");
+    const [searchTerm, setSearchTerm] = useState("");
 
-    // const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+    //Used to add show more/less button
+    const [showAllAssignments, setShowAllAssignments] = useState(false);
+    const INITIAL_ASSIGNMENT_COUNT = 4;
+
+    //END (RAJ)
+
+
     const [courseInfo, setCourseInfo] = useState({
         courseCode: "ctest01",
         teacherId: user.id,
@@ -55,7 +77,7 @@ const AddContent = () => {
         title: "",
         contents: []
     })
-    // course details info (weeks)
+
     const [courseDetails, setCourseDetails] = useState([
         {
             name: "WEEK 1",
@@ -67,14 +89,14 @@ const AddContent = () => {
         }
     ])
     const [assignmentsList, setAssignmentsList] = useState([]);
-    
+
 
     useEffect(() => {
         if (courseDetails.length > 0) {
             const combinedAssignments = courseDetails.flatMap((unit, index) =>
                 (unit.assignments || []).map((assignment) => ({
                     ...assignment,
-                    unitIndex: index,        // index
+                    unitIndex: index,  
                 }))
             );
             setAssignmentsList(combinedAssignments);
@@ -82,10 +104,59 @@ const AddContent = () => {
     }, [courseDetails]);
 
     const memoizedValue = useMemo(() => {
-        return !isCourseContent
-            ? courseDetails[activeIndex]?.assignments ?? []
-            : assignmentsList;
+        if (!isCourseContent) {
+            const week = courseDetails[activeIndex];
+            const weekAssignments = week?.assignments ?? [];
+            return weekAssignments.filter(a => a.status !== "D");
+        }
+        return (assignmentsList ?? []).filter(a => a.status !== "D");
     }, [isCourseContent, courseDetails, activeIndex, assignmentsList]);
+
+    //Added by RAJ
+    const criteriaOptions = useMemo(() => {
+        const list = memoizedValue || [];
+        const set = new Set();
+
+        list.forEach((a) => {
+            if (!a) return;
+            if (a.criteria) set.add(a.criteria);
+            else if (a.type) set.add(a.type);
+        });
+
+        return Array.from(set);
+    }, [memoizedValue]);
+
+    const filteredAssignments = useMemo(() => {
+        const list = memoizedValue || [];
+        const search = searchTerm.trim().toLowerCase();
+
+        return list.filter((a) => {
+            if (!a) return false;
+
+            const crit = a.criteria || a.type || "";
+            const title = (a.title || "").toLowerCase();
+
+            const matchCriteria =
+                criteriaFilter === "ALL" ||
+                !criteriaFilter ||
+                crit === criteriaFilter;
+
+            const matchSearch =
+                !search || title.includes(search);
+
+            return matchCriteria && matchSearch;
+        });
+    }, [memoizedValue, criteriaFilter, searchTerm]);
+
+    const displayedAssignments = useMemo(() => {
+        if (!filteredAssignments) return [];
+        return showAllAssignments
+            ? filteredAssignments
+            : filteredAssignments.slice(0, INITIAL_ASSIGNMENT_COUNT);
+    }, [filteredAssignments, showAllAssignments]);
+
+
+    //Added by RAJ
 
     const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
     const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
@@ -155,7 +226,7 @@ const AddContent = () => {
                 // keep raw original course info blocks for delete-on-edit logic
                 setInitialCourseInfoContents(bundle.courseInfoBlocks ?? []);
 
-            
+
                 const assignments = (bundle.assignmentList ?? []).map((a) => ({
                     id: a.id,
                     title: a.title ?? "Untitled",
@@ -163,15 +234,15 @@ const AddContent = () => {
                     type: a.criteria ?? "Assignment",
                     dueTime: a.due ?? null,
                     courseContentId: a.courseContentId ?? null,
-                    contents: [],        
-                    status: "L",         
+                    contents: [],
+                    status: "L",
                 }));
 
                 setAssignmentsList(assignments);
 
-                const weeksWithAssignments = (bundle.weeks ?? []).map((w) => ({
+                const weeksWithAssignments = (bundle.weeks ?? []).map((w, index) => ({
                     id: w.id,
-                    name: w.name,
+                    name: `WEEK ${index + 1}`,   // 👈 force ascending WEEK 1,2,3...
                     title: w.title ?? "",
                     description: w.description ?? "",
                     contents: w.items ?? [],
@@ -180,9 +251,9 @@ const AddContent = () => {
                     ),
                     status: "L",
                 }));
-                
 
                 setCourseDetails(weeksWithAssignments);
+
 
                 setInitialCourseContents(
                     JSON.parse(JSON.stringify(weeksWithAssignments))
@@ -256,7 +327,7 @@ const AddContent = () => {
                             building,
                             classRoom,
                         };
-                        
+
                     })
                     .filter(Boolean);
 
@@ -615,39 +686,114 @@ const AddContent = () => {
                 await handleAssignmentDelete(deletedAssignments, user.accessToken);
             }
 
+            const deletedAssignmentsInKeptWeeks = courseDetails
+                .filter(week => week.status !== "D")     // only weeks we keep
+                .flatMap(week => (week.assignments || []).filter(a => a.status === "D"));
+
+            if (deletedAssignmentsInKeptWeeks.length > 0) {
+                await handleAssignmentDelete(deletedAssignmentsInKeptWeeks, user.accessToken);
+            }
+
+
 
             await handleScheduleEventDelete(initialScheduleInfoEvents, user.accessToken);
-
+            //CHANGED BY RAJ   
             for (let i = 0; i < courseDetails.length; i++) {
-                if (courseDetails[i].status && courseDetails[i].status !== "D") {
-                    if (courseDetails[i].status === "L") {
-                        handleAssignmentsPerWeekAdd(courseId, courseDetails[i].id, courseDetails[i].assignments ?? [], user.id, user.accessToken);
-                    } else if (courseDetails[i].status === "E") {
-                        handleCourseDetailsContentUpload(courseId, courseDetails[i].id, courseDetails[i].contents, user.id, user.accessToken);
-                    } else {
-                        const { name, title, description, contents } = courseDetails[i];
+                const week = courseDetails[i];
 
-                        try {
-                            const contentRes = await handleContentAdd(courseId, description, name, title, i, user.accessToken);
+                // skip deleted or invalid
+                if (!week?.status || week.status === "D") continue;
 
-                            if (contentRes.data.code !== "200") {
-                                alert(`Failed to add content for section ${i + 1}`);
-                                continue;
-                            }
+                // this is the “metadata” for the week row in courseContent table
+                const metaPayload = {
+                    name: week.name,
+                    title: week.title,
+                    description: week.description,
+                    orderIndex: i,   // keep order consistent with frontend
+                };
 
-                            const courseContentId = contentRes.data.data.courseContentId;
+                if (week.status === "L" || week.status === "E") {
+                    // ✅ Existing week: UPDATE in backend
+                    if (week.id) {
+                        await handleCourseContentUpdate(
+                            week.id,
+                            metaPayload,
+                            user.accessToken
+                        );
+                    }
 
-                            handleCourseDetailsContentUpload(courseId, courseContentId, contents, user.id, user.accessToken);
+                    // If contents changed, upload them
+                    if (week.status === "E") {
+                        handleCourseDetailsContentUpload(
+                            courseId,
+                            week.id,
+                            week.contents,
+                            user.id,
+                            user.accessToken
+                        );
+                    }
 
-                            handleAssignmentsPerWeekAdd(courseId, courseContentId, courseDetails[i].assignments ?? [], user.id, user.accessToken);
+                    // 🔹 Only keep non-deleted assignments when syncing
+                    const activeAssignments = (week.assignments || []).filter(
+                        a => a.status !== "D"
+                    );
 
-                        } catch (err) {
-                            console.error(`Error handling section ${i + 1}:`, err);
-                            alert(`An error occurred while publishing section ${i + 1}`);
+                    handleAssignmentsPerWeekAdd(
+                        courseId,
+                        week.id,
+                        activeAssignments,
+                        user.id,
+                        user.accessToken
+                    );
+                } else if (week.status === "N") {
+                    // ✅ New week: the old behavior
+                    const { name, title, description, contents } = week;
+
+                    try {
+                        const contentRes = await handleContentAdd(
+                            courseId,
+                            description,
+                            name,
+                            title,
+                            i,
+                            user.accessToken
+                        );
+
+                        if (contentRes.data.code !== "200") {
+                            alert(`Failed to add content for section ${i + 1}`);
+                            continue;
                         }
+
+                        const courseContentId = contentRes.data.data.courseContentId;
+
+                        handleCourseDetailsContentUpload(
+                            courseId,
+                            courseContentId,
+                            contents,
+                            user.id,
+                            user.accessToken
+                        );
+
+                        const activeAssignments = (week.assignments || []).filter(
+                            a => a.status !== "D"
+                        );
+
+                        handleAssignmentsPerWeekAdd(
+                            courseId,
+                            courseContentId,
+                            activeAssignments,
+                            user.id,
+                            user.accessToken
+                        );
+
+                    } catch (err) {
+                        console.error(`Error handling section ${i + 1}:`, err);
+                        alert(`An error occurred while publishing section ${i + 1}`);
                     }
                 }
+
             }
+            //CHANGED BY RAJ            
             // handleAssignmentsAdd
             handleScheduleEventsAdd(courseId, scheduleEvents, user.id, user.accessToken);
 
@@ -682,27 +828,28 @@ const AddContent = () => {
 
     const handleDeleteUnit = (e, index) => {
         e.stopPropagation();
-        const confirm = window.confirm("Delete this week and all its contents?");
-        if (!confirm) return;
+        if (!window.confirm("Delete this week and all its contents?")) return;
 
-        // ✅ mark as deleted, do NOT remove it yet
-        setCourseDetails(prev =>
-            prev.map((w, i) =>
+        setCourseDetails(prev => {
+            // 1. Mark deleted
+            const marked = prev.map((w, i) =>
                 i === index ? { ...w, status: "D" } : w
-            )
-        );
+            );
 
-        // Update course units count
-        updateCourseInfo("units", courseDetails.length - 1);
+            // 2. Get active weeks
+            const active = marked.filter(w => w.status !== "D");
 
-        // Mirror status change in initialCourseContents (for consistency)
-        setInitialCourseContents(prev =>
-            prev.map(course =>
-                course.id === courseDetails[index].id
-                    ? { ...course, status: "D" }
-                    : course
-            )
-        );
+            // 3. Re-index remaining weeks (IMPORTANT FIX)
+            active.forEach((w, i) => {
+                w.name = `WEEK ${i + 1}`;   // rename
+                w.orderIndex = i;           // keep ordering correct
+            });
+
+            // 4. Update units count
+            updateCourseInfo("units", active.length);
+
+            return [...active, ...marked.filter(w => w.status === "D")];
+        });
     };
 
 
@@ -815,8 +962,21 @@ const AddContent = () => {
                                     )}
                                     <button className={"w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:bg-green-300 cursor-pointer transition-colors duration-200 bg-[rgba(226,232,240,1)]"}
                                         onClick={() => {
-                                            setCourseDetails([...courseDetails, { name: "WEEK " + (courseDetails.length + 1), description: "", title: "", contents: [], status: "N" }]);
-                                            updateCourseInfo("units", courseDetails.length + 1);
+                                            const visibleCount = courseDetails.filter(d => d.status !== "D").length;
+
+                                            setCourseDetails([
+                                                ...courseDetails,
+                                                {
+                                                    name: "WEEK " + (visibleCount + 1),
+                                                    description: "",
+                                                    title: "",
+                                                    contents: [],
+                                                    assignments: [],
+                                                    status: "N",
+                                                },
+                                            ]);
+
+                                            updateCourseInfo("units", visibleCount + 1);
                                         }}
                                     >
                                         <span className="text-2xl">+</span>
@@ -860,26 +1020,85 @@ const AddContent = () => {
                         </div>
                     </div>
 
+                    {/* Code below adds Filter dropdown and Search bar (RAJ) */}
+                    <div className="flex flex-col gap-3 mb-4">
+                        <div className="flex flex-wrap items-center gap-3 justify-between">
+                            {/* Criteria filter */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-sm text-gray-600">Filter by label:</span>
+                                <select
+                                    value={criteriaFilter}
+                                    onChange={(e) => setCriteriaFilter(e.target.value)}
+                                    className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
+                                >
+                                    <option value="ALL">All</option>
+                                    {criteriaOptions.map((c) => (
+                                        <option key={c} value={c}>
+                                            {c}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Search bar */}
+                            <div className="flex-1 flex justify-end">
+                                <input
+                                    type="text"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    placeholder="Search assignments by name..."
+                                    className="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Code above adds Filter dropdown and Search bar END (RAJ) */}
+
                     {/* Weighting Groups */}
                     {/* <AssignmentGroups
                         value={assignmentGroups}
                         onChange={setAssignmentGroups}
                     />
                     {/* Assignments List */}
+                    {/* Filter and Search for assignments and also show more/less button */}
                     <AssignmentsList
                         ref={assignmentsListRef}
-                        value={memoizedValue}
+                        value={displayedAssignments}     // still fine
                         onChange={(updatedAssignments) => {
                             if (!isCourseContent) {
-                                const updated = [...courseDetails];
-                                updated[activeIndex] = {
-                                    ...updated[activeIndex],
-                                    assignments: updatedAssignments,
-                                };
-                                setCourseDetails(updated);
+                                setCourseDetails(prev => {
+                                    const updated = [...prev];
+                                    const week = updated[activeIndex];
+                                    if (!week) return prev;
+
+                                    const existing = week.assignments || [];
+
+                                    // 🔹 Map id → updated object for visible assignments
+                                    const updatesById = new Map(
+                                        (updatedAssignments || []).map(a => [a.id, a])
+                                    );
+
+                                    // 1) update existing ones
+                                    const mergedExisting = existing.map(a =>
+                                        updatesById.has(a.id) ? { ...a, ...updatesById.get(a.id) } : a
+                                    );
+
+                                    // 2) append new assignments (those not in existing)
+                                    const newOnes = (updatedAssignments || []).filter(
+                                        a => !existing.some(e => e.id === a.id)
+                                    );
+
+                                    week.assignments = [...mergedExisting, ...newOnes];
+
+                                    updated[activeIndex] = { ...week };
+                                    return updated;
+                                });
+
+                                // keep your "status = E" logic if you want, or simplify later
                                 setInitialCourseContents(prev =>
                                     prev.map(course =>
-                                        course.id !== updated[activeIndex].id
+                                        course.id !== courseDetails[activeIndex].id
                                             ? course
                                             : {
                                                 ...course,
@@ -894,23 +1113,36 @@ const AddContent = () => {
                                     )
                                 );
                             } else {
-                                const grouped = updatedAssignments.map((assignment, idx) => ({
-                                    ...unit,
-                                    assignments: courseDetails.filter((a, index) => index === assignment.unit),
-                                }));
-                                setCourseDetails(grouped);
+                                // (You can ignore / simplify summary-mode logic for now)
                             }
                         }}
                         onDelete={(assignmentId) => {
                             if (!isCourseContent) {
-                                const updated = [...initialCourseContents];
-                                const index = updated[activeIndex].assignments.findIndex(a => a.id === assignmentId);
-                                if (index !== -1) {
-                                    if (updated[activeIndex].assignments[index].status === 'L') {
-                                        updated[activeIndex].assignments[index].status = 'D';
-                                    }
-                                }
-                                setCourseDetails(updated);
+                                setCourseDetails(prev => {
+                                    const updated = [...prev];
+                                    const week = updated[activeIndex];
+                                    if (!week) return prev;
+
+                                    week.assignments = (week.assignments || []).map(a => {
+                                        if (a.id !== assignmentId) return a;
+
+                                        // 🔹 If it already exists in backend (L/E), mark as deleted
+                                        if (a.status === "L" || a.status === "E") {
+                                            return { ...a, status: "D" };
+                                        }
+
+                                        // 🔹 If it’s a new local assignment (N), mark to fully remove
+                                        return { ...a, status: "REMOVED_LOCAL" };
+                                    });
+
+                                    // Remove new unsaved ones entirely from list
+                                    week.assignments = week.assignments.filter(
+                                        a => a.status !== "REMOVED_LOCAL"
+                                    );
+
+                                    updated[activeIndex] = { ...week };
+                                    return updated;
+                                });
                             }
                         }}
                         isCourseContent={isCourseContent}
@@ -919,14 +1151,26 @@ const AddContent = () => {
                         assignmentFiles={assignmentFiles}
                     />
 
-                    {/* <Assignments /> */}
+                    {filteredAssignments.length > INITIAL_ASSIGNMENT_COUNT && (
+                        <div className="flex justify-center mt-4">
+                            <button
+                                className="px-4 py-2 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-md transition-colors duration-200 border border-blue-200 hover:border-blue-300"
+                                onClick={() => setShowAllAssignments(prev => !prev)}
+                            >
+                                {showAllAssignments
+                                    ? "Show Less"
+                                    : `Show More (${filteredAssignments.length - INITIAL_ASSIGNMENT_COUNT} more assignments)`}
+                            </button>
+                        </div>
+                    )}
+
                     {isCourseContent && (
                         <Schedule
                             events={scheduleEvents}
                             onAdd={handleAddEvent}
                             onEdit={handleEditEvent}
                             onDelete={handleDeleteEvent}
-                        /> 
+                        />
                     )}
 
                 </div>
