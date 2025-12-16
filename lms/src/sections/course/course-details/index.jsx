@@ -38,6 +38,8 @@ const CourseDetailsPage = () => {
     const [isWeekLoading, setIsWeekLoading] = useState(false);
 
 
+    const [criteriaFilter, setCriteriaFilter] = useState("ALL");
+    const [searchTerm, setSearchTerm] = useState("");
 
 
     const isViewMode = true;
@@ -104,6 +106,63 @@ const CourseDetailsPage = () => {
     const placeholderCourseName = "[Course Code] Course Name";
 
 
+    // filter and search (RAJ)
+    const criteriaOptions = useMemo(() => {
+        const list = memoizedValue || [];
+        const set = new Set();
+
+        list.forEach((a) => {
+            if (!a) return;
+            if (a.criteria) set.add(a.criteria);
+            else if (a.type) set.add(a.type);
+        });
+
+        return Array.from(set);
+    }, [memoizedValue]);
+
+    const filteredAssignments = useMemo(() => {
+        const list = memoizedValue || [];
+        const search = searchTerm.trim().toLowerCase();
+
+        return list.filter((a) => {
+            if (!a) return false;
+
+            const crit = a.criteria || a.type || "";
+            const title = (a.title || "").toLowerCase();
+
+            const matchCriteria =
+                criteriaFilter === "ALL" ||
+                !criteriaFilter ||
+                crit === criteriaFilter;
+
+            const matchSearch =
+                !search || title.includes(search);
+
+            return matchCriteria && matchSearch;
+        });
+    }, [memoizedValue, criteriaFilter, searchTerm]);
+
+    useEffect(() => {
+        setCriteriaFilter("ALL");
+        setSearchTerm("");
+    }, [isCourseContent, activeIndex]);
+
+    // Files filtered to match the currently visible assignments (RAJ)
+    const filteredDownloadFiles = useMemo(() => {
+        const visibleIds = new Set((filteredAssignments || []).map(a => a.id));
+
+        const baseFiles = isCourseContent ? assignmentFiles : weekAssignmentFiles;
+
+        if (!baseFiles || visibleIds.size === 0) return [];
+
+        return baseFiles.filter((f) => {
+            return visibleIds.has(f.assignmentId);
+        });
+    }, [filteredAssignments, isCourseContent, assignmentFiles, weekAssignmentFiles]);
+
+    //END filter and search (RAJ)
+
+
     useEffect(() => {
         if (!courseId) return;
 
@@ -166,8 +225,8 @@ const CourseDetailsPage = () => {
 
                 const enrichedAssignmentFiles = (bundle.assignmentFiles ?? []).map(f => ({
                     fileId: f.fileId || f.id,
-                    assignmentId: f.assignmentId,          
-                    courseContentId: f.courseContentId,    
+                    assignmentId: f.assignmentId,
+                    courseContentId: f.courseContentId,
                     name: f.name ?? "Untitled",
                     path: f.path,
                     type: f.type,
@@ -255,10 +314,10 @@ const CourseDetailsPage = () => {
 
                         return {
                             id: ev.id,
-                            weekday,            
-                            dayIdx,             
-                            slotIdx,            
-                            duration,           
+                            weekday,
+                            dayIdx,
+                            slotIdx,
+                            duration,
                             startIdx: slotIdx,
                             endIdx,
                             dateStart: ev.startDate ?? "",
@@ -286,7 +345,7 @@ const CourseDetailsPage = () => {
         setIsCourseListOpen((prev) => !prev);
     };
     const handleSelect = async (item) => {
-        setIsCourseListOpen(false); 
+        setIsCourseListOpen(false);
         navigate(`/course/${item.courseId}`);
     };
 
@@ -720,15 +779,44 @@ const CourseDetailsPage = () => {
                         isCourseContent={isCourseContent}
                     />
 
-                    {/* Weighting Groups */}
-                    {/* <AssignmentGroups
-                        value={assignmentGroups}
-                        onChange={setAssignmentGroups}
-                    /> */}
+                    {/* Filter + Search for assignments (RAJ) */}
+                    <div className="flex flex-col gap-3 mb-4 mt-2">
+                        <div className="flex flex-wrap items-center gap-3 justify-between">
+                            {/* Criteria filter */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-sm text-gray-600">Filter by label:</span>
+                                <select
+                                    value={criteriaFilter}
+                                    onChange={(e) => setCriteriaFilter(e.target.value)}
+                                    className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
+                                >
+                                    <option value="ALL">All</option>
+                                    {criteriaOptions.map((c) => (
+                                        <option key={c} value={c}>
+                                            {c}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Search bar */}
+                            <div className="flex-1 flex justify-end">
+                                <input
+                                    type="text"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    placeholder="Search assignments by name..."
+                                    className="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    {/* Filter + Search for assignments END (RAJ) */}
+
                     {/* Assignments List */}
                     <AssignmentsList
                         ref={assignmentsListRef}
-                        value={memoizedValue}
+                        value={filteredAssignments}
                         onChange={(updatedAssignments) => {
                             if (!isCourseContent) {
                                 // Update assignments inside a specific WEEK
@@ -743,13 +831,12 @@ const CourseDetailsPage = () => {
                                 setAssignmentsList(updatedAssignments);
                             }
                         }}
-
                         isViewMode={isViewMode}
                         isCourseContent={isCourseContent}
                         courseId={courseId}
-
-                        assignmentFiles={assignmentFiles}   
+                        assignmentFiles={assignmentFiles}
                     />
+
 
                     {isWeekLoading ? (
                         <div className="w-full text-center py-10">

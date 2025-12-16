@@ -24,6 +24,8 @@ import {
 import { normalizeCourseContentItems } from "../../add-content/course_CRUD_utils";
 import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_utils";
 import fetchFileById from "./../../../../utils/getFileUsingFileId.js";
+//This is for LaTeX support
+import { MathJax, MathJaxContext } from "better-react-mathjax";
 
 
 function mimeFromDataUrl(s) {
@@ -129,122 +131,122 @@ async function toPdfBlobUrl(item, token) {
 
 async function toAnyBlobUrl(item, token) {
     if (!item) return "";
-  
+
     // Try to reuse from cache first (by best available key)
     const cacheKey =
-      (typeof item.content === "string" && item.content) ||
-      (typeof item.path === "string" && item.path) ||
-      (item.fileId != null ? `fileId:${item.fileId}` : null);
-  
+        (typeof item.content === "string" && item.content) ||
+        (typeof item.path === "string" && item.path) ||
+        (item.fileId != null ? `fileId:${item.fileId}` : null);
+
     if (cacheKey && blobCache.has(cacheKey)) {
-      return blobCache.get(cacheKey);
+        return blobCache.get(cacheKey);
     }
-  
+
     // Resolve "content" candidate
     let c =
-      item?.content ??
-      item?.blob ??
-      item?.src ??
-      item?.url ??
-      item?.path ??
-      null;
-  
+        item?.content ??
+        item?.blob ??
+        item?.src ??
+        item?.url ??
+        item?.path ??
+        null;
+
     // Fallback: fetch by fileId if we have one but no content
     if (!c && item?.fileId != null) {
-      try {
-        const fileData = await fetchFileById(item.fileId, token);
-        if (fileData?.blob) {
-          const url = URL.createObjectURL(fileData.blob);
-          if (cacheKey) blobCache.set(cacheKey, url);
-          return url;
+        try {
+            const fileData = await fetchFileById(item.fileId, token);
+            if (fileData?.blob) {
+                const url = URL.createObjectURL(fileData.blob);
+                if (cacheKey) blobCache.set(cacheKey, url);
+                return url;
+            }
+        } catch {
+            // continue to other strategies
         }
-      } catch {
-        // continue to other strategies
-      }
     }
-  
+
     // Blob / File
     if (c instanceof Blob || c instanceof File) {
-      const buf = await c.arrayBuffer();
-      const url = URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
-      if (cacheKey) blobCache.set(cacheKey, url);
-      return url;
+        const buf = await c.arrayBuffer();
+        const url = URL.createObjectURL(new Blob([buf], { type: c.type || "application/octet-stream" }));
+        if (cacheKey) blobCache.set(cacheKey, url);
+        return url;
     }
-  
+
     // ArrayBuffer / TypedArray
     if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
-      const buf = c instanceof ArrayBuffer ? c : c.buffer;
-      const url = URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
-      if (cacheKey) blobCache.set(cacheKey, url);
-      return url;
+        const buf = c instanceof ArrayBuffer ? c : c.buffer;
+        const url = URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+        if (cacheKey) blobCache.set(cacheKey, url);
+        return url;
     }
-  
+
     // String forms
     if (typeof c === "string") {
-      const s = c.trim();
-      if (!s) return "";
-  
-      // data: URL
-      if (s.startsWith("data:")) {
-        const base64 = s.split(",")[1] || "";
-        const mime = mimeFromDataUrl(s);
-        try {
-          const bin = atob(base64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-          if (cacheKey) blobCache.set(cacheKey, url);
-          return url;
-        } catch {
-          return "";
+        const s = c.trim();
+        if (!s) return "";
+
+        // data: URL
+        if (s.startsWith("data:")) {
+            const base64 = s.split(",")[1] || "";
+            const mime = mimeFromDataUrl(s);
+            try {
+                const bin = atob(base64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+                if (cacheKey) blobCache.set(cacheKey, url);
+                return url;
+            } catch {
+                return "";
+            }
         }
-      }
-  
-      // raw PDF strings -> delegate to PDF helper
-      if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
-        const url = await toPdfBlobUrl({ content: s }, token);
-        if (cacheKey && url) blobCache.set(cacheKey, url);
-        return url;
-      }
-  
-      // HTTP(S) direct
-      if (/^https?:\/\//i.test(s)) {
-        try {
-          const res = await fetch(s, { headers: token ? { token, Authorization: `Bearer ${token}` } : undefined });
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          if (cacheKey) blobCache.set(cacheKey, url);
-          return url;
-        } catch {
-          // fall through
+
+        // raw PDF strings -> delegate to PDF helper
+        if (s.startsWith("%PDF-") || s.startsWith("JVBERi0")) {
+            const url = await toPdfBlobUrl({ content: s }, token);
+            if (cacheKey && url) blobCache.set(cacheKey, url);
+            return url;
         }
-      }
-  
-      // MinIO path like "disk/…"
-      if (s.startsWith("disk/")) {
-        try {
-          const api = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
-          const res = await fetch(
-            `${api}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(s)}`,
-            { headers: token ? { token, Authorization: `Bearer ${token}` } : undefined }
-          );
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          if (cacheKey) blobCache.set(cacheKey, url);
-          return url;
-        } catch {
-          return "";
+
+        // HTTP(S) direct
+        if (/^https?:\/\//i.test(s)) {
+            try {
+                const res = await fetch(s, { headers: token ? { token, Authorization: `Bearer ${token}` } : undefined });
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                if (cacheKey) blobCache.set(cacheKey, url);
+                return url;
+            } catch {
+                // fall through
+            }
         }
-      }
-  
-      // Unknown string: as a last resort, return empty (no reliable headers on <a> without token)
-      return "";
+
+        // MinIO path like "disk/…"
+        if (s.startsWith("disk/")) {
+            try {
+                const api = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+                const res = await fetch(
+                    `${api}/files/downloadFileMinIO?bucket=lms-uploads&fileDest=${encodeURIComponent(s)}`,
+                    { headers: token ? { token, Authorization: `Bearer ${token}` } : undefined }
+                );
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                if (cacheKey) blobCache.set(cacheKey, url);
+                return url;
+            } catch {
+                return "";
+            }
+        }
+
+        // Unknown string: as a last resort, return empty (no reliable headers on <a> without token)
+        return "";
     }
-  
+
     return "";
-  }
-  
-  //CHANGE END BY RAJ
+}
+
+//CHANGE END BY RAJ
 
 
 const looksLikePdf = (f) => {
@@ -329,6 +331,10 @@ const AssignmentSubmissionDetailTeacher = () => {
     const [isGroup, setIsGroup] = useState(false);
     const [groupId, setGroupId] = useState(null);
     const [groupName, setGroupName] = useState(null);
+
+    //ADDED BY RAJ FOR FEEDBACK SECTION
+    const [feedback, setFeedback] = useState("");
+    const [savedFeedback, setSavedFeedback] = useState("");
 
     useEffect(() => {
         (async () => {
@@ -428,9 +434,9 @@ const AssignmentSubmissionDetailTeacher = () => {
             const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
             console.log("NORMALIZED content:", normalized);
         })();
+        setFeedback(currentSub?.comment || "");
+        setSavedFeedback(currentSub?.comment || "");
     }, [currentSub, user?.accessToken]);
-
-
 
     useEffect(() => {
         let cancelled = false;
@@ -534,16 +540,23 @@ const AssignmentSubmissionDetailTeacher = () => {
                 graderId: Number(user?.id || 0),
                 status: "graded",
                 grade: g,
-                comment: "",
+                comment: feedback,
                 final: true,
             }, user?.accessToken, { isGroup }); // <—
             setSavedGrade(g);
             setShowGradeModal(false);
             setSubs(prev => {
                 const arr = [...prev];
-                if (arr[stuIdx]) arr[stuIdx] = { ...arr[stuIdx], grade: g };
+                if (arr[stuIdx]) {
+                    arr[stuIdx] = {
+                        ...arr[stuIdx],
+                        grade: g,
+                        comment: feedback,
+                    };
+                }
                 return arr;
             });
+
             alert("Saved.");
         } catch (e) {
             console.error("save grade failed:", e);
@@ -551,14 +564,59 @@ const AssignmentSubmissionDetailTeacher = () => {
         }
     };
 
+    // ADDED BY RAJ FOR FEEDBACK
     const onPublish = async () => {
         try {
+            await saveFeedbackIfChanged();  // <--- SAVE FIRST
+
             await updateAssignmentPublish(assignmentId, true, user?.accessToken);
+
             alert("Published.");
         } catch (e) {
             alert("Publish failed.\n" + (e?.message || ""));
         }
     };
+
+    const saveFeedbackIfChanged = async () => {
+        if (!currentSub?.id || !currentSub?.studentId) return;
+
+        // If no change, no save
+        if (feedback === savedFeedback) return;
+
+        try {
+            await updateSubmissionGrade(
+                {
+                    id: Number(currentSub.id),
+                    assignmentId: Number(assignmentId),
+                    studentId: Number(currentSub.studentId),
+                    graderId: Number(user?.id || 0),
+                    status: "graded",
+                    grade: savedGrade,
+                    comment: feedback,
+                    final: true,
+                },
+                user?.accessToken,
+                { isGroup }
+            );
+
+            // sync local state
+            setSubs(prev => {
+                const arr = [...prev];
+                if (arr[stuIdx]) {
+                    arr[stuIdx] = { ...arr[stuIdx], comment: feedback };
+                }
+                return arr;
+            });
+
+            setSavedFeedback(feedback);
+            console.log("Feedback saved before navigation.");
+        } catch (err) {
+            console.error("Failed to save feedback:", err);
+        }
+    };
+
+    //END OF CODE BY RAJ 
+
 
     const currentStudentLabel = (() => {
         const sid = currentSub?.studentId;
@@ -633,56 +691,135 @@ const AssignmentSubmissionDetailTeacher = () => {
 
 
                     <div className="flex items-center justify-between mt-3">
-                        <button className="px-3 py-1 rounded bg-gray-100 text-gray-600 text-sm disabled:opacity-50" onClick={() => setStuIdx((i) => Math.max(0, i - 1))} disabled={stuIdx <= 0}>‹ Previous Student</button>
+                        <button
+                            className="px-3 py-1 rounded bg-gray-100 text-gray-600 text-sm disabled:opacity-50"
+                            onClick={async () => {
+                                await saveFeedbackIfChanged();
+                                setStuIdx(i => Math.max(0, i - 1));
+                            }}
+                            disabled={stuIdx <= 0}
+                        >
+                            ‹ Previous Student
+                        </button>
                         <div className="text-sm text-gray-500">{subs.length ? `Student ${stuIdx + 1} / ${subs.length}` : "No submissions"}</div>
-                        <button className="px-3 py-1 rounded bg-gray-100 text-gray-700 text-sm disabled:opacity-50" onClick={() => setStuIdx((i) => Math.min(subs.length - 1, i + 1))} disabled={stuIdx >= subs.length - 1 || subs.length === 0}>Next Student ›</button>
+                        <button
+                            className="px-3 py-1 rounded bg-gray-100 text-gray-700 text-sm disabled:opacity-50"
+                            onClick={async () => {
+                                await saveFeedbackIfChanged();
+                                setStuIdx(i => Math.min(subs.length - 1, i + 1));
+                            }}
+                            disabled={stuIdx >= subs.length - 1 || subs.length === 0}
+                        >
+                            Next Student ›
+                        </button>
+
                     </div>
                 </div>
 
-                <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
-                    <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
+                <div className="flex flex-col gap-6">
+                    <aside className="rounded-2xl p-4" style={{ backgroundColor: "#E2E8F0" }}>
+                        <div className="font-semibold text-gray-800 break-words">{assignmentTitle}</div>
 
-                    <div className="text-sm text-gray-700 space-y-4 mt-4">
-                        <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
-                            <div>
-                                <div className="font-medium">Student</div>
-                                <div>{currentStudentLabel}</div>
-                            </div>
-
-                            {isGroup && (
+                        <div className="text-sm text-gray-700 space-y-4 mt-4">
+                            <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
                                 <div>
-                                    <div className="font-medium">Group Name</div>
-                                    <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
+                                    <div className="font-medium">Student</div>
+                                    <div>{currentStudentLabel}</div>
                                 </div>
-                            )}
-                        </div>
 
-
-                        <div>
-                            <div className="flex items-center justify-between">
-                                <div className="font-medium">Total Points</div>
-                                <button className="text-xs underline text-gray-700" onClick={() => setShowGradeModal(true)}>Edit</button>
+                                {isGroup && (
+                                    <div>
+                                        <div className="font-medium">Group Name</div>
+                                        <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
+                                    </div>
+                                )}
                             </div>
+
+
                             <div>
-                                {savedGrade != null
-                                    ? `${formatScore(savedGrade)} / ${formatScore(fullMark)} pts`
-                                    : `- / ${formatScore(fullMark)} pts`}
-                            </div>
-                            <div>
-                                <div className="font-medium">Submit time</div>
-                                <div>{submittedAt ? formatShortDateTime(submittedAt) : "-"}</div>
-                            </div>
-
-                            {currentSub?.late && (
+                                <div className="flex items-center justify-between">
+                                    <div className="font-medium">Total Points</div>
+                                    <button className="text-xs underline text-gray-700" onClick={() => setShowGradeModal(true)}>Edit</button>
+                                </div>
                                 <div>
-                                    <div className="font-medium">Late Submit time</div>
-                                    <div>{formatLateDuration(currentSub?.lateTime)}</div>
+                                    {savedGrade != null
+                                        ? `${formatScore(savedGrade)} / ${formatScore(fullMark)} pts`
+                                        : `- / ${formatScore(fullMark)} pts`}
                                 </div>
-                            )}
+                                <div>
+                                    <div className="font-medium">Submit time</div>
+                                    <div>{submittedAt ? formatShortDateTime(submittedAt) : "-"}</div>
+                                </div>
 
+                                {currentSub?.late && (
+                                    <div>
+                                        <div className="font-medium">Late Submit time</div>
+                                        <div>{formatLateDuration(currentSub?.lateTime)}</div>
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                </aside>
+                    </aside>
+
+                    {/* CHANGES MADE BY RAJ FOR FEEDBACK SECTION START*/}
+                    <MathJaxContext
+                        version={3}
+                        config={{
+                            tex: {
+                                inlineMath: [["$", "$"], ["\\(", "\\)"]],
+                                displayMath: [["$$", "$$"], ["\\[", "\\]"]]
+                            },
+                            chtml: {
+                                displayAlign: "left",
+                                linebreaks: { automatic: true }
+                            }
+                        }}
+                    >
+                        <div className="flex flex-col gap-3">
+                            <div className="flex items-center gap-2 mt-2">
+                                <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                    Feedback (supports LATEX)
+                                </span>
+                                <div className="flex-1 border-b border-gray-200"></div>
+                            </div>
+
+                            {/* Editable Textarea */}
+                            <textarea
+                                value={feedback}
+                                onChange={(e) => setFeedback(e.target.value)}
+                                rows={5}
+                                className="w-full outline-none text-sm resize-none bg-white border border-gray-300 rounded-xl p-4 shadow"
+                                placeholder="Provide comments specific to this submission. Supports $LaTeX$"
+                            />
+
+                            {/* FIXED LaTeX Preview Section */}
+                            <div className="flex items-center gap-2 mt-2">
+                                <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                    Preview (Rendered LaTeX)
+                                </span>
+                                <div className="flex-1 border-b border-gray-200"></div>
+                            </div>
+                            <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm whitespace-pre-wrap break-words min-h-20 max-h-64 overflow-y-auto overflow-x-auto">
+                                <MathJax dynamic>{feedback}</MathJax>
+                            </div>
+
+                            <div className="flex justify-end">
+                                <button
+                                    onClick={async () => {
+                                        await saveFeedbackIfChanged();
+                                        alert("Feedback saved.");
+                                    }}
+                                    className="px-3 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-500 text-sm w-fit self-start"
+                                >
+                                    Save Comment
+                                </button>
+                            </div>
+                        </div>
+                    </MathJaxContext>
+                </div>
+
+                {/* CHANGES MADE BY RAJ END*/}
+
             </div>
 
             {showGradeModal && (
