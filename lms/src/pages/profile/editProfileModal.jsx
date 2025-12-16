@@ -8,7 +8,7 @@ const EditProfileModal = ({ isOpen, onClose, onSaveSuccess }) => {
   const [profileData, setProfileData] = useState(null);
   
 
-  
+
   useEffect(() => {
     console.log("Modal open:", isOpen, "User:", user);
     const fetchProfile = async () => {
@@ -190,6 +190,11 @@ const EditProfileModal = ({ isOpen, onClose, onSaveSuccess }) => {
       console.log("Update response:", res);
       console.log("Update response data:", res.data);
       alert("Profile updated successfully!");
+
+      // Dispatch custom event to notify Header and other components
+      window.dispatchEvent(new CustomEvent('profileUpdated', {
+        detail: { preferredName: profileData.preferredName }
+      }));
 
       // Notify parent to re-fetch profile data
       if (onSaveSuccess) {

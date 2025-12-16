@@ -14,6 +14,7 @@ import EditProfileModal from './editProfileModal';
 
 
 const Profile = () => {
+  
     const [activeTab, setActiveTab] = useState("My course");
     const { user } = useAuth();
     const VITE_PROFILE_API_DOMAIN = import.meta.env.VITE_PROFILE_API_DOMAIN_NAME;
@@ -228,6 +229,11 @@ const Profile = () => {
           // Re-fetch avatar from server to get the actual saved image
           // This ensures we display what's actually stored, not just the local version
           await fetchAvatar();
+
+          // Dispatch custom event to notify Header and other components
+          window.dispatchEvent(new CustomEvent('profileUpdated', {
+            detail: { avatarUpdated: true }
+          }));
 
           console.log("Avatar refresh complete");
           // Don't show alert - the visual update is feedback enough
