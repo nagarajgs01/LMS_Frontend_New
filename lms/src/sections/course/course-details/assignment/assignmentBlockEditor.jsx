@@ -11,7 +11,7 @@ const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NA
 
 const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignmentType }, ref) => {
   const { user } = useAuth();
-  const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
+  const [commandMenu, setCommandMenu] = useState({ index: null, type: null });
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
   const [blocks, setBlocks] = useState([{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]);
@@ -32,7 +32,7 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
         return null;
       })
       .filter(Boolean); // discard null
-  
+
     setFiles(fileBlocks);
   }, [blocks]);
   // to read  and manage blocks from parent component
@@ -156,16 +156,16 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
     }
     return (
       <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white cursor-pointer"
-           onClick={handleFileOpen}
+        onClick={handleFileOpen}
       >
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
-          <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
+          <span className="font-medium text-sm truncate">{fileBlock.name.length > 30 ? fileBlock.name.slice(0, 30) + "..." : fileBlock.name}</span>
           {/* <span className="text-xs text-gray-500">{fileBlock.size}KB</span> */}
           <span className="text-xs text-gray-500">
-          {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
-            ? fileBlock.size
-            : (fileBlock.size / (1024)).toFixed(1) + " MB"}
+            {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
+              ? fileBlock.size
+              : (fileBlock.size / (1024)).toFixed(1) + " MB"}
           </span>
         </div>
         {/* {isAssignment ? (
@@ -195,15 +195,15 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
           </select>
         )
         }  */}
-        <div className="flex-1"/>
+        <div className="flex-1" />
         <button
-              onClick={handleDelete}
-              className="cursor-pointer text-red-500 hover:text-red-700 p-1 rounded"
-              title="Delete file"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
+          onClick={handleDelete}
+          className="cursor-pointer text-red-500 hover:text-red-700 p-1 rounded"
+          title="Delete file"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
         </button>
       </div>
     );
@@ -245,9 +245,9 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
         setBlocks(updated);
         break;
       case 'file':
-          handleFileUpload(index);
-          setBlocks(updated);
-          break;
+        handleFileUpload(index);
+        setBlocks(updated);
+        break;
       case 'text':
         updated[index] = { ...base, type: 'text' };
         setBlocks(updated);
@@ -262,11 +262,11 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
-  
+
     input.onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-  
+
       const reader = new FileReader();
       reader.onload = () => {
         const imageBlock = {
@@ -298,7 +298,7 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
       };
       reader.readAsDataURL(file);
     };
-  
+
     input.click();
   };
 
@@ -306,11 +306,11 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "*/*"; // allow all file types
-  
+
     input.onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-  
+
       const fileBlock = {
         id: uuidv4(),
         type: "file",
@@ -319,18 +319,18 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
         size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
         mime: file.type
       };
-  
+
       const nextTextBlock = {
         id: uuidv4(),
         type: "text",
         content: "",
       };
-  
+
       const updated = [...blocks];
       updated.splice(index, 1, fileBlock);         // replace the existing block with the file block
       updated.splice(index + 1, 0, nextTextBlock); // add a text block after the file block
       setBlocks(updated);
-  
+
       setTimeout(() => {
         const nextId = nextTextBlock.id;
         const el = blockRefs.current[nextId];
@@ -340,17 +340,17 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
         }
       }, 0);
     };
-  
+
     input.click();
   };
-  
+
 
   const handleTextSelection = (e, index) => {
     const selection = window.getSelection();
     if (!selection) return;
-  
+
     const selectedText = selection.toString();
-  
+
     if (selectedText.trim()) {
       setSelectionToolbar({
         show: true,
@@ -364,11 +364,11 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
   const handleChangeBlock = (index) => {
     const el = blockRefs.current[blocks[index].id];
     if (!el) return;
-  
+
     const updated = [...blocks];
     updated[index].content = el.innerHTML; // or el.innerText, depending on the purpose
     setBlocks(updated);
-  
+
     adjustHeight(blocks[index].id);
   };
 
@@ -377,13 +377,13 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
     const updated = [...blocks];
     updated.splice(index + 1, 0, newBlock);
     setBlocks(updated);
-  
+
     setTimeout(() => {
       const nextId = updated[index + 1].id;
       const nextEl = blockRefs.current[nextId];
       if (nextEl) {
         nextEl.focus();
-  
+
         const range = document.createRange();
         const sel = window.getSelection();
         range.selectNodeContents(nextEl);
@@ -391,7 +391,7 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
         sel.removeAllRanges();
         sel.addRange(range);
       }
-  
+
       adjustHeight(nextId);
     }, 0);
   };
@@ -407,29 +407,29 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
   const handleKeyDown = (e, index) => {
     const block = blocks[index];
     const el = blockRefs.current[block.id];
-  
+
     // Show command menu when space is pressed in an empty block
     if (e.key === ' ' && el?.innerText.trim() === '') {
       setCommandMenu({ index, type: 'space' });
     }
-  
+
     // Show command menu when slash is typed in an empty block
     if (e.key === '/' && el?.innerText.trim() === '') {
       setCommandMenu({ index, type: 'slash' });
     }
-  
+
     // Close all menus when Escape is pressed
     if (e.key === 'Escape') {
       setCommandMenu({ index: null, type: null });
       setPlusMenu({ index: null });
       setSelectionToolbar({ show: false, blockIndex: null });
     }
-  
+
     // Allow soft newline with Shift+Enter
     if (e.key === 'Enter' && e.shiftKey) {
       return;
     }
-  
+
     // Handle Backspace:
     // If the block is empty, either clear its content or remove it
     if (e.key === 'Backspace') {
@@ -437,62 +437,62 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
       // block is empty
       if (isVisuallyEmpty) {
         setCommandMenu({ index: null, type: null });
-          // single block
-          if (blocks.length === 1) {
-            setTimeout(() => {
-              // const stillExists = blockRefs.current[block.id];
-              // const html = stillExists?.innerHTML.trim();
-          
-              // const isEmpty = !html || html === '<br>' || html === '<div><br></div>';
-          
-              // if (!isEmpty) {
-              //   stillExists.innerHTML = '';
-              // }
-          
-              if (block.type === 'image') {
-                const updated = [...blocks];
-                updated[0] = {
-                  id: block.id,
-                  type: 'text',
-                  content: '',
-                };
-                setBlocks(updated);
-              }
-            }, 0);
-            return;
-          }
+        // single block
+        if (blocks.length === 1) {
+          setTimeout(() => {
+            // const stillExists = blockRefs.current[block.id];
+            // const html = stillExists?.innerHTML.trim();
+
+            // const isEmpty = !html || html === '<br>' || html === '<div><br></div>';
+
+            // if (!isEmpty) {
+            //   stillExists.innerHTML = '';
+            // }
+
+            if (block.type === 'image') {
+              const updated = [...blocks];
+              updated[0] = {
+                id: block.id,
+                type: 'text',
+                content: '',
+              };
+              setBlocks(updated);
+            }
+          }, 0);
+          return;
+        }
 
         // multiple blocks
         e.preventDefault();
         const updated = [...blocks];
         updated.splice(index, 1);
         setBlocks(updated);
-    
+
         setTimeout(() => {
           const prevId = updated[Math.max(index - 1, 0)]?.id;
           const prevEl = blockRefs.current[prevId];
           if (prevEl) {
-            placeCaretAtEnd(prevEl); 
+            placeCaretAtEnd(prevEl);
             adjustHeight(prevId);
           }
         }, 0);
       }
     }
-  
+
     // Move focus to the previous block when ArrowUp is pressed
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       const prevId = blocks[index - 1]?.id;
       blockRefs.current[prevId]?.focus();
     }
-  
+
     // Move focus to the next block when ArrowDown is pressed
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       const nextId = blocks[index + 1]?.id;
       blockRefs.current[nextId]?.focus();
     }
-  
+
     // Create a new block when Enter is pressed
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -520,12 +520,12 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
               </>
           </div>
           )} */}
-          {/* <div className="flex items-center ml-[-1rem] relative"> */}
-            {/* if content is empty, show ai-start icon */}
-            {/* {isPlaceholderVisible(block) && !isReadOnly && (
+      {/* <div className="flex items-center ml-[-1rem] relative"> */}
+      {/* if content is empty, show ai-start icon */}
+      {/* {isPlaceholderVisible(block) && !isReadOnly && (
               <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
             )} */}
-            {/* {commandMenu.index === index && 
+      {/* {commandMenu.index === index && 
                 <CommandMenu
                 type={commandMenu.type}
                 onSelect={(action) => {
@@ -536,14 +536,14 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
                 onClose={() => setCommandMenu({ index: null, type: null })}
               />
             } */}
-            {/* {plusMenu.index === index && (
+      {/* {plusMenu.index === index && (
               <div className="relative">
                 <PlusButtonMenu onSelect={(action) => { console.log(`Action selected: ${action}`); setPlusMenu({ index: null });} }
                 onClose={() => setPlusMenu({ index: null })}
                 />
               </div>
             )} */}
-            {/* {selectionToolbar.show && (
+      {/* {selectionToolbar.show && (
               <div className="relative">
                   <SelectionToolbar
                     onAction={(action) => {
@@ -553,22 +553,22 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
                   />
               </div>
             )} */}
-            {/* {renderBlock(block, index)}
+      {/* {renderBlock(block, index)}
             {isPlaceholderVisible(block) && !isReadOnly && (
               <div className="absolute left-8.5 top-2 text-gray-400 pointer-events-none">
                 Write, press 'space' for AI, / for commands.
               </div>
             )} */}
-          {/* </div> */}
-        {/* </div> */}
+      {/* </div> */}
+      {/* </div> */}
       {/* ))} */}
       {/* bottom fixed file list */}
-      <FileUploadBox 
+      <FileUploadBox
         blocks={blocks}
         setBlocks={setBlocks}
         isAssignment={isAssignment}
         blockRefs={blockRefs}
-        adjustHeight={adjustHeight}/>  
+        adjustHeight={adjustHeight} />
       {files.length > 0 && (
         <div className="mt-4 pt-4">
           {files.map((fileBlock) => renderFileBlock(fileBlock))}
@@ -576,6 +576,6 @@ const AssignmentBlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignmen
       )}
     </div>
   );
-}); 
+});
 
 export default AssignmentBlockEditor;

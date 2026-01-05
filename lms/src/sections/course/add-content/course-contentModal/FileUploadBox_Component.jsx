@@ -93,7 +93,7 @@ export default function FileUploadBox({
     <div className="space-y-4">
       {/* Upload Box */}
       <div
-        className={`mt-25 border-[1.5px] border-dashed border-gray-300 rounded-xl h-30 flex flex-col items-center justify-center text-center ${
+        className={`border-[1.5px] border-dashed border-gray-300 rounded-xl h-30 flex flex-col items-center justify-center text-center ${
           isDragging ? "bg-blue-50 border-blue-400" : ""
         } transition cursor-pointer`}
         onClick={handleChooseClick}

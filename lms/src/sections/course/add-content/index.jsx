@@ -96,7 +96,7 @@ const AddContent = () => {
             const combinedAssignments = courseDetails.flatMap((unit, index) =>
                 (unit.assignments || []).map((assignment) => ({
                     ...assignment,
-                    unitIndex: index,  
+                    unitIndex: index,
                 }))
             );
             setAssignmentsList(combinedAssignments);
@@ -234,6 +234,11 @@ const AddContent = () => {
                     type: a.criteria ?? "Assignment",
                     dueTime: a.due ?? null,
                     courseContentId: a.courseContentId ?? null,
+                    //gets submission required field
+                    submissionRequired:
+                        typeof a.submissionRequired === "boolean"
+                            ? a.submissionRequired
+                            : true,
                     contents: [],
                     status: "L",
                 }));

@@ -159,6 +159,9 @@ export const getAssignmentContents = async (assignmentId, token) => {
                 title,
                 userId,
                 group: Boolean(assignment?.isGroup),
+                submissionRequired: Boolean(
+                  assignment?.submissionRequired ?? true
+                )
             };
 
             const response = await axios.put(
@@ -197,7 +200,9 @@ export const getAssignmentContents = async (assignmentId, token) => {
                   title,
                   userId,
                   group: Boolean(assignment?.isGroup),
-                  //is_group: Boolean(assignment?.isGroup),
+                  submissionRequired: Boolean(
+                    assignment?.submissionRequired ?? true
+                  )
               };
 
               const response = await axios.post(

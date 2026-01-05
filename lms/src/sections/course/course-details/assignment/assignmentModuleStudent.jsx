@@ -13,10 +13,17 @@ import {
 } from './assignment_submission_CRUD_utils';
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
+//This is for LaTeX support
+import { MathJax, MathJaxContext } from "better-react-mathjax";
+
+
 const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId, isGroup = false }) => {
     const [details, setDetails] = useState(initialDetails);
     const [savedBlocks, setSavedBlocks] = useState(null);
     const [submissionId, setSubmissionId] = useState(null);
+
+    const [writtenResponse, setWrittenResponse] = useState("");
+
     const { user } = useAuth();
     // useEffect(() => {
     //     setDetails(initialDetails);
@@ -56,6 +63,34 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
     const modalContentRef = useRef(null);
 
     const handleSave = async () => {
+        // Code added by Raj to disable empty submissions
+        if (!blockEditorRef.current?.getBlocks) {
+            console.warn("AssignmentBlockEditor ref is missing getBlocks()");
+            alert("Editor is not ready yet. Please try again.");
+            return;
+        }
+
+        const blocks = blockEditorRef.current.getBlocks() || [];
+
+        const hasFile = blocks.some((b) => {
+            if (!b) return false;
+            const t = (b.type || "").toLowerCase();
+            const c = b.content;
+    
+            const isFileType = t === "file";
+            const isFileObject = c instanceof File || c instanceof Blob;
+    
+            return isFileType || isFileObject;
+        });
+
+        const hasText = (writtenResponse || "").trim().length > 0;
+
+        if (!hasFile && !hasText) {
+            alert("Please attach a file or type your solution before submitting.");
+            return;
+        }
+        // END of new code
+
         const confirm = window.confirm("Are you sure you want to submit this assignment?");
         if (!confirm) return;
 
@@ -66,6 +101,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
             const updatedDetails = {
                 ...details,
                 contents: blocks,
+                studentComment: writtenResponse,
             };
 
             //if (submissionId) {
@@ -152,19 +188,78 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                 </div> */}
                 <div className={styles.modalStudentBody}>
                     <h2 className="text-xl font-semibold mb-1">Submit Assignment</h2>
-                    <p className="text-gray-500 text-md mb-4">
-                        Upload a PDF containing your responses to the assignment
-                    </p>
+
+                    {/* Student written response (supports LaTeX) */}
+                    <MathJaxContext
+                        version={3}
+                        config={{
+                            tex: {
+                                inlineMath: [["$", "$"], ["\\(", "\\)"]],
+                                displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+                            },
+                            chtml: {
+                                displayAlign: "left",
+                                linebreaks: { automatic: true },
+                            },
+                        }}
+                    >
+                        <div className="flex flex-col gap-3 mb-4">
+                            {/* Label line */}
+                            <div className="flex items-center gap-2 mt-2">
+                                <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                    Written response (supports LATEX)
+                                </span>
+                                <div className="flex-1 border-b border-gray-200"></div>
+                            </div>
+
+                            {/* Editable Textarea */}
+                            <textarea
+                                value={writtenResponse}
+                                onChange={(e) => setWrittenResponse(e.target.value)}
+                                rows={5}
+                                className="w-full outline-none text-sm resize-none bg-white border border-gray-300 rounded-xl p-4 shadow"
+                                placeholder="Type your answer here... Supports $LaTeX$"
+                            />
+
+                            {/* Preview label */}
+                            <div className="flex items-center gap-2 mt-2">
+                                <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                    Preview (Rendered LaTeX)
+                                </span>
+                                <div className="flex-1 border-b border-gray-200"></div>
+                            </div>
+
+                            {/* LaTeX Preview */}
+                            <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm whitespace-pre-wrap break-words min-h-20 max-h-50 overflow-y-auto overflow-x-auto">
+                                <MathJax dynamic>{writtenResponse}</MathJax>
+                            </div>
+                        </div>
+                    </MathJaxContext>
+
 
                     {/* <p className="text-[rgba(45,55,72,1)] text-md mb-3">
                         Your instructor has provided a PDF to help you complete your assignment.
                     </p> */}
 
-                    {/* Description Input */}
-                    <div className="flex flex-col items-start relative">
-                        {/* Description Textarea */}
-                        <div className="flex items-start w-full mt-[-5.2rem] min-h-[0rem]">
-                            <AssignmentBlockEditor ref={blockEditorRef} initialBlocks={savedBlocks} readOnly={false} isAssignment={true} assignmentType={details.type} />
+                    {/* Files / Attachments section */}
+                    <div className="mt-4">
+                        {/* Label line to match LaTeX styling */}
+                        <div className="flex items-center gap-2 mb-2">
+                            <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                Attach files
+                            </span>
+                            <div className="flex-1 border-b border-gray-200"></div>
+                        </div>
+
+                        {/* Full width, adaptive height container for the block editor */}
+                        <div className="w-full min-h-[220px]">
+                            <AssignmentBlockEditor
+                                ref={blockEditorRef}
+                                initialBlocks={savedBlocks}
+                                readOnly={false}
+                                isAssignment={true}
+                                assignmentType={details.type}
+                            />
                         </div>
                     </div>
                 </div>

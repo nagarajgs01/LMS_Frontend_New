@@ -233,6 +233,7 @@ export const addAssignmentSubmission = async (submission, userId, assignmentId, 
     status: "submit",
     grade: 0,
     comment: "",
+    studentComment: submission?.studentComment ?? "",
   };
 
   const response = await axios.post(url, payload, {

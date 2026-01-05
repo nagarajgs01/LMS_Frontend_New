@@ -13,11 +13,6 @@ import {
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 
 
-
-
-
-
-
 const AssignmentModal = ({
     isOpen,
     onClose,
@@ -37,13 +32,20 @@ const AssignmentModal = ({
     );
     const [hasSubmitted, setHasSubmitted] = useState(false);
 
+    // Added by Raj to make the submittion section hide if submission is not required, default to true, after API is ready (Get data from DB)
+    const submissionRequired = initialDetails?.submissionRequired ?? true;
+
+    console.log("STUDENT MODAL initialDetails:", initialDetails);
+    console.log("STUDENT MODAL submissionRequired:", submissionRequired);
+
+
     useEffect(() => {
         if (!isOpen) return;
 
         setDetails(initialDetails || { title: '', contents: [] });
         setSavedBlocks(initialDetails?.contents?.length ? initialDetails.contents : null);
 
-        if (user?.level === 'STUDENT' && initialDetails?.id) {
+        if (submissionRequired && user?.level === 'STUDENT' && initialDetails?.id) {
             (async () => {
                 try {
                     const res = await getAssignmentSubmission(
@@ -60,7 +62,7 @@ const AssignmentModal = ({
         } else {
             setHasSubmitted(false);
         }
-    }, [isOpen, initialDetails, user]);
+    }, [isOpen, initialDetails, user, submissionRequired]);
 
     const blockEditorRef = useRef(null);
     const modalContentRef = useRef(null);
@@ -80,73 +82,73 @@ const AssignmentModal = ({
 
     const handleDownloadAll = async () => {
         try {
-          const fileTypeList = ASSIGNMENT_TYPES.map((x) => (x || '').toLowerCase());
-          const files = (savedBlocks ?? []).filter((b) => {
-            const t = (b?.type || '').toLowerCase();
-            return t === 'file' || fileTypeList.includes(t);
-          });
-      
-          if (!files.length) {
-            alert('No files to download.');
-            return;
-          }
-      
-          const user = JSON.parse(localStorage.getItem("user"));
-          const token = user?.accessToken;
-          if (!token) {
-            alert("No token found. Please log in again.");
-            return;
-          }
-      
-          // download sequentially to avoid memory spikes
-          for (const f of files) {
-            const cacheKey = `file_${f.fileId}`;
-            let blobUrl, fileName, contentType;
-      
-            // Check localStorage first
-            const cached = localStorage.getItem(cacheKey);
-            if (cached) {
-              const cachedData = JSON.parse(cached);
-              blobUrl = cachedData.blobUrl;
-              fileName = cachedData.fileName;
-              contentType = cachedData.contentType;
-              console.log(`Using cached file: ${fileName}`);
-            } else {
-              // Fetch file only if not cached
-              console.log(`Fetching from server: ${f.name}`);
-              const fileData = await fetchFileById(f.fileId, token);
-              if (!fileData) {
-                console.warn(`Failed to fetch ${f.name}`);
-                continue;
-              }
-              const { blob, fileName: fName, contentType: cType } = fileData;
-              fileName = fName;
-              contentType = cType;
-      
-              blobUrl = URL.createObjectURL(blob);
-              localStorage.setItem(
-                cacheKey,
-                JSON.stringify({ blobUrl, fileName, contentType })
-              );
+            const fileTypeList = ASSIGNMENT_TYPES.map((x) => (x || '').toLowerCase());
+            const files = (savedBlocks ?? []).filter((b) => {
+                const t = (b?.type || '').toLowerCase();
+                return t === 'file' || fileTypeList.includes(t);
+            });
+
+            if (!files.length) {
+                alert('No files to download.');
+                return;
             }
-      
-            // Trigger download
-            const a = document.createElement("a");
-            a.href = blobUrl;
-            a.download = fileName || "download";
-            a.click();
-      
-            // cleanup after delay
-            setTimeout(() => URL.revokeObjectURL(blobUrl), 2 * 60 * 1000);
-          }
-      
-          console.log("All files processed for download.");
+
+            const user = JSON.parse(localStorage.getItem("user"));
+            const token = user?.accessToken;
+            if (!token) {
+                alert("No token found. Please log in again.");
+                return;
+            }
+
+            // download sequentially to avoid memory spikes
+            for (const f of files) {
+                const cacheKey = `file_${f.fileId}`;
+                let blobUrl, fileName, contentType;
+
+                // Check localStorage first
+                const cached = localStorage.getItem(cacheKey);
+                if (cached) {
+                    const cachedData = JSON.parse(cached);
+                    blobUrl = cachedData.blobUrl;
+                    fileName = cachedData.fileName;
+                    contentType = cachedData.contentType;
+                    console.log(`Using cached file: ${fileName}`);
+                } else {
+                    // Fetch file only if not cached
+                    console.log(`Fetching from server: ${f.name}`);
+                    const fileData = await fetchFileById(f.fileId, token);
+                    if (!fileData) {
+                        console.warn(`Failed to fetch ${f.name}`);
+                        continue;
+                    }
+                    const { blob, fileName: fName, contentType: cType } = fileData;
+                    fileName = fName;
+                    contentType = cType;
+
+                    blobUrl = URL.createObjectURL(blob);
+                    localStorage.setItem(
+                        cacheKey,
+                        JSON.stringify({ blobUrl, fileName, contentType })
+                    );
+                }
+
+                // Trigger download
+                const a = document.createElement("a");
+                a.href = blobUrl;
+                a.download = fileName || "download";
+                a.click();
+
+                // cleanup after delay
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 2 * 60 * 1000);
+            }
+
+            console.log("All files processed for download.");
         } catch (err) {
-          console.error("Error in handleDownloadAll:", err);
-          alert("Failed to download some files. Check console for details.");
+            console.error("Error in handleDownloadAll:", err);
+            alert("Failed to download some files. Check console for details.");
         }
-      };
-      
+    };
+
 
     const handleDetail = async () => {
         try {
@@ -303,7 +305,7 @@ const AssignmentModal = ({
                         Detail
                     </button>
 
-                    {user?.level === 'STUDENT' && (
+                    {user?.level === 'STUDENT' && submissionRequired && (
                         <button className={styles.publishButton} onClick={handleSubmitOrResubmit}>
                             {hasSubmitted ? 'Resubmit' : 'Submit'}
                         </button>

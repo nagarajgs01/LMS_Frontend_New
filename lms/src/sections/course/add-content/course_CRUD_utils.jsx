@@ -184,7 +184,7 @@ export async function fetchCoursePageBundle(courseId, userId, token, timezone) {
     //THIS IS JUST TILL WE HAVE THE API PORT FIXED IT SHOULD BE SAME FOR ALL API 8080, THEN REMOVE FILE_API
 
       const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // Uses 8080
-      const FILE_API = "https://dev.xlearnedu.com:8080/api";   // uses 8084
+      const FILE_API = "https://dev.xlearnedu.com:8084/api";   // uses 8084
   
       const headers = {
         token,
@@ -239,6 +239,9 @@ export async function fetchCoursePageBundle(courseId, userId, token, timezone) {
           criteria: a.criteria,
           due: a.due,
           courseContentId: a.courseContentId,
+
+          //Added by RAJ this is for submissionRequired field
+          submissionRequired: a.submissionRequired,
         }))
       );
 

@@ -9,16 +9,27 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
     const [titleError, setTitleError] = useState("");
     const [dueTimeError, setDueTimeError] = useState("");
     const [savedBlocks, setSavedBlocks] = useState(
-        initialDetails.contents.length > 0 ? initialDetails.contents : null
+        initialDetails?.contents?.length > 0 ? initialDetails.contents : null
     );
     const [isGroup, setIsGroup] = useState(!!initialDetails?.isGroup);
 
+    //Used to initialise the submission required data, (NEED TO INITIALIZE THE VALUE TO THE API KEY WHEN CREATED)
+    const [submissionRequired, setSubmissionRequired] = useState(
+        initialDetails?.submissionRequired ?? true
+    );
+
+    //Added by RAJ
     useEffect(() => {
         if (isOpen) {
             setDetails(initialDetails);
             setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
+            setIsGroup(!!initialDetails?.isGroup);
+            setSubmissionRequired(
+                initialDetails?.submissionRequired ?? true
+            );
         }
     }, [isOpen, initialDetails]);
+    //End by RAJ
 
     const DOCUMENT_CATEGORIES = [
         "Homework",
@@ -69,13 +80,13 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
             if (block.type !== "file") return block;
 
             const inferredName =
-                block.name ||                    
-                block.originalName ||            
-                block.fileName ||                
-                (block.content && block.content.name); 
+                block.name ||
+                block.originalName ||
+                block.fileName ||
+                (block.content && block.content.name);
             return {
                 ...block,
-                name: inferredName || "Untitled File", 
+                name: inferredName || "Untitled File",
             };
         });
 
@@ -86,6 +97,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
             type: selectedType,
             contents: blocks,
             isGroup,
+            submissionRequired,     //Raj added this for include submission required checkbox
             status: details.status === "L" ? "E" : details.status || "N",
         };
 
@@ -211,6 +223,18 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                             />
                             Group assignment
                         </label>
+                        {/* New checkbox for selecting submission required or not (RAJ) */}
+                        <label className="flex items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                checked={submissionRequired}
+                                onChange={(e) => setSubmissionRequired(e.target.checked)}
+                                disabled={isCourseInfo}
+                            />
+                            Submission required
+                        </label>
+
+                        {/* Code  end*/}
                     </div>
 
 

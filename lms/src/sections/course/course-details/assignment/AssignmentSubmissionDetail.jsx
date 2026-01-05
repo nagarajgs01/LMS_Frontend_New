@@ -465,6 +465,9 @@ const AssignmentSubmissionDetail = () => {
     const [groupId, setGroupId] = useState(null);
     const [groupName, setGroupName] = useState("");
 
+    const [studentAnswer, setStudentAnswer] = useState("");
+
+
     useEffect(() => {
         const pdfIndex = files.findIndex(f => looksLikePdf(f));
         setSelIdx(pdfIndex >= 0 ? pdfIndex : 0);
@@ -597,6 +600,8 @@ const AssignmentSubmissionDetail = () => {
                     groupFlag
                 );
                 setFinalRec(finalRec);
+                setStudentAnswer(finalRec?.studentComment || "");
+
                 if (finalRec && !cancelled) {
                     setIsGraded(finalRec.status === "graded");
                     setMyGrade(typeof finalRec.grade === "number" ? finalRec.grade : null);
@@ -859,10 +864,33 @@ const AssignmentSubmissionDetail = () => {
 
                             </div>
 
+                            {/* Student's own written answer (LaTeX) */}
+                            <div className="mt-4">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                        Your Written Answer
+                                    </span>
+                                    <div className="flex-1 border-b border-gray-200"></div>
+                                </div>
+
+                                <div
+                                    className="w-full min-h-[50px] max-h-64 text-sm bg-white border border-gray-300 rounded-xl p-4 shadow whitespace-pre-wrap break-words text-gray-700 overflow-y-auto overflow-x-auto"
+                                >
+                                    <MathJaxContext version={3} config={mathJaxConfig}>
+                                        <MathJax dynamic>
+                                            {studentAnswer?.trim()
+                                                ? studentAnswer
+                                                : "You did not submit any written response (only files)."}
+                                        </MathJax>
+                                    </MathJaxContext>
+                                </div>
+                            </div>
+
+
                         </div>
                     </aside>
                     {/* CHANGES MADE BY RAJ TO ADD FEEDBACK SECTION  START*/}
-                    
+
                     <div className="flex flex-col">
                         <div className="relative">
                             {/* Header + publish status pill */}
@@ -873,8 +901,8 @@ const AssignmentSubmissionDetail = () => {
 
                                 <span
                                     className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${gradePublished
-                                            ? "bg-green-100 text-green-700"
-                                            : "bg-gray-100 text-gray-500"
+                                        ? "bg-green-100 text-green-700"
+                                        : "bg-gray-100 text-gray-500"
                                         }`}
                                 >
                                     {gradePublished ? "Published" : "Not yet published"}

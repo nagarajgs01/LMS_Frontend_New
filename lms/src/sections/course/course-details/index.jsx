@@ -201,7 +201,11 @@ const CourseDetailsPage = () => {
                     type: a.criteria ?? "Assignment",
                     dueTime: a.due ?? null,
                     courseContentId: a.courseContentId ?? null,
-                    contents: a.contents ?? []
+                    contents: a.contents ?? [],
+                    submissionRequired:
+                        typeof a.submissionRequired === "boolean"
+                            ? a.submissionRequired
+                            : true, 
                 }));
 
                 const weekToAssignment = {};

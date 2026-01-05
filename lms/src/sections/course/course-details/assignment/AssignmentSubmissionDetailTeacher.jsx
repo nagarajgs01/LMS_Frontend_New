@@ -336,12 +336,32 @@ const AssignmentSubmissionDetailTeacher = () => {
     const [feedback, setFeedback] = useState("");
     const [savedFeedback, setSavedFeedback] = useState("");
 
+    const [studentAnswer, setStudentAnswer] = useState("");
+
+    const mathJaxConfig = {
+        tex: {
+            inlineMath: [["$", "$"], ["\\(", "\\)"]],
+            displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+        },
+        chtml: {
+            displayAlign: "left",
+            linebreaks: { automatic: true },
+        },
+    };
+
+
+
     useEffect(() => {
         (async () => {
             const meta = await getAssignmentById(Number(assignmentId), user?.accessToken).catch(() => null);
             setIsGroup(isGroupFromMeta(meta));
         })();
     }, [assignmentId, user?.accessToken]);
+
+    useEffect(() => {
+        // whenever currentSub changes, update the student answer from API
+        setStudentAnswer(currentSub?.studentComment || "");
+    }, [currentSub]);
 
     useEffect(() => {
         let cancelled = false;
@@ -427,13 +447,6 @@ const AssignmentSubmissionDetailTeacher = () => {
 
     useEffect(() => {
         if (!currentSub?.id) return;
-        (async () => {
-            console.log("NAGARAJ");
-            const raw = await getContentsBySubmissionId(currentSub.id, user?.accessToken);
-            console.log("RAW content:", raw);
-            const normalized = await normalizeCourseContentItems(raw, user?.accessToken);
-            console.log("NORMALIZED content:", normalized);
-        })();
         setFeedback(currentSub?.comment || "");
         setSavedFeedback(currentSub?.comment || "");
     }, [currentSub, user?.accessToken]);
@@ -758,7 +771,27 @@ const AssignmentSubmissionDetailTeacher = () => {
                                     </div>
                                 )}
                             </div>
+                            {/* Student's written answer (rendered with LaTeX) */}
+                            <div className="mt-4">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
+                                        Student Answer (supports LATEX)
+                                    </span>
+                                    <div className="flex-1 border-b border-gray-200"></div>
+                                </div>
+
+                                <div className="w-full min-h-[50px] max-h-64 text-sm bg-white border border-gray-300 rounded-xl p-4 shadow whitespace-pre-wrap break-words text-gray-700 overflow-y-auto overflow-x-auto">
+                                    <MathJaxContext version={3} config={mathJaxConfig}>
+                                        <MathJax dynamic>
+                                            {studentAnswer?.trim()
+                                                ? studentAnswer
+                                                : "No written response submitted."}
+                                        </MathJax>
+                                    </MathJaxContext>
+                                </div>
+                            </div>
                         </div>
+
                     </aside>
 
                     {/* CHANGES MADE BY RAJ FOR FEEDBACK SECTION START*/}

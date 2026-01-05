@@ -215,7 +215,7 @@ const AssignmentsList = ({
                 </span>
               </div>
 
-              {user?.level === "STUDENT" && (
+              {user?.level === "STUDENT" && a?.submissionRequired !== false && (
                 <button
                   className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
                   onClick={(e) => {
