@@ -68,6 +68,56 @@ export default function SignUpView() {
       } else if (response.data.msg === 'Success') {
         setError('');
 
+        // Create user profile after successful registration
+        const newUserId = response.data.data?.id;
+        const accessToken = response.data.data?.accessToken;
+        console.log("newUserId", newUserId);
+        if (newUserId) {
+          try {
+            const profileFormData = new FormData();
+            profileFormData.append("userId", newUserId);
+
+            const profilePayload = {
+              userId: newUserId,
+              preferredName: "",
+              pronouns: "",
+              introduction: "",
+              avatar: "null",
+              schoolName: "",
+              graduationYear: "",
+              major: "",
+              interest: "",
+              profile: ""
+            };
+
+            profileFormData.append("profile", JSON.stringify(profilePayload));
+
+            console.log("Creating profile for user:", newUserId);
+            console.log("Profile payload:", profilePayload);
+
+            const profileRes = await axios.post(
+              `${import.meta.env.VITE_PROFILE_API_DOMAIN_NAME}/profile/add`,
+              profileFormData,
+              {
+                headers: {
+                  "Content-Type": "multipart/form-data",
+                  'token': accessToken
+                },
+                //params: { user_id: newUserId }
+              }
+            );
+
+            console.log("Profile creation response status:", profileRes.status);
+            console.log("Profile creation response data:", profileRes.data);
+            console.log("Profile created for user:", newUserId);
+          } catch (profileErr) {
+            console.error("Failed to create profile:", profileErr);
+            console.error("Error response:", profileErr.response?.data);
+            console.error("Error status:", profileErr.response?.status);
+            // Don't block signup if profile creation fails - it can be created later
+          }
+        }
+
         setTimeout(() => {
           window.alert('Signup successful! Please login.');
           navigate('/login');
