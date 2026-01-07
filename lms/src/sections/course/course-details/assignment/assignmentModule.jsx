@@ -32,6 +32,9 @@ const AssignmentModal = ({
     );
     const [hasSubmitted, setHasSubmitted] = useState(false);
 
+    const [submissionStatus, setSubmissionStatus] = useState(null); // "graded", "submitted", etc.
+
+
     // Added by Raj to make the submittion section hide if submission is not required, default to true, after API is ready (Get data from DB)
     const submissionRequired = initialDetails?.submissionRequired ?? true;
 
@@ -53,16 +56,24 @@ const AssignmentModal = ({
                         user.id,
                         user.accessToken
                     );
-                    setHasSubmitted(Array.isArray(res) && res.length > 0);
+
+                    const has = Array.isArray(res) && res.length > 0;
+                    const graded = Array.isArray(res) && res.some(s => s.status === 'graded');
+
+                    setHasSubmitted(has);
+                    setSubmissionStatus(graded ? 'graded' : null);   // ← SAME LOGIC
                 } catch (e) {
                     console.warn('check submission failed:', e);
                     setHasSubmitted(false);
+                    setSubmissionStatus(null);
                 }
             })();
         } else {
             setHasSubmitted(false);
+            setSubmissionStatus(null);
         }
     }, [isOpen, initialDetails, user, submissionRequired]);
+
 
     const blockEditorRef = useRef(null);
     const modalContentRef = useRef(null);
@@ -305,7 +316,7 @@ const AssignmentModal = ({
                         Detail
                     </button>
 
-                    {user?.level === 'STUDENT' && submissionRequired && (
+                    {user?.level === 'STUDENT' && submissionRequired && submissionStatus !== 'graded' && (
                         <button className={styles.publishButton} onClick={handleSubmitOrResubmit}>
                             {hasSubmitted ? 'Resubmit' : 'Submit'}
                         </button>

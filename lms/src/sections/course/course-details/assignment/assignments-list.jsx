@@ -16,7 +16,7 @@ const AssignmentsList = ({
   isViewMode,
   isCourseContent,
   courseId,
-  assignmentFiles       
+  assignmentFiles
 }) => {
 
   const [assignments, setAssignments] = useState(value.length ? value : []);
@@ -63,16 +63,26 @@ const AssignmentsList = ({
       try {
         const entries = await Promise.all(
           assignments.map(async (a) => {
-            if (!a?.id) return [a?.id, false];
+            if (!a?.id) return [a?.id, { has: false, status: null }];
+
             try {
               const res = await getAssignmentSubmission(a.id, user.id, user.accessToken);
-              const has = Array.isArray(res) && res.length > 0;
-              return [a.id, has];
+
+              if (Array.isArray(res) && res.length > 0) {
+                // pick latest submission (adjust if your API returns differently)
+                const latest = res[res.length - 1];
+                const status = latest?.status ?? null;
+
+                return [a.id, { has: true, status }];
+              }
+
+              return [a.id, { has: false, status: null }];
             } catch {
-              return [a.id, false];
+              return [a.id, { has: false, status: null }];
             }
           })
         );
+
         if (!cancelled) {
           const map = Object.fromEntries(entries.filter(([id]) => id != null));
           setSubmittedMap(map);
@@ -86,6 +96,7 @@ const AssignmentsList = ({
       cancelled = true;
     };
   }, [assignments, user?.id, user?.accessToken, user?.level]);
+
 
   const update = (next) => {
     setAssignments(next);
@@ -137,11 +148,11 @@ const AssignmentsList = ({
           content: item.content ?? "<div></div>"
         };
       }
-  
+
       if (item.type === "file") {
-  
+
         const meta = assignmentFiles.find(f => f.fileId === item.fileId);
-  
+
         return {
           id: item.id,
           type: "file",
@@ -152,12 +163,12 @@ const AssignmentsList = ({
           assignmentId: item.assignmentId
         };
       }
-  
+
       return item;
     });
   }
-  
-  
+
+
 
 
   return (
@@ -171,6 +182,10 @@ const AssignmentsList = ({
           const originalIndex = assignments.findIndex((x) => x.id === a.id);
           if (originalIndex === -1) return null;
 
+          const submissionMeta = submittedMap[a?.id] || { has: false, status: null };
+          const hasSubmitted = !!submissionMeta.has;
+          const isGraded = submissionMeta.status === "graded";
+
           return (
             <div
               key={a.id}
@@ -178,25 +193,25 @@ const AssignmentsList = ({
               onClick={async () => {
                 setActiveIndex(originalIndex);
                 openModal();
-              
+
                 try {
                   const rawContents = await getAssignmentContents(a.id, user?.accessToken);
-              
+
                   const normalized = normalizeAssignmentItems(
                     rawContents ?? [],
                     assignmentFiles // <-- MUST PASS THIS
                   );
-              
+
                   setInitialDetails({
                     ...a,
                     contents: normalized
                   });
-              
+
                 } catch (err) {
                   console.error("❌ Failed loading assignment contents:", err);
                 }
-              }}                           
-              
+              }}
+
             >
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2 w-[110px]">
@@ -215,7 +230,7 @@ const AssignmentsList = ({
                 </span>
               </div>
 
-              {user?.level === "STUDENT" && a?.submissionRequired !== false && (
+              {user?.level === "STUDENT" && a?.submissionRequired !== false && !isGraded &&(
                 <button
                   className="ml-4 px-3 py-1 w-[90px] cursor-pointer text-sm rounded bg-[rgba(86,111,232,1)] text-white hover:bg-blue-700 disabled:bg-gray-300"
                   onClick={(e) => {
