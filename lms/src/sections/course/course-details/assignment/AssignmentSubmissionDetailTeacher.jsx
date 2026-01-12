@@ -301,15 +301,71 @@ async function fetchUserById(uid, token) {
 
 const AssignmentSubmissionDetailTeacher = () => {
     const navigate = useNavigate();
-    const { assignmentId } = useParams();
+    const { assignmentId, courseId } = useParams();
     const { state } = useLocation();
     const { user } = useAuth();
 
     const assignmentTitle = state?.title || "Assignment";
 
+    //NEW code to add all students
+
+    const [students, setStudents] = useState([]);
+
     const [subs, setSubs] = useState([]);
     const [stuIdx, setStuIdx] = useState(0);
-    const currentSub = subs[stuIdx] || null;
+
+    const [statusFilter, setStatusFilter] = useState("all");
+
+
+
+    const submissionsByStudentId = React.useMemo(() => {
+        const map = {};
+        (subs || []).forEach(s => {
+            const sid = Number(s?.studentId);
+            if (Number.isFinite(sid) && !map[sid]) {
+                map[sid] = s;
+            }
+        });
+        return map;
+    }, [subs]);
+
+    const rows = React.useMemo(() => {
+        return (students || []).map(stu => ({
+            student: stu,
+            submission: submissionsByStudentId[stu.id] || null,
+        }));
+    }, [students, submissionsByStudentId]);
+
+    // NEW: filter rows by submission status
+    const filteredRows = React.useMemo(() => {
+        if (!rows.length) return [];
+
+        return rows.filter(({ submission }) => {
+            if (statusFilter === "all") return true;
+
+            const hasSub = !!submission;
+
+            if (statusFilter === "nosub") {
+                return !hasSub;
+            }
+
+            if (!hasSub) return false;
+
+            const isLate = Boolean(submission.late || submission.isLate);
+
+            if (statusFilter === "late") return isLate;
+            if (statusFilter === "ontime") return !isLate;
+
+            return true;
+        });
+    }, [rows, statusFilter]);
+
+    const currentRow = filteredRows[stuIdx] || null;
+    const currentSub = currentRow?.submission || null;
+    const currentStudent = currentRow?.student || null;
+
+
+    //End Code
 
     const [files, setFiles] = useState([]);
     const [selIdx, setSelIdx] = useState(0);
@@ -348,6 +404,48 @@ const AssignmentSubmissionDetailTeacher = () => {
             linebreaks: { automatic: true },
         },
     };
+
+    useEffect(() => {
+        if (!courseId || !user?.accessToken) return;
+
+        let cancelled = false;
+
+        (async () => {
+            try {
+                const base = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
+                const res = await fetch(
+                    `${base}/learn/selectByCourseId/${courseId}`,
+                    {
+                        headers: {
+                            token: user.accessToken,
+                            Authorization: `Bearer ${user.accessToken}`,
+                        },
+                    }
+                );
+
+                const json = await res.json();
+                if (cancelled) return;
+
+                if (json?.code === "200" && Array.isArray(json.data)) {
+                    const sorted = [...json.data].sort((a, b) => {
+                        const an = (a.name || a.username || "").toLowerCase();
+                        const bn = (b.name || b.username || "").toLowerCase();
+                        return an.localeCompare(bn);
+                    });
+                    setStudents(sorted);
+                    setStuIdx(0); // start from first student
+                } else {
+                    setStudents([]);
+                }
+            } catch (e) {
+                console.error("Failed to load students:", e);
+                if (!cancelled) setStudents([]);
+            }
+        })();
+
+        return () => { cancelled = true; };
+    }, [courseId, user?.accessToken]);
+
 
 
 
@@ -446,7 +544,11 @@ const AssignmentSubmissionDetailTeacher = () => {
     }, [subs, user?.accessToken]);
 
     useEffect(() => {
-        if (!currentSub?.id) return;
+        if (!currentSub?.id) {
+            setFeedback("");
+            setSavedFeedback("");
+            return;
+        }
         setFeedback(currentSub?.comment || "");
         setSavedFeedback(currentSub?.comment || "");
     }, [currentSub, user?.accessToken]);
@@ -458,7 +560,10 @@ const AssignmentSubmissionDetailTeacher = () => {
             setPreviewUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
             setDownloadUrl(p => { if (p) URL.revokeObjectURL(p); return ""; });
 
-            if (!currentSub?.id) return;
+            if (!currentSub?.id) {
+                setSavedGrade(null);
+                return;
+            }
             try {
                 const raw = await getContentsBySubmissionId(currentSub.id, user?.accessToken);
                 const normalized = await normalizeCourseContentItems(raw, user?.accessToken, false);
@@ -558,17 +663,14 @@ const AssignmentSubmissionDetailTeacher = () => {
             }, user?.accessToken, { isGroup }); // <—
             setSavedGrade(g);
             setShowGradeModal(false);
-            setSubs(prev => {
-                const arr = [...prev];
-                if (arr[stuIdx]) {
-                    arr[stuIdx] = {
-                        ...arr[stuIdx],
-                        grade: g,
-                        comment: feedback,
-                    };
-                }
-                return arr;
-            });
+            setSubs(prev =>
+                prev.map(s =>
+                    Number(s.id) === Number(currentSub.id)
+                        ? { ...s, grade: g, comment: feedback }
+                        : s
+                )
+            );
+
 
             alert("Saved.");
         } catch (e) {
@@ -580,7 +682,7 @@ const AssignmentSubmissionDetailTeacher = () => {
     // ADDED BY RAJ FOR FEEDBACK
     const onPublish = async () => {
         try {
-            await saveFeedbackIfChanged();  // <--- SAVE FIRST
+            await saveFeedbackIfChanged();
 
             await updateAssignmentPublish(assignmentId, true, user?.accessToken);
 
@@ -612,14 +714,14 @@ const AssignmentSubmissionDetailTeacher = () => {
                 { isGroup }
             );
 
-            // sync local state
-            setSubs(prev => {
-                const arr = [...prev];
-                if (arr[stuIdx]) {
-                    arr[stuIdx] = { ...arr[stuIdx], comment: feedback };
-                }
-                return arr;
-            });
+            setSubs(prev =>
+                prev.map(s =>
+                    Number(s.id) === Number(currentSub.id)
+                        ? { ...s, comment: feedback }
+                        : s
+                )
+            );
+
 
             setSavedFeedback(feedback);
             console.log("Feedback saved before navigation.");
@@ -632,11 +734,10 @@ const AssignmentSubmissionDetailTeacher = () => {
 
 
     const currentStudentLabel = (() => {
-        const sid = currentSub?.studentId;
-        if (!sid) return "Student";
-        const info = userMap[sid];
-        return info?.username || info?.name || `Student #${sid}`;
+        if (!currentStudent) return "Student";
+        return currentStudent.name || currentStudent.username || `Student #${currentStudent.id}`;
     })();
+
 
     const submittedAt = currentSub?.date || currentSub?.updatedAt || currentSub?.createdAt || null;
 
@@ -650,12 +751,43 @@ const AssignmentSubmissionDetailTeacher = () => {
 
             <div className="grid grid-cols-[1fr_320px] gap-6">
                 <div>
-                    <div className="relative mb-2">
-                        <label className="text-sm text-gray-600 mr-2">Preview File</label>
-                        <select className="border rounded px-3 py-2 text-sm min-w-[240px]" value={selIdx} onChange={(e) => setSelIdx(Number(e.target.value))}>
-                            {files.length ? files.map((f, i) => (<option key={f.id} value={i}>{f.name}</option>)) : <option value={0}>No files</option>}
-                        </select>
+                    <div className="flex items-center gap-6 mb-2">
+                        {/* Status Filter Dropdown */}
+                        <div className="flex items-center gap-2">
+                            <label className="text-sm text-gray-600">Filter</label>
+                            <select
+                                className="border rounded px-3 py-2 text-sm min-w-[180px]"
+                                value={statusFilter}
+                                onChange={(e) => {
+                                    setStatusFilter(e.target.value);
+                                    setStuIdx(0);
+                                }}
+                            >
+                                <option value="all">All students</option>
+                                <option value="ontime">Submitted on time</option>
+                                <option value="late">Submitted late</option>
+                                <option value="nosub">Not submitted</option>
+                            </select>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                            <label className="text-sm text-gray-600">Preview File</label>
+                            <select
+                                className="border rounded px-3 py-2 text-sm min-w-[240px]"
+                                value={selIdx}
+                                onChange={(e) => setSelIdx(Number(e.target.value))}
+                            >
+                                {files.length
+                                    ? files.map((f, i) => (
+                                        <option key={f.id} value={i}>
+                                            {f.name}
+                                        </option>
+                                    ))
+                                    : <option value={0}>No files</option>}
+                            </select>
+                        </div>
                     </div>
+
 
                     {/* === File Preview Section === */}
                     {selected ? (
@@ -701,8 +833,6 @@ const AssignmentSubmissionDetailTeacher = () => {
                     )}
 
 
-
-
                     <div className="flex items-center justify-between mt-3">
                         <button
                             className="px-3 py-1 rounded bg-gray-100 text-gray-600 text-sm disabled:opacity-50"
@@ -710,23 +840,29 @@ const AssignmentSubmissionDetailTeacher = () => {
                                 await saveFeedbackIfChanged();
                                 setStuIdx(i => Math.max(0, i - 1));
                             }}
-                            disabled={stuIdx <= 0}
+                            disabled={stuIdx <= 0 || filteredRows.length === 0}
                         >
                             ‹ Previous Student
                         </button>
-                        <div className="text-sm text-gray-500">{subs.length ? `Student ${stuIdx + 1} / ${subs.length}` : "No submissions"}</div>
+
+                        <div className="text-sm text-gray-500">
+                            {filteredRows.length
+                                ? `Student ${stuIdx + 1} / ${filteredRows.length}`
+                                : "No students"}
+                        </div>
+
                         <button
                             className="px-3 py-1 rounded bg-gray-100 text-gray-700 text-sm disabled:opacity-50"
                             onClick={async () => {
                                 await saveFeedbackIfChanged();
-                                setStuIdx(i => Math.min(subs.length - 1, i + 1));
+                                setStuIdx(i => Math.min(filteredRows.length - 1, i + 1));
                             }}
-                            disabled={stuIdx >= subs.length - 1 || subs.length === 0}
+                            disabled={stuIdx >= filteredRows.length - 1 || filteredRows.length === 0}
                         >
                             Next Student ›
                         </button>
-
                     </div>
+
                 </div>
 
                 <div className="flex flex-col gap-6">

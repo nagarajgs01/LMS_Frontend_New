@@ -76,10 +76,10 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
             if (!b) return false;
             const t = (b.type || "").toLowerCase();
             const c = b.content;
-    
+
             const isFileType = t === "file";
             const isFileObject = c instanceof File || c instanceof Blob;
-    
+
             return isFileType || isFileObject;
         });
 
@@ -90,6 +90,50 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
             return;
         }
         // END of new code
+
+        //START NEW CODE to check and restrict file size to 100MB
+
+        const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
+        const oversizedFiles = [];
+
+        for (const b of blocks) {
+            if (!b) continue;
+
+            const t = (b.type || "").toLowerCase();
+            const c = b.content;
+
+            let file = null;
+
+            if (c instanceof File || c instanceof Blob) {
+                file = c;
+            }
+            else if (t === "file" && c) {
+                if (c.file instanceof File || c.file instanceof Blob) {
+                    file = c.file;
+                } else if (Array.isArray(c.files) && (c.files[0] instanceof File || c.files[0] instanceof Blob)) {
+                    file = c.files[0];
+                }
+            }
+
+            if (file && file.size > MAX_FILE_SIZE_BYTES) {
+                oversizedFiles.push({
+                    name: file.name || "Unnamed file",
+                    sizeMB: file.size / (1024 * 1024),
+                });
+            }
+        }
+
+        if (oversizedFiles.length > 0) {
+            const msg =
+                "One or more files are too large. The maximum allowed size is 100 MB per file.\n\n" +
+                oversizedFiles
+                    .map(f => `• ${f.name} – ${f.sizeMB.toFixed(1)} MB`)
+                    .join("\n");
+
+            alert(msg);
+            return;
+        }
+        //END OF CODE
 
         const confirm = window.confirm("Are you sure you want to submit this assignment?");
         if (!confirm) return;
