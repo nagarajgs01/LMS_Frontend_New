@@ -1,22 +1,19 @@
 ﻿import React from "react";
 
-export interface ScreenSize {
-  isLarge: boolean;   // ≥ 1920px
-  isMedium: boolean;  // 1600px - 1919px
-  isSmall: boolean;   // < 1600px
-}
+export type ScreenSize = 'small' | 'medium' | 'large';
 
-export interface Course {
-  id: string;
-  instructor: string;
-  title: string;
-  subtitle: string;
-  avatar: string;
+export interface ScreenSizeInfo {
+  isLarge: boolean;
+  isMedium: boolean;
+  isSmall: boolean;
+  size: ScreenSize;
 }
 
 export interface GridConstraints {
-  minW: number;
-  minH: number;
+  minW?: number;
+  maxW?: number;
+  minH?: number;
+  maxH?: number;
 }
 
 export interface GridLayoutItem {
@@ -26,12 +23,36 @@ export interface GridLayoutItem {
   w: number;
   h: number;
   minW?: number;
+  maxW?: number;
   minH?: number;
-  static?: boolean;
+  maxH?: number;
 }
 
 export interface WidgetConfig {
   key: string;
-  ref: React.RefObject<HTMLDivElement>;
   component: React.ReactNode;
+  ref?: React.RefObject<HTMLDivElement>;
+}
+
+export interface WidgetSizeConfig {
+  default: { w: number; h: number };
+  small?: { w: number; h: number };
+  medium?: { w: number; h: number };
+  large?: { w: number; h: number };
+  constraints?: GridConstraints;
+}
+
+export interface LayoutOptions {
+  screenSize: ScreenSizeInfo;
+  showSkillGraph: boolean;
+  constraints: Record<string, GridConstraints>;
+  containerWidth: number;
+}
+
+export interface Course {
+  id: string;
+  instructor: string;
+  title: string;
+  subtitle: string;
+  avatar: string;
 }
