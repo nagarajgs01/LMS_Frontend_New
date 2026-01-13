@@ -1,103 +1,170 @@
 ﻿import {ScreenSize, GridLayoutItem, GridConstraints} from '../types';
-import {GRID_CONFIG} from '../constants';
 
 interface LayoutOptions {
-  containerHeight: number;
   screenSize: ScreenSize;
   showSkillGraph: boolean;
   constraints: Record<string, GridConstraints>;
+  containerWidth?: number;
 }
 
 export const calculateLayout = ({
-                                  containerHeight,
                                   screenSize,
                                   showSkillGraph,
                                   constraints,
+                                  containerWidth,
                                 }: LayoutOptions): GridLayoutItem[] => {
-  const {ROW_HEIGHT} = GRID_CONFIG;
+  const ROW_HEIGHT = 30;
   
-  const calculateTotalRows = (): number => {
-    if (!containerHeight) return 21;
-    const calculated = containerHeight / ROW_HEIGHT;
-    return Math.round(calculated * 2) / 2;
+  let gridConfig: { columns: number; columnWidth: number; rowHeight: number; };
+  
+  if (screenSize.isSmall) {
+    gridConfig = {
+      columns: 4,
+      columnWidth: containerWidth / 4,
+      rowHeight: ROW_HEIGHT,
+    };
+  } else if (screenSize.isMedium) {
+    gridConfig = {
+      columns: 8,
+      columnWidth: containerWidth / 8,
+      rowHeight: ROW_HEIGHT,
+    };
+  } else {
+    gridConfig = {
+      columns: 12,
+      columnWidth: containerWidth / 12,
+      rowHeight: ROW_HEIGHT,
+    };
+  }
+  
+  const columns = gridConfig.columns;
+  
+  const widgetConfigs: Record<string, {
+    default: { w: number; h: number };
+    small?: { w: number; h: number };
+    medium?: { w: number; h: number };
+    large?: { w: number; h: number };
+    constraints?: GridConstraints;
+    position?: 'fixed' | 'flow';
+  }> = {
+    'chat': {
+      default: { w: 4, h: 14 },
+      constraints: constraints.chat,
+      position: 'fixed',
+    },
+    'course': {
+      default: { w: 8, h: 8 },
+      small: { w: 4, h: 4 },
+      medium: { w: 8, h: 4 },
+      constraints: constraints.course,
+    },
+    'assignments': {
+      default: { w: 5, h: 5 },
+      small: { w: 4, h: 5 },
+      medium: { w: 5, h: 5 },
+      constraints: constraints.assignments,
+    },
+    'learning-schedule': {
+      default: { w: 3, h: 10 },
+      small: { w: 4, h: 8 },
+      medium: { w: 3, h: 10 },
+      constraints: constraints['learning-schedule'],
+    },
+    'posts': {
+      default: { w: 5, h: 4 },
+      small: { w: 4, h: 5 },
+      medium: { w: 5, h: 4 },
+      constraints: constraints.posts,
+    },
+    'skill-graph': {
+      default: { w: 3, h: 4 },
+      small: { w: 4, h: 4 },
+      medium: { w: 3, h: 4 },
+      constraints: constraints['skill-graph'],
+    },
   };
   
-  const totalRows = calculateTotalRows();
-  const totalRowsMultiplier = totalRows / 12;
-  
-  // Helper function to get responsive widget widths
-  const getResponsiveWidth = (
-    smallWidth: number,
-    mediumWidth: number,
-    largeWidth: number
-  ): number => {
-    if (screenSize.isSmall) return smallWidth;
-    if (screenSize.isMedium) return mediumWidth;
-    return largeWidth;
+  const getWidgetSize = (id: string) => {
+    const config = widgetConfigs[id];
+    if (!config) return { w: 2, h: 2 };
+    
+    let size: { w: any; h: any; };
+    if (screenSize.isSmall && config.small) {
+      size = config.small;
+    } else if (screenSize.isMedium && config.medium) {
+      size = config.medium;
+    } else if (config.large) {
+      size = config.large;
+    } else {
+      size = config.default;
+    }
+    
+    return {
+      w: Math.min(size.w, columns),
+      h: size.h,
+    };
   };
   
-  // Skill graph positioning
-  const getSkillGraphPosition = () => {
-    if (screenSize.isMedium) return {x: 11, y: 0};
-    return {x: 9, y: 14.5};
-  };
+  const layout: GridLayoutItem[] = [];
   
-  const skillGraphPos = getSkillGraphPosition();
+  const flowWidgets = ['chat', 'course', 'assignments', 'learning-schedule', 'posts',
+    ...(showSkillGraph ? ['skill-graph'] : [])];
   
-  const baseLayout: GridLayoutItem[] = [
-    {
-      i: 'chat',
-      x: 0,
-      y: 0,
-      w: 4,
-      h: totalRowsMultiplier * 7,
-      ...constraints.chat,
-      static: true,
-    },
-    {
-      i: 'assignments',
-      x: 4,
-      y: 6,
-      w: getResponsiveWidth(4.5, 5, 5),
-      h: totalRowsMultiplier * 2.5,
-      ...constraints.assignments,
-    },
-    {
-      i: 'course1',
-      x: 4,
-      y: 0,
-      w: getResponsiveWidth(4.5, 8, 8),
-      h: totalRowsMultiplier * 2,
-      minH: 20,
-    },
-    {
-      i: 'learning-schedule',
-      x: 9,
-      y: 0,
-      w: getResponsiveWidth(3.5, 3, 3),
-      h: totalRowsMultiplier * 5,
-      ...constraints['learning-schedule'],
-    },
-    {
-      i: 'posts',
-      x: 4,
-      y: 11,
-      w: getResponsiveWidth(4.5, 5, 5),
-      h: totalRowsMultiplier * getResponsiveWidth(2.5, 2.5, 2),
-      ...constraints.posts,
-    },
-  ];
+  let currentY = 0;
+  let currentRowHeight = 0;
+  let currentX = 0;
   
-  if (showSkillGraph) {
-    baseLayout.push({
-      i: 'skill-graph',
-      x: skillGraphPos.x,
-      y: skillGraphPos.y,
-      w: 3.5,
-      h: totalRowsMultiplier * 2,
-      ...constraints['skill-graph'],
+  if (screenSize.isSmall) {
+    flowWidgets.forEach((id, index) => {
+      const config = widgetConfigs[id];
+      const size = getWidgetSize(id);
+      
+      layout.push({
+        i: id,
+        x: 0,
+        y: currentY,
+        w: columns,
+        h: size.h,
+        ...config?.constraints,
+      });
+      
+      currentY += size.h;
+    });
+  } else {
+    flowWidgets.forEach((id) => {
+      const config = widgetConfigs[id];
+      const size = getWidgetSize(id);
+      
+      if (currentX + size.w > columns) {
+        currentY += currentRowHeight;
+        currentX = 0;
+        currentRowHeight = 0;
+      }
+      
+      layout.push({
+        i: id,
+        x: currentX,
+        y: currentY,
+        w: size.w,
+        h: size.h,
+        ...config?.constraints,
+      });
+      
+      currentX += size.w;
+      currentRowHeight = Math.max(currentRowHeight, size.h);
+      
+      const nextIndex = flowWidgets.indexOf(id) + 1;
+      if (nextIndex < flowWidgets.length) {
+        const nextId = flowWidgets[nextIndex];
+        const nextSize = getWidgetSize(nextId);
+        if (currentX + nextSize.w > columns) {
+          currentY += currentRowHeight;
+          currentX = 0;
+          currentRowHeight = 0;
+        }
+      }
     });
   }
   
-  return baseLayout;
+  return layout;
 };

@@ -15,8 +15,8 @@ export interface Course {
 }
 
 export interface GridConstraints {
-  width: number;
-  height: number;
+  minW: number;
+  minH: number;
 }
 
 export interface GridLayoutItem {

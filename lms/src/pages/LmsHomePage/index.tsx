@@ -11,16 +11,13 @@ import WidgetWrapper from "./components/WidgetWrapper";
 import "./LMSHome.scss"
 import AnnouncementManager from "../../sections/Notification/index.jsx";
 import ReactGridLayout, {useContainerWidth, verticalCompactor} from 'react-grid-layout';
-import {useScreenSize} from "@/pages/LmsHomePage/hooks/useScreenSize";
 import {useCourseList} from "@/pages/LmsHomePage/hooks/useCourseList";
-import {WidgetConfig} from "@/pages/LmsHomePage/types";
+import {ScreenSize, WidgetConfig} from "@/pages/LmsHomePage/types";
 import {getWidgetConstraints} from "@/pages/LmsHomePage/utils/gridCalculations";
 import {calculateLayout} from "@/pages/LmsHomePage/utils/layoutCalculations";
-import {GRID_CONFIG} from "@/pages/LmsHomePage/constants";
+import {SCREEN_BREAKPOINTS} from "@/pages/LmsHomePage/constants";
 
 const LMSHome: React.FC = () => {
-  // Hooks for state management
-  const screenSize = useScreenSize();
   const COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
   const {courses} = useCourseList(COURSE_API_DOMAIN);
   
@@ -35,11 +32,11 @@ const LMSHome: React.FC = () => {
   const [selectedChatSection, setSelectedChatSection] = useState('ai');
   
   // Widget configuration
-  const showSkillGraph = screenSize.isSmall;
+  const showSkillGraph = true;
   const widgetConfigs: WidgetConfig[] = useMemo(() => [
     {key: 'chat', ref: chatRef, component: <ChatComponent/>},
     {key: 'assignments', ref: assignmentsRef, component: <AssignmentComponent/>},
-    {key: 'course1', ref: course1Ref, component: <DashboardCourse courses={courses}/>},
+    {key: 'course', ref: course1Ref, component: <DashboardCourse courses={courses}/>},
     {key: 'learning-schedule', ref: learningScheduleRef, component: <LearningScheduleComponent/>},
     {key: 'posts', ref: postsRef, component: <PostComponent posts={[]}/>},
     ...(showSkillGraph
@@ -55,9 +52,23 @@ const LMSHome: React.FC = () => {
     [width]
   );
   
+  const screenSize = useMemo<ScreenSize>(() => {
+    return {
+      isLarge: width >= SCREEN_BREAKPOINTS.LARGE,
+      isMedium: width >= SCREEN_BREAKPOINTS.MEDIUM && width < SCREEN_BREAKPOINTS.LARGE,
+      isSmall: width < SCREEN_BREAKPOINTS.MEDIUM,
+    }
+  }, [width]);
+  
+  const columns = useMemo<number>(() => {
+    if (width >= SCREEN_BREAKPOINTS.LARGE) return 12;
+    if (width >= SCREEN_BREAKPOINTS.MEDIUM && width < SCREEN_BREAKPOINTS.LARGE) return 8;
+    return 4;
+  }, [width])
+  
   const layout = useMemo(() =>
       containerRef.current ? calculateLayout({
-        containerHeight: containerRef.current.offsetHeight,
+        containerWidth: containerRef.current.offsetWidth,
         screenSize,
         showSkillGraph,
         constraints,
@@ -67,33 +78,32 @@ const LMSHome: React.FC = () => {
   
   return (
     <div className="lms-home-container">
-      <div className="grid-layout-container">
-        <div ref={containerRef}>
-          {
-            mounted && <ReactGridLayout
-              layout={layout}
-              width={width}
-              gridConfig={{cols: GRID_CONFIG.COLS, rowHeight: GRID_CONFIG.ROW_HEIGHT}}
-              compactor={verticalCompactor}
-              dragConfig={{enabled: false}}
-              resizeConfig={{enabled: false}}
-              style={{
-                height: '100%',
-                minHeight: '100%',
-              }}
-            >
-              {
-                widgetConfigs.map(({key, ref, component}) => (
-                  <div key={key} className={key} ref={ref}>
-                    <WidgetWrapper>
-                      {component}
-                    </WidgetWrapper>
-                  </div>
-                ))
-              }
-            </ReactGridLayout>
-          }
-        </div>
+      <div className="grid-layout-container" ref={containerRef}>
+        {
+          mounted && <ReactGridLayout
+            layout={layout}
+            width={width}
+            gridConfig={{cols: columns, rowHeight: 30}}
+            compactor={verticalCompactor}
+            dragConfig={{enabled: false}}
+            resizeConfig={{enabled: false}}
+            style={{
+              width: '100%',
+              height: '100%',
+              minHeight: '100%',
+            }}
+          >
+            {
+              widgetConfigs.map(({key, ref, component}) => (
+                <div key={key} className={key} ref={ref}>
+                  <WidgetWrapper>
+                    {component}
+                  </WidgetWrapper>
+                </div>
+              ))
+            }
+          </ReactGridLayout>
+        }
       </div>
       
       <AnnouncementManager

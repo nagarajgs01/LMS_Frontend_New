@@ -11,8 +11,8 @@ export const calculateGridMinimalSize = (
   const columnWidth = gridLayoutWidth / cols;
   
   return {
-    width: Math.ceil(desiredMinWidthPx / columnWidth),
-    height: Math.ceil(desiredMinHeightPx / rowHeight),
+    minW: Math.ceil(desiredMinWidthPx / columnWidth),
+    minH: Math.ceil(desiredMinHeightPx / rowHeight),
   };
 };
 
@@ -29,17 +29,17 @@ export const getWidgetConstraints = (
   } = WIDGET_CONSTRAINTS;
   
   return {
-    chat: calculateGridMinimalSize(
+    'chat': calculateGridMinimalSize(
       CHAT.minWidth,
       CHAT.minHeight,
       gridWidth
     ),
-    assignments: calculateGridMinimalSize(
+    'assignments': calculateGridMinimalSize(
       ASSIGNMENTS.minWidth,
       ASSIGNMENTS.minHeight,
       gridWidth
     ),
-    course1: calculateGridMinimalSize(
+    'course': calculateGridMinimalSize(
       COURSE.minWidth,
       COURSE.minHeight,
       gridWidth
@@ -49,7 +49,7 @@ export const getWidgetConstraints = (
       LEARNING_SCHEDULE.minHeight,
       gridWidth
     ),
-    posts: calculateGridMinimalSize(
+    'posts': calculateGridMinimalSize(
       POSTS.minWidth,
       POSTS.minHeight,
       gridWidth

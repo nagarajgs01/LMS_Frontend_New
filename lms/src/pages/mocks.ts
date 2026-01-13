@@ -1,14 +1,4 @@
-﻿
-// Course List
-import ChatComponent from "@/sections/dashboard/chatbot";
-import AssignmentComponent from "@/sections/assignments/AssignmentComponent";
-import DashboardCourse from "@/sections/course/dashboard-course";
-import LearningScheduleComponent from "@/sections/learning_schedule/LearningScheduleComponent";
-import PostComponent from "@/sections/posts/PostComponent";
-import SkillGraphComponent from "@/sections/skill_graph/SkillGraphComponent";
-import React from "react";
-
-const courseList1 = [
+﻿const courseList1 = [
   {
     instructor: "Sylvia Reyes",
     title: "[CS01]Computer Science",
@@ -22,7 +12,6 @@ const courseList1 = [
     avatar: "/icons/course/instructor.png",
   },
 ];
-
 
 const posts = [
   {

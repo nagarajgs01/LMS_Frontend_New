@@ -6,15 +6,15 @@
 } as const;
 
 export const SCREEN_BREAKPOINTS = {
-  LARGE: 1920,
-  MEDIUM: 1600,
+  LARGE: 1080,
+  MEDIUM: 720,
 } as const;
 
 export const WIDGET_CONSTRAINTS = {
   CHAT: {minWidth: 150, minHeight: 240},
-  ASSIGNMENTS: {minWidth: 500, minHeight: 200},
-  COURSE: {minWidth: 210, minHeight: 100},
+  ASSIGNMENTS: {minWidth: 500, minHeight: 400},
+  COURSE: {minWidth: 210, minHeight: 200},
   LEARNING_SCHEDULE: {minWidth: 300, minHeight: 350},
   POSTS: {minWidth: 300, minHeight: 200},
-  SKILL_GRAPH: {minWidth: 300, minHeight: 150},
+  SKILL_GRAPH: {minWidth: 300, minHeight: 250},
 } as const;
