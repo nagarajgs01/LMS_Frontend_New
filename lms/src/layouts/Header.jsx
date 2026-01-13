@@ -1,9 +1,12 @@
 // components/Header.jsx
 import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 import './Header.scss';
 const Header = () => {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const menuRef = useRef(null);
@@ -27,21 +30,21 @@ const Header = () => {
     };
   }, []);
 
+  // Use stable 'id' for logic, translated 'label' for display
   const profileMenuItems = [
-    { icon: "/icons/profile-menu/profile.png", label: "Profile", path: "/profile" },
-    // { icon: "/icons/profile-menu/feedback.png", label: "Feedback", path: "/profile" },
-    // { icon: "/icons/profile-menu/star.png", label: "Upgrade to Pro", path: "/profile" },
-    // { icon: "/icons/profile-menu/setting.png", label: "Preferences", path: "/profile" },
-    // { icon: "/icons/profile-menu/account.png", label: "Account", path: "/profile" },
-    { icon: "/icons/profile-menu/logout.png", label: "Sign out", path: "/profile" },
+    { id: "profile", icon: "/icons/profile-menu/profile.png", label: t("menu.profile"), path: "/profile" },
+    // { id: "feedback", icon: "/icons/profile-menu/feedback.png", label: t("menu.feedback"), path: "/profile" },
+    // { id: "upgrade", icon: "/icons/profile-menu/star.png", label: t("menu.upgradeToPro"), path: "/profile" },
+    // { id: "preferences", icon: "/icons/profile-menu/setting.png", label: t("menu.preferences"), path: "/profile" },
+    // { id: "account", icon: "/icons/profile-menu/account.png", label: t("menu.account"), path: "/profile" },
+    { id: "logout", icon: "/icons/profile-menu/logout.png", label: t("menu.signOut") },
   ];
 
   const handleItemClick = (item) => {
-
-    if( item.label === 'Sign out' ) {
+    // Use stable 'id' for comparison, NOT translated 'label'
+    if (item.id === 'logout') {
       logout();
-    }
-    else {
+    } else {
       setIsProfileOpen(false);
       navigate(item.path);
     }
@@ -53,6 +56,7 @@ const Header = () => {
         <input type="text" placeholder="What do you want to learn?" className="learning-input" />
       </div> */}
       <div className="spacer" />
+      <LanguageSwitcher />
       <div className="profile">
         {/* <img className="sms-notification-icon" src="/icons/sms-notification.png" alt="sms-notification" /> */}
         {/* <img className="notification-icon" src="/icons/notification.png" alt="notification" /> */}

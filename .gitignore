@@ -20,3 +20,4 @@ lms/dist
 lms/dist-ssr
 lms/lms@0.0.0
 lms/vite
+node_modules/
