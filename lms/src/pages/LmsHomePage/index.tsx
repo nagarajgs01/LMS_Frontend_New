@@ -7,13 +7,12 @@ import DashboardCourse from "../../sections/course/dashboard-course/index.jsx";
 import LearningScheduleComponent from "../../sections/learning_schedule/LearningScheduleComponent.jsx";
 import PostComponent from "../../sections/posts/PostComponent.jsx";
 import SkillGraphComponent from "../../sections/skill_graph/SkillGraphComponent.jsx";
-import WidgetWrapper from "../../sections/dashboard/widget-wrapper/index.jsx";
+import WidgetWrapper from "./components/WidgetWrapper";
 import "./LMSHome.scss"
 import AnnouncementManager from "../../sections/Notification/index.jsx";
 import ReactGridLayout, {useContainerWidth, verticalCompactor} from 'react-grid-layout';
 import {useScreenSize} from "@/pages/LmsHomePage/hooks/useScreenSize";
 import {useCourseList} from "@/pages/LmsHomePage/hooks/useCourseList";
-import {useWidgetEditMode} from "@/pages/LmsHomePage/hooks/useWidgetEditMode";
 import {WidgetConfig} from "@/pages/LmsHomePage/types";
 import {getWidgetConstraints} from "@/pages/LmsHomePage/utils/gridCalculations";
 import {calculateLayout} from "@/pages/LmsHomePage/utils/layoutCalculations";
@@ -33,8 +32,6 @@ const LMSHome: React.FC = () => {
   const postsRef = useRef<HTMLDivElement>(null);
   const skillGraphRef = useRef<HTMLDivElement>(null);
   
-  const widgetRefs = [chatRef, assignmentsRef, course1Ref, learningScheduleRef, postsRef, skillGraphRef];
-  const [isEditingWidget, setIsEditingWidget] = useWidgetEditMode(widgetRefs);
   const [selectedChatSection, setSelectedChatSection] = useState('ai');
   
   // Widget configuration
@@ -72,29 +69,29 @@ const LMSHome: React.FC = () => {
     <div className="lms-home-container">
       <div className="grid-layout-container">
         <div ref={containerRef}>
-          {mounted && <ReactGridLayout
-            layout={layout}
-            width={width}
-            gridConfig={{cols: GRID_CONFIG.COLS, rowHeight: GRID_CONFIG.ROW_HEIGHT}}
-            compactor={verticalCompactor}
-            dragConfig={{enabled: isEditingWidget, handle: '.handle', cancel: '.no-drag'}}
-            resizeConfig={{enabled: isEditingWidget}}
-            style={{
-              height: '100%',
-              minHeight: '100%',
-            }}
-          >
-            {widgetConfigs.map(({key, ref, component}) => (
-              <div key={key} className={key} ref={ref}>
-                <WidgetWrapper
-                  isEditing={isEditingWidget}
-                  setIsEditing={setIsEditingWidget}
-                >
-                  {component}
-                </WidgetWrapper>
-              </div>
-            ))}
-          </ReactGridLayout>
+          {
+            mounted && <ReactGridLayout
+              layout={layout}
+              width={width}
+              gridConfig={{cols: GRID_CONFIG.COLS, rowHeight: GRID_CONFIG.ROW_HEIGHT}}
+              compactor={verticalCompactor}
+              dragConfig={{enabled: false}}
+              resizeConfig={{enabled: false}}
+              style={{
+                height: '100%',
+                minHeight: '100%',
+              }}
+            >
+              {
+                widgetConfigs.map(({key, ref, component}) => (
+                  <div key={key} className={key} ref={ref}>
+                    <WidgetWrapper>
+                      {component}
+                    </WidgetWrapper>
+                  </div>
+                ))
+              }
+            </ReactGridLayout>
           }
         </div>
       </div>

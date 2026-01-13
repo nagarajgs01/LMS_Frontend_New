@@ -3,19 +3,20 @@
 body,
 html,
 #root {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  background-color: #EDF2F7;
-  font-family: 'Inter', sans-serif;
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    overflow: hidden;
+    background-color: #EDF2F7;
+    font-family: 'Inter', sans-serif;
 }
 
 /* hide scrollbar in all modern browsers for the purpose of recent prompt window*/
 .scrollbar-hide::-webkit-scrollbar {
-  display: none;
+    display: none;
 }
 
 .scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
 }
