@@ -4,7 +4,7 @@ import {AuthProvider} from "./contexts/AuthContext";
 import PrivateRoute from "./routers/PrivateRoute";
 
 const Layout = lazy(() => import("./layouts/Layout"));
-const LMSHome = lazy(() => import("./pages/LMSHome"));
+const LMSHome = lazy(() => import("./pages/LmsHomePage"));
 const Course = lazy(() => import("./pages/course"));
 const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
 // const CourseUnits = lazy(() => import("./sections/course/course-weeks"));

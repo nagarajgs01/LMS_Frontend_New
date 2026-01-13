@@ -1,0 +1,9 @@
+﻿/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_COURSE_API_DOMAIN_NAME: string
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv
+}
