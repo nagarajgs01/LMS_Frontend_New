@@ -1,18 +1,20 @@
-import { defineConfig, loadEnv } from 'vite'
-import path from 'path'
+import {defineConfig, loadEnv} from 'vite'
+import {resolve} from 'path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  // 自动加载 .env.development / .env.production
+export default defineConfig(({mode}) => {
+  // auto load .env.development / .env.production
+  // noinspection JSUnusedLocalSymbols
   const env = loadEnv(mode, process.cwd(), '')
-
+  
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
-        src: path.resolve(__dirname, './src'),
+        "src": resolve(__dirname, 'src'),
+        "@": resolve(__dirname, 'src'),
       },
     },
     server: {
@@ -23,7 +25,7 @@ export default defineConfig(({ mode }) => {
         'ec2.dev.xlearnedu.com',
         'localhost',
         '127.0.0.1',
-      ], // 允许从这些域访问开发服务器
+      ],
     },
   }
 })

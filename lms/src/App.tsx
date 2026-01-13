@@ -1,7 +1,8 @@
-import React, { Suspense, lazy } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "./contexts/AuthContext";
+import {Suspense, lazy} from "react";
+import {BrowserRouter as Router, Routes, Route} from "react-router-dom";
+import {AuthProvider} from "./contexts/AuthContext";
 import PrivateRoute from "./routers/PrivateRoute";
+
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LMSHome"));
 const Course = lazy(() => import("./pages/course"));
@@ -25,7 +26,7 @@ const Settings = lazy(() => import("./pages/settings"));
 const Login = lazy(() => import("./pages/login/LoginView"));
 const Signup = lazy(() => import("./pages/signup/SignUpView"));
 const LinkedinReRouteHandler = lazy(() => import("./pages/rerouteHandler/LinkedinReRouteHandler"));
-const SignupSocialmedia = lazy(() => import("./pages/Signup-socialmedia"));
+const SignupSocialMedia = lazy(() => import("./pages/Signup-socialmedia"));
 const GoogleReRouteHandler = lazy(() => import("./pages/rerouteHandler/GoogleReRouteHandler"));
 const MicrosoftRerouteHandler = lazy(() => import("./pages/rerouteHandler/MicrosoftReRouteHandler"));
 const FacebookReRouteHandler = lazy(() => import("./pages/rerouteHandler/FacebookReRouteHandler"))
@@ -37,15 +38,15 @@ const App = () => {
       <Router>
         <Suspense>
           <Routes>
-            <Route path="/login" element={<Login />}></Route>
-            <Route path="/signup" element={<Signup />}></Route>
-            <Route path="/signupsocialmedia" element={<SignupSocialmedia />}></Route>
-            <Route path="/forgotpassword" element={<ForgotPassword />}></Route>
+            <Route path="/login" element={<Login/>}></Route>
+            <Route path="/signup" element={<Signup/>}></Route>
+            <Route path="/signupsocialmedia" element={<SignupSocialMedia/>}></Route>
+            <Route path="/forgotpassword" element={<ForgotPassword/>}></Route>
             <Route
               path="login/oauth2/code/microsoft"
               element={
                 <Suspense fallback={<div>Loading...</div>}>
-                  <MicrosoftRerouteHandler />
+                  <MicrosoftRerouteHandler/>
                 </Suspense>
               }
             />
@@ -53,7 +54,7 @@ const App = () => {
               path="login/oauth2/code/google"
               element={
                 <Suspense fallback={<div>Loading...</div>}>
-                  <GoogleReRouteHandler />
+                  <GoogleReRouteHandler/>
                 </Suspense>
               }
             />
@@ -61,7 +62,7 @@ const App = () => {
               path="login/oauth2/code/linkedin"
               element={
                 <Suspense fallback={<div>Loading...</div>}>
-                  <LinkedinReRouteHandler />
+                  <LinkedinReRouteHandler/>
                 </Suspense>
               }
             />
@@ -69,31 +70,33 @@ const App = () => {
               path="login/oauth2/code/facebook"
               element={
                 <Suspense fallback={<div>Loading...</div>}>
-                  <FacebookReRouteHandler />
+                  <FacebookReRouteHandler/>
                 </Suspense>
               }
             />
-
-            <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
-              <Route index element={<LMSHome />} />
-              <Route path="course" element={<Course />} />
-              <Route path="course/:courseId" element={<CourseDetailsPage />} />
-              <Route path="course/:courseId/assignment/:assignmentId/submission" element={<AssignmentSubmissionDetail />} />
-              <Route path="/course/:courseId/assignment/:assignmentId/submission/teacher" element={<AssignmentSubmissionDetailTeacher />} />
-              <Route path="course/:courseId/file-management" element={<CourseFileManagement />} />
-              <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail />} />
-              <Route path="post" element={<Post />} />
-              <Route path="post/:postId" element={<PostDetail />} />
-              <Route path="roster" element={<Roster />} />
-              <Route path="roster/:courseId" element={<Roster />} />
-              <Route path="grading" element={<Grading />} />
-              <Route path="profile" element={<Profile />} />
-              <Route path="course/add-content/:courseId?" element={<AddContent />} />
-              <Route path="create/:contentType" element={<CreateContent />} />
-              <Route path="roster/create" element={<CreateGroup />} />
-              <Route path="chat" element={<Chat />} />
-              <Route path="aibot" element={<AIBot />} />
-              <Route path="settings" element={<Settings />} />
+            
+            <Route path="/" element={<PrivateRoute><Layout/></PrivateRoute>}>
+              <Route index element={<LMSHome/>}/>
+              <Route path="course" element={<Course/>}/>
+              <Route path="course/:courseId" element={<CourseDetailsPage/>}/>
+              <Route path="course/:courseId/assignment/:assignmentId/submission"
+                     element={<AssignmentSubmissionDetail/>}/>
+              <Route path="/course/:courseId/assignment/:assignmentId/submission/teacher"
+                     element={<AssignmentSubmissionDetailTeacher/>}/>
+              <Route path="course/:courseId/file-management" element={<CourseFileManagement/>}/>
+              <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail/>}/>
+              <Route path="post" element={<Post/>}/>
+              <Route path="post/:postId" element={<PostDetail/>}/>
+              <Route path="roster" element={<Roster/>}/>
+              <Route path="roster/:courseId" element={<Roster/>}/>
+              <Route path="grading" element={<Grading/>}/>
+              <Route path="profile" element={<Profile/>}/>
+              <Route path="course/add-content/:courseId?" element={<AddContent/>}/>
+              <Route path="create/:contentType" element={<CreateContent/>}/>
+              <Route path="roster/create" element={<CreateGroup/>}/>
+              <Route path="chat" element={<Chat/>}/>
+              <Route path="aibot" element={<AIBot/>}/>
+              <Route path="settings" element={<Settings/>}/>
             </Route>
           </Routes>
         </Suspense>
