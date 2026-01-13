@@ -10,9 +10,8 @@ import SkillGraphComponent from "../../sections/skill_graph/SkillGraphComponent.
 import WidgetWrapper from "../../sections/dashboard/widget-wrapper/index.jsx";
 import "./LMSHome.scss"
 import AnnouncementManager from "../../sections/Notification/index.jsx";
-import GridLayout from 'react-grid-layout';
+import ReactGridLayout, {useContainerWidth, verticalCompactor} from 'react-grid-layout';
 import {useScreenSize} from "@/pages/LmsHomePage/hooks/useScreenSize";
-import {useGridLayout} from "@/pages/LmsHomePage/hooks/useGridLayout";
 import {useCourseList} from "@/pages/LmsHomePage/hooks/useCourseList";
 import {useWidgetEditMode} from "@/pages/LmsHomePage/hooks/useWidgetEditMode";
 import {WidgetConfig} from "@/pages/LmsHomePage/types";
@@ -23,7 +22,6 @@ import {GRID_CONFIG} from "@/pages/LmsHomePage/constants";
 const LMSHome: React.FC = () => {
   // Hooks for state management
   const screenSize = useScreenSize();
-  const {gridWidth, containerHeight, gridRef} = useGridLayout();
   const COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
   const {courses} = useCourseList(COURSE_API_DOMAIN);
   
@@ -52,58 +50,52 @@ const LMSHome: React.FC = () => {
       : [])
   ], [courses, showSkillGraph]);
   
+  const {width, containerRef, mounted} = useContainerWidth();
+  
   // Grid layout calculations
   const constraints = useMemo(() =>
-      getWidgetConstraints(gridWidth),
-    [gridWidth]
+      getWidgetConstraints(width),
+    [width]
   );
   
   const layout = useMemo(() =>
-      calculateLayout({
-        containerHeight,
+      containerRef.current ? calculateLayout({
+        containerHeight: containerRef.current.offsetHeight,
         screenSize,
         showSkillGraph,
         constraints,
-      }),
-    [containerHeight, screenSize, showSkillGraph, constraints]
+      }) : [],
+    [containerRef, screenSize, showSkillGraph, constraints]
   );
   
   return (
     <div className="lms-home-container">
-      <div className="lms-home-tabs">
-        {/* Tab content if any */}
-      </div>
-      
-      <div className="grid-layout-container" ref={gridRef}>
-        <div className={isEditingWidget ? 'grid-edit-mode' : 'grid-view-mode'}>
-          <GridLayout
+      <div className="grid-layout-container">
+        <div ref={containerRef}>
+          {mounted && <ReactGridLayout
             layout={layout}
-            cols={GRID_CONFIG.COLS}
-            rowHeight={GRID_CONFIG.ROW_HEIGHT}
-            width={gridWidth}
-            height={containerHeight}
-            isDraggable={isEditingWidget}
-            isResizable={isEditingWidget}
-            margin={[GRID_CONFIG.MARGIN_X, GRID_CONFIG.MARGIN_Y]}
-            draggableCancel=".no-drag"
+            width={width}
+            gridConfig={{cols: GRID_CONFIG.COLS, rowHeight: GRID_CONFIG.ROW_HEIGHT}}
+            compactor={verticalCompactor}
+            dragConfig={{enabled: isEditingWidget, handle: '.handle', cancel: '.no-drag'}}
+            resizeConfig={{enabled: isEditingWidget}}
             style={{
               height: '100%',
               minHeight: '100%',
             }}
           >
             {widgetConfigs.map(({key, ref, component}) => (
-              <div key={key}>
-                <div className={key} ref={ref}>
-                  <WidgetWrapper
-                    isEditing={isEditingWidget}
-                    setIsEditing={setIsEditingWidget}
-                  >
-                    {component}
-                  </WidgetWrapper>
-                </div>
+              <div key={key} className={key} ref={ref}>
+                <WidgetWrapper
+                  isEditing={isEditingWidget}
+                  setIsEditing={setIsEditingWidget}
+                >
+                  {component}
+                </WidgetWrapper>
               </div>
             ))}
-          </GridLayout>
+          </ReactGridLayout>
+          }
         </div>
       </div>
       

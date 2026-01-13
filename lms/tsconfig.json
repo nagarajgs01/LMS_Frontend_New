@@ -11,6 +11,10 @@
         "forceConsistentCasingInFileNames": true,
         "module": "ESNext",
         "moduleResolution": "bundler",
+        "typeRoots": [
+            "./node_modules/@types",
+            "./src/types"
+        ],
         "resolveJsonModule": true,
         "isolatedModules": true,
         "noEmit": true,
