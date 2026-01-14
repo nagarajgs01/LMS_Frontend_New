@@ -1,7 +1,7 @@
 // components/Header.jsx
 import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext.js';
 import './Header.scss';
 const Header = () => {
   const { user, logout } = useAuth();

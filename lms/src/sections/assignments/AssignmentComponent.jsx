@@ -5,7 +5,7 @@ import advancedFormat from 'dayjs/plugin/advancedFormat'; // ✅ this comes from
 dayjs.extend(advancedFormat);
 import { useNavigate } from "react-router-dom";
 import "./AssignmentComponent.scss"; // Import the SCSS fileimport { getToken } from "../../utils/getToken";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext.js";
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 const AssignmentComponent = () => {
     const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;

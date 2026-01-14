@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { useAuth } from "../../../contexts/AuthContext";
+import { useAuth } from "../../../contexts/AuthContext.js";
 import axios from "axios";
 
 export default function GroupMenu( {group, setMenuOpen, groupId} ) {

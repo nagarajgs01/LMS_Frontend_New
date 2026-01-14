@@ -2,7 +2,7 @@ import styles from '../sections/chat/chat-main-component/styles.module.scss';
 import {useState, useRef, useEffect, forwardRef, useImperativeHandle} from 'react';
 import TypingText from "../utils/typing-text";
 import {renderMessageText} from '@/utils/render-message-text';
-import {useAuth} from '@/contexts/AuthContext.jsx';
+import {useAuth} from '@/contexts/AuthContext.js';
 import axios from 'axios';
 import transformDate from '../utils/transformDate';
 import {useNavigate} from 'react-router-dom';

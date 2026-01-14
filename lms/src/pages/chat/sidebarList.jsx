@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { CHAT_SECTION_MAP } from '../../constants/chatSectionMap';
 import CreateGroupModal from './creategroupmodal';
 import AutoAssignModal from './AutoAssignModal';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../contexts/AuthContext.js';
 import axios from 'axios';
 /* dummy data for the Members view */
 const DIRECT_MESSAGES = ['Eleanor Pena', 'Cameron Williamson', 'Mia Watson'];
