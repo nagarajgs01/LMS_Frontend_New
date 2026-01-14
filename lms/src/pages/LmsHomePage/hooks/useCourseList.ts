@@ -1,18 +1,18 @@
 ﻿import {Course} from '../types';
 import axios from 'axios';
 import {useAuth} from "@/contexts/AuthContext";
-import {useSuspenseQuery} from "@tanstack/react-query";
-
-interface ApiCourse {
-  id: string;
-  instructorName: string;
-  name: string;
-  courseUnitCount: number;
-}
+import {QueryObserverResult, RefetchOptions, useSuspenseQuery} from "@tanstack/react-query";
 
 const COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
-export const useCourseList = () => {
+export interface CourseListResult {
+  courses: Course[];
+  isLoading: boolean,
+  error: Error,
+  refetch: (options?: RefetchOptions) => Promise<QueryObserverResult<Course[], Error>>,
+}
+
+export const useCourseList = (): CourseListResult => {
   const {user} = useAuth();
   
   const fetchCourses = async (): Promise<Course[]> => {
@@ -27,7 +27,12 @@ export const useCourseList = () => {
       return [];
     }
     
-    return response.data.data.map((course: ApiCourse) => ({
+    return response.data.data.map((course: {
+      id: string;
+      instructorName: string;
+      name: string;
+      courseUnitCount: number;
+    }) => ({
       id: course.id,
       instructor: course.instructorName,
       title: course.name,

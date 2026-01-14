@@ -1,19 +1,4 @@
-﻿const courseList1 = [
-  {
-    instructor: "Sylvia Reyes",
-    title: "[CS01]Computer Science",
-    subtitle: "8 UNTS · 95 SKILLS",
-    avatar: "/icons/course/instructor.png",
-  },
-  {
-    instructor: "Sylvia Reyes",
-    title: "[CS02]Data Structures",
-    subtitle: "6 UNTS · 78 SKILLS",
-    avatar: "/icons/course/instructor.png",
-  },
-];
-
-const posts = [
+﻿const posts = [
   {
     title: "Test post",
     time: "12:14 PM",

@@ -1,6 +1,6 @@
 import React, {Suspense, useState} from "react";
 import styles from "./CourseComponent.module.scss";
-import CourseCard from "../../../sections/course/dashboard-course/course-card";
+import CourseCard from "./CourseCard";
 import {useCourseList} from "@/pages/LmsHomePage/hooks/useCourseList";
 
 const CourseComponent: React.FC = () => {
@@ -16,7 +16,7 @@ const CourseComponent: React.FC = () => {
         <div className="flex-1"/>
         <div className="flex gap-2">
           {options.map((label) => (
-            <button
+            <button type="button"
               key={label}
               onClick={() => setSelected(label)}
               className={`px-4 py-1 rounded-lg font-medium transition cursor-pointer

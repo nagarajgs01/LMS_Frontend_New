@@ -163,8 +163,3 @@ src/
 The project standards defined in this document are based on the successful refactoring of the LmsHomePage directory, which demonstrates best practices for component organization, state management, and code style. By adopting these standards across the entire codebase, the project will benefit from improved consistency, maintainability, and scalability.
 
 These standards should be used as a reference for all new development and as a guide for refactoring existing pages and components. Regular reviews should be conducted to ensure adherence to these standards and to identify opportunities for further improvement.
-</parameter>
-<index>
-0
-</index>
-</function>
