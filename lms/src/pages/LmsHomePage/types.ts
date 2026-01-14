@@ -45,7 +45,6 @@ export interface WidgetSizeConfig {
 export interface LayoutOptions {
   screenSize: ScreenSizeInfo;
   showSkillGraph: boolean;
-  constraints: Record<string, GridConstraints>;
   containerWidth: number;
 }
 
@@ -55,4 +54,20 @@ export interface Course {
   title: string;
   subtitle: string;
   avatar: string;
+}
+
+export type WidgetId = 'chat' | 'course' | 'assignments' | 'learning-schedule' | 'posts' | 'skill-graph';
+
+export interface WidgetLayoutConfig extends WidgetSizeConfig {
+  id: WidgetId;
+  defaultPosition?: { x: number; y: number };
+}
+
+export interface OccupiedSpace {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  right: number;
+  bottom: number;
 }

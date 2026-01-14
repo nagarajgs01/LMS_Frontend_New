@@ -1,18 +1,5 @@
-﻿import {
-  WIDGET_SIZES,
-  WIDGET_ORDER,
-  SCREEN_BREAKPOINTS
-} from '../config/layout';
-import {GridConstraints, GridLayoutItem, LayoutOptions, ScreenSizeInfo} from "@/pages/LmsHomePage/types";
-
-export const getWidgetConstraints = (): Record<string, GridConstraints> => ({
-  chat: {minW: 4, maxW: 4, minH: 12, maxH: 16},
-  course: {minW: 4, maxW: 12, minH: 4, maxH: 10},
-  assignments: {minW: 4, maxW: 8, minH: 5, maxH: 8},
-  'learning-schedule': {minW: 3, maxW: 4, minH: 8, maxH: 12},
-  posts: {minW: 4, maxW: 8, minH: 4, maxH: 6},
-  'skill-graph': {minW: 3, maxW: 4, minH: 4, maxH: 6},
-});
+﻿import {SCREEN_BREAKPOINTS, WIDGET_CONFIGS, WIDGET_ORDER} from '../constants';
+import {GridConstraints, GridLayoutItem, LayoutOptions, OccupiedSpace, ScreenSizeInfo} from "@/pages/LmsHomePage/types";
 
 export const getScreenSize = (width: number): ScreenSizeInfo => {
   if (width >= SCREEN_BREAKPOINTS.LARGE) {
@@ -30,12 +17,12 @@ export const getColumns = (width: number): number => {
   return 4;
 };
 
-export const getWidgetSize = (
+export const getWidgetLayoutInfo = (
   widgetId: string,
   screenSize: ScreenSizeInfo,
   columns: number
-): { w: number; h: number } => {
-  const config = WIDGET_SIZES[widgetId];
+): { w: number; h: number; x?: number; y?: number; constraints?: GridConstraints } => {
+  const config = WIDGET_CONFIGS[widgetId as keyof typeof WIDGET_CONFIGS];
   if (!config) return {w: 2, h: 2};
   
   let size: { w: number; h: number };
@@ -53,84 +40,202 @@ export const getWidgetSize = (
   return {
     w: Math.min(size.w, columns),
     h: size.h,
+    x: config.defaultPosition?.x,
+    y: config.defaultPosition?.y,
+    constraints: config.constraints,
   };
 };
 
 export const calculateLayout = ({
                                   screenSize,
                                   showSkillGraph,
-                                  constraints,
                                   containerWidth,
                                 }: LayoutOptions): GridLayoutItem[] => {
   const columns = getColumns(containerWidth);
   const layout: GridLayoutItem[] = [];
+  const occupiedSpaces: OccupiedSpace[] = [];
   
   const flowWidgets = WIDGET_ORDER.filter(
     widgetId => widgetId !== 'skill-graph' || showSkillGraph
   );
   
   if (screenSize.isSmall) {
-    // 小屏幕：垂直堆叠
     let currentY = 0;
     
     flowWidgets.forEach(widgetId => {
-      const config = WIDGET_SIZES[widgetId];
-      const size = getWidgetSize(widgetId, screenSize, columns);
+      const layoutInfo = getWidgetLayoutInfo(widgetId, screenSize, columns);
       
       layout.push({
         i: widgetId,
         x: 0,
         y: currentY,
         w: columns,
-        h: size.h,
-        ...config?.constraints,
-        ...constraints[widgetId],
+        h: layoutInfo.h,
+        ...layoutInfo.constraints
       });
       
-      currentY += size.h;
+      currentY += layoutInfo.h;
     });
   } else {
-    // 中/大屏幕：流式布局
-    let currentY = 0;
-    let currentX = 0;
-    let currentRowHeight = 0;
-    
-    flowWidgets.forEach((widgetId, index) => {
-      const config = WIDGET_SIZES[widgetId];
-      const size = getWidgetSize(widgetId, screenSize, columns);
+    flowWidgets.forEach(widgetId => {
+      const layoutInfo = getWidgetLayoutInfo(widgetId, screenSize, columns);
+      let x = 0;
+      let y = 0;
       
-      // 检查是否需要换行
-      if (currentX + size.w > columns) {
-        currentY += currentRowHeight;
-        currentX = 0;
-        currentRowHeight = 0;
+      if (layoutInfo.x !== undefined && layoutInfo.y !== undefined) {
+        if (isPositionAvailable(layoutInfo.x, layoutInfo.y, layoutInfo.w, layoutInfo.h, occupiedSpaces, columns)) {
+          x = layoutInfo.x;
+          y = layoutInfo.y;
+        }
       }
+      
+      if (x === 0 && y === 0) {
+        const position = findFirstAvailablePosition(layoutInfo.w, layoutInfo.h, occupiedSpaces, columns);
+        x = position.x;
+        y = position.y;
+      }
+      
+      const optimizedPosition = optimizePosition(x, y, layoutInfo.w, layoutInfo.h, occupiedSpaces);
+      x = optimizedPosition.x;
+      y = optimizedPosition.y;
       
       layout.push({
         i: widgetId,
-        x: currentX,
-        y: currentY,
-        w: size.w,
-        h: size.h,
-        ...config?.constraints,
-        ...constraints[widgetId],
+        x,
+        y,
+        w: layoutInfo.w,
+        h: layoutInfo.h,
+        ...layoutInfo.constraints,
       });
       
-      currentX += size.w;
-      currentRowHeight = Math.max(currentRowHeight, size.h);
-      
-      // 检查下一个widget是否需要换行
-      const nextWidgetId = flowWidgets[index + 1];
-      if (nextWidgetId) {
-        const nextSize = getWidgetSize(nextWidgetId, screenSize, columns);
-        if (currentX + nextSize.w > columns) {
-          currentY += currentRowHeight;
-          currentX = 0;
-          currentRowHeight = 0;
-        }
-      }
+      occupiedSpaces.push({
+        x,
+        y,
+        w: layoutInfo.w,
+        h: layoutInfo.h,
+        right: x + layoutInfo.w,
+        bottom: y + layoutInfo.h,
+      });
     });
   }
   
   return layout;
 };
+
+function isPositionAvailable(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  occupiedSpaces: OccupiedSpace[],
+  columns: number
+): boolean {
+  if (x < 0 || x + w > columns) return false;
+  
+  for (const occupied of occupiedSpaces) {
+    if (
+      x < occupied.right &&
+      x + w > occupied.x &&
+      y < occupied.bottom &&
+      y + h > occupied.y
+    ) {
+      return false;
+    }
+  }
+  
+  return true;
+}
+
+function findFirstAvailablePosition(
+  w: number,
+  h: number,
+  occupiedSpaces: OccupiedSpace[],
+  columns: number
+): { x: number; y: number } {
+  const maxY = occupiedSpaces.length > 0
+    ? Math.max(...occupiedSpaces.map(s => s.bottom))
+    : 0;
+  
+  const gridHeight = maxY + h + 1;
+  const grid: boolean[][] = Array(gridHeight).fill(null).map(() => Array(columns).fill(false));
+  
+  occupiedSpaces.forEach(space => {
+    for (let i = space.x; i < space.right; i++) {
+      for (let j = space.y; j < space.bottom; j++) {
+        if (j < gridHeight) grid[j][i] = true;
+      }
+    }
+  });
+  
+  for (let y = 0; y < gridHeight; y++) {
+    for (let x = 0; x <= columns - w; x++) {
+      let available = true;
+      for (let dx = 0; dx < w && available; dx++) {
+        for (let dy = 0; dy < h && available; dy++) {
+          if (y + dy >= gridHeight || grid[y + dy][x + dx]) {
+            available = false;
+          }
+        }
+      }
+      
+      if (available) {
+        return {x, y};
+      }
+    }
+  }
+  
+  return {x: 0, y: maxY};
+}
+
+function optimizePosition(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  occupiedSpaces: OccupiedSpace[]
+): { x: number; y: number } {
+  let optimizedX = x;
+  let optimizedY = y;
+  
+  for (let testY = y - 1; testY >= 0; testY--) {
+    let canMove = true;
+    for (const occupied of occupiedSpaces) {
+      if (
+        x < occupied.right &&
+        x + w > occupied.x &&
+        testY < occupied.bottom &&
+        testY + h > occupied.y
+      ) {
+        canMove = false;
+        break;
+      }
+    }
+    if (canMove) {
+      optimizedY = testY;
+    } else {
+      break;
+    }
+  }
+  
+  for (let testX = x - 1; testX >= 0; testX--) {
+    let canMove = true;
+    for (const occupied of occupiedSpaces) {
+      if (
+        testX < occupied.right &&
+        testX + w > occupied.x &&
+        optimizedY < occupied.bottom &&
+        optimizedY + h > occupied.y
+      ) {
+        canMove = false;
+        break;
+      }
+    }
+    if (canMove) {
+      optimizedX = testX;
+    } else {
+      break;
+    }
+  }
+  
+  return {x: optimizedX, y: optimizedY};
+}

@@ -6,7 +6,6 @@ import { renderMessageText } from '../../../utils/render-message-text';
 import { useAuth } from '../../../contexts/AuthContext';
 import axios from 'axios';
 import transformDate from '../../../utils/transformDate';
-import getImage from '../../../utils/getImage';
 import { useNavigate } from 'react-router-dom';
 
     const getSavedDialogueId = () => {
