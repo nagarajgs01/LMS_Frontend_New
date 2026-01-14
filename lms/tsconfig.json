@@ -31,12 +31,12 @@
         },
         "types": [
             "node",
-            "jest",
-            "@testing-library/jest-dom"
+            "vitest/globals"
         ]
     },
     "include": [
         "src",
+        "tests",
         "vite.config.ts"
     ],
     "exclude": [

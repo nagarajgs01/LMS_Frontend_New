@@ -13,8 +13,8 @@ export default defineConfig(({mode}) => {
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
-        "src": resolve(__dirname, 'src'),
-        "@": resolve(__dirname, 'src'),
+        "src": resolve(__dirname, './src'),
+        "@": resolve(__dirname, './src'),
       },
     },
     server: {
@@ -27,5 +27,19 @@ export default defineConfig(({mode}) => {
         '127.0.0.1',
       ],
     },
+    test: {
+      globals: true,
+      environment: 'happy-dom',
+      transformMode: {
+        web: [/\.tsx$/]
+      },
+      mockReset: true,
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'json', 'html']
+      },
+      include: ['**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+      exclude: ['**/node_modules/**', '**/dist/**']
+    }
   }
 })

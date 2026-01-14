@@ -1,5 +1,5 @@
-﻿import React from 'react';
-import {Course} from '@/pages/LmsHomePage/types';
+﻿import {Course} from "@/pages/LmsHomePage/types";
+import React from "react";
 
 interface MockCourseCardProps extends Course {
   'data-testid'?: string;
@@ -24,4 +24,5 @@ const MockCourseCard: React.FC<MockCourseCardProps> = ({
   </div>
 );
 
+// noinspection JSUnusedGlobalSymbols
 export default MockCourseCard;

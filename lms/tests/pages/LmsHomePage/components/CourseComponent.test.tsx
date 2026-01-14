@@ -1,22 +1,21 @@
-import React from 'react';
+import {describe, it, expect, beforeEach, vi} from "vitest";
 import {render, screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import CourseComponent from '@/pages/LmsHomePage/components/CourseComponent';
 import {FILTER_OPTIONS, mockCourses} from '../mocks/courseMocks';
 import {TEST_IDS} from '../constants/testIds';
-import {useCourseList} from '@/pages/LmsHomePage/hooks/useCourseList';
 import "@testing-library/jest-dom";
+import {useCourseList} from "@/pages/LmsHomePage/hooks/useCourseList";
+import CourseComponent from "@/pages/LmsHomePage/components/CourseComponent";
 
-// Mock dependencies
-jest.mock('@/pages/LmsHomePage/hooks/useCourseList', () => ({
-  useCourseList: jest.fn(),
+vi.mock('@/pages/LmsHomePage/hooks/useCourseList', () => ({
+  useCourseList: vi.fn(),
 }));
 
-jest.mock('@/pages/LmsHomePage/components/CourseCard', () => {
-  return jest.requireActual('../__mocks__/CourseCard').default;
+vi.mock('@/pages/LmsHomePage/components/CourseCard', async () => {
+  return await vi.importActual('../__mocks__/CourseCard');
 });
 
-const mockedUseCourseList = useCourseList as jest.MockedFunction<typeof useCourseList>;
+const mockedUseCourseList = vi.mocked(useCourseList);
 
 describe('CourseComponent', () => {
   const user = userEvent.setup();
@@ -25,11 +24,11 @@ describe('CourseComponent', () => {
     courses: mockCourses,
     isLoading: false,
     error: null,
-    refetch: jest.fn(),
+    refetch: vi.fn(),
   };
   
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockedUseCourseList.mockReturnValue(defaultMockReturnValue);
   });
   
@@ -127,7 +126,7 @@ describe('CourseComponent', () => {
         courses: [],
         isLoading: false,
         error: mockError,
-        refetch: jest.fn(),
+        refetch: vi.fn(),
       });
       
       render(<CourseComponent/>);

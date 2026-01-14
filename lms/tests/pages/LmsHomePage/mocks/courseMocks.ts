@@ -1,4 +1,4 @@
-﻿import {Course} from '@/pages/LmsHomePage/types';
+﻿import {Course} from "../../../../src/pages/LmsHomePage/types";
 
 export const mockCourses: Course[] = [
   {
@@ -17,5 +17,19 @@ export const mockCourses: Course[] = [
   },
 ];
 
+export const mockApiCourses = [
+  {
+    id: "1",
+    instructorName: "Sylvia Reyes",
+    name: "[CS01]Computer Science",
+    courseUnitCount: 8,
+  },
+  {
+    id: "2",
+    instructorName: "Sylvia Reyes",
+    name: "[CS02]Data Structures",
+    courseUnitCount: 6,
+  },
+];
+
 export const FILTER_OPTIONS = ["All", "Collect", "HW1"] as const;
-export type FilterOption = typeof FILTER_OPTIONS[number];
