@@ -34,17 +34,8 @@ export interface WidgetConfig {
   ref?: React.RefObject<HTMLDivElement>;
 }
 
-export interface WidgetSizeConfig {
-  default: { w: number; h: number };
-  small?: { w: number; h: number };
-  medium?: { w: number; h: number };
-  large?: { w: number; h: number };
-  constraints?: GridConstraints;
-}
-
 export interface LayoutOptions {
   screenSize: ScreenSizeInfo;
-  showSkillGraph: boolean;
   containerWidth: number;
 }
 
@@ -58,7 +49,12 @@ export interface Course {
 
 export type WidgetId = 'chat' | 'course' | 'assignments' | 'learning-schedule' | 'posts' | 'skill-graph';
 
-export interface WidgetLayoutConfig extends WidgetSizeConfig {
+export interface WidgetLayoutConfig {
+  default: { w: number; h: number };
+  small?: { w: number; h: number };
+  medium?: { w: number; h: number };
+  large?: { w: number; h: number };
+  constraints?: GridConstraints;
   id: WidgetId;
   defaultPosition?: { x: number; y: number };
 }

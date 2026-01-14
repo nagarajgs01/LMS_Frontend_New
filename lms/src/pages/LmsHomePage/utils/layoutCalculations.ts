@@ -48,21 +48,16 @@ export const getWidgetLayoutInfo = (
 
 export const calculateLayout = ({
                                   screenSize,
-                                  showSkillGraph,
                                   containerWidth,
                                 }: LayoutOptions): GridLayoutItem[] => {
   const columns = getColumns(containerWidth);
   const layout: GridLayoutItem[] = [];
   const occupiedSpaces: OccupiedSpace[] = [];
   
-  const flowWidgets = WIDGET_ORDER.filter(
-    widgetId => widgetId !== 'skill-graph' || showSkillGraph
-  );
-  
   if (screenSize.isSmall) {
     let currentY = 0;
     
-    flowWidgets.forEach(widgetId => {
+    WIDGET_ORDER.forEach(widgetId => {
       const layoutInfo = getWidgetLayoutInfo(widgetId, screenSize, columns);
       
       layout.push({
@@ -77,7 +72,7 @@ export const calculateLayout = ({
       currentY += layoutInfo.h;
     });
   } else {
-    flowWidgets.forEach(widgetId => {
+    WIDGET_ORDER.forEach(widgetId => {
       const layoutInfo = getWidgetLayoutInfo(widgetId, screenSize, columns);
       let x = 0;
       let y = 0;

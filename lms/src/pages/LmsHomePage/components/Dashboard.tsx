@@ -4,10 +4,10 @@ import 'react-resizable/css/styles.css';
 import styles from "./Dashboard.module.scss"
 import ReactGridLayout, {verticalCompactor} from 'react-grid-layout';
 import WidgetWrapper from './WidgetWrapper';
-import {WidgetConfig} from "@/pages/LmsHomePage/types";
+import {GridLayoutItem, WidgetConfig} from "@/pages/LmsHomePage/types";
 
 interface DashboardProps {
-  layout: any[];
+  layout: GridLayoutItem[];
   width: number;
   columns: number;
   mounted: boolean;

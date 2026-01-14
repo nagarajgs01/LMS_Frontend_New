@@ -1,50 +1,56 @@
-﻿import {useState, useEffect} from 'react';
-import {Course} from '../types';
+﻿import {Course} from '../types';
 import axios from 'axios';
 import {useAuth} from "@/contexts/AuthContext";
+import {useSuspenseQuery} from "@tanstack/react-query";
 
-export const useCourseList = (apiDomain: string) => {
+interface ApiCourse {
+  id: string;
+  instructorName: string;
+  name: string;
+  courseUnitCount: number;
+}
+
+const COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+
+export const useCourseList = () => {
   const {user} = useAuth();
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   
-  useEffect(() => {
-    const fetchCourses = async () => {
-      try {
-        setIsLoading(true);
-        const response = await axios.get(
-          `${apiDomain}/course/selectByUserId/${user.id}`,
-          {
-            headers: {token: user.accessToken},
-          }
-        );
-        
-        if (response.data.data) {
-          const transformedCourses: Course[] = response.data.data.map(
-            (course: any) => ({
-              id: course.id,
-              instructor: course.instructorName,
-              title: course.name,
-              subtitle: `${course.courseUnitCount} ${
-                course.courseUnitCount === 1 ? 'WEEK' : 'WEEKS'
-              }`,
-              avatar: '/icons/course/instructor.png',
-            })
-          );
-          setCourses(transformedCourses.slice(0, 2));
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch courses');
-        // Consider using toast notification instead of silent error
-        console.error('Failed to fetch courses:', err);
-      } finally {
-        setIsLoading(false);
+  const fetchCourses = async (): Promise<Course[]> => {
+    const response = await axios.get(
+      `${COURSE_API_DOMAIN}/course/selectByUserId/${user.id}`,
+      {
+        headers: {token: user.accessToken},
       }
-    };
+    );
     
-    fetchCourses();
-  }, [apiDomain, user]);
+    if (!response.data.data) {
+      return [];
+    }
+    
+    return response.data.data.map((course: ApiCourse) => ({
+      id: course.id,
+      instructor: course.instructorName,
+      title: course.name,
+      subtitle: `${course.courseUnitCount} ${
+        course.courseUnitCount === 1 ? 'WEEK' : 'WEEKS'
+      }`,
+      avatar: '/icons/course/instructor.png',
+    })).slice(0, 2);
+  };
   
-  return {courses, isLoading, error};
+  const query = useSuspenseQuery<Course[]>({
+    queryKey: ['courses', user.id],
+    queryFn: fetchCourses,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    retry: 2,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+  });
+  
+  return {
+    courses: query.data,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
 };

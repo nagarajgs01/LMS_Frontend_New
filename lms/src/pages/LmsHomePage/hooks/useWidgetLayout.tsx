@@ -1,37 +1,25 @@
 ﻿import React, {useMemo, useRef} from 'react';
-import {
-  calculateLayout,
-  getScreenSize,
-  getColumns
-} from '../utils/layoutCalculations';
+import {calculateLayout, getColumns, getScreenSize} from '../utils/layoutCalculations';
 import {useContainerWidth} from 'react-grid-layout';
 import ChatComponent from "@/pages/LmsHomePage/components/ChatComponent.js";
 import AssignmentComponent from "../../../sections/assignments/AssignmentComponent.jsx";
-import DashboardCourse from "../../../sections/course/dashboard-course/index.jsx";
+import CourseComponent from "../components/CourseComponent.js";
 import LearningScheduleComponent from "../../../sections/learning_schedule/LearningScheduleComponent.jsx";
 import PostComponent from "../../../sections/posts/PostComponent.jsx";
 import SkillGraphComponent from "../../../sections/skill_graph/SkillGraphComponent.jsx";
-import {ScreenSizeInfo, WidgetConfig} from "@/pages/LmsHomePage/types";
-
-interface UseWidgetLayoutOptions {
-  courses: any[];
-  showSkillGraph?: boolean;
-}
+import {GridLayoutItem, ScreenSizeInfo, WidgetConfig} from "@/pages/LmsHomePage/types";
 
 interface UseWidgetLayoutResult {
   containerRef: React.RefObject<HTMLDivElement>;
   width: number;
   mounted: boolean;
   widgetConfigs: WidgetConfig[];
-  layout: any[];
+  layout: GridLayoutItem[];
   columns: number;
   screenSize: ScreenSizeInfo;
 }
 
-export const useWidgetLayout = ({
-                                  courses,
-                                  showSkillGraph = true
-                                }: UseWidgetLayoutOptions): UseWidgetLayoutResult => {
+export const useWidgetLayout = (): UseWidgetLayoutResult => {
   const chatRef = useRef<HTMLDivElement>(null);
   const assignmentsRef = useRef<HTMLDivElement>(null);
   const courseRef = useRef<HTMLDivElement>(null);
@@ -42,11 +30,11 @@ export const useWidgetLayout = ({
   const widgetComponents = useMemo(() => ({
     chat: <ChatComponent/>,
     assignments: <AssignmentComponent/>,
-    course: <DashboardCourse courses={courses}/>,
+    course: <CourseComponent/>,
     'learning-schedule': <LearningScheduleComponent/>,
     posts: <PostComponent posts={[]}/>,
     'skill-graph': <SkillGraphComponent/>,
-  }), [courses]);
+  }), []);
   
   const widgetRefs = useMemo(() => ({
     chat: chatRef,
@@ -64,20 +52,14 @@ export const useWidgetLayout = ({
       {key: 'course', component: widgetComponents.course},
       {key: 'learning-schedule', component: widgetComponents['learning-schedule']},
       {key: 'posts', component: widgetComponents.posts},
+      {key: 'skill-graph', component: widgetComponents['skill-graph']}
     ];
-    
-    if (showSkillGraph) {
-      baseWidgets.push({
-        key: 'skill-graph',
-        component: widgetComponents['skill-graph']
-      });
-    }
     
     return baseWidgets.map(widget => ({
       ...widget,
       ref: widgetRefs[widget.key as keyof typeof widgetRefs],
     }));
-  }, [widgetComponents, showSkillGraph, widgetRefs]);
+  }, [widgetComponents, widgetRefs]);
   
   const {width, containerRef, mounted} = useContainerWidth();
   
@@ -89,10 +71,9 @@ export const useWidgetLayout = ({
     
     return calculateLayout({
       screenSize,
-      showSkillGraph,
       containerWidth: containerRef.current.offsetWidth,
     });
-  }, [containerRef, mounted, screenSize, showSkillGraph]);
+  }, [containerRef, mounted, screenSize]);
   
   return {
     containerRef,
