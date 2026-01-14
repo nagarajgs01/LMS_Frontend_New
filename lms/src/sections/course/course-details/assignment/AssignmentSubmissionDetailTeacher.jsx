@@ -27,6 +27,9 @@ import fetchFileById from "./../../../../utils/getFileUsingFileId.js";
 //This is for LaTeX support
 import { MathJax, MathJaxContext } from "better-react-mathjax";
 
+import { useTranslation } from "react-i18next"; //for Multi-language
+
+
 
 function mimeFromDataUrl(s) {
     const m = /^data:([^;]+)/i.exec(s);
@@ -332,6 +335,9 @@ const AssignmentSubmissionDetailTeacher = () => {
     const [groupId, setGroupId] = useState(null);
     const [groupName, setGroupName] = useState(null);
 
+    const { t } = useTranslation("course"); //for translation
+
+
     //ADDED BY RAJ FOR FEEDBACK SECTION
     const [feedback, setFeedback] = useState("");
     const [savedFeedback, setSavedFeedback] = useState("");
@@ -530,8 +536,8 @@ const AssignmentSubmissionDetailTeacher = () => {
 
     const saveGrade = async () => {
         const g = Number(gradeInput);
-        if (!Number.isFinite(g)) { alert("Please input a valid grade."); return; }
-        if (!currentSub?.id || !currentSub?.studentId) { alert("No student selected."); return; }
+        if (!Number.isFinite(g)) { alert(t("assignmentTeacher.alertInvalidGrade")); return; }
+        if (!currentSub?.id || !currentSub?.studentId) { alert(t("assignmentTeacher.alertNoStudentSelected")); return; }
         try {
             await updateSubmissionGrade({
                 id: Number(currentSub.id),
@@ -557,10 +563,14 @@ const AssignmentSubmissionDetailTeacher = () => {
                 return arr;
             });
 
-            alert("Saved.");
+            alert(t("assignmentTeacher.alertSaved"));
         } catch (e) {
             console.error("save grade failed:", e);
-            alert(`Save failed.\n${e?.message || ""}`);
+            alert(
+                t("assignmentTeacher.alertSaveFailed") +
+                `Save failed.\n${e?.message || ""}`
+            );
+
         }
     };
 
@@ -571,9 +581,9 @@ const AssignmentSubmissionDetailTeacher = () => {
 
             await updateAssignmentPublish(assignmentId, true, user?.accessToken);
 
-            alert("Published.");
+            alert(t("assignmentTeacher.alertPublished"));
         } catch (e) {
-            alert("Publish failed.\n" + (e?.message || ""));
+            alert("assignmentTeacher.alertPublishFailed") + "\n" + (e?.message || "");
         }
     };
 
@@ -632,15 +642,21 @@ const AssignmentSubmissionDetailTeacher = () => {
         <div className="w-full min-h-screen p-4">
             <div className="flex items-center justify-between mb-3">
                 <button onClick={() => navigate(-1)} className="rounded-lg px-3 py-2 bg-gray-100 hover:bg-gray-200" aria-label="Back">←</button>
-                <button className="px-3 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-500 text-sm" onClick={onPublish}>Publish</button>
+                <button className="px-3 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-500 text-sm" onClick={onPublish}>
+                    {t("assignmentTeacher.publish")}
+                </button>
             </div>
 
             <div className="grid grid-cols-[1fr_320px] gap-6">
                 <div>
                     <div className="relative mb-2">
-                        <label className="text-sm text-gray-600 mr-2">Preview File</label>
+                        <label className="text-sm text-gray-600 mr-2">
+                            {t("assignmentTeacher.previewFile")}
+                        </label>
                         <select className="border rounded px-3 py-2 text-sm min-w-[240px]" value={selIdx} onChange={(e) => setSelIdx(Number(e.target.value))}>
-                            {files.length ? files.map((f, i) => (<option key={f.id} value={i}>{f.name}</option>)) : <option value={0}>No files</option>}
+                            {files.length ? files.map((f, i) => (<option key={f.id} value={i}>{f.name}</option>)) : <option value={0}>
+                                {t("assignmentTeacher.noFiles")}
+                            </option>}
                         </select>
                     </div>
 
@@ -654,22 +670,22 @@ const AssignmentSubmissionDetailTeacher = () => {
                                     className="w-full h-[640px] rounded bg-white"
                                 >
                                     <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
-                                        PDF preview not supported.
+                                        {t("assignmentTeacher.pdfPreviewNotSupported")}
                                     </div>
                                 </object>
                             ) : (
                                 <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm">
-                                    Loading preview…
+                                    {t("assignmentTeacher.loadingPreview")}
                                 </div>
                             )
                         ) : (
                             <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm text-center px-4">
-                                Preview not supported for this file type.
+                                {t("assignmentTeacher.previewNotSupported")}
                             </div>
                         )
                     ) : (
                         <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-400">
-                            No file selected
+                            {t("assignmentTeacher.noFileSelected")}
                         </div>
                     )}
 
@@ -682,7 +698,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                                 download={ensureDownloadName(selected)}
                                 title={`Download ${ensureDownloadName(selected)}`}
                             >
-                                Download {ensureDownloadName(selected)}
+                                {t("assignmentTeacher.download")} {ensureDownloadName(selected)}
                             </a>
                         </div>
                     )}
@@ -699,9 +715,13 @@ const AssignmentSubmissionDetailTeacher = () => {
                             }}
                             disabled={stuIdx <= 0}
                         >
-                            ‹ Previous Student
+                            ‹ {t("assignmentTeacher.previousStudent")}
                         </button>
-                        <div className="text-sm text-gray-500">{subs.length ? `Student ${stuIdx + 1} / ${subs.length}` : "No submissions"}</div>
+                        <div className="text-sm text-gray-500">
+                            {subs.length
+                                ? t("assignmentTeacher.studentCounter", { current: stuIdx + 1, total: subs.length })
+                                : t("assignmentTeacher.noSubmissions")}
+                        </div>
                         <button
                             className="px-3 py-1 rounded bg-gray-100 text-gray-700 text-sm disabled:opacity-50"
                             onClick={async () => {
@@ -710,7 +730,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                             }}
                             disabled={stuIdx >= subs.length - 1 || subs.length === 0}
                         >
-                            Next Student ›
+                            {t("assignmentTeacher.nextStudent")} ›
                         </button>
 
                     </div>
@@ -723,13 +743,13 @@ const AssignmentSubmissionDetailTeacher = () => {
                         <div className="text-sm text-gray-700 space-y-4 mt-4">
                             <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>
                                 <div>
-                                    <div className="font-medium">Student</div>
+                                    <div className="font-medium">{t("assignmentTeacher.studentLabel")}</div>
                                     <div>{currentStudentLabel}</div>
                                 </div>
 
                                 {isGroup && (
                                     <div>
-                                        <div className="font-medium">Group Name</div>
+                                        <div className="font-medium">{t("assignmentTeacher.groupName")}</div>
                                         <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
                                     </div>
                                 )}
@@ -738,8 +758,10 @@ const AssignmentSubmissionDetailTeacher = () => {
 
                             <div>
                                 <div className="flex items-center justify-between">
-                                    <div className="font-medium">Total Points</div>
-                                    <button className="text-xs underline text-gray-700" onClick={() => setShowGradeModal(true)}>Edit</button>
+                                    <div className="font-medium">{t("assignmentTeacher.totalPoints")}</div>
+                                    <button className="text-xs underline text-gray-700" onClick={() => setShowGradeModal(true)}>
+                                        {t("assignmentTeacher.edit")}
+                                    </button>
                                 </div>
                                 <div>
                                     {savedGrade != null
@@ -747,13 +769,13 @@ const AssignmentSubmissionDetailTeacher = () => {
                                         : `- / ${formatScore(fullMark)} pts`}
                                 </div>
                                 <div>
-                                    <div className="font-medium">Submit time</div>
+                                    <div className="font-medium">{t("assignmentTeacher.submitTime")}</div>
                                     <div>{submittedAt ? formatShortDateTime(submittedAt) : "-"}</div>
                                 </div>
 
                                 {currentSub?.late && (
                                     <div>
-                                        <div className="font-medium">Late Submit time</div>
+                                        <div className="font-medium">{t("assignmentTeacher.lateSubmitTime")}</div>
                                         <div>{formatLateDuration(currentSub?.lateTime)}</div>
                                     </div>
                                 )}
@@ -778,7 +800,7 @@ const AssignmentSubmissionDetailTeacher = () => {
                         <div className="flex flex-col gap-3">
                             <div className="flex items-center gap-2 mt-2">
                                 <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                                    Feedback (supports LATEX)
+                                    {t("assignmentTeacher.feedbackTitle")}
                                 </span>
                                 <div className="flex-1 border-b border-gray-200"></div>
                             </div>
@@ -789,13 +811,13 @@ const AssignmentSubmissionDetailTeacher = () => {
                                 onChange={(e) => setFeedback(e.target.value)}
                                 rows={5}
                                 className="w-full outline-none text-sm resize-none bg-white border border-gray-300 rounded-xl p-4 shadow"
-                                placeholder="Provide comments specific to this submission. Supports $LaTeX$"
+                                placeholder={t("assignmentTeacher.feedbackPlaceholder")}
                             />
 
                             {/* FIXED LaTeX Preview Section */}
                             <div className="flex items-center gap-2 mt-2">
                                 <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                                    Preview (Rendered LaTeX)
+                                    {t("assignmentTeacher.previewLatex")}
                                 </span>
                                 <div className="flex-1 border-b border-gray-200"></div>
                             </div>
@@ -807,11 +829,11 @@ const AssignmentSubmissionDetailTeacher = () => {
                                 <button
                                     onClick={async () => {
                                         await saveFeedbackIfChanged();
-                                        alert("Feedback saved.");
+                                        alert(t("assignmentTeacher.alertFeedbackSaved"));
                                     }}
                                     className="px-3 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-500 text-sm w-fit self-start"
                                 >
-                                    Save Comment
+                                    {t("assignmentTeacher.saveComment")}
                                 </button>
                             </div>
                         </div>
@@ -825,16 +847,16 @@ const AssignmentSubmissionDetailTeacher = () => {
             {showGradeModal && (
                 <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
                     <div className="bg-white rounded-lg p-4 w-[360px] shadow">
-                        <div className="text-lg font-semibold mb-3">Edit Grade</div>
+                        <div className="text-lg font-semibold mb-3">{t("assignmentTeacher.editGrade")}</div>
                         <div className="space-y-3">
                             <div className="flex items-center gap-2">
-                                <label className="w-24 text-sm text-gray-600">Grade</label>
-                                <input className="flex-1 border rounded px-2 py-1 text-sm" value={gradeInput} onChange={(e) => setGradeInput(e.target.value)} placeholder="e.g. 88 or 99.5" />
+                                <label className="w-24 text-sm text-gray-600">{t("assignmentTeacher.grade")}</label>
+                                <input className="flex-1 border rounded px-2 py-1 text-sm" value={gradeInput} onChange={(e) => setGradeInput(e.target.value)} placeholder={t("assignmentTeacher.gradePlaceholder")} />
                             </div>
                         </div>
                         <div className="flex justify-end gap-2 mt-4">
-                            <button className="px-3 py-1 rounded bg-gray-100" onClick={() => setShowGradeModal(false)}>Cancel</button>
-                            <button className="px-3 py-1 rounded bg-indigo-600 text-white" onClick={saveGrade}>Save</button>
+                            <button className="px-3 py-1 rounded bg-gray-100" onClick={() => setShowGradeModal(false)}>{t("assignmentTeacher.cancel")}</button>
+                            <button className="px-3 py-1 rounded bg-indigo-600 text-white" onClick={saveGrade}>{t("assignmentTeacher.save")}</button>
                         </div>
                     </div>
                 </div>

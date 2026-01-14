@@ -4,6 +4,8 @@ import axios from 'axios';
 import { Icon } from '@iconify/react';
 import { useAuth } from "../../contexts/AuthContext";
 import { EllipsisVertical } from 'lucide-react';
+import { useTranslation } from 'react-i18next';  //Used for multi-language
+
 
 export default function SignUpView() {
   const navigate = useNavigate();
@@ -27,6 +29,9 @@ export default function SignUpView() {
   const [emailError, setEmailError] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [verificationError, setVerificationError] = useState('');
+
+  //used for multi-language
+  const { t } = useTranslation("auth");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -63,25 +68,25 @@ export default function SignUpView() {
 
       console.log("regiter response", response)
       if (response.data.msg === 'Invitation Not Exist') {
-        alert('Invalid invitation code. Please try again.');
+        alert(t("signupErrors.invitationNotExist"));
         setSuccess('');
       } else if (response.data.msg === 'Success') {
         setError('');
 
         setTimeout(() => {
-          window.alert('Signup successful! Please login.');
+          window.alert(t("signupErrors.signupSuccess"));
           navigate('/login');
         }, 1500);
       } else if (response.data?.msg) {
-        alert(response.data.msg, "Please try again!!");
+        alert(response.data.msg, t("signupErrors.tryAgain"));
         setSuccess('');
       } else {
-        alert('Signup failed. Please try again.');
+        alert(t("signupErrors.signupFailed"));
         setSuccess('');
       }
     } catch (err) {
       console.error(err);
-      alert('Signup failed. Please try again.');
+      alert(t("signupErrors.signupFailed"));
       setSuccess('');
     } finally {
       setLoading(false);
@@ -94,7 +99,7 @@ export default function SignUpView() {
 
       window.location.href = `${API_DOMAIN}/thirdParty/google`;
     } catch (err) {
-      setError('Failed to initiate Google signup.');
+      setError(t("signupErrors.thirdPartyGoogle"));
     }
   };
 
@@ -102,7 +107,7 @@ export default function SignUpView() {
     try {
       window.location.href = `${API_DOMAIN}/thirdParty/microsoft`;
     } catch (err) {
-      setError('Failed to initiate Microsoft signup.');
+      setError(t("signupErrors.thirdPartyMicrosoft"));
     }
   };
 
@@ -113,7 +118,7 @@ export default function SignUpView() {
         window.location.href = response.data.data;
       }
     } catch (err) {
-      setError('Failed to initiate LinkedIn signup.');
+      setError(t("signupErrors.thirdPartyLinkedIn"));
     }
   };
 
@@ -121,7 +126,7 @@ export default function SignUpView() {
     try {
       window.location.href = `${API_DOMAIN}/thirdParty/facebook`;
     } catch (err) {
-      setError('Failed to initiate Facebook signup.');
+      setError(t("signupErrors.thirdPartyFacebook"));
     }
   };
 
@@ -131,7 +136,7 @@ export default function SignUpView() {
 
   const handleRequestVerificationCode = async () => {
     if (!isValidEmail(emailid)) {
-      setError('Please enter a valid email address');
+      setError(t("signupErrors.emailInvalid"));
       return;
     }
 
@@ -150,17 +155,17 @@ export default function SignUpView() {
       console.log("Hi,", response);
       setCountdown(60);
       if (response.data.code === "200") {
-        setSuccess('Verification code sent to your email');
+        setSuccess(t("signupErrors.verificationCodeSent"));
         setIsVerificationButtonDisabled(true);
         // Start 60 second countdown
         setError(''); // Clear any existing errors
       }
       else if (response.data.code === "4020") {
-        setError('User Email Already Exists');
+        setError(t("signupErrors.emailExists"));
         setSuccess('');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to send verification code');
+      setError(err.response?.data?.message || t("signupErrors.sendVerificationFailed"));
       setSuccess('');
     } finally {
       setLoading(false);
@@ -199,25 +204,25 @@ export default function SignUpView() {
 
     // Check fields in order of appearance
     if (!nickname) {
-      setNicknameError('Please enter your nickname');
+      setNicknameError(t("signupErrors.nicknameRequired"));
       return false;
     }
 
     if (!emailid) {
-      setEmailError('Please enter your email');
+      setEmailError(t("signupErrors.emailRequired"));
       return false;
     } else if (!isValidEmail(emailid)) {
-      setEmailError('Please enter a valid email address');
+      setEmailError(t("signupErrors.emailInvalid"));
       return false;
     }
 
     if (!passwordfield) {
-      setPasswordError('Please enter your password');
+      setPasswordError(t("signupErrors.passwordRequired"));
       return false;
     }
 
     if (!verificationCode) {
-      setError('Please enter the verification code');
+      setError(t("signupErrors.verificationRequired"));
       return false;
     }
 
@@ -244,11 +249,11 @@ export default function SignUpView() {
       if (response.data.msg === 'Success') {
         setShowOtpScreen(true)
       } else {
-        setError(response.data.msg || 'Verification failed. Please try again.');
+        setError(response.data.msg || t("signupErrors.verificationFailed"));
       }
     } catch (err) {
       console.error('API Error:', err);
-      setError('An error occurred. Please try again.');
+      setError(t("signupErrors.generic"));
     } finally {
       setLoading(false);
     }
@@ -291,10 +296,10 @@ export default function SignUpView() {
                 <>
                   <div className="flex flex-col items-start justify-center">
                     <h2 className="text-4xl mt-2 font-900 mb-4">
-                      Create an account 👋
+                      {t("signup.title")}
                     </h2>
                     <p className="text-sm text-[#718096] mb-10">
-                      Describe yourself as clearly so that there are no mistakes
+                      {t("signup.subtitle")}
                     </p>
                   </div>
 
@@ -305,7 +310,7 @@ export default function SignUpView() {
                       className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
                     >
                       <Icon icon="flat-color-icons:google" className="w-5 h-5" />
-                      Sign up with Google
+                      {t("signup.socialGoogle")}
                     </button>
                     <button
                       type="button"
@@ -313,7 +318,7 @@ export default function SignUpView() {
                       className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] cursor-pointer"
                     >
                       <Icon icon="logos:microsoft-icon" className="w-5 h-5" />
-                      Sign up with Microsoft
+                      {t("signup.socialMicrosoft")}
                     </button>
                     <button
                       type="button"
@@ -321,7 +326,7 @@ export default function SignUpView() {
                       className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
                     >
                       <Icon icon="logos:linkedin-icon" className="w-5 h-5" />
-                      Sign up with Linkedin
+                      {t("signup.socialLinkedIn")}
                     </button>
                     <button
                       type="button"
@@ -329,19 +334,19 @@ export default function SignUpView() {
                       className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-[14px] font-normal cursor-pointer"
                     >
                       <Icon icon="logos:facebook" className="w-5 h-5" />
-                      Sign up with Facebook
+                      {t("signup.socialFacebook")}
                     </button>
                   </div>
                   <div className="flex items-center gap-2 my-10">
                     <div className="flex-1 border-t border-[#E2E8F0]"></div>
-                    <p className="text-xs text-[#2D3748]">Or Sign Up With Coursistant</p>
+                    <p className="text-xs text-[#2D3748]">{t("signup.dividerText")}</p>
                     <div className="flex-1 border-t border-[#E2E8F0]"></div>
                   </div>
                   <div className="space-y-6">
                     <div className="relative">
                       <input
                         type="text"
-                        placeholder="Enter nick name"
+                        placeholder={t("signup.nicknamePlaceholder")}
                         value={nickname}
                         onChange={handleNicknameChange}
                         required
@@ -354,7 +359,7 @@ export default function SignUpView() {
                       <input
                         type="email"
                         required
-                        placeholder="Email address"
+                        placeholder={t("signup.emailPlaceholder")}
                         value={emailid}
                         onChange={handleEmailChange}
                         className="w-full px-4 py-3 rounded-[10px] bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
@@ -366,7 +371,7 @@ export default function SignUpView() {
                       <div className="relative">
                         <input
                           type={showPassword ? 'text' : 'password'}
-                          placeholder="Password"
+                          placeholder={t("signup.passwordPlaceholder")}
                           value={passwordfield}
                           onChange={handlePasswordChange}
                           className="w-full px-4 py-3 rounded-[10px] bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
@@ -386,7 +391,7 @@ export default function SignUpView() {
                       <div className="relative">
                         <input
                           type="text"
-                          placeholder="Enter the Verification Code"
+                          placeholder={t("signup.verificationPlaceholder")}
                           value={verificationCode}
                           onChange={handleVerificationChange}
                           className="w-full px-4 py-3 rounded-[10px] bg-white border border-gray-300 text-gray-900 text-sm focus:border-[#566FE8] focus:outline-none"
@@ -398,7 +403,10 @@ export default function SignUpView() {
                           disabled={!isValidEmail(emailid) || countdown > 0}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-[#566FE8] text-xs font-medium disabled:opacity-50 cursor-pointer"
                         >
-                          {countdown > 0 ? `Verify time: ${formatTime(countdown)}` : 'Verify Email'}
+                          {countdown > 0
+                            ? t("signup.verifyTime", { time: formatTime(countdown) })
+                            : t("signup.verifyEmail")}
+
                         </button>
                       </div>
                       {error && <p className="text-red-500 text-xs mt-1 text-right">{error}</p>}
@@ -412,7 +420,7 @@ export default function SignUpView() {
                     disabled={loading}
                     onClick={handleContinue}
                   >
-                    {loading ? 'Loading...' : 'Continue'}
+                    {loading ? t("signup.loading") : t("signup.continueButton")}
                   </button>
                 </>
               ) : (
@@ -425,22 +433,22 @@ export default function SignUpView() {
                     }}
                     className="block mb-5 text-gray-500 hover:text-gray-700"
                   >
-                    ← Back to
+                    {t("signup.backLink")}
                   </a>
 
                   <div className="flex flex-col items-start justify-center">
                     <h2 className="text-4xl mt-2 font-900 mb-4">
-                      Create an account 👋
+                      {t("signup.title")}
                     </h2>
                     <p className="text-sm text-[#718096] mb-3">
-                      Type your invitation code to join
+                      {t("signup.invitationSubtitle")}
                     </p>
                   </div>
 
                   <div className="space-y-3">
                     <input
                       type="text"
-                      placeholder="Enter the invitation code"
+                      placeholder={t("signup.invitationPlaceholder")}
                       value={invitationCode}
                       onChange={(e) => setInvitationCode(e.target.value)}
                       required
@@ -453,16 +461,16 @@ export default function SignUpView() {
                     className="w-full py-3 mt-10 rounded-[15px] bg-[#566FE8] hover:bg-[#7F9CF5] text-white text-sm cursor-pointer"
                     disabled={loading}
                   >
-                    {loading ? 'Loading...' : 'Complete Signup'}
+                    {loading ? t("signup.loading") : t("signup.completeSignupButton")}
                   </button>
                 </>
               )}
             </form>
 
             <p className="text-sm text-center mt-6 mb-5">
-              Already registered?
+              {t("signup.alreadyRegistered")}
               <a href="/login" className="text-[#566FE8] ml-1 hover:underline">
-                Sign in
+                {t("signup.signinLink")}
               </a>
             </p>
           </div>

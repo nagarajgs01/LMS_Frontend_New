@@ -2,9 +2,12 @@ import React, { useMemo } from "react";
 import { getBadgeColor, FILE_TYPES } from '../../add-content/course_CRUD_utils';
 import styles from './styles.module.scss';
 import fetchFileById from "./../../../../utils/getFileUsingFileId.js"
+import { useTranslation } from "react-i18next"; //used for multi-language
 
 
 const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
+
+  const { t } = useTranslation("course");  //used for multi-language
 
 
 
@@ -24,10 +27,14 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   // }, [courseDetails]);
 
   const fileCourseContents = useMemo(() => {
-    return courseDetails.filter(
-      content => content.type === "file" || FILE_TYPES.includes(content.type)
-    );
-  }, [courseDetails]);
+  const list = Array.isArray(courseDetails) ? courseDetails : [];
+  return list.filter(
+    (content) =>
+      content &&
+      (content.type === "file" || FILE_TYPES.includes(content.type))
+  );
+}, [courseDetails]);
+
 
   // ✅ Show More / Show Less logic
   const [showAll, setShowAll] = React.useState(false);
@@ -84,7 +91,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
       } else {
         const fileData = await fetchFileById(fileContent.fileId, token);
         if (!fileData) {
-          alert("Failed to fetch file");
+          alert(t("downloads.fetchFailed"));
           return;
         }
         const { blob, fileName: fName, contentType } = fileData;
@@ -167,7 +174,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   // };
 
   const handleOpenInNewTab = async (fileContent) => {
-    
+
     try {
       const user = JSON.parse(localStorage.getItem("user"));
       const token = user?.accessToken;
@@ -188,7 +195,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
       } else {
         const fileData = await fetchFileById(fileContent.fileId, token);
         if (!fileData) {
-          alert("Failed to fetch file");
+          alert(t("downloads.fetchFailed"));
           return;
         }
         const { blob, fileName: fName, contentType: cType } = fileData;
@@ -225,7 +232,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
   return (
     <div className={`${styles.card}`}>
       <div className={styles.sectionHeaderRow}>
-        <h3>{isCourseContent ? "All Course Contents Download" : "Weekly Course Contents Download"}</h3>
+        <h3>{isCourseContent ? t("downloads.sectionTitleAll") : t("downloads.sectionTitleWeekly")}</h3>
         {/* <a href="#" className="text-blue-500 text-sm">See all</a> */}
       </div>
       {/* <div className="space-y-3 max-h-[300px] overflow-y-auto"> */}
@@ -264,7 +271,7 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
               onClick={() => handleDownload(courseContent)}
               disabled={!courseContent}
             >
-              Download
+              {t("downloads.downloadButton")}
             </button>
           </div>
         ))}
@@ -277,8 +284,10 @@ const CourseContentDownloads = ({ courseDetails, isCourseContent }) => {
               onClick={() => setShowAll(!showAll)}
             >
               {showAll
-                ? "Show Less"
-                : `Show More (${fileCourseContents.length - INITIAL_ITEMS_COUNT} more files)`}
+                ? t("downloads.showLess")
+                : t("downloads.showMore", {
+                  count: fileCourseContents.length - INITIAL_ITEMS_COUNT,
+                })}
             </button>
           </div>
         )}

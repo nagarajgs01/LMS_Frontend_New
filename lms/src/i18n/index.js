@@ -4,7 +4,12 @@ import LanguageDetector from "i18next-browser-languagedetector";
 
 // Import translation files
 import enCommon from "./resources/en/common.json";
+import enAuth from "./resources/en/auth.json";
+import enCourse from "./resources/en/course.json";
+
 import zhCommon from "./resources/zh-CN/common.json";
+import zhAuth from "./resources/zh-CN/auth.json";
+import zhCourse from "./resources/zh-CN/course.json";
 
 // Supported languages
 export const SUPPORTED_LOCALES = ["en", "zh-CN"];
@@ -21,14 +26,22 @@ i18n
   .use(initReactI18next) // Passes i18n to react-i18next
   .init({
     resources: {
-      en: { common: enCommon },
-      "zh-CN": { common: zhCommon },
+      en: { 
+        common: enCommon,
+        auth: enAuth,
+        course: enCourse 
+      },
+      "zh-CN": {
+         common: zhCommon,
+         auth: zhAuth,
+         course: zhCourse
+        },
     },
     supportedLngs: SUPPORTED_LOCALES,
     fallbackLng: "en", // Fallback to English if translation missing
 
     defaultNS: "common", // Default namespace
-    ns: ["common"], // Available namespaces
+    ns: ["common", "auth", "course"], // Available namespaces
 
     detection: {
       // Detection order: localStorage first, then browser language

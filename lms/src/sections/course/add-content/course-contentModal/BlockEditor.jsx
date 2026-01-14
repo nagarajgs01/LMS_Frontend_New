@@ -8,6 +8,8 @@ import FileUploadBox from './FileUploadBox_Component';
 import SelectionToolbar from './commandMenu/selectionToolbar';
 import { useAuth } from '../../../../contexts/AuthContext';
 import axios from 'axios';
+import { useTranslation } from "react-i18next"; //for Multi-language
+
 
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
@@ -17,6 +19,9 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
+
+  const { t } = useTranslation("course"); //for translation
+
   const [blocks, setBlocks] = useState(() => {
     return initialBlocks ?? [{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]
   });
@@ -116,7 +121,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       onInput: (e) => handleChangeBlock(index, e.currentTarget.innerHTML),
       onKeyDown: (e) => handleKeyDown(e, index),
       onMouseUp: (e) => handleTextSelection(e, index),
-      'data-placeholder': "Write, press 'space' for AI, / for commands.",
+      'data-placeholder': t("blockEditor.placeholder"),
       // dangerouslySetInnerHTML: { __html: block.content }
     };
 
@@ -151,7 +156,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     
     const handleDelete = async (e) => {
       e.stopPropagation(); // prevent file opening
-      const confirmDelete = window.confirm(`Are you sure you want to delete "${fileBlock.name}"?`);
+      const confirmDelete = window.confirm(t("blockEditor.confirmDeleteFile", { name: fileBlock.name }));
       if (confirmDelete) {
         try {
           // If the file has an ID, it means it was already uploaded to the backend
@@ -190,7 +195,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
           setBlocks(prevBlocks => prevBlocks.filter(block => block.id !== fileBlock.id));
         } catch (error) {
           console.error("Error deleting file:", error);
-          alert("Failed to delete file. Please try again.");
+          alert(t("blockEditor.deleteFileFailed"));
         }
       }
     };
@@ -316,7 +321,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
             <button
               onClick={handleDelete}
               className="cursor-pointer text-red-500 hover:text-red-700 p-1 rounded"
-              title="Delete file"
+              title={t("blockEditor.deleteFileTitle")}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -721,7 +726,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
             {renderBlock(block, index)}
             {isPlaceholderVisible(block) && (
               <div className="absolute left-8.5 top-2 text-gray-400 pointer-events-none">
-                Write, press 'space' for AI, / for commands.
+                {t("blockEditor.placeholder")}
               </div>
             )}
           </div>

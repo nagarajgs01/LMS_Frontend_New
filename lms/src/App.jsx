@@ -2,6 +2,8 @@ import React, { Suspense, lazy } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./routers/PrivateRoute";
+import AuthLayout from "./layouts/AuthLayout";
+
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LMSHome"));
 const Course = lazy(() => import("./pages/course"));
@@ -31,16 +33,50 @@ const MicrosoftRerouteHandler = lazy(() => import("./pages/rerouteHandler/Micros
 const FacebookReRouteHandler = lazy(() => import("./pages/rerouteHandler/FacebookReRouteHandler"))
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"))
 
+
 const App = () => {
   return (
+
     <AuthProvider>
       <Router>
         <Suspense>
           <Routes>
-            <Route path="/login" element={<Login />}></Route>
-            <Route path="/signup" element={<Signup />}></Route>
-            <Route path="/signupsocialmedia" element={<SignupSocialmedia />}></Route>
-            <Route path="/forgotpassword" element={<ForgotPassword />}></Route>
+            <Route
+              path="/login"
+              element={
+                <AuthLayout>
+                  <Login />
+                </AuthLayout>
+              }
+            />
+
+            <Route
+              path="/signup"
+              element={
+                <AuthLayout>
+                  <Signup />
+                </AuthLayout>
+              }
+            />
+
+            <Route
+              path="/signupsocialmedia"
+              element={
+                <AuthLayout>
+                  <SignupSocialmedia />
+                </AuthLayout>
+              }
+            />
+
+            <Route
+              path="/forgotpassword"
+              element={
+                <AuthLayout>
+                  <ForgotPassword />
+                </AuthLayout>
+              }
+            />
+
             <Route
               path="login/oauth2/code/microsoft"
               element={
@@ -99,7 +135,9 @@ const App = () => {
         </Suspense>
       </Router>
     </AuthProvider>
+
   );
+
 };
 
 export default App;

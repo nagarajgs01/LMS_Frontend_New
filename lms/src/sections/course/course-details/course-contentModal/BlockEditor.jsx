@@ -8,6 +8,7 @@ import { ASSIGNMENT_TYPES } from "../../add-content/assignment/assignment_CRUD_u
 import axios from "axios";
 const API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 import fetchFileById from "./../../../../utils/getFileUsingFileId.js"
+import { useTranslation } from "react-i18next"; // used for multi-language
 
 
 
@@ -24,7 +25,7 @@ function htmlToPlainText(html = "") {
   return (el.textContent || el.innerText || "").replace(/\u00A0/g, " ");
 }
 
-function textToNodesWithView(text = "") {
+function textToNodesWithView(text = "", viewLabel = "View") {
   const nodes = [];
   let last = 0;
 
@@ -55,7 +56,7 @@ function textToNodesWithView(text = "") {
             window.open(href, "_blank", "noopener,noreferrer");
           }}
         >
-          View
+          {viewLabel}
         </button>
       </div>
     );
@@ -91,6 +92,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
   const [blocks, setBlocks] = useState([{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]);
+  const { t } = useTranslation("course");  // for multi-language
   useEffect(() => {
     if (initialBlocks && Array.isArray(initialBlocks)) {
       setBlocks(initialBlocks);
@@ -167,7 +169,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
       onInput: (e) => handleChangeBlock(index, e.currentTarget.innerHTML),
       onKeyDown: (e) => handleKeyDown(e, index),
       onMouseUp: (e) => handleTextSelection(e, index),
-      'data-placeholder': "Write, press 'space' for AI, / for commands.",
+      'data-placeholder': t("blockEditor.placeholder"),
       // dangerouslySetInnerHTML: { __html: block.content }
     };
     switch (block.type) {
@@ -198,7 +200,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
         }
 
         const plain = htmlToPlainText(block.content || "");
-        const nodes = textToNodesWithView(plain);
+        const nodes = textToNodesWithView(plain, t("blockEditor.viewButton"));
 
         return (
           <div
@@ -275,7 +277,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
     //   // }, 1000);
     // };
 
-    
+
 
     if (!window.__cacheClearedOnce) {
       for (const key in localStorage) {
@@ -286,7 +288,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
       window.__cacheClearedOnce = true;
       console.log("Cleared old blob cache on page load");
     }
-    
+
     const handleFileOpen = async (fileBlock) => {
       try {
         const user = JSON.parse(localStorage.getItem("user"));
@@ -295,12 +297,12 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
           console.error("No token found");
           return;
         }
-    
+
         const cacheKey = `file_${fileBlock.fileId}`;
         const cached = localStorage.getItem(cacheKey);
-    
+
         let blobUrl, fileName, contentType;
-    
+
         if (cached) {
           const cachedData = JSON.parse(cached);
           blobUrl = cachedData.blobUrl;
@@ -311,40 +313,40 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
           console.log("Fetching from server...");
           const fileData = await fetchFileById(fileBlock.fileId, token);
           if (!fileData) {
-            alert("Failed to fetch file");
+            alert(t("blockEditor.fetchFailed"));
             return;
           }
-    
+
           let { blob, fileName: fName, contentType: cType } = fileData;
           fileName = fName;
           contentType = cType;
-    
+
           //Force PDF MIME if filename suggests PDF
           if (fileName.toLowerCase().endsWith(".pdf") && !cType.includes("pdf")) {
             blob = new Blob([blob], { type: "application/pdf" });
             contentType = "application/pdf";
           }
-    
+
           blobUrl = URL.createObjectURL(blob);
-    
+
           localStorage.setItem(
             cacheKey,
             JSON.stringify({ blobUrl, fileName, contentType })
           );
         }
-    
+
         //Open PDFs directly
         if (contentType.includes("pdf")) {
           window.open(blobUrl, "_blank", "noopener,noreferrer");
           return;
         }
-    
+
         //Open images / text inline
         if (contentType.startsWith("image/") || contentType.startsWith("text/")) {
           window.open(blobUrl, "_blank", "noopener,noreferrer");
           return;
         }
-    
+
         //Other formats → download
         const a = document.createElement("a");
         a.href = blobUrl;
@@ -352,16 +354,16 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-    
+
       } catch (err) {
         console.error("Error opening file:", err);
       }
     };
-    
-    
-    
 
-    
+
+
+
+
     return (
       <div
         key={fileBlock.id}
@@ -369,7 +371,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
         onClick={() => handleFileOpen(fileBlock)}
       >
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
-        
+
         <div className="flex flex-col">
           <span className="font-medium text-sm truncate">{fileBlock.name.length > 30 ? fileBlock.name.slice(0, 30) + "..." : fileBlock.name}</span>
           {/* <span className="text-xs text-gray-500">{fileBlock.size}KB</span> */}
@@ -816,7 +818,7 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
             {renderBlock(block, index)}
             {isPlaceholderVisible(block) && !isReadOnly && (
               <div className="absolute left-8.5 top-2 text-gray-400 pointer-events-none">
-                Write, press 'space' for AI, / for commands.
+                {t("blockEditor.placeholder")}
               </div>
             )}
           </div>

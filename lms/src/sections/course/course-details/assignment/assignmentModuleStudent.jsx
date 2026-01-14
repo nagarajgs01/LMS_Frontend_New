@@ -13,11 +13,18 @@ import {
 } from './assignment_submission_CRUD_utils';
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
 import { useAuth } from '../../../../contexts/AuthContext';
+import { useTranslation } from "react-i18next"; // used for multi-language
+
+
 const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId, isGroup = false }) => {
     const [details, setDetails] = useState(initialDetails);
     const [savedBlocks, setSavedBlocks] = useState(null);
     const [submissionId, setSubmissionId] = useState(null);
     const { user } = useAuth();
+
+    const { t } = useTranslation("course");  // for multi-language
+
+
     // useEffect(() => {
     //     setDetails(initialDetails);
     //     setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
@@ -56,7 +63,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
     const modalContentRef = useRef(null);
 
     const handleSave = async () => {
-        const confirm = window.confirm("Are you sure you want to submit this assignment?");
+        const confirm = window.confirm(t("assignmentStudentModal.confirmSubmit"));
         if (!confirm) return;
 
         try {
@@ -90,7 +97,7 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
             const newId = newSubmission?.submissionId;
 
             if (!newId) {
-                alert("Submit failed: cannot create submission.");
+                alert(t("assignmentStudentModal.submitFailedNoSubmission"));
                 return;
             }
             setSubmissionId(newId);
@@ -112,20 +119,32 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                     console.warn("sendSubmissionEmail error:", e);
                 }
 
-                alert(emailOk
-                    ? "Upload succeeded. Confirmation email sent."
-                    : "Upload succeeded, but sending email failed.");
+                alert(
+                    emailOk
+                        ? t("assignmentStudentModal.uploadSuccessEmailOk")
+                        : t("assignmentStudentModal.uploadSuccessEmailFailed")
+                );
 
                 onSave?.(updatedDetails, { submissionId: newId });
                 onClose?.();
             } else if (result.ok > 0) {
-                alert(`Upload partially failed: ${result.ok}/${result.total} succeeded, ${result.fail} failed.`);
+                alert(
+                    t("assignmentStudentModal.uploadPartialFailed", {
+                        ok: result.ok,
+                        total: result.total,
+                        fail: result.fail,
+                    })
+                );
             } else {
-                alert("Upload failed.");
+                alert(t("assignmentStudentModal.uploadFailed"));
             }
         } catch (e) {
             console.error("submit error:", e);
-            alert(`Submit failed. ${e?.message || ""}`);
+            alert(
+                t("assignmentStudentModal.submitFailedGeneric", {
+                    error: e?.message || "",
+                })
+            );
         }
     };
 
@@ -151,9 +170,11 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                     <button onClick={handleClose} className={styles.closeButton}>×</button>
                 </div> */}
                 <div className={styles.modalStudentBody}>
-                    <h2 className="text-xl font-semibold mb-1">Submit Assignment</h2>
+                    <h2 className="text-xl font-semibold mb-1">
+                        {t("assignmentStudentModal.title")}
+                    </h2>
                     <p className="text-gray-500 text-md mb-4">
-                        Upload a PDF containing your responses to the assignment
+                        {t("assignmentStudentModal.subtitle")}
                     </p>
 
                     {/* <p className="text-[rgba(45,55,72,1)] text-md mb-3">
@@ -170,8 +191,12 @@ const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCou
                 </div>
                 {/* Publish Button */}
                 <div className={styles.modalFooterStudent}>
-                    <button className={styles.publishButtonDraft} onClick={handleClose}>Cancel</button>
-                    <button className={styles.publishButton} onClick={handleSave}>Submit</button>
+                    <button className={styles.publishButtonDraft} onClick={handleClose}>
+                        {t("assignmentStudentModal.cancelButton")}
+                    </button>
+                    <button className={styles.publishButton} onClick={handleSave}>
+                        {t("assignmentStudentModal.submitButton")}
+                    </button>
                 </div>
             </div>
         </div>

@@ -6,8 +6,24 @@ import DropdownMenu from "./dropdown-menu";
 import axios from "axios";
 import { useAuth } from "../../contexts/AuthContext";
 import { getToken } from "../../utils/getToken";
+
+import { useTranslation } from "react-i18next"; //Used for multi-language
+
+
 const Course = () => {
-    const dayFormat = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+    //Used for multi-language
+    const { t } = useTranslation("course");
+
+    const dayFormat = [
+        t("days.monday"),
+        t("days.tuesday"),
+        t("days.wednesday"),
+        t("days.thursday"),
+        t("days.friday"),
+        t("days.saturday"),
+        t("days.sunday"),
+    ];
     const [activeTab, setActiveTab] = useState("My Course");
     const [courseList, setCourseList] = useState([]);
     const [currentPage, setCurrentPage] = useState(1);
@@ -15,6 +31,7 @@ const Course = () => {
     const navigate = useNavigate();
     const { user } = useAuth();
     const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+
     const options = [
         "All",
         "2025 Spring Semester",
@@ -24,14 +41,14 @@ const Course = () => {
         "HW2",
     ];
     const courseTemplate = {
-            instructor: "Sylvia Reyes",
-            title: "[CS01] Computer Science",
-            units: "8",
-            skills: "95",
-            classTime: "April 18 09:00",
-            classroom: "I-A Room #200",
-            favorite: false,
-            id: 1
+        instructor: "Sylvia Reyes",
+        title: "[CS01] Computer Science",
+        units: "8",
+        skills: "95",
+        classTime: "April 18 09:00",
+        classroom: "I-A Room #200",
+        favorite: false,
+        id: 1
     }
     useEffect(() => {
         const fetchData = async () => {
@@ -46,19 +63,19 @@ const Course = () => {
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => {
                         const schedules = (course.courseSchedules || []).map(sch => ({
-                          classtime: `${dayFormat[sch.weekday - 1]} ${sch.startTime.slice(0, 5)}`,
-                          classroom: sch.location ?? "",
+                            classtime: `${dayFormat[sch.weekday - 1]} ${sch.startTime.slice(0, 5)}`,
+                            classroom: sch.location ?? "",
                         }));
-                    
+
                         return {
-                          id: course.id,
-                          instructor: course.teacherName,
-                          title: course.name,
-                          units: course.courseUnitCount,
-                          skills: courseTemplate.skills,
-                          schedules,  
-                          favorite: courseTemplate.favorite,
-                          avatar: "/icons/default_avatar.jpg"
+                            id: course.id,
+                            instructor: course.teacherName,
+                            title: course.name,
+                            units: course.courseUnitCount,
+                            skills: courseTemplate.skills,
+                            schedules,
+                            favorite: courseTemplate.favorite,
+                            avatar: "/icons/default_avatar.jpg"
                         };
                     });
                     // const transformedCourses = response.data.data.map(course => ({
@@ -86,7 +103,7 @@ const Course = () => {
     const endIndex = startIndex + itemsPerPage;
     const paginatedCourses = courseList.slice(startIndex, endIndex);
     const totalPages = Math.ceil(courseList.length / itemsPerPage);
-    
+
     return (
         <div className={styles.coursesContainer}>
             <div className={styles.tabsContainer}>
@@ -94,25 +111,30 @@ const Course = () => {
                     className={`${styles.tab} ${activeTab === "My Course" ? styles.active : ""}`}
                     onClick={() => setActiveTab("My Course")}
                 >
-                    My Course
+                    <span className={styles.tabLabel}>
+                        {t("list.tabs.myCourses")}
+                    </span>
                 </div>
+
                 {/* <div
                     className={`${styles.tab} ${activeTab === "My Collection" ? styles.active : ""}`}
                     onClick={() => setActiveTab("My Collection")}
                 >
                     My Collection
                 </div> */}
-                <div className="flex-1"/>
+                <div className="flex-1" />
                 {/* <DropdownMenu options={options} /> */}
                 {user.level !== "STUDENT" && (
-                <button
-                    className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
-                    onClick={() => navigate("/course/add-content")}
-                >
-                    <span className="font-light text-[1.6rem]">+</span>
-                    <span className="text-[1rem] mt-[0.1rem]">New Content</span>
-                </button>
-                )}     
+                    <button
+                        className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
+                        onClick={() => navigate("/course/add-content")}
+                    >
+                        <span className="font-light text-[1.6rem]">+</span>
+                        <span className="text-[1rem] mt-[0.1rem]">
+                            {t("list.newContent")}
+                        </span>
+                    </button>
+                )}
             </div>
             <div className={styles.courseListContainer}>
                 {paginatedCourses.map((course, index) => (
@@ -130,11 +152,11 @@ const Course = () => {
                 />
                 {[...Array(totalPages)].map((_, i) => (
                     <span
-                    key={i}
-                    className={`${styles.paginationNumber} ${currentPage === i + 1 ? styles.active : ""}`}
-                    onClick={() => setCurrentPage(i + 1)}
+                        key={i}
+                        className={`${styles.paginationNumber} ${currentPage === i + 1 ? styles.active : ""}`}
+                        onClick={() => setCurrentPage(i + 1)}
                     >
-                    {i + 1}
+                        {i + 1}
                     </span>
                 ))}
                 <img
@@ -143,20 +165,22 @@ const Course = () => {
                     alt="arrow-right"
                     onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                 />
-                <span className={styles.linesPerPage}>Lines per page</span>
+                <span className={styles.linesPerPage}>
+                    {t("list.linesPerPage")}
+                </span>
                 <div className={styles.linesPerPageContainer}>
                     <select
-                    value={itemsPerPage}
-                    onChange={(e) => {
-                        setItemsPerPage(Number(e.target.value));
-                        setCurrentPage(1); // Reset to page 1 on change
-                    }}
+                        value={itemsPerPage}
+                        onChange={(e) => {
+                            setItemsPerPage(Number(e.target.value));
+                            setCurrentPage(1); // Reset to page 1 on change
+                        }}
                     >
-                    {[5, 10, 20].map((count) => (
-                        <option key={count} value={count}>
-                        {count}
-                        </option>
-                    ))}
+                        {[5, 10, 20].map((count) => (
+                            <option key={count} value={count}>
+                                {count}
+                            </option>
+                        ))}
                     </select>
                 </div>
             </div>
