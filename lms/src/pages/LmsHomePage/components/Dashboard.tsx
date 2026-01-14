@@ -39,7 +39,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         }}
       >
         {widgetConfigs.map(({key, ref, component}) => (
-          <div key={key} className={styles.posts} ref={ref}>
+          <div key={key} className={key === 'chat' ? styles.chat : styles.assignments} ref={ref}>
             <WidgetWrapper>
               {component}
             </WidgetWrapper>

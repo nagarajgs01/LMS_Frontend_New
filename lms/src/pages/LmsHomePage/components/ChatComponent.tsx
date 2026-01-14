@@ -1,5 +1,5 @@
 import styles from "./ChatComponent.module.scss";
-import ChatContent from '@/sections/chat/chat-main-component/chat-content.jsx';
+import ChatContent from '@/components/ChatContent.js';
 
 const ChatComponent = () => {
   return (
