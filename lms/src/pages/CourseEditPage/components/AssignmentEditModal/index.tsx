@@ -11,7 +11,7 @@ interface Block {
   content?: { name: string };
 }
 
-interface AssignmentDetails {
+export interface AssignmentDetails {
   title: string;
   dueTime: string;
   type: string;
@@ -25,7 +25,6 @@ interface AssignmentModalProps {
   onClose: () => void;
   initialDetails: AssignmentDetails;
   onSave: (details: AssignmentDetails) => void;
-  isCourseInfo: boolean;
 }
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
@@ -34,8 +33,7 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
                                                                                   isOpen,
                                                                                   onClose,
                                                                                   initialDetails,
-                                                                                  onSave,
-                                                                                  isCourseInfo
+                                                                                  onSave
                                                                                 }, ref) => {
   const {t} = useTranslation("course");
   
@@ -118,9 +116,7 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
       >
         <div className={styles.modalHeader}>
           <h2>
-            {isCourseInfo
-              ? t("assignmentModal.sectionTitleAll")
-              : t("assignmentModal.sectionTitleWeekly")}
+            {t("assignmentModal.sectionTitleWeekly")}
           </h2>
           <button onClick={onClose} className={styles.closeButton}>×</button>
         </div>
@@ -135,7 +131,6 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
             }}
             placeholder={t("assignmentModal.titlePlaceholder")}
             className={styles.titleInput}
-            disabled={isCourseInfo}
           />
           {titleError && (
             <p className="text-red-500 text-sm mt-[-1.2rem] mb-[1.2rem]">{titleError}</p>
@@ -152,7 +147,6 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
                   value={details.dueTime || new Date().toISOString().slice(0, 10) + "T23:59"}
                   onChange={(e) => handleChange('dueTime', e.target.value)}
                   className="text-sm border border-gray-300 rounded px-2 py-1 text-gray-800 outline-none"
-                  disabled={isCourseInfo}
                 />
               </div>
             </div>
@@ -170,7 +164,6 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
                 className="px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-sky-400"
-                disabled={isCourseInfo}
               >
                 {DOCUMENT_CATEGORIES.map((type) => (
                   <option key={type} value={type}>
@@ -184,7 +177,6 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
             <div className="flex items-start w-full mt-[-1.2rem] min-h-[20rem]">
               <BlockEditor
                 initialBlocks={savedBlocks}
-                disabled={isCourseInfo}
                 isAssignment={true}
                 assignmentType={selectedType}
               />
@@ -197,23 +189,18 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
                 type="checkbox"
                 checked={isGroup}
                 onChange={(e) => setIsGroup(e.target.checked)}
-                disabled={isCourseInfo}
               />
               {t("assignmentModal.groupAssignment")}
             </label>
           </div>
         </div>
         <div className={styles.modalFooter}>
-          {!isCourseInfo && (
-            <button className={styles.publishButtonDraft} onClick={onClose}>
-              {t("assignmentModal.cancelButton")}
-            </button>
-          )}
-          {!isCourseInfo && (
-            <button className={styles.publishButton} onClick={handleSave}>
-              {t("assignmentModal.saveButton")}
-            </button>
-          )}
+          <button className={styles.publishButtonDraft} onClick={onClose}>
+            {t("assignmentModal.cancelButton")}
+          </button>
+          <button className={styles.publishButton} onClick={handleSave}>
+            {t("assignmentModal.saveButton")}
+          </button>
         </div>
       </div>
     </div>

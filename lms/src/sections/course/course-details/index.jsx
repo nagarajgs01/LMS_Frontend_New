@@ -178,7 +178,6 @@ const CourseDetailsPage = () => {
 
                 const bundle = await fetchCoursePageBundle(
                     courseId,
-                    user.id,
                     user.accessToken,
                     timezone
                 );

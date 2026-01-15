@@ -17,7 +17,7 @@ const PostDetail = lazy(() => import("./sections/posts/post-detail"));
 const Roster = lazy(() => import("./pages/roster"));
 const Grading = lazy(() => import("./pages/Grading"));
 const Profile = lazy(() => import("./pages/profile"));
-const CourseEditPage = lazy(() => import("@/pages/CourseEditPage"));
+const CourseEditPage = lazy(() => import("./pages/CourseEditPage"));
 const CreateContent = lazy(() => import("./sections/dashboard/new-content/create-content"));
 const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));

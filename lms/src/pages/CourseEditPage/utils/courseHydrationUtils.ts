@@ -1,4 +1,4 @@
-﻿import {fetchCoursePageBundle} from '@/sections/course/add-content/course_CRUD_utils.jsx';
+﻿import {fetchCoursePageBundle} from './bundle';
 import {parseLocation} from "@/sections/course/add-content/schedule/schedule_CRUD_utils.jsx";
 
 const parseHour24 = (t: string) => {
@@ -29,7 +29,6 @@ export const hydrateCourseFromBundle = async ({courseId, user, t}: HydrateParams
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const bundle = await fetchCoursePageBundle(
       courseId,
-      user.id,
       user.accessToken,
       timezone
     );

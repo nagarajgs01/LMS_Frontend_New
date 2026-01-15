@@ -46,7 +46,7 @@ const RichTextEditor: React.FC<TextBlockProps> = ({
         blockquote: false,
       }),
       Heading.configure({
-        levels: [1, 2, 3], // 只支持 H1, H2, H3
+        levels: [1, 2, 3],
       }),
       Bold,
       Italic,

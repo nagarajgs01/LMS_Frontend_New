@@ -1,4 +1,4 @@
-﻿import React, {useRef} from 'react';
+﻿import React from 'react';
 import {useTranslation} from 'react-i18next';
 import styles from '../../styles.module.scss';
 import {renderUnitContent} from "@/pages/CourseEditPage/utils/courseRenderUtils";
@@ -7,18 +7,14 @@ import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsSt
 const CourseUnitManager: React.FC = () => {
   const {t} = useTranslation("course");
   const s = useCourseUnitsStore();
-  
-  const courseUnitsRef = useRef<HTMLDivElement>(null);
-  
-  const visibleUnits = s.units.filter(unit => unit.status !== 'D');
-  
+
   return (
     <div className={styles.courseUnitsCategory}>
       <div className={styles.courseNameContainer}>
         <textarea
           value={""}
           onClick={() => {
-            s.setActiveIndex(null)
+            s.setActiveUnitIndex(null)
           }}
           placeholder={t("addContent.courseNamePlaceholder")}
           className={styles.courseNameInput}
@@ -33,8 +29,8 @@ const CourseUnitManager: React.FC = () => {
       
       <div className={styles.horizontalDivider}></div>
       
-      <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
-        {visibleUnits.map((unit, index) => {
+      <div className={styles.courseUnitsListContainer}>
+        {s.units.map((unit, index) => {
           const originalIndex = s.units.indexOf(unit);
           
           return (
@@ -43,14 +39,14 @@ const CourseUnitManager: React.FC = () => {
               unit={unit}
               originalIndex={originalIndex}
               visibleIndex={index}
-              isActive={s.activeIndex === originalIndex}
-              isLast={index === visibleUnits.length - 1}
+              isActive={s.activeUnitIndex === originalIndex}
+              isLast={index === s.units.length - 1}
               onSelect={() => {
-                s.setActiveIndex(originalIndex);
+                s.setActiveUnitIndex(originalIndex);
               }}
               onUpdate={(field: string, value: any) => s.updateUnit(originalIndex, { [field]: value })}
               onDelete={() => {
-                s.markUnitAsDeleted(originalIndex);
+                s.removeUnit(originalIndex);
               }}
               onAddUnit={s.addUnit}
               t={t}

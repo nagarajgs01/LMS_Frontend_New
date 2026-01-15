@@ -1,45 +1,24 @@
-﻿import { create } from 'zustand';
-
-interface Assignment {
-  weekLabel?: string;
-  id: string;
-  title: string;
-  criteria: string;
-  type: string;
-  dueTime: string | null;
-  courseContentId: string | null;
-  contents: any[];
-  status: string;
-  unitIndex?: number;
-}
-
-export interface CourseUnit {
-  id?: string;
-  name: string;
-  title: string;
-  description: string;
-  contents: any[];
-  assignments: Assignment[];
-  status: string;
-  orderIndex?: number;
-}
+﻿import {create} from "zustand/react";
+import {Assignment, CourseUnit} from "@/pages/CourseEditPage/types";
 
 interface CourseUnitsStore {
   units: CourseUnit[];
-  activeIndex: number | null;
+  activeUnitIndex: number | null;
   
   setUnits: (units: CourseUnit[]) => void;
-  setActiveIndex: (index: number | null) => void;
+  setActiveUnitIndex: (index: number | null) => void;
   
   addUnit: (unit?: Partial<CourseUnit>) => void;
-  updateUnit: (index: number, updates: Partial<CourseUnit>) => void;
-  markUnitAsDeleted: (index: number) => void;
+  updateUnit: (unitIndex: number, updates: Partial<CourseUnit>) => void;
+  removeUnit: (unitIndex: number) => void;
   
   updateUnitContent: (unitIndex: number, contentIndex: number, content: any) => void;
   addUnitContent: (unitIndex: number, content: any) => void;
+  removeUnitContent: (unitIndex: number, contentIndex: number) => void;
   
-  updateUnitAssignment: (unitIndex: number, assignmentIndex: number, assignment: Partial<Assignment>) => void;
-  addUnitAssignment: (unitIndex: number, assignment: Assignment) => void;
+  updateAssignment: (unitIndex: number, assignmentIndex: number, assignment: Partial<Assignment>) => void;
+  addAssignment: (unitIndex: number, assignment: Assignment) => void;
+  removeAssignment: (unitIndex: number, assignmentIndex: number) => void;
 }
 
 const DEFAULT_UNIT: CourseUnit = {
@@ -48,16 +27,15 @@ const DEFAULT_UNIT: CourseUnit = {
   description: '',
   contents: [],
   assignments: [],
-  status: 'N'
 };
 
 export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
   units: [{ ...DEFAULT_UNIT }],
-  activeIndex: null,
+  activeUnitIndex: null,
   
   setUnits: (units) => set({ units }),
   
-  setActiveIndex: (activeIndex) => set({ activeIndex }),
+  setActiveUnitIndex: (activeUnitIndex) => set({ activeUnitIndex }),
   
   addUnit: (unit = {}) => {
     const { units } = get();
@@ -72,22 +50,40 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
     
     set({
       units: [...units, newUnit],
-      activeIndex: nextIndex
+      activeUnitIndex: nextIndex
     });
   },
   
-  updateUnit: (index, updates) => {
+  updateUnit: (unitIndex, updates) => {
     const { units } = get();
     
-    if (index < 0 || index >= units.length) return;
+    if (unitIndex < 0 || unitIndex >= units.length) return;
     
     const newUnits = [...units];
-    newUnits[index] = {
-      ...newUnits[index],
+    newUnits[unitIndex] = {
+      ...newUnits[unitIndex],
       ...updates
     };
     
     set({ units: newUnits });
+  },
+  
+  removeUnit: (unitIndex) => {
+    const { units } = get();
+    
+    if (unitIndex < 0 || unitIndex >= units.length) return;
+    
+    const newUnits = units.filter((_, index) => index !== unitIndex);
+    
+    const updatedUnits = newUnits.map((unit, index) => ({
+      ...unit,
+      orderIndex: index
+    }));
+    
+    set({
+      units: updatedUnits,
+      activeUnitIndex: null
+    });
   },
   
   updateUnitContent: (unitIndex, contentIndex, content) => {
@@ -98,9 +94,7 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
     const newUnits = [...units];
     const unit = newUnits[unitIndex];
     
-    if (!unit.contents) {
-      unit.contents = [content];
-    } else if (contentIndex >= 0 && contentIndex < unit.contents.length) {
+    if (contentIndex >= 0 && contentIndex < unit.contents.length) {
       unit.contents[contentIndex] = content;
     } else {
       unit.contents.push(content);
@@ -115,17 +109,12 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
     if (unitIndex < 0 || unitIndex >= units.length) return;
     
     const newUnits = [...units];
-    const unit = newUnits[unitIndex];
+    newUnits[unitIndex].contents.push(content);
     
-    if (!unit.contents) {
-      unit.contents = [];
-    }
-    
-    unit.contents.push(content);
     set({ units: newUnits });
   },
   
-  updateUnitAssignment: (unitIndex, assignmentIndex, assignment) => {
+  removeUnitContent: (unitIndex, contentIndex) => {
     const { units } = get();
     
     if (unitIndex < 0 || unitIndex >= units.length) return;
@@ -133,9 +122,21 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
     const newUnits = [...units];
     const unit = newUnits[unitIndex];
     
-    if (!unit.assignments) {
-      unit.assignments = [assignment as Assignment];
-    } else if (assignmentIndex >= 0 && assignmentIndex < unit.assignments.length) {
+    if (contentIndex >= 0 && contentIndex < unit.contents.length) {
+      unit.contents.splice(contentIndex, 1);
+      set({ units: newUnits });
+    }
+  },
+  
+  updateAssignment: (unitIndex, assignmentIndex, assignment) => {
+    const { units } = get();
+    
+    if (unitIndex < 0 || unitIndex >= units.length) return;
+    
+    const newUnits = [...units];
+    const unit = newUnits[unitIndex];
+    
+    if (assignmentIndex >= 0 && assignmentIndex < unit.assignments.length) {
       unit.assignments[assignmentIndex] = {
         ...unit.assignments[assignmentIndex],
         ...assignment
@@ -147,7 +148,18 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
     set({ units: newUnits });
   },
   
-  addUnitAssignment: (unitIndex, assignment) => {
+  addAssignment: (unitIndex, assignment) => {
+    const { units } = get();
+    
+    if (unitIndex < 0 || unitIndex >= units.length) return;
+    
+    const newUnits = [...units];
+    newUnits[unitIndex].assignments.push(assignment);
+    
+    set({ units: newUnits });
+  },
+  
+  removeAssignment: (unitIndex, assignmentIndex) => {
     const { units } = get();
     
     if (unitIndex < 0 || unitIndex >= units.length) return;
@@ -155,25 +167,9 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
     const newUnits = [...units];
     const unit = newUnits[unitIndex];
     
-    if (!unit.assignments) {
-      unit.assignments = [];
+    if (assignmentIndex >= 0 && assignmentIndex < unit.assignments.length) {
+      unit.assignments.splice(assignmentIndex, 1);
+      set({ units: newUnits });
     }
-    
-    unit.assignments.push(assignment);
-    set({ units: newUnits });
-  },
-  
-  markUnitAsDeleted: (index) => {
-    const { units } = get();
-    
-    if (index < 0 || index >= units.length) return;
-    
-    const newUnits = [...units];
-    newUnits[index] = {
-      ...newUnits[index],
-      status: 'D'
-    };
-    
-    set({ units: newUnits });
   }
 }));
