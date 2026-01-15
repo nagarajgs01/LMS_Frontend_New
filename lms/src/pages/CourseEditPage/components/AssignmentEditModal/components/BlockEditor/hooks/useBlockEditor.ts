@@ -1,17 +1,7 @@
 ﻿import {useState, useRef, useEffect} from 'react';
 import {v4} from 'uuid';
+import {Block} from "../../types";
 
-interface Block {
-  id: string;
-  type: string;
-  content: any;
-  name?: string;
-  size?: string;
-  mime?: string;
-  src?: string;
-  fileId?: string;
-  blockIndex?: number;
-}
 
 interface UseBlockEditorProps {
   initialBlocks?: Block[];
@@ -35,32 +25,24 @@ export const useBlockEditor = ({
   }, [initialBlocks]);
   
   useEffect(() => {
-    const fileBlocks = blocks
+    const fileBlocks: Block[] = blocks
       .map((block, index) => {
-        const FILE_TYPES = ['pdf', 'doc', 'docx', 'ppt', 'pptx'];
-        const ASSIGNMENT_TYPES = ['homework', 'quiz', 'exam'];
         
-        if (FILE_TYPES.includes(block.type) ||
-          ASSIGNMENT_TYPES.includes(block.type) ||
-          block.type === 'file') {
+        if (block.type === 'file') {
           return {...block, blockIndex: index};
         }
         return null;
       })
-      .filter(Boolean) as Block[];
+      .filter(Boolean);
     
     setFiles(fileBlocks);
     
-    // 确保至少有一个文本块
     if (blocks.filter(b => b.type === 'text').length === 0) {
       const firstBlock = blocks[0];
-      const FILE_TYPES = ['pdf', 'doc', 'docx', 'ppt', 'pptx'];
-      const ASSIGNMENT_TYPES = ['homework', 'quiz', 'exam'];
       
-      if (firstBlock?.type === 'image' || firstBlock?.type === 'file' ||
-        ASSIGNMENT_TYPES.includes(firstBlock?.type) || FILE_TYPES.includes(firstBlock?.type)) {
+      if (firstBlock.type !== 'text') {
         setTimeout(() => {
-          const updated = [
+          const updated: Block[] = [
             {id: v4(), type: 'text', content: ''},
             ...blocks
           ];
@@ -84,10 +66,6 @@ export const useBlockEditor = ({
     }
   };
   
-  const isPlaceholderVisible = (block: Block) => {
-    return block.content === "" || block.content === "<div><br></div>";
-  };
-  
   return {
     blocks,
     setBlocks,
@@ -95,6 +73,5 @@ export const useBlockEditor = ({
     blockRefs,
     registerRef,
     adjustHeight,
-    isPlaceholderVisible
   };
 };

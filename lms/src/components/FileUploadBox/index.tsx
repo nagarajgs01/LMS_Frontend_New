@@ -3,6 +3,7 @@ import {v4} from 'uuid';
 import {useTranslation} from "react-i18next";
 import {ASSIGNMENT_TYPES} from "@/sections/course/add-content/assignment/assignment_CRUD_utils";
 import {FILE_TYPES} from "@/sections/course/add-content/course_CRUD_utils";
+import styles from './styles.module.scss';
 
 interface FileUploadBoxProps {
   blocks: any[];
@@ -99,38 +100,42 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
     }
   };
   
+  const getUploadAreaClass = () => {
+    const baseClass = styles.uploadArea;
+    return isDragging ? `${baseClass} ${styles.uploadAreaDragging}` : baseClass;
+  };
+  
   return (
-    <div className="space-y-4">
+    <div className={styles.container}>
       <div
-        className={`mt-6 border-2 border-dashed rounded-xl h-32 flex flex-col items-center justify-center text-center transition-all duration-200 cursor-pointer
-          ${isDragging
-          ? "bg-blue-50 border-blue-400 border-solid shadow-sm"
-          : "border-gray-300 hover:border-blue-300 hover:bg-blue-50"}`}
+        className={getUploadAreaClass()}
         onClick={handleChooseClick}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        <img
-          className="mb-2 w-10 h-10 opacity-70"
-          src="/icons/add-content/directbox-send.png"
-          alt="Upload icon"
-        />
-        <p className="text-gray-600 text-sm px-4">
-          {t("fileUploadBox.prompt")}{" "}
-          <span className="text-blue-600 hover:underline font-medium">
-            {t("fileUploadBox.choose")}
-          </span>{" "}
-          {t("fileUploadBox.toUpload")}
-        </p>
-        <p className="text-xs text-gray-400 mt-1">
-          {t("fileUploadBox.dragDrop") || "or drag and drop"}
-        </p>
+        <div className={styles.uploadAreaContent}>
+          <img
+            className={styles.uploadIcon}
+            src="/icons/add-content/directbox-send.png"
+            alt="Upload icon"
+          />
+          <p className={styles.promptText}>
+            {t("fileUploadBox.prompt")}{" "}
+            <span className={styles.chooseLink}>
+              {t("fileUploadBox.choose")}
+            </span>{" "}
+            {t("fileUploadBox.toUpload")}
+          </p>
+          <p className={styles.dragDropText}>
+            {t("fileUploadBox.dragDrop") || "or drag and drop"}
+          </p>
+        </div>
         
         <input
           ref={fileInputRef}
           type="file"
-          className="hidden"
+          className={styles.fileInput}
           multiple={false}
           onChange={handleFileInputChange}
         />

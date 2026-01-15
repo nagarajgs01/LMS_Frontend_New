@@ -1,100 +1,150 @@
-﻿import React, {useRef, useEffect} from 'react';
+﻿import React, {useEffect} from 'react';
+import {useEditor, EditorContent} from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Placeholder from '@tiptap/extension-placeholder';
+import Heading from '@tiptap/extension-heading';
+import Bold from '@tiptap/extension-bold';
+import Italic from '@tiptap/extension-italic';
+import Underline from '@tiptap/extension-underline';
+import Strike from '@tiptap/extension-strike';
+import BulletList from '@tiptap/extension-bullet-list';
+import OrderedList from '@tiptap/extension-ordered-list';
+import ListItem from '@tiptap/extension-list-item';
+import Link from '@tiptap/extension-link';
+import Toolbar from './Toolbar';
 import styles from './TextBlock.module.scss';
 
 interface TextBlockProps {
-  block: {
-    id: string;
-    type: string;
-    content: string;
-  };
+  content?: string;
   disabled?: boolean;
-  placeholder: string;
-  onChange: (content: string) => void;
-  onKeyDown: (e: React.KeyboardEvent, index: number) => void;
-  onMouseUp: (e: React.MouseEvent, index: number) => void;
-  registerRef: (id: string, element: HTMLElement | null) => void;
-  index: number;
-  adjustHeight: (id: string) => void;
+  placeholder?: string;
+  onChange?: (content: string) => void;
+  onMouseUp?: () => void;
+  registerRef?: (index: number, ref: HTMLElement | null) => void;
+  index?: number;
+  adjustHeight?: (index: number) => void;
+  showToolbar?: boolean;
 }
 
 const TextBlock: React.FC<TextBlockProps> = ({
-                                               block,
-                                               disabled,
-                                               placeholder,
+                                               content = '',
+                                               disabled = false,
+                                               placeholder = 'input...',
                                                onChange,
-                                               onKeyDown,
                                                onMouseUp,
                                                registerRef,
-                                               index,
-                                               adjustHeight
+                                               index = 0,
+                                               adjustHeight,
+                                               showToolbar = true,
                                              }) => {
-  const elementRef = useRef<HTMLElement>(null);
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        code: false,
+        codeBlock: false,
+        horizontalRule: false,
+        blockquote: false,
+      }),
+      Heading.configure({
+        levels: [1, 2, 3], // 只支持 H1, H2, H3
+      }),
+      Bold,
+      Italic,
+      Underline,
+      Strike,
+      BulletList,
+      OrderedList,
+      ListItem,
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: {
+          class: styles.link,
+        },
+      }),
+      Placeholder.configure({
+        placeholder,
+        emptyEditorClass: styles.placeholder,
+      }),
+    ],
+    content,
+    editable: !disabled,
+    onUpdate: ({editor}) => {
+      const html = editor.getHTML();
+      onChange?.(html);
+    },
+    onSelectionUpdate: ({editor}) => {
+      if (onMouseUp && editor.state.selection.empty === false) {
+        onMouseUp();
+      }
+    },
+    editorProps: {
+      attributes: {
+        class: styles.editor,
+        'data-testid': 'text-block-editor',
+      },
+    },
+  });
   
   useEffect(() => {
-    if (elementRef.current) {
-      registerRef(block.id, elementRef.current);
-      
-      if (elementRef.current.innerHTML.trim() === '') {
-        elementRef.current.innerHTML = block.content;
-      }
-      
-      if (block.type === 'text' && elementRef.current.innerHTML !== block.content) {
-        elementRef.current.innerHTML = block.content;
-      }
-      
-      adjustHeight(block.id);
+    if (editor && registerRef) {
+      const element = editor.view.dom;
+      registerRef(index, element);
+      return () => {
+        registerRef(index, null);
+      };
     }
-  }, [block.id, block.content, block.type, registerRef, adjustHeight]);
+  }, [editor, registerRef, index]);
   
-  const handleInput = (e: React.FormEvent) => {
-    const content = (e.target as HTMLElement).innerHTML;
-    onChange(content);
-    adjustHeight(block.id);
-  };
-  
-  const getClassName = () => {
-    const baseClass = styles.textBlock;
-    switch (block.type) {
-      case 'h1':
-        return `${baseClass} ${styles.h1}`;
-      case 'h2':
-        return `${baseClass} ${styles.h2}`;
-      case 'h3':
-        return `${baseClass} ${styles.h3}`;
-      case 'ul':
-        return `${baseClass} ${styles.ul}`;
-      case 'ol':
-        return `${baseClass} ${styles.ol}`;
-      default:
-        return `${baseClass} ${styles.paragraph}`;
+  useEffect(() => {
+    if (editor && adjustHeight) {
+      requestAnimationFrame(() => {
+        adjustHeight(index);
+      });
     }
-  };
+  }, [editor?.getHTML(), adjustHeight, index]);
   
-  const commonProps = {
-    contentEditable: !disabled,
-    suppressContentEditableWarning: true,
-    ref: elementRef,
-    className: getClassName(),
-    onInput: handleInput,
-    onKeyDown: (e: React.KeyboardEvent) => onKeyDown(e, index),
-    onMouseUp: (e: React.MouseEvent) => onMouseUp(e, index),
-    'data-placeholder': placeholder,
-  };
+  useEffect(() => {
+    if (editor && content !== editor.getHTML()) {
+      editor.commands.setContent(content);
+    }
+  }, [content, editor]);
   
-  switch (block.type) {
-    case 'h1':
-      return <h1 {...commonProps} />;
-    case 'h2':
-      return <h2 {...commonProps} />;
-    case 'h3':
-      return <h3 {...commonProps} />;
-    case 'ul':
-      return <ul {...commonProps} />;
-    case 'ol':
-      return <ol {...commonProps} />;
-    default:
-      return <div {...commonProps} />;
-  }
+  useEffect(() => {
+    if (editor) {
+      editor.setEditable(!disabled);
+    }
+  }, [disabled, editor]);
+  
+  useEffect(() => {
+    if (!editor) return;
+    
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'b') {
+        event.preventDefault();
+        editor.chain().focus().toggleBold().run();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'i') {
+        event.preventDefault();
+        editor.chain().focus().toggleItalic().run();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'u') {
+        event.preventDefault();
+        editor.chain().focus().toggleUnderline().run();
+      }
+    };
+    
+    editor.view.dom.addEventListener('keydown', handleKeyDown);
+    return () => {
+      editor.view.dom.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [editor]);
+  
+  return (
+    <div className={`${styles.container} ${disabled ? styles.disabled : ''}`}>
+      {showToolbar && <Toolbar editor={editor} disabled={disabled}/>}
+      <EditorContent editor={editor}/>
+    </div>
+  );
 };
 
 export default TextBlock;

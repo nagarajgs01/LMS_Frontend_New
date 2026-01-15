@@ -65,19 +65,19 @@ const FileBlock: React.FC<FileBlockProps> = ({
         if (isAssignment) {
           await axios.delete(
             `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${block.id}`,
-            {headers: {token: user?.accessToken}}
+            {headers: {token: user.accessToken}}
           );
         } else {
           await axios.delete(
             `${VITE_COURSE_API_DOMAIN}/courseContentItem/delete/${block.id}`,
-            {headers: {token: user?.accessToken}}
+            {headers: {token: user.accessToken}}
           );
         }
         
         if (block.fileId) {
           await axios.delete(
             `${VITE_COURSE_API_DOMAIN}/diskFiles/delete/${block.fileId}`,
-            {headers: {token: user?.accessToken}}
+            {headers: {token: user.accessToken}}
           );
         }
       }
