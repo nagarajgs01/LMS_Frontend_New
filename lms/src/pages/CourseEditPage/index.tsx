@@ -2,7 +2,6 @@ import styles from "./styles.module.scss";
 import {useRef, useEffect, useState} from "react";
 import AssignmentsList from "./components/AssignmentsList";
 import CourseContentModal from "@/sections/course/add-content/course-contentModal";
-import Schedule from "@/sections/course/add-content/schedule/schedule2";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import {useCourseEdit} from "@/pages/CourseEditPage/hooks/useCourseEdit";
 import {useNavigate} from "react-router-dom";
@@ -23,19 +22,14 @@ const CourseEditPage = () => {
     courseInfo,
     courseDetails,
     setCourseDetails,
-    scheduleEvents,
     content,
     block,
     placeholderCourseName,
-    handleAddEvent,
-    handleEditEvent,
-    handleDeleteEvent,
     handlePublish,
     handleEdit,
     handleSaveModal,
     handleDeleteUnit,
     updateCourseDetail,
-    updateCourseInfo,
     isPlaceholderVisible,
     handleClickCourseTitle
   } = useCourseEdit();
@@ -67,8 +61,6 @@ const CourseEditPage = () => {
         status: "N",
       },
     ]);
-    
-    updateCourseInfo("units", visibleCount + 1);
   };
   
   return (
@@ -124,7 +116,6 @@ const CourseEditPage = () => {
             <textarea
               ref={courseNameRef}
               value={courseInfo.name}
-              onChange={(e) => updateCourseInfo("name", e.target.value)}
               onClick={handleClickCourseTitle}
               placeholder={placeholderCourseName}
               className={styles.courseNameInput}
@@ -205,11 +196,7 @@ const CourseEditPage = () => {
               type="text"
               value={!isCourseContent ? courseDetails[activeIndex]?.name : courseInfo.name}
               onChange={(e) => {
-                if (!isCourseContent) {
-                  updateCourseDetail(activeIndex, "name", e.target.value);
-                } else {
-                  updateCourseInfo("name", e.target.value);
-                }
+                updateCourseDetail(activeIndex, "name", e.target.value);
               }}
               placeholder={
                 !isCourseContent
@@ -240,15 +227,6 @@ const CourseEditPage = () => {
           </div>
           
           <AssignmentsList isCourseContent={isCourseContent}/>
-          
-          {isCourseContent && (
-            <Schedule
-              events={scheduleEvents}
-              onAdd={handleAddEvent}
-              onEdit={handleEditEvent}
-              onDelete={handleDeleteEvent}
-            />
-          )}
         </div>
       </div>
       

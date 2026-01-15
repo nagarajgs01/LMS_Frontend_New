@@ -1,4 +1,4 @@
-﻿import {useState, useMemo, useEffect, useCallback} from 'react';
+﻿import React, {useState, useMemo, useEffect, useCallback} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import {useAuth} from "@/contexts/AuthContext";
@@ -122,29 +122,6 @@ export const useCourseEdit = () => {
     }
   ]);
   
-  const handleAddEvent = useCallback(({
-                                        dayIdx,
-                                        startIdx,
-                                        endIdx,
-                                        dateStart,
-                                        dateEnd,
-                                        building,
-                                        classRoom
-                                      }: any) => {
-    const newEvt: ScheduleEvent = {
-      id: Date.now(),
-      dayIdx,
-      slotIdx: startIdx,
-      duration: endIdx - startIdx,
-      dateStart,
-      dateEnd,
-      building,
-      classRoom,
-    };
-    
-    setScheduleEvents(prev => [...prev, newEvt]);
-  }, []);
-  
   const handleEditEvent = useCallback((e: any) => {
     const editedEvt = {
       ...e,
@@ -229,10 +206,6 @@ export const useCourseEdit = () => {
       newDetails[index] = {...newDetails[index], [field]: value};
       return newDetails;
     });
-  }, []);
-  
-  const updateCourseInfo = useCallback((field: string, value: any) => {
-    setCourseInfo(prev => ({...prev, [field]: value}));
   }, []);
   
   const handlePublish = async () => {
@@ -351,7 +324,6 @@ export const useCourseEdit = () => {
         w.orderIndex = i;
       });
       
-      updateCourseInfo("units", active.length);
       return [...active, ...marked.filter(w => w.status === "D")];
     });
   };
@@ -383,7 +355,6 @@ export const useCourseEdit = () => {
     setAssignmentFiles,
     setCriteriaFilter,
     
-    handleAddEvent,
     handleEditEvent,
     handleDeleteEvent,
     handlePublish,
@@ -391,7 +362,6 @@ export const useCourseEdit = () => {
     handleSaveModal,
     handleDeleteUnit,
     updateCourseDetail,
-    updateCourseInfo,
     handleClickCourseTitle,
     
     validateCourseName: (courseName: string) => validateCourseName(courseName, t),
