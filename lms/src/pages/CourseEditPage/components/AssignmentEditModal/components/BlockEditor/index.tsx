@@ -1,10 +1,10 @@
-﻿import React, {forwardRef, useImperativeHandle} from 'react';
+﻿import React from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './styles.module.scss';
 
 import {useBlockEditor} from "./hooks/useBlockEditor";
-import TextBlock from "./components/TextBlock";
-import {Block, BlockType} from "../../components/types";
+import RichTextEditor from "@/components/RichTextEditor";
+import {BlockType} from "../../components/types";
 import FileSection from "./components/FileSection";
 
 interface BlockEditorProps {
@@ -14,12 +14,11 @@ interface BlockEditorProps {
   assignmentType?: any;
 }
 
-const BlockEditor: React.ForwardRefRenderFunction<HTMLInputElement, BlockEditorProps>
-  = forwardRef<any, BlockEditorProps>(({
-                                         initialBlocks,
-                                         disabled,
-                                         isAssignment
-                                       }, ref) => {
+const BlockEditor: React.FC<BlockEditorProps> = ({
+                                                   initialBlocks,
+                                                   disabled,
+                                                   isAssignment
+                                                 }) => {
   const {t} = useTranslation("course");
   
   const {
@@ -32,16 +31,6 @@ const BlockEditor: React.ForwardRefRenderFunction<HTMLInputElement, BlockEditorP
     disabled,
     isAssignment
   });
-  
-  useImperativeHandle(ref, () => ({
-    getBlocks: () => blocks,
-    setBlocks: (newBlocks: any[]) => setBlocks(newBlocks),
-    clearBlocks: () => setBlocks([{
-      id: window.crypto.randomUUID(),
-      type: 'text',
-      content: '<div><br></div>'
-    }])
-  }));
   
   const handleFileTypeChange = (index: number, type: BlockType) => {
     setBlocks(prevBlocks =>
@@ -57,12 +46,12 @@ const BlockEditor: React.ForwardRefRenderFunction<HTMLInputElement, BlockEditorP
     setBlocks(prevBlocks => prevBlocks.filter(block => block.id !== id));
   };
   blocks.filter(block =>
-    block.type !== 'file' && block.type !== 'image'
+    block.type === 'text'
   );
   
   return (
     <div className={styles.editorContainer}>
-      <TextBlock
+      <RichTextEditor
         content={blocks.map(b => b.content).join('\n')}
         placeholder={t("blockEditor.placeholder")}
         onChange={(content: string) => console.log(content)}
@@ -80,6 +69,6 @@ const BlockEditor: React.ForwardRefRenderFunction<HTMLInputElement, BlockEditorP
       />
     </div>
   );
-});
+}
 
 export default BlockEditor;

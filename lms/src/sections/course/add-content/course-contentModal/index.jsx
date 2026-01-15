@@ -101,7 +101,7 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                     <div className="flex flex-col items-start relative">
                         {/* Description Textarea */}
                         <div className="flex items-start w-full mt-[-1.2rem] min-h-[20rem]">
-                            <BlockEditor ref={blockEditorRef} initialBlocks={savedBlocks} />
+                            <BlockEditor initialBlocks={savedBlocks} />
                         </div>
                     </div>
                     {/* File Upload */}

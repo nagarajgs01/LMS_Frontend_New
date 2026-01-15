@@ -12,7 +12,7 @@ import OrderedList from '@tiptap/extension-ordered-list';
 import ListItem from '@tiptap/extension-list-item';
 import Link from '@tiptap/extension-link';
 import Toolbar from './Toolbar';
-import styles from './TextBlock.module.scss';
+import styles from './styles.module.scss';
 
 interface TextBlockProps {
   content?: string;
@@ -26,7 +26,7 @@ interface TextBlockProps {
   showToolbar?: boolean;
 }
 
-const TextBlock: React.FC<TextBlockProps> = ({
+const RichTextEditor: React.FC<TextBlockProps> = ({
                                                content = '',
                                                disabled = false,
                                                placeholder = 'input...',
@@ -147,4 +147,4 @@ const TextBlock: React.FC<TextBlockProps> = ({
   );
 };
 
-export default TextBlock;
+export default RichTextEditor;
