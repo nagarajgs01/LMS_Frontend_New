@@ -29,10 +29,6 @@ const FileSection: React.FC<FileSectionProps> = ({
     block.type === 'file' || block.type === 'image'
   );
   
-  if (fileBlocks.length === 0) {
-    return null;
-  }
-  
   return (
     <div className={styles.fileSection}>
       <div className={styles.uploadArea}>

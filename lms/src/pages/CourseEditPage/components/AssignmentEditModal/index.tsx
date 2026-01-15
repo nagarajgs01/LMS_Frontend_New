@@ -30,7 +30,7 @@ interface AssignmentModalProps {
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
-const AssignmentEditorModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
+const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
                                                                                   isOpen,
                                                                                   onClose,
                                                                                   initialDetails,
@@ -220,4 +220,4 @@ const AssignmentEditorModal = forwardRef<HTMLDivElement, AssignmentModalProps>((
   );
 });
 
-export default AssignmentEditorModal;
+export default AssignmentEditModal;
