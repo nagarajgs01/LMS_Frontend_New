@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useAuth } from "../../../../contexts/AuthContext.js";
 import AssignmentModalStudent from "./assignmentModuleStudent";
+import { useTranslation } from "react-i18next"; //for Multi-language
 
 import {
     getAssignmentSubmission,
@@ -261,13 +262,17 @@ const AssignmentSubmissionDetail = () => {
     const { user } = useAuth();
 
     const assignmentTitle =
-        location.state?.title || location.state?.assignmentTitle || "Assignment";
+        location.state?.title || location.state?.assignmentTitle || t("assignmentSubmissionDetail.assignmentFallbackTitle");
+
 
     const incoming = Array.isArray(location.state?.files) ? location.state.files : [];
 
     const [autoFiles, setAutoFiles] = useState([]);
 
     const [refreshKey, setRefreshKey] = useState(0);
+
+    const { t } = useTranslation("course"); //for translation
+
 
     //Added by RAJ TO SUPPORT LATEX
     const mathJaxConfig = {
@@ -712,7 +717,7 @@ const AssignmentSubmissionDetail = () => {
                 <button
                     onClick={() => navigate(-1)}
                     className="rounded-lg px-3 py-2 bg-gray-100 hover:bg-gray-200"
-                    aria-label="Back"
+                    aria-label={t("common.back")}
                 >
                     ←
                 </button>
@@ -722,7 +727,7 @@ const AssignmentSubmissionDetail = () => {
                         className="px-3 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-500 text-sm"
                         onClick={openSubmitModal}
                     >
-                        {hasSubmitted ? "Resubmit" : "Submit"}
+                        {hasSubmitted ? t("assignmentSubmissionDetail.resubmit") : t("assignmentSubmissionDetail.submit")}
                     </button>
                 )}
             </div>
@@ -734,7 +739,7 @@ const AssignmentSubmissionDetail = () => {
                             onClick={() => setMenuOpen((v) => !v)}
                             className="px-3 py-2 rounded bg-gray-100 hover:bg-gray-200 text-sm"
                         >
-                            Preview File
+                            {t("assignmentSubmissionDetail.previewFile")}
                         </button>
                         {menuOpen && (
                             <div className="absolute z-10 mt-2 w-64 bg-white border rounded shadow-lg">
@@ -754,7 +759,7 @@ const AssignmentSubmissionDetail = () => {
                                             </div>
                                         ))
                                     ) : (
-                                        <div className="px-3 py-3 text-sm text-gray-500">No files</div>
+                                        <div className="px-3 py-3 text-sm text-gray-500">{t("assignmentSubmissionDetail.noFiles")}</div>
                                     )}
                                 </div>
                             </div>
@@ -770,22 +775,22 @@ const AssignmentSubmissionDetail = () => {
                                     className="w-full h-[640px] rounded bg-white"
                                 >
                                     <div className="w-full h-[640px] flex items-center justify-center text-sm text-gray-600">
-                                        PDF preview not supported.
+                                        {t("assignmentSubmissionDetail.pdfPreviewNotSupported")}
                                     </div>
                                 </object>
                             ) : (
                                 <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm">
-                                    Loading preview…
+                                    {t("assignmentSubmissionDetail.loading")}
                                 </div>
                             )
                         ) : (
                             <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-500 text-sm text-center px-4">
-                                Only PDF review is supported.
+                                {t("assignmentSubmissionDetail.onlyPdfSupport")}
                             </div>
                         )
                     ) : (
                         <div className="w-full h-[640px] rounded bg-white flex items-center justify-center text-gray-400">
-                            No file selected
+                            {t("assignmentSubmissionDetail.noFileSelected")}
                         </div>
                     )}
 
@@ -797,7 +802,7 @@ const AssignmentSubmissionDetail = () => {
                                 download={ensureDownloadName(selected)}
                                 title={`Download ${ensureDownloadName(selected)}`}
                             >
-                                Download {ensureDownloadName(selected)}
+                                {t("assignmentSubmissionDetail.download")} {ensureDownloadName(selected)}
                             </a>
                         </div>
                     )}
@@ -815,7 +820,7 @@ const AssignmentSubmissionDetail = () => {
                                         className={`text-[11px] px-2 py-0.5 rounded-full ${showAsGraded ? "bg-green-200 text-green-800" : "bg-gray-200 text-gray-700"
                                             }`}
                                     >
-                                        {showAsGraded ? "Graded" : "Ungraded"}
+                                        {showAsGraded ? t("assignmentSubmissionDetail.graded") : t("assignmentSubmissionDetail.ungraded")}
                                     </span>
                                 );
                             })()}
@@ -824,35 +829,40 @@ const AssignmentSubmissionDetail = () => {
 
                         <div className="text-sm text-gray-700 space-y-4 mt-4">
                             <div className={`grid ${isGroup ? "grid-cols-2" : "grid-cols-1"} gap-x-6`}>                            <div>
-                                <div className="font-medium">Student</div>
-                                <div>{user?.name || "Student"}</div>
+                                <div className="font-medium">{t("assignmentSubmissionDetail.student")}</div>
+                                <div>{user?.name || t("assignmentSubmissionDetail.studentFallbackName")}</div>
                             </div>
 
                                 {isGroup && (
                                     <div>
-                                        <div className="font-medium">Group Name</div>
-                                        <div>{groupName || (groupId != null ? `Group ${groupId}` : "-")}</div>
+                                        <div className="font-medium">{t("assignmentSubmissionDetail.groupName")}</div>
+                                        <div>
+                                            {groupName ||
+                                                (groupId != null
+                                                    ? `${t("assignmentSubmissionDetail.group")} ${groupId}`
+                                                    : t("common.dash"))}
+                                        </div>
                                     </div>
                                 )}
                             </div>
 
                             <div>
-                                <div className="font-medium">Total Points</div>
+                                <div className="font-medium">{t("assignmentSubmissionDetail.totalPoints")}</div>
                                 <div>
                                     {gradePublished
                                         ? (isGraded && myGrade != null
-                                            ? `${fmtScore(myGrade)} / ${fmtScore(maxGrade)} pts`
-                                            : `- / ${fmtScore(maxGrade)} pts`)
+                                            ? `${fmtScore(myGrade)} / ${fmtScore(maxGrade)} ${t("assignmentSubmissionDetail.points")}`
+                                            : `- / ${fmtScore(maxGrade)} ${t("assignmentSubmissionDetail.points")}`)
                                         : "-"}
                                 </div>
                                 <div>
-                                    <div className="font-medium">Submit time</div>
+                                    <div className="font-medium">{t("assignmentSubmissionDetail.submitTime")}</div>
                                     <div>{lastSubmitAt ? formatShortDateTime(lastSubmitAt) : "-"}</div>
                                 </div>
 
                                 {lastLateInfo.late && (
                                     <div>
-                                        <div className="font-medium">Late Submit time</div>
+                                        <div className="font-medium">{t("assignmentSubmissionDetail.lateSubmitTime")}</div>
                                         <div>{formatLateDuration(lastLateInfo.lateTime)}</div>
                                     </div>
                                 )}
@@ -862,22 +872,22 @@ const AssignmentSubmissionDetail = () => {
                         </div>
                     </aside>
                     {/* CHANGES MADE BY RAJ TO ADD FEEDBACK SECTION  START*/}
-                    
+
                     <div className="flex flex-col">
                         <div className="relative">
                             {/* Header + publish status pill */}
                             <div className="flex items-center gap-2 mt-2">
                                 <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                                    Feedback
+                                    {t("assignmentSubmissionDetail.feedback")}
                                 </span>
 
                                 <span
                                     className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${gradePublished
-                                            ? "bg-green-100 text-green-700"
-                                            : "bg-gray-100 text-gray-500"
+                                        ? "bg-green-100 text-green-700"
+                                        : "bg-gray-100 text-gray-500"
                                         }`}
                                 >
-                                    {gradePublished ? "Published" : "Not yet published"}
+                                    {gradePublished ? t("assignmentSubmissionDetail.published") : t("assignmentSubmissionDetail.notPublished")}
                                 </span>
 
                                 <div className="flex-1 border-b border-gray-200"></div>
@@ -890,8 +900,8 @@ const AssignmentSubmissionDetail = () => {
                                 <MathJaxContext version={3} config={mathJaxConfig}>
                                     <MathJax dynamic>
                                         {gradePublished
-                                            ? (finalRec?.comment || "No feedback provided yet.")
-                                            : "Feedback has not been published yet."}
+                                            ? (finalRec?.comment || t("assignmentSubmissionDetail.noFeedback"))
+                                            : t("assignmentSubmissionDetail.feedbackNotPublished")}
                                     </MathJax>
                                 </MathJaxContext>
                             </div>

@@ -14,9 +14,11 @@ lms/yarn-debug.log*
 lms/yarn-error.log*
 lms/pnpm-debug.log*
 lms/lerna-debug.log*
+
 lms/dist
 lms/dist-ssr
 lms/lms@0.0.0
 lms/vite
+node_modules/
 
 .idea

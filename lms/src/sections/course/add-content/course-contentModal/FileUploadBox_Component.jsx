@@ -2,6 +2,9 @@ import { useRef, useState, useEffect } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { FILE_TYPES } from "../course_CRUD_utils"; // 배열: ["Course Slides", "Textbook", "Course Notes", "Others"]
 import { ASSIGNMENT_TYPES } from "../assignment/assignment_CRUD_utils";
+import { useTranslation } from "react-i18next"; //for Multi-language
+
+
 export default function FileUploadBox({
   blocks,
   setBlocks,
@@ -11,6 +14,9 @@ export default function FileUploadBox({
 }) {
   const fileInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  const { t } = useTranslation("course"); //for translation
+
 
   const handleDragOver = (e) => {
     e.preventDefault();
@@ -68,7 +74,7 @@ export default function FileUploadBox({
 
     const updated = [...blocks];
     updated.splice(lastBlock + 1, 0, fileBlock);         // replace current block
-    
+
     // updated.splice(lastBlock + 2, 0, nextTextBlock); // insert new text block
     // Don't create any new text blocks - user wants only one text box
     setBlocks(updated);
@@ -93,9 +99,8 @@ export default function FileUploadBox({
     <div className="space-y-4">
       {/* Upload Box */}
       <div
-        className={`mt-25 border-[1.5px] border-dashed border-gray-300 rounded-xl h-30 flex flex-col items-center justify-center text-center ${
-          isDragging ? "bg-blue-50 border-blue-400" : ""
-        } transition cursor-pointer`}
+        className={`mt-25 border-[1.5px] border-dashed border-gray-300 rounded-xl h-30 flex flex-col items-center justify-center text-center ${isDragging ? "bg-blue-50 border-blue-400" : ""
+          } transition cursor-pointer`}
         onClick={handleChooseClick}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -103,9 +108,13 @@ export default function FileUploadBox({
       >
         <img className="mb-2" src="/icons/add-content/directbox-send.png" alt="Upload icon" />
         <p className="text-gray-600 text-sm">
-          Drag and drop files here or{" "}
-          <span className="text-blue-600 hover:underline">Choose</span> file to upload
+          {t("fileUploadBox.prompt")}{" "}
+          <span className="text-blue-600 hover:underline">
+            {t("fileUploadBox.choose")}
+          </span>{" "}
+          {t("fileUploadBox.toUpload")}
         </p>
+
         <input
           ref={fileInputRef}
           type="file"

@@ -5,6 +5,7 @@ import AssignmentModal from './assignmentModule';
 import { getBadgeColor } from './assignment_CRUD_utils';
 import { ASSIGNMENT_TYPES } from './assignment_CRUD_utils';
 import { getAssignmentContents, normalizeAssignmentItems } from "./assignment_CRUD_utils";
+import { useTranslation } from "react-i18next"; //for Multi-language
 
 
 const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent, assignmentFiles }) => {
@@ -12,7 +13,7 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(null);
     const [initialDetails, setInitialDetails] = useState({ title: '', dueTime: '', type: ASSIGNMENT_TYPES[0], contents: [] });
-
+    const { t } = useTranslation("course");
 
 
     useEffect(() => {
@@ -73,7 +74,7 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
 
     const handleDeleteAssignment = (e, index) => {
         e.stopPropagation();
-        const confirm = window.confirm("Are you sure you want to delete this assignment?");
+        const confirm = window.confirm(t("assignmentsList.confirmDelete"));
         if (confirm) {
             const updatedAssignments = assignments.filter((_, i) => i !== index);
             update(updatedAssignments);
@@ -85,7 +86,9 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
     return (
         <div className={`${styles.card} ${assignments.length === 0 ? 'hover:bg-gray-50' : ''}`} ref={ref}>
             <div className={styles.sectionHeaderRow}>
-                <h3>{isCourseContent ? "All Assignments" : "Weekly Assignments"}</h3>
+                <h3>
+                    {isCourseContent ? t("assignmentsList.allAssignments") : t("assignmentsList.weeklyAssignments")}
+                </h3>
                 {!isCourseContent && (
                     <button
                         type="button"
@@ -93,9 +96,9 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
                         onClick={() => {
                             handleAddNewAssignment();
                         }}
-                        title='Add assignment'
+                        title={t("assignmentsList.addAssignmentTitle")}
                     >
-                        Add new
+                        {t("assignmentsList.addNew")}
                     </button>
                 )}
             </div>
@@ -106,7 +109,7 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
                 }}>
                     <div className={styles.placeholderInner}>
                         <div className={styles.plusCircle}>+</div>
-                        <span>{'Adding New Content'}</span>
+                        <span>{t("assignmentsList.addingNewContent")}</span>
                     </div>
                 </div>
             )}

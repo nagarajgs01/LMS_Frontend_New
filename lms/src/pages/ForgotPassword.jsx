@@ -5,6 +5,8 @@ import ProgressBar from './ProgressBar';
 import { useNavigate } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
 import { Icon } from '@iconify/react';
+import { useTranslation } from 'react-i18next';  //Used for multi-language
+
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -42,6 +44,9 @@ export default function ForgotPassword() {
   const [otpError, setOtpError] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [confirmPasswordError, setConfirmPasswordError] = useState('');
+
+  //used for multi-language
+  const { t } = useTranslation("auth");
 
 
 
@@ -112,7 +117,7 @@ export default function ForgotPassword() {
 
   const handleVerifyEmail = async () => {
     if (!verificationCode || verificationCode.trim() === "") {
-      setError("Please enter the code");
+      setError(t("forgotPasswordErrors.codeRequired"));
       setOtpError(true);
       return;
     }
@@ -142,15 +147,15 @@ export default function ForgotPassword() {
         setShowOtpScreen(false);
       }
       else if (response.data.msg === "Incorrect Verification Code") {
-        alert("Incorrect Verification Code. Please enter valid code")
+        alert(t("forgotPasswordErrors.incorrectCode"))
       }
       else {
         // If we have an error message from the server, set it
-        setError(response.data.msg || 'Invalid code. Please try again.');
+        setError(response.data.msg || t("forgotPasswordErrors.invalidCode"));
       }
     } catch (err) {
       console.error(err);
-      setError('An error occurred. Please try again.');
+      setError(t("forgotPasswordErrors.generic"));
     } finally {
       setLoading(false);
     }
@@ -165,31 +170,31 @@ export default function ForgotPassword() {
 
     // Check if passwords are empty
     if (!passwordfield || passwordfield.trim() === "") {
-      setPasswordError("Enter password");
+      setPasswordError(t("forgotPasswordErrors.passwordRequired"));
       return;
     }
 
     // Check password length first
     if (passwordfield.length < 8) {
-      setPasswordError("Password must be at least 8 characters long.");
+      setPasswordError(t("forgotPasswordErrors.passwordTooShort"));
       return;
     }
 
     if (!passwordfieldnew || passwordfieldnew.trim() === "") {
-      setConfirmPasswordError("Confirm password");
+      setConfirmPasswordError(t("forgotPasswordErrors.confirmPasswordRequired"));
       return;
     }
 
     // Check if passwords match
     if (passwordfield !== passwordfieldnew) {
-      setConfirmPasswordError("Passwords do not match!");
+      setConfirmPasswordError(t("forgotPasswordErrors.passwordsDontMatch"));
       return;
     }
 
     // Check if the verification token exists
     if (!resetToken) {
       console.log("session no")
-      setError("Your session has expired. Please verify your email again.");
+      setError(t("forgotPasswordErrors.sessionExpired"));
       return;
     }
 
@@ -222,11 +227,11 @@ export default function ForgotPassword() {
         setSuccessPasswordScreen(true);
 
       } else {
-        setError(response.data.msg || 'Failed to update password. Please try again.');
+        setError(response.data.msg || t("forgotPasswordErrors.updateFailed"));
       }
     } catch (err) {
       console.error(err);
-      setError('An error occurred while updating the password. Please try again.');
+      setError(t("forgotPasswordErrors.updateError"));
     } finally {
       setLoading(false);
     }
@@ -235,7 +240,7 @@ export default function ForgotPassword() {
   const handleResetButton = async () => {
     // Reset any previous messages and start loading
     if (!emailid || emailid.trim() === "") {
-      setError("Please enter email");
+      setError(t("forgotPasswordErrors.emailRequired"));
       return;
     }
 
@@ -267,7 +272,7 @@ export default function ForgotPassword() {
       }
     } catch (err) {
       console.error(err);
-      setError('Failed to send verification code. Please try again.');
+      setError(t("forgotPasswordErrors.sendVerificationFailed"));
     } finally {
       setLoading(false);
     }
@@ -277,10 +282,10 @@ export default function ForgotPassword() {
     <form onSubmit={handleSubmit}>
       <div className="flex flex-col items-start justify-center">
         <h1 className="text-4xl font-medium mb-2">
-          Forgot Password?
+          {t("forgotPassword.title")}
         </h1>
         <p className="text-[#718096] text-sm mb-5 mt-3">
-          No worries, we'll send you reset instructions.
+          {t("forgotPassword.subtitle")}
         </p>
       </div>
 
@@ -289,7 +294,7 @@ export default function ForgotPassword() {
           <input
             type="email"
             name="Email"
-            placeholder="Enter email address"
+            placeholder={t("forgotPassword.emailPlaceholder")}
             value={emailid}
             onChange={handleChange(setEmail)}
             required
@@ -319,10 +324,10 @@ export default function ForgotPassword() {
         {loading ? (
           <div className="flex items-center justify-center">
             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-            Loading...
+            {t("forgotPassword.loading")}
           </div>
         ) : (
-          'Reset password'
+          t("forgotPassword.resetButton")
         )}
       </button>
     </form>
@@ -347,16 +352,16 @@ export default function ForgotPassword() {
                     href="/login"
                     className="block mb-12 text-[#A0AEC0] cursor-pointer hover:text-gray-400 text-sm"
                   >
-                    ← Back to
+                    {t("forgotPassword.backToLogin")}
                   </a>
                   {renderForm}
                   <p className="text-sm text-center text-[#A0AEC0] mt-4 mb-12">
-                    New to Coursistant?
+                    {t("forgotPassword.newUser")}
                     <a
                       href="/signup"
                       className="ml-1 text-[#566FE8] underline hover:text-red font-medium"
                     >
-                      Create account
+                      {t("forgotPassword.createAccountLink")}
                     </a>
                   </p>
                 </>
@@ -370,14 +375,14 @@ export default function ForgotPassword() {
                         onClick={backtoresetpassword}
                         className="block mb-12 hover:text-gray-400 text-sm text-[#A0AEC0] cursor-pointer"
                       >
-                        ← Back to
+                        {t("forgotPassword.backToLogin")}
                       </button>
                     )}
                     <h1 className="text-3xl lg:text-4xl font-medium mb-2">
-                      Password Reset
+                      {t("forgotPassword.otpTitle")}
                     </h1>
                     <p className="text-[#718096] text-sm mb-6 w-4/5">
-                      We sent a code to <span className='text-[#2D3748]'>{emailid}</span>
+                      {t("forgotPassword.otpSubtitlePrefix")} <span className='text-[#2D3748]'>{emailid}</span>
                     </p>
                   </div>
 
@@ -431,20 +436,20 @@ export default function ForgotPassword() {
                     {loading ? (
                       <div className="flex items-center justify-center">
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        Loading...
+                        {t("forgotPassword.loading")}
                       </div>
                     ) : (
-                      "Verify Email"
+                      t("forgotPassword.verifyButton")
                     )}
                   </button>
 
                   <p className="text-sm text-[#A0AEC0] text-center mt-4 mb-12">
-                    Didn't receive the email?
+                    {t("forgotPassword.noEmailText")}
                     <button
                       onClick={handleResetButton}
                       className="ml-1 text-[#566FE8] underline hover:text-[#718096] font-medium cursor-pointer"
                     >
-                      Click to resend
+                      {t("forgotPassword.resendLink")}
                     </button>
                   </p>
                 </>
@@ -457,13 +462,13 @@ export default function ForgotPassword() {
                       onClick={backtootpscreen}
                       className="block mb-12 text-[#A0AEC0] cursor-pointer hover:text-gray-400 text-sm"
                     >
-                      ← Back to
+                      {t("forgotPassword.backToLogin")}
                     </button>
                     <h1 className="text-3xl lg:text-4xl font-medium mb-2">
-                      Set new password
+                      {t("forgotPassword.newPasswordTitle")}
                     </h1>
                     <p className="text-[#718096] text-sm mt-2 mb-10 w-4/5">
-                      Must be atleast 8 characters
+                      {t("forgotPassword.newPasswordSubtitle")}
                     </p>
                   </div>
 
@@ -472,7 +477,7 @@ export default function ForgotPassword() {
                       <input
                         type={showPassword ? "text" : "password"}
                         name="password"
-                        placeholder="Enter new password"
+                        placeholder={t("forgotPassword.newPasswordPlaceholder")}
                         value={passwordfield}
                         onChange={handlePasswordChange}
                         required
@@ -499,7 +504,7 @@ export default function ForgotPassword() {
                       <input
                         type={showConfirmPassword ? "text" : "password"}
                         name="confirmPassword"
-                        placeholder="Confirm Password"
+                        placeholder={t("forgotPassword.confirmPasswordPlaceholder")}
                         value={passwordfieldnew}
                         onChange={handleChange(setPasswordNew)}
                         required
@@ -540,10 +545,10 @@ export default function ForgotPassword() {
                     {loading ? (
                       <div className="flex items-center justify-center">
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        Loading...
+                        {t("forgotPassword.loading")}
                       </div>
                     ) : (
-                      "Reset Password"
+                      t("forgotPassword.resetPasswordButton")
                     )}
                   </button>
                 </>
@@ -554,10 +559,10 @@ export default function ForgotPassword() {
                   <div className="flex flex-col items-start justify-center">
 
                     <h1 className="text-3xl lg:text-4xl font-medium mb-2">
-                      Successful 🙌<br /> password reset!
+                      {t("forgotPassword.successTitle")}
                     </h1>
                     <p className="text-[#718096] text-sm mt-2 mb-4">
-                      You can now use your new password to log in to your account!
+                      {t("forgotPassword.successSubtitle")}
                     </p>
                   </div>
 
@@ -569,10 +574,10 @@ export default function ForgotPassword() {
                     {loading ? (
                       <div className="flex items-center justify-center">
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                        Loading...
+                        {t("forgotPassword.loading")}
                       </div>
                     ) : (
-                      "Log in"
+                      t("forgotPassword.loginButton")
                     )}
                   </button>
                 </>

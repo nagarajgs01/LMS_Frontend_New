@@ -31,6 +31,11 @@ import Schedule from "./schedule/schedule2";
 import { fetchCoursePageBundle } from "./course_CRUD_utils";
 import { parseLocation } from "./schedule/schedule_CRUD_utils";
 
+import { useTranslation } from "react-i18next"; //for Multi-language
+import LanguageSwitcher from "../../../components/LanguageSwitcher";
+
+
+
 
 const AddContent = () => {
     const navigate = useNavigate();
@@ -41,7 +46,9 @@ const AddContent = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
-    const placeholderCourseName = "[Course Code] Course Name"
+    const { t } = useTranslation("course");
+    const placeholderCourseName = t("addContent.placeholderCourseName");
+
 
     const [initialCourseInfoContents, setInitialCourseInfoContents] = useState([]);
     const [initialCourseContents, setInitialCourseContents] = useState([]);
@@ -96,7 +103,7 @@ const AddContent = () => {
             const combinedAssignments = courseDetails.flatMap((unit, index) =>
                 (unit.assignments || []).map((assignment) => ({
                     ...assignment,
-                    unitIndex: index,  
+                    unitIndex: index,
                 }))
             );
             setAssignmentsList(combinedAssignments);
@@ -242,7 +249,7 @@ const AddContent = () => {
 
                 const weeksWithAssignments = (bundle.weeks ?? []).map((w, index) => ({
                     id: w.id,
-                    name: `WEEK ${index + 1}`,   // 👈 force ascending WEEK 1,2,3...
+                    name: t("addContent.weekLabel", { index: index + 1 }),
                     title: w.title ?? "",
                     description: w.description ?? "",
                     contents: w.items ?? [],
@@ -523,7 +530,7 @@ const AddContent = () => {
     const validateCourseName = (courseName) => {
         // Check if it starts with [
         if (!courseName.startsWith("[")) {
-            return { isValid: false, message: "Course name must start with [" };
+            return { isValid: false, message: t("addContent.validation.mustStartWithBracket") };
         }
 
         // Count opening and closing brackets
@@ -532,13 +539,13 @@ const AddContent = () => {
 
         // Must have exactly one pair of brackets
         if (openBrackets !== 1 || closeBrackets !== 1) {
-            return { isValid: false, message: "Course name must contain exactly one pair of brackets [TAG]NAME" };
+            return { isValid: false, message: t("addContent.validation.exactOneBracketPair") };
         }
 
         // Check if there's content between brackets and after brackets
         const match = courseName.match(/^\[([^\]]+)\](.+)$/);
         if (!match) {
-            return { isValid: false, message: "Invalid format. Use [TAG]NAME" };
+            return { isValid: false, message: t("addContent.validation.invalidFormat") };
         }
 
         const tag = match[1].trim();
@@ -546,11 +553,11 @@ const AddContent = () => {
 
         // Check if tag and name are not empty
         if (!tag) {
-            return { isValid: false, message: "Tag inside brackets cannot be empty" };
+            return { isValid: false, message: t("addContent.validation.emptyTag") };
         }
 
         if (!name) {
-            return { isValid: false, message: "Course name after brackets cannot be empty" };
+            return { isValid: false, message: t("addContent.validation.emptyName") };
         }
 
         return { isValid: true, message: "" };
@@ -560,7 +567,7 @@ const AddContent = () => {
     const handlePublish = async () => {
         setIsLoading(true);
         if (courseInfo.name === "") {
-            alert("Course name is required");
+            alert(t("addContent.courseNameRequired"));
             setIsLoading(false);
             return;
         }
@@ -586,7 +593,7 @@ const AddContent = () => {
 
             const response = await handleCourseAdd(courseInfoWithCode, user.accessToken);
             if (response.data.code !== "200") {
-                alert("Error publishing course");
+                alert(t("addContent.publishError"));
                 return;
             }
 
@@ -601,7 +608,7 @@ const AddContent = () => {
                     const contentRes = await handleContentAdd(courseId, description, name, title, i, user.accessToken);
 
                     if (contentRes.data.code !== "200") {
-                        alert(`Failed to add content for section ${i + 1}`);
+                        alert(t("addContent.sectionAddFailed", { index: i + 1 }));
                         continue;
                     }
 
@@ -613,19 +620,19 @@ const AddContent = () => {
 
                 } catch (err) {
                     console.error(`Error handling section ${i + 1}:`, err);
-                    alert(`An error occurred while publishing section ${i + 1}`);
+                    alert(t("addContent.sectionPublishError", { index: i + 1 }));
                 }
             }
 
             // handle schedule events
             handleScheduleEventsAdd(courseId, scheduleEvents, user.id, user.accessToken);
 
-            alert(`${courseInfo.name} published successfully`);
+            alert(t("addContent.publishSuccess", { name: courseInfo.name }));
             navigate(`/course/${courseId}`);
 
         } catch (error) {
             console.error("Error publishing course:", error);
-            alert("Failed to publish course due to a server error");
+            alert(t("addContent.serverError"));
         } finally {
             setIsLoading(false);
         }
@@ -635,7 +642,7 @@ const AddContent = () => {
         setIsLoading(true);
 
         if (courseInfo.name === "") {
-            alert("Course name is required");
+            alert(t("addContent.courseNameRequired"));
             setIsLoading(false);
             return;
         }
@@ -661,7 +668,7 @@ const AddContent = () => {
 
             const response = await handleCourseEdit(courseId, courseInfoWithCode, user.accessToken);
             if (response.data.code !== "200") {
-                alert("Error editing course");
+                alert(t("addContent.editError"));
                 return;
             }
 
@@ -828,7 +835,8 @@ const AddContent = () => {
 
     const handleDeleteUnit = (e, index) => {
         e.stopPropagation();
-        if (!window.confirm("Delete this week and all its contents?")) return;
+        if (!window.confirm(t("addContent.confirmDeleteWeek")))
+            return;
 
         setCourseDetails(prev => {
             // 1. Mark deleted
@@ -876,17 +884,22 @@ const AddContent = () => {
                     >
                         <span className="font-[550] text-[rgba(rgba(45,55,72,1))]">Save as draft</span>
                     </button> */}
+                    <LanguageSwitcher />
                     <button
                         className="cursor-pointer hover:bg-[rgba(243,244,246,1)] text-sm px-3 py-2 rounded-xl border border-[rgba(160,174,192,1)] transition flex items-center gap-1 transition-all duration-300"
                         onClick={() => navigate(-1)}
                     >
-                        <span className="font-[550] text-[rgba(rgba(45,55,72,1))]">Cancel</span>
+                        <span className="font-[550] text-[rgba(rgba(45,55,72,1))]">
+                            {t("addContent.cancelButton")}
+                        </span>
                     </button>
                     <button
                         className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
                         onClick={() => isEdit ? handleEdit() : handlePublish()}
                     >
-                        <span className=" font-[550] text-white"> {isEdit ? "Save" : "Publish"}</span>
+                        <span className=" font-[550] text-white">
+                            {isEdit ? t("addContent.saveButton") : t("addContent.publishButton")}
+                        </span>
                     </button>
                 </div>
             </div>
@@ -921,7 +934,7 @@ const AddContent = () => {
                         />
                     </div>
                     <div className={styles.unitsSkills}>
-                        <p>{courseInfo.units} {courseInfo.units === 1 ? "WEEK" : "WEEKS"}</p>
+                        <p>{t("addContent.weeksLabel", { count: courseInfo.units })}</p>
                     </div>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
@@ -938,7 +951,7 @@ const AddContent = () => {
                                             value={detail.name}
                                             onChange={(e) => updateCourseDetail(index, 'name', e.target.value)}
                                             className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"}`}
-                                            placeholder="Unit"
+                                            placeholder={t("addContent.unitPlaceholder")}
                                         />
                                         <div
                                             className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
@@ -989,7 +1002,9 @@ const AddContent = () => {
                 <div className={styles.rightColumn}>
                     {/* Course Content */}
                     <div className={`${styles.courseContentCard}`} onClick={() => setIsModalOpen(true)} ref={courseContentRef}>
-                        <h3 className={styles.courseContentTitle}>{!isCourseContent ? "Weekly Summary" : "Course Summary"}</h3>
+                        <h3 className={styles.courseContentTitle}>
+                            {!isCourseContent ? t("addContent.weeklySummaryTitle") : t("addContent.courseSummaryTitle")}
+                        </h3>
                         <input
                             type="text"
                             value={!isCourseContent ? courseDetails[activeIndex].name : courseInfo.name}
@@ -1001,7 +1016,11 @@ const AddContent = () => {
                                 }
                             }
                             }
-                            placeholder={!isCourseContent ? "Untitled Page" : placeholderCourseName}
+                            placeholder={
+                                !isCourseContent
+                                    ? t("addContent.untitledPagePlaceholder")
+                                    : placeholderCourseName
+                            }
                             className={styles.untitledPageInput}
                         />
                         <div className={styles.descriptionWrapper}>
@@ -1009,7 +1028,7 @@ const AddContent = () => {
                                 <>
                                     <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
                                     <div className="w-full h-full resize-none border-none bg-transparent text-gray-400">
-                                        Write, press 'space' for AI, / for commands.
+                                        {t("blockEditor.placeholder")}
                                     </div>
                                 </>
                             )}
@@ -1025,13 +1044,17 @@ const AddContent = () => {
                         <div className="flex flex-wrap items-center gap-3 justify-between">
                             {/* Criteria filter */}
                             <div className="flex items-center gap-2">
-                                <span className="text-sm text-gray-600">Filter by label:</span>
+                                <span className="text-sm text-gray-600">
+                                    {t("addContent.filterLabel")}
+                                </span>
                                 <select
                                     value={criteriaFilter}
                                     onChange={(e) => setCriteriaFilter(e.target.value)}
                                     className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
                                 >
-                                    <option value="ALL">All</option>
+                                    <option value="ALL">
+                                        {t("addContent.filterAllOption")}
+                                    </option>
                                     {criteriaOptions.map((c) => (
                                         <option key={c} value={c}>
                                             {c}
@@ -1046,7 +1069,7 @@ const AddContent = () => {
                                     type="text"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    placeholder="Search assignments by name..."
+                                    placeholder={t("addContent.assignmentSearchPlaceholder")}
                                     className="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
                                 />
                             </div>
@@ -1158,8 +1181,10 @@ const AddContent = () => {
                                 onClick={() => setShowAllAssignments(prev => !prev)}
                             >
                                 {showAllAssignments
-                                    ? "Show Less"
-                                    : `Show More (${filteredAssignments.length - INITIAL_ASSIGNMENT_COUNT} more assignments)`}
+                                    ? t("addContent.showLessAssignments")
+                                    : t("addContent.showMoreAssignments", {
+                                        moreCount: filteredAssignments.length - INITIAL_ASSIGNMENT_COUNT,
+                                    })}
                             </button>
                         </div>
                     )}

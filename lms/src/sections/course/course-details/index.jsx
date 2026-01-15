@@ -18,7 +18,11 @@ import { getAssignmentListByCourseId, getAssignmentContents } from "../add-conte
 import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "../add-content/schedule/schedule_CRUD_utils.jsx";
 import Schedule from "./schedule/schedule2";
 import { fetchCoursePageBundle } from "../add-content/course_CRUD_utils";
+import { useTranslation } from "react-i18next"; // used to translate to multi-language
+import LanguageSwitcher from "../../../components/LanguageSwitcher";
+
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+
 
 const CourseDetailsPage = () => {
     const navigate = useNavigate();
@@ -40,6 +44,8 @@ const CourseDetailsPage = () => {
 
     const [criteriaFilter, setCriteriaFilter] = useState("ALL");
     const [searchTerm, setSearchTerm] = useState("");
+
+    const { t } = useTranslation("course"); // Used for multi-language
 
 
     const isViewMode = true;
@@ -522,7 +528,7 @@ const CourseDetailsPage = () => {
                 </button>
                 {/* Title */}
                 <div className="relative flex items-center gap-1 text-lg font-semibold text-[rgba(45,55,72,1)]" ref={dropdownRef}>
-                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || "[CS01] Computer Programming - JavaScript and the web"}</span>
+                    <span className={`text-[1.5rem] font-[550] cursor-pointer ${courseInfo.name ? 'text-[rgba(45,55,72,1)]' : 'text-gray-400'}`} onClick={handleClickCourseTitle}>{courseInfo.name || t("detail.defaultCourseTitle")}</span>
                     <img className="ml-2 cursor-pointer" src="/icons/course/arrow-down-v2.png" alt="arrow-down" onClick={toggleDropdown} />
                     {isCourseListOpen && (
                         <div className="absolute top-full mt-2 w-60 rounded-md shadow-lg bg-white ring-1 ring-black/5 z-10">
@@ -543,11 +549,15 @@ const CourseDetailsPage = () => {
                 {/* Publish Button */}
                 <div className="flex items-center gap-3">
 
+                    <LanguageSwitcher />
+
                     <button
                         className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
                         onClick={() => navigate(`/roster/${courseId}`)}
                     >
-                        <span className="font-[550] text-white">Manage group</span>
+                        <span className="font-[550] text-white">
+                            {t("detail.manageGroup")}
+                        </span>
                     </button>
                     {user.level !== "STUDENT" && (
                         <button
@@ -555,7 +565,9 @@ const CourseDetailsPage = () => {
                             className="bg-[rgba(86,111,232,1)] cursor-pointer hover:bg-[rgba(86,111,232,0.8)] text-white text-sm px-4 py-2 rounded-xl transition flex items-center gap-1 transition-all duration-300"
                             onClick={() => navigate(`/course/add-content/${courseId}`)}
                         >
-                            <span className="font-[550] text-white">Edit course</span>
+                            <span className="font-[550] text-white">
+                                {t("detail.editCourse")}
+                            </span>
                         </button>
                     )}
                     {/* <button
@@ -579,7 +591,7 @@ const CourseDetailsPage = () => {
                             value={courseInfo.name}
                             onChange={(e) => updateCourseInfo('name', e.target.value)}
                             onClick={handleClickCourseTitle}
-                            placeholder="[CS01]Computer programming - JavaScript and the web"
+                            placeholder={t("detail.defaultCoursePlaceholder")}
                             className="cursor-pointer w-[95%] resize-none overflow-hidden text-2xl font-semibold text-[rgba(45,55,72,1)] placeholder:text-[rgba(160,174,192,1)] bg-transparent border-none focus:outline-none leading-snug"
                             rows={1} // dynamically grow height if needed
                         />
@@ -590,7 +602,12 @@ const CourseDetailsPage = () => {
                         /> */}
                     </div>
                     <div className={styles.unitsSkills}>
-                        <p>{courseInfo.units} {courseInfo.units === 1 ? "WEEK" : "WEEKS"}</p>
+                        <p>
+                            {courseInfo.units}{" "}
+                            {Number(courseInfo.units) === 1
+                                ? t("card.weeksSingular")
+                                : t("card.weeksPlural")}
+                        </p>
                     </div>
                     <div className={styles.horizontalDivider}></div>
                     <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
@@ -663,7 +680,8 @@ const CourseDetailsPage = () => {
                                             onChange={(e) => updateCourseDetail(index, 'name', e.target.value)}
                                             className={`bg-transparent border-none focus:outline-none text-[#A0AEC0] ${detail.name === "" ? "text-[#A0AEC0]" : "text-[rgba(45,55,72,1)]"
                                                 }`}
-                                            placeholder="Unit"
+                                            placeholder={t("detail.unitPlaceholder")}
+
                                         />
                                         <div
                                             className="w-full h-full resize-none border-none bg-transparent focus:outline-none placeholder-gray-400"
@@ -734,7 +752,7 @@ const CourseDetailsPage = () => {
                     >
 
                         <h3 className={styles.courseContentTitle}>
-                            {!isCourseContent ? "Weekly Summary" : "Course Summary"}
+                            {!isCourseContent ? t("detail.weeklySummary") : t("detail.courseSummary")}
                         </h3>
 
                         <input
@@ -751,7 +769,12 @@ const CourseDetailsPage = () => {
                                     updateCourseInfo('name', e.target.value);
                                 }
                             }}
-                            placeholder={!isCourseContent ? "Untitled Page" : placeholderCourseName}
+                            placeholder={
+                                !isCourseContent
+                                    ? t("detail.untitledPagePlaceholder")
+                                    : placeholderCourseName
+                            }
+
                             className={styles.untitledPageInput}
                         />
 
@@ -760,7 +783,7 @@ const CourseDetailsPage = () => {
                                 <>
                                     <img className="inline-flex" src="/icons/course/ai-start.png" alt="ai-start" />
                                     <div className="w-full h-full resize-none border-none bg-transparent text-gray-400">
-                                        Write, press 'space' for AI, / for commands.
+                                        {t("detail.aiHelperHint")}
                                     </div>
                                 </>
                             )}
@@ -784,13 +807,15 @@ const CourseDetailsPage = () => {
                         <div className="flex flex-wrap items-center gap-3 justify-between">
                             {/* Criteria filter */}
                             <div className="flex items-center gap-2">
-                                <span className="text-sm text-gray-600">Filter by label:</span>
+                                <span className="text-sm text-gray-600">
+                                    {t("detail.filterByLabel")}
+                                </span>
                                 <select
                                     value={criteriaFilter}
                                     onChange={(e) => setCriteriaFilter(e.target.value)}
                                     className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
                                 >
-                                    <option value="ALL">All</option>
+                                    <option value="ALL">{t("detail.filterAll")}</option>
                                     {criteriaOptions.map((c) => (
                                         <option key={c} value={c}>
                                             {c}
@@ -805,7 +830,8 @@ const CourseDetailsPage = () => {
                                     type="text"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
-                                    placeholder="Search assignments by name..."
+                                    placeholder={t("detail.searchAssignmentsPlaceholder")}
+
                                     className="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
                                 />
                             </div>

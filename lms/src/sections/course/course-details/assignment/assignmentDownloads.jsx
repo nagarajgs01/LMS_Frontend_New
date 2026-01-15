@@ -3,6 +3,8 @@ import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_util
 import styles from './styles.module.scss';
 import { ASSIGNMENT_TYPES } from '../../add-content/assignment/assignment_CRUD_utils';
 import fetchFileById from "./../../../../utils/getFileUsingFileId.js";
+import { useTranslation } from "react-i18next"; //used for multi-language
+
 const typeColorMap = {
   Homework: "bg-blue-500",
   Project: "bg-green-500",
@@ -14,7 +16,7 @@ const typeColorMap = {
 
 const AssignmentDownloads = ({ assignments, assignmentFiles, isCourseContent }) => {
 
-
+  const { t } = useTranslation("course");  //used for multi-language
 
   // Flatten all assignments from courseDetails
   // const allAssignments =
@@ -124,30 +126,30 @@ const AssignmentDownloads = ({ assignments, assignmentFiles, isCourseContent }) 
     try {
       const user = JSON.parse(localStorage.getItem("user"));
       const token = user?.accessToken;
-  
+
       // ALWAYS fetch fresh file first
       const fileData = await fetchFileById(fileContent, token);
       if (!fileData) {
-        alert("Failed to fetch file");
+        alert(t("downloads.fetchFailed"));
         return;
       }
-  
+
       const { blob, fileName, contentType } = fileData;
-  
+
       // Determine type based on THIS fetch (NOT cached)
       const isPdf = fileName.toLowerCase().endsWith(".pdf");
-  
+
       // Store metadata only (optional)
       localStorage.setItem(
         `file_${fileContent.fileId}`,
         JSON.stringify({ fileName, contentType })
       );
-  
+
       if (isPdf) {
         const pdfBlob = new Blob([blob], { type: "application/pdf" });
         const pdfUrl = URL.createObjectURL(pdfBlob);
         window.open(pdfUrl, "_blank", "noopener,noreferrer");
-  
+
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
       } else {
         const url = URL.createObjectURL(blob);
@@ -157,46 +159,46 @@ const AssignmentDownloads = ({ assignments, assignmentFiles, isCourseContent }) 
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-  
+
     } catch (err) {
       console.error("Error opening file:", err);
     }
   };
-   
+
 
 
   const handleDownload = async (fileContent) => {
     try {
       const user = JSON.parse(localStorage.getItem("user"));
       const token = user?.accessToken;
-  
+
       if (!token) {
         console.error("No token found");
         return;
       }
-  
+
       // ALWAYS fetch real blob — do NOT cache blobUrl
       const fileData = await fetchFileById(fileContent, token);
       if (!fileData) {
-        alert("Failed to fetch file");
+        alert(t("downloads.fetchFailed"));
         return;
       }
-  
+
       const { blob, fileName } = fileData;
-  
+
       // Trigger browser download using fresh blob
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = fileName;
       a.click();
-  
+
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       console.error("Error downloading file:", err);
     }
   };
-  
+
 
   const allFileItems = useMemo(() => {
     if (!assignments || !assignmentFiles) return [];
@@ -224,7 +226,7 @@ const AssignmentDownloads = ({ assignments, assignmentFiles, isCourseContent }) 
       };
     });
   }, [assignments, assignmentFiles]);
- 
+
 
 
 
@@ -240,7 +242,7 @@ const AssignmentDownloads = ({ assignments, assignmentFiles, isCourseContent }) 
   return (
     <div className={`${styles.card}`}>
       <div className={styles.sectionHeaderRow}>
-        <h3>{isCourseContent ? "All Assignments Download" : "Weekly Assignments Download"}</h3>
+        <h3>{isCourseContent ? t("assignmentDownloads.sectionTitleAll") : t("assignmentDownloads.sectionTitleWeekly")}</h3>
         {/* <a href="#" className="text-blue-500 text-sm">See all</a> */}
       </div>
       {/* <div className="space-y-3 max-h-[300px] overflow-y-auto"> */}
@@ -288,7 +290,7 @@ const AssignmentDownloads = ({ assignments, assignmentFiles, isCourseContent }) 
               onClick={() => handleDownload(fileContent)}
               disabled={!fileContent}
             >
-              Download
+              {t("downloads.downloadButton")}
             </button>
           </div>
         ))}
@@ -300,8 +302,11 @@ const AssignmentDownloads = ({ assignments, assignmentFiles, isCourseContent }) 
               onClick={() => setShowAll(!showAll)}
             >
               {showAll
-                ? "Show Less"
-                : `Show More (${allFileItems.length - INITIAL_ITEMS_COUNT} more files)`}
+                ? t("downloads.showLess")
+                : t("downloads.showMore", {
+                  count: allFileItems.length - INITIAL_ITEMS_COUNT,
+                })}
+
             </button>
           </div>
         )}

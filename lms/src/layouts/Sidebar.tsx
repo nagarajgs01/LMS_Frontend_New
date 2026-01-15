@@ -2,12 +2,15 @@ import React, {useState, useEffect} from 'react';
 import {Link} from 'react-router-dom';
 import styles from './Sidebar.module.scss';
 import {useNavigate, useLocation} from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 const Sidebar: React.FC = () => {
+  const { t } = useTranslation();
   useNavigate();
   const itemList = [
     {
       name: 'Dashboard',
+      label: t('sidebar.dashboard'),
       icon: 'icon-home',
       path: '/',
       unfilledSrc: '/icons/home_unfill.png',
@@ -15,6 +18,7 @@ const Sidebar: React.FC = () => {
     },
     {
       name: 'My Course',
+      label: t('sidebar.myCourse'),
       icon: 'icon-course',
       path: '/course',
       unfilledSrc: '/icons/course_unfill.png',
@@ -22,6 +26,7 @@ const Sidebar: React.FC = () => {
     },
     {
       name: 'Chat',
+      label: t('sidebar.chat'),
       icon: 'icon-chat',
       path: '/chat',
       unfilledSrc: '/icons/chat_unfill.svg',
@@ -29,6 +34,7 @@ const Sidebar: React.FC = () => {
     },
     {
       name: 'AI Chatbot',
+      label: t('sidebar.aiChatbot'),
       path: '/aibot',
       unfilledSrc: '/icons/ai_course.png',
       filledSrc: '/icons/ai_course.png',
@@ -44,7 +50,7 @@ const Sidebar: React.FC = () => {
     if (matchedItem) {
       setSelectedItem(matchedItem);
     }
-  }, [location.pathname]);
+  }, [location.pathname, t]);
   
   const handleItemClick = (item) => {
     setSelectedItem(item);
@@ -76,7 +82,7 @@ const Sidebar: React.FC = () => {
                     alt={item.name}
                     className={`${styles.responsiveImage} ${item.iconClass || ''}`}
                   />
-                  <span>{item.name}</span>
+                  <span>{item.label}</span>
                 </div>
               </Link>
             ))

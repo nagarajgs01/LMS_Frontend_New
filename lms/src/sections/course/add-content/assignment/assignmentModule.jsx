@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import styles from './modal.module.scss';
 import FileUpload from '../../../dashboard/new-content/create-content/file-upload';
 import BlockEditor from '../course-contentModal/BlockEditor';
+import { useTranslation } from "react-i18next"; //for Multi-language
 
 
 const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, ref }) => {
@@ -12,6 +13,8 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         initialDetails.contents.length > 0 ? initialDetails.contents : null
     );
     const [isGroup, setIsGroup] = useState(!!initialDetails?.isGroup);
+
+    const { t } = useTranslation("course"); //for translation
 
     useEffect(() => {
         if (isOpen) {
@@ -51,12 +54,12 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
 
     const handleSave = () => {
         if (!details.title || details.title.trim() === '') {
-            setTitleError("Title is required.");
+            setTitleError(t("assignmentModal.titleRequired"));
             return;
         }
 
         if (!details.dueTime || details.dueTime.trim() === '') {
-            setDueTimeError("Due time is required.");
+            setDueTimeError(t("assignmentModal.dueTimeRequired"));
             return;
         }
 
@@ -69,13 +72,13 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
             if (block.type !== "file") return block;
 
             const inferredName =
-                block.name ||                    
-                block.originalName ||            
-                block.fileName ||                
-                (block.content && block.content.name); 
+                block.name ||
+                block.originalName ||
+                block.fileName ||
+                (block.content && block.content.name);
             return {
                 ...block,
-                name: inferredName || "Untitled File", 
+                name: inferredName || "Untitled File",
             };
         });
 
@@ -109,7 +112,11 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                 onClick={e => e.stopPropagation()}
             >
                 <div className={styles.modalHeader}>
-                    <h2>{isCourseInfo ? "All Assignments (should be changed weekly)" : "Weekly Assignments"}</h2>
+                    <h2>
+                        {isCourseInfo
+                            ? t("assignmentModal.sectionTitleAll")
+                            : t("assignmentModal.sectionTitleWeekly")}
+                    </h2>
                     <button onClick={handleClose} className={styles.closeButton}>×</button>
                 </div>
                 <div className={styles.modalBody}>
@@ -122,7 +129,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                             if (titleError) setTitleError("");
                             if (dueTimeError) setDueTimeError("");
                         }}
-                        placeholder="Enter an assignment name"
+                        placeholder={t("assignmentModal.titlePlaceholder")}
                         className={styles.titleInput}
                         disabled={isCourseInfo}
                     />
@@ -134,7 +141,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                         <div className="flex items-center gap-4">
                             <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
                                 <img src="/icons/assignments/clock.png" className="w-4 h-4" />
-                                <span>Due time</span>
+                                <span>{t("assignmentModal.dueTimeLabel")}</span>
                             </div>
                             <div>
                                 <input
@@ -170,7 +177,9 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                         <div className="flex items-center gap-4 border-b border-gray-300 pb-5 mb-8">
                             <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
                                 <img src="/icons/assignments/document-text.png" className="w-4 h-4" />
-                                <span>Type</span>
+                                <span>
+                                    {t("assignmentModal.typeLabel")}
+                                </span>
                             </div>
                             <select
                                 value={selectedType}
@@ -180,7 +189,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                             >
                                 {DOCUMENT_CATEGORIES.map((type) => (
                                     <option key={type} value={type}>
-                                        {type.charAt(0).toUpperCase() + type.slice(1)}
+                                        {t(`assignmentModal.categories.${type.toLowerCase()}`)}
                                     </option>
                                 ))}
                             </select>
@@ -209,7 +218,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                                 onChange={(e) => setIsGroup(e.target.checked)}
                                 disabled={isCourseInfo}
                             />
-                            Group assignment
+                            {t("assignmentModal.groupAssignment")}
                         </label>
                     </div>
 
@@ -217,8 +226,10 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                 </div>
                 {/* Publish Button */}
                 <div className={styles.modalFooter}>
-                    {!isCourseInfo && <button className={styles.publishButtonDraft} onClick={handleClose}>Cancel</button>}
-                    {!isCourseInfo && <button className={styles.publishButton} onClick={handleSave}>Save</button>}
+                    {!isCourseInfo && <button className={styles.publishButtonDraft} onClick={handleClose}>
+                        {t("assignmentModal.cancelButton")}</button>}
+                    {!isCourseInfo && <button className={styles.publishButton} onClick={handleSave}>
+                        {t("assignmentModal.saveButton")}</button>}
                 </div>
             </div>
         </div>

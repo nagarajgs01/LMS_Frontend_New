@@ -2,12 +2,12 @@ import {Suspense, lazy} from "react";
 import {BrowserRouter as Router, Routes, Route} from "react-router-dom";
 import {AuthProvider} from "./contexts/AuthContext";
 import PrivateRoute from "./routers/PrivateRoute";
+import AuthLayout from "./layouts/AuthLayout";
 
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LmsHomePage"));
 const Course = lazy(() => import("./pages/course"));
 const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
-// const CourseUnits = lazy(() => import("./sections/course/course-weeks"));
 const CourseDetailsPage = lazy(() => import("./sections/course/course-details"));
 const AssignmentSubmissionDetail = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetail"));
 const AssignmentSubmissionDetailTeacher = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetailTeacher"));
@@ -38,41 +38,65 @@ const App = () => {
       <Router>
         <Suspense>
           <Routes>
-            <Route path="/login" element={<Login/>}></Route>
-            <Route path="/signup" element={<Signup/>}></Route>
-            <Route path="/signupsocialmedia" element={<SignupSocialMedia/>}></Route>
-            <Route path="/forgotpassword" element={<ForgotPassword/>}></Route>
-            <Route
-              path="login/oauth2/code/microsoft"
-              element={
-                <Suspense fallback={<div>Loading...</div>}>
-                  <MicrosoftRerouteHandler/>
-                </Suspense>
-              }
+            <Route path="/login"
+                   element={
+                     <AuthLayout>
+                       <Login/>
+                     </AuthLayout>
+                   }
             />
-            <Route
-              path="login/oauth2/code/google"
-              element={
-                <Suspense fallback={<div>Loading...</div>}>
-                  <GoogleReRouteHandler/>
-                </Suspense>
-              }
+            
+            <Route path="/signup"
+                   element={
+                     <AuthLayout>
+                       <Signup/>
+                     </AuthLayout>
+                   }
             />
-            <Route
-              path="login/oauth2/code/linkedin"
-              element={
-                <Suspense fallback={<div>Loading...</div>}>
-                  <LinkedinReRouteHandler/>
-                </Suspense>
-              }
+            
+            <Route path="/signupsocialmedia"
+                   element={
+                     <AuthLayout>
+                       <SignupSocialMedia/>
+                     </AuthLayout>
+                   }
             />
-            <Route
-              path="login/oauth2/code/facebook"
-              element={
-                <Suspense fallback={<div>Loading...</div>}>
-                  <FacebookReRouteHandler/>
-                </Suspense>
-              }
+            
+            <Route path="/forgotpassword"
+                   element={
+                     <AuthLayout>
+                       <ForgotPassword/>
+                     </AuthLayout>
+                   }
+            />
+            
+            <Route path="login/oauth2/code/microsoft"
+                   element={
+                     <Suspense fallback={<div>Loading...</div>}>
+                       <MicrosoftRerouteHandler/>
+                     </Suspense>
+                   }
+            />
+            <Route path="login/oauth2/code/google"
+                   element={
+                     <Suspense fallback={<div>Loading...</div>}>
+                       <GoogleReRouteHandler/>
+                     </Suspense>
+                   }
+            />
+            <Route path="login/oauth2/code/linkedin"
+                   element={
+                     <Suspense fallback={<div>Loading...</div>}>
+                       <LinkedinReRouteHandler/>
+                     </Suspense>
+                   }
+            />
+            <Route path="login/oauth2/code/facebook"
+                   element={
+                     <Suspense fallback={<div>Loading...</div>}>
+                       <FacebookReRouteHandler/>
+                     </Suspense>
+                   }
             />
             
             <Route path="/" element={<PrivateRoute><Layout/></PrivateRoute>}>

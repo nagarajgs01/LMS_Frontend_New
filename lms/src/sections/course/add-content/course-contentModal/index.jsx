@@ -3,12 +3,16 @@ import styles from './modal.module.scss';
 import { v4 as uuidv4 } from 'uuid';
 import FileUpload from '../../../dashboard/new-content/create-content/file-upload';
 import BlockEditor from './BlockEditor';
+import { useTranslation } from "react-i18next"; //for Multi-language
 
 
 
 const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, ref }) => {
     const [details, setDetails] = useState(null);
     const [titleError, setTitleError] = useState("");
+
+    const { t } = useTranslation("course"); //for translation
+
     const [savedBlocks, setSavedBlocks] = useState(
         initialDetails.contents.length > 0 ? initialDetails.contents : [{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]
     );
@@ -35,7 +39,7 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
     // const handleChangeFn = hasContents
     // ? (e) => handleChange('description', e.target.value)
     // : (e) => handleChange('title', e.target.value);
-    
+
     const modalContentRef = useRef(null);
 
     // useEffect(() => {
@@ -74,25 +78,25 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
 
     const handleSave = () => {
         if (!details.name || details.name.trim() === '') {
-            setTitleError("Name is required.");
+            setTitleError(t("courseContentModal.nameRequired"));
             return;
         }
 
         setTitleError("");
-    
+
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
-    
+
         const updatedDetails = {
             ...details,
             contents: blocks,
             status: details.status === "L" ? "E" : details.status
         };
-    
+
         onSave(updatedDetails);
         onClose();
     };
-    
+
     const handleClose = () => {
         setTitleError("");
         onClose();
@@ -109,8 +113,11 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                 ref={modalContentRef}
                 onClick={e => e.stopPropagation()}
             >
-                 <div className={styles.modalHeader}>
-                    <h2>{isCourseContent ? "Course Summary" : "Weekly Summary"}</h2>
+                <div className={styles.modalHeader}>
+                    <h2>
+                        {isCourseContent ? t("courseContentModal.courseSummaryTitle") : t("courseContentModal.weeklySummaryTitle")}
+                    </h2>
+
                     <button onClick={handleClose} className={styles.closeButton}>×</button>
                 </div>
                 <div className={styles.modalBody}>
@@ -126,7 +133,12 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                         //     handleChange('name', e.target.value);
                         //     if (titleError) setTitleError(""); // clear error while typing
                         // }}
-                        placeholder={isCourseContent ? "[Course Code] Course Name" : "Untitled Page"}
+                        placeholder={
+                            isCourseContent
+                                ? t("courseContentModal.courseNamePlaceholder")
+                                : t("courseContentModal.untitledPagePlaceholder")
+                        }
+
                         className={styles.titleInput}
                     />
                     {titleError && (
@@ -145,8 +157,12 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                 </div>
                 {/* Publish Button */}
                 <div className={styles.modalFooter}>
-                    <button className={styles.publishButtonDraft} onClick={handleClose}>Cancel</button> 
-                    <button className={styles.publishButton} onClick={handleSave}>Save</button>
+                    <button className={styles.publishButtonDraft} onClick={handleClose}>
+                        {t("courseContentModal.cancel")}
+                    </button>
+                    <button className={styles.publishButton} onClick={handleSave}>
+                        {t("courseContentModal.save")}
+                    </button>
                 </div>
             </div>
         </div>

@@ -2,10 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import styles from './modal.module.scss';
 import FileUpload from '../../../dashboard/new-content/create-content/file-upload';
 import BlockEditor from './BlockEditor';
+import { useTranslation } from "react-i18next"; //used for multi-language
 
 
 
 const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, ref, isViewMode }) => {
+
+    const { t } = useTranslation("course");  //used for multi-language
+
+
     const [details, setDetails] = useState(null);
     const [savedBlocks, setSavedBlocks] = useState(
         initialDetails.contents.length > 0 ? initialDetails.contents : null
@@ -32,7 +37,7 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
     // const handleChangeFn = hasContents
     // ? (e) => handleChange('description', e.target.value)
     // : (e) => handleChange('title', e.target.value);
-    
+
     const modalContentRef = useRef(null);
 
     // useEffect(() => {
@@ -64,16 +69,16 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
     const handleSave = () => {
         const blocks = blockEditorRef.current.getBlocks();
         setSavedBlocks(blocks);
-      
+
         const updatedDetails = {
-          ...details,
-          contents: blocks
+            ...details,
+            contents: blocks
         };
-      
+
         onSave(updatedDetails);
         onClose();
     };
-    
+
     const handleClose = () => {
         onClose();
     };
@@ -89,8 +94,13 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                 ref={modalContentRef}
                 onClick={e => e.stopPropagation()}
             >
-                 <div className={styles.modalHeader}>
-                    <h2>{isCourseContent ? "Course Summary" : "Weekly Summary"}</h2>
+                <div className={styles.modalHeader}>
+                    <h2>
+                        {isCourseContent
+                            ? t("courseModal.titleCourse")
+                            : t("courseModal.titleWeek")}
+                    </h2>
+
                     <button onClick={handleClose} className={styles.closeButton}>×</button>
                 </div>
                 <div className={styles.modalBody}>
@@ -99,10 +109,15 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
                         type="text"
                         value={details.name}
                         onChange={(e) => handleChange('name', e.target.value)}
-                        placeholder={isCourseContent ? "Course Name" : "Untitled Page"}
+                        placeholder={
+                            isCourseContent
+                                ? t("courseModal.courseNamePlaceholder")
+                                : t("courseModal.untitledPagePlaceholder")
+                        }
                         className={styles.titleInput}
                         readOnly={isReadOnly}
                     />
+
                     {/* Description Input */}
                     <div className="flex flex-col items-start relative">
                         {/* Description Textarea */}

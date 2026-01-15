@@ -7,6 +7,7 @@ import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_util
 import { useAuth } from "../../../../contexts/AuthContext.js";
 import { getAssignmentSubmission } from './assignment_submission_CRUD_utils';
 import { getAssignmentContents } from "../../add-content/assignment/assignment_CRUD_utils";
+import { useTranslation } from "react-i18next"; //used for multi-language
 
 
 const AssignmentsList = ({
@@ -16,7 +17,7 @@ const AssignmentsList = ({
   isViewMode,
   isCourseContent,
   courseId,
-  assignmentFiles       
+  assignmentFiles
 }) => {
 
   const [assignments, setAssignments] = useState(value.length ? value : []);
@@ -27,6 +28,8 @@ const AssignmentsList = ({
   const { user } = useAuth();
 
   const [submittedMap, setSubmittedMap] = useState({}); // { [assignmentId]: true|false }
+
+  const { t } = useTranslation("course");  //used for multi-language
 
   // Show More / Show Less state and logic
   const [showAll, setShowAll] = useState(false);
@@ -39,7 +42,6 @@ const AssignmentsList = ({
 
 
   const hasMoreItems = assignments.length > INITIAL_ITEMS_COUNT;
-
 
   useEffect(() => {
     setAssignments(value);
@@ -137,11 +139,11 @@ const AssignmentsList = ({
           content: item.content ?? "<div></div>"
         };
       }
-  
+
       if (item.type === "file") {
-  
+
         const meta = assignmentFiles.find(f => f.fileId === item.fileId);
-  
+
         return {
           id: item.id,
           type: "file",
@@ -152,23 +154,27 @@ const AssignmentsList = ({
           assignmentId: item.assignmentId
         };
       }
-  
+
       return item;
     });
   }
-  
-  
+
+
 
 
   return (
     <div className={`${styles.card} ${assignments.length === 0 ? 'hover:bg-gray-50' : ''}`} ref={ref}>
       <div className={styles.sectionHeaderRow}>
-        <h3>{isCourseContent ? 'All Assignments' : 'Weekly Assignments'}</h3>
+        <h3>{isCourseContent ? t("assignmentList.sectionTitleAll") : t("assignmentList.sectionTitleWeekly")}</h3>
       </div>
 
       <div className="flex flex-col gap-2">
         {displayedAssignments.map((a) => {
           const originalIndex = assignments.findIndex((x) => x.id === a.id);
+
+          const badgeKey = a?.criteria || a?.type || "Assignment";
+          const badgeLabel = a?.criteria || a?.type || t("assignmentList.badgeFallback");
+          
           if (originalIndex === -1) return null;
 
           return (
@@ -178,40 +184,40 @@ const AssignmentsList = ({
               onClick={async () => {
                 setActiveIndex(originalIndex);
                 openModal();
-              
+
                 try {
                   const rawContents = await getAssignmentContents(a.id, user?.accessToken);
-              
+
                   const normalized = normalizeAssignmentItems(
                     rawContents ?? [],
                     assignmentFiles // <-- MUST PASS THIS
                   );
-              
+
                   setInitialDetails({
                     ...a,
                     contents: normalized
                   });
-              
+
                 } catch (err) {
                   console.error("❌ Failed loading assignment contents:", err);
                 }
-              }}                           
-              
+              }}
+
             >
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2 w-[110px]">
                   <span
                     className={`flex items-center px-3 py-1 text-xs font-semibold rounded-full text-white ${getBadgeColor(
-                      a?.criteria || a?.type || "Assignment"
+                      badgeKey
                     )}`}
                   >
-                    {a?.criteria || a?.type || "Assignment"}
+                    {badgeLabel}
                   </span>
 
                 </div>
                 <span className="text-sm text-gray-800">
                   {a?.weekLabel ? `(${a.weekLabel}) ` : ""}
-                  {a?.title || "Untitled"}
+                  {a?.title || t("assignmentList.untitled")}
                 </span>
               </div>
 
@@ -225,7 +231,7 @@ const AssignmentsList = ({
                     openStudentModal();
                   }}
                 >
-                  {submittedMap[a?.id] ? "Resubmit" : "Submit"}
+                  {submittedMap[a?.id] ? t("assignmentList.resubmit") : t("assignmentList.submit")}
                 </button>
               )}
             </div>
@@ -241,8 +247,10 @@ const AssignmentsList = ({
               onClick={() => setShowAll(!showAll)}
             >
               {showAll
-                ? "Show Less"
-                : `Show More (${assignments.length - INITIAL_ITEMS_COUNT} more assignments)`}
+                ? t("assignmentList.showLess")
+                : t("assignmentList.showMore", {
+                  count: assignments.length - INITIAL_ITEMS_COUNT,
+                })}
             </button>
           </div>
         )}
