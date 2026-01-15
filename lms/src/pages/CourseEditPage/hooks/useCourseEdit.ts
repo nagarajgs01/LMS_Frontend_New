@@ -121,8 +121,7 @@ export const useCourseEdit = () => {
       status: "N"
     }
   ]);
-  
-  const handleEditEvent = useCallback((e: any) => {
+  useCallback((e: any) => {
     const editedEvt = {
       ...e,
       slotIdx: e.startIdx,
@@ -130,11 +129,9 @@ export const useCourseEdit = () => {
     };
     setScheduleEvents(prev => prev.map(evt => evt.id === e.id ? editedEvt : evt));
   }, []);
-  
-  const handleDeleteEvent = useCallback((e: any) => {
+  useCallback((e: any) => {
     setScheduleEvents(prev => prev.filter(evt => evt.id !== e.id));
   }, []);
-  
   const initializeCourseData = useCallback(async () => {
     if (!courseId || !user) return;
     
@@ -351,12 +348,9 @@ export const useCourseEdit = () => {
     setIsCourseContent,
     setCourseInfo,
     setCourseDetails,
-    setScheduleEvents,
     setAssignmentFiles,
     setCriteriaFilter,
     
-    handleEditEvent,
-    handleDeleteEvent,
     handlePublish,
     handleEdit,
     handleSaveModal,

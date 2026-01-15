@@ -56,7 +56,8 @@
         "react-resizable": "^3.0.5",
         "react-router-dom": "^7.1.5",
         "sass": "^1.85.0",
-        "uuid": "^11.1.0"
+        "uuid": "^11.1.0",
+        "zustand": "^5.0.10"
     },
     "devDependencies": {
         "@eslint/js": "^9.19.0",

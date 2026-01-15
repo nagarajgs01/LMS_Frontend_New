@@ -1,54 +1,25 @@
-﻿import React, {useRef, useEffect} from 'react';
+﻿import React, {useRef} from 'react';
 import {useTranslation} from 'react-i18next';
-import styles from './styles.module.scss';
-import {useCourseEdit} from "@/pages/CourseEditPage/hooks/useCourseEdit";
+import styles from '../../styles.module.scss';
 import {renderUnitContent} from "@/pages/CourseEditPage/utils/courseRenderUtils";
+import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
 
-const CourseUnitManager = () => {
+const CourseUnitManager: React.FC = () => {
   const {t} = useTranslation("course");
-  const {
-    activeIndex,
-    setActiveIndex,
-    setIsCourseContent,
-    courseDetails,
-    courseInfo,
-    updateCourseDetail,
-    handleClickCourseTitle
-  } = useCourseEdit();
+  const s = useCourseUnitsStore();
   
-  const courseNameRef = useRef<HTMLTextAreaElement>(null);
   const courseUnitsRef = useRef<HTMLDivElement>(null);
   
-  useEffect(() => {
-    if (courseNameRef.current) {
-      courseNameRef.current.style.height = "auto";
-      courseNameRef.current.style.height = `${courseNameRef.current.scrollHeight}px`;
-    }
-  }, [courseInfo.name]);
-  
-  const handleAddUnit = () => {
-    const visibleCount = courseDetails.filter(d => d.status !== "D").length;
-    const newUnit = {
-      name: `WEEK ${visibleCount + 1}`,
-      description: "",
-      title: "",
-      contents: [],
-      assignments: [],
-      status: "N",
-    };
-    
-    
-  };
-  
-  const visibleUnits = courseDetails.filter(detail => detail.status !== "D");
+  const visibleUnits = s.units.filter(unit => unit.status !== 'D');
   
   return (
     <div className={styles.courseUnitsCategory}>
       <div className={styles.courseNameContainer}>
         <textarea
-          ref={courseNameRef}
-          value={courseInfo.name}
-          onClick={handleClickCourseTitle}
+          value={""}
+          onClick={() => {
+            s.setActiveIndex(null)
+          }}
           placeholder={t("addContent.courseNamePlaceholder")}
           className={styles.courseNameInput}
           rows={1}
@@ -60,30 +31,32 @@ const CourseUnitManager = () => {
         />
       </div>
       
-      <div className={styles.unitsSkills}>
-        <p>{t("addContent.weeksLabel", {count: courseInfo.units})}</p>
-      </div>
-      
       <div className={styles.horizontalDivider}></div>
       
       <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
-        {visibleUnits.map((unit, index) => (
-          <CourseUnit
-            key={index}
-            unit={unit}
-            index={index}
-            isActive={activeIndex === index}
-            isLast={index === visibleUnits.length - 1}
-            onSelect={() => {
-              setActiveIndex(index);
-              setIsCourseContent(false);
-            }}
-            onUpdate={(field, value) => updateCourseDetail(index, field, value)}
-            onDelete={() => {}}
-            onAddUnit={handleAddUnit}
-            t={t}
-          />
-        ))}
+        {visibleUnits.map((unit, index) => {
+          const originalIndex = s.units.indexOf(unit);
+          
+          return (
+            <CourseUnit
+              key={unit.id || originalIndex}
+              unit={unit}
+              originalIndex={originalIndex}
+              visibleIndex={index}
+              isActive={s.activeIndex === originalIndex}
+              isLast={index === visibleUnits.length - 1}
+              onSelect={() => {
+                s.setActiveIndex(originalIndex);
+              }}
+              onUpdate={(field: string, value: any) => s.updateUnit(originalIndex, { [field]: value })}
+              onDelete={() => {
+                s.markUnitAsDeleted(originalIndex);
+              }}
+              onAddUnit={s.addUnit}
+              t={t}
+            />
+          );
+        })}
       </div>
     </div>
   );
@@ -91,7 +64,8 @@ const CourseUnitManager = () => {
 
 interface CourseUnitProps {
   unit: any;
-  index: number;
+  originalIndex: number;
+  visibleIndex: number;
   isActive: boolean;
   isLast: boolean;
   onSelect: () => void;

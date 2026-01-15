@@ -8,6 +8,7 @@ import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {renderBlock, renderUnitContent} from "@/pages/CourseEditPage/utils/courseRenderUtils";
 import {useLoadingState} from "@/pages/CourseEditPage/hooks/useLoadingState";
+import CourseUnitManager from "@/pages/CourseEditPage/components/CourseUnitManager";
 
 const CourseEditPage = () => {
   const navigate = useNavigate();
@@ -111,76 +112,7 @@ const CourseEditPage = () => {
       <div className={styles.horizontalDivider}></div>
       
       <div className={styles.courseUnitsContent}>
-        <div className={styles.courseUnitsCategory}>
-          <div className={styles.courseNameContainer}>
-            <textarea
-              ref={courseNameRef}
-              value={courseInfo.name}
-              onClick={handleClickCourseTitle}
-              placeholder={placeholderCourseName}
-              className={styles.courseNameInput}
-              rows={1}
-            />
-            <img
-              src="/icons/course/edit-2.png"
-              alt="edit-icon"
-              className={styles.editIcon}
-            />
-          </div>
-          
-          <div className={styles.unitsSkills}>
-            <p>{t("addContent.weeksLabel", {count: courseInfo.units})}</p>
-          </div>
-          
-          <div className={styles.horizontalDivider}></div>
-          
-          <div className={styles.courseUnitsListContainer} ref={courseUnitsRef}>
-            {courseDetails
-              .filter(detail => detail.status !== "D")
-              .map((detail, index) => (
-                <div
-                  key={index}
-                  className={`${styles.courseUnitsItem} ${activeIndex === index ? styles.active : ""}`}
-                  onClick={() => {
-                    setActiveIndex(index);
-                    setIsCourseContent(false);
-                  }}
-                >
-                  <div className={styles.courseUnitsItemHeader}>
-                    <input
-                      type="text"
-                      value={detail.name}
-                      onChange={(e) => updateCourseDetail(index, "name", e.target.value)}
-                      className={`${styles.unitInput} ${detail.name === "" ? styles.placeholderText : ""}`}
-                      placeholder={t("addContent.unitPlaceholder")}
-                    />
-                    <div
-                      className={styles.unitContent}
-                      dangerouslySetInnerHTML={{__html: renderUnitContent(detail.contents[0])}}
-                    />
-                  </div>
-                  
-                  {courseDetails.length > 1 && (
-                    <button
-                      className={styles.deleteUnitButton}
-                      onClick={(e) => handleDeleteUnit(e, index)}
-                    >
-                      <img src="/icons/trash.png" alt="delete-unit"/>
-                    </button>
-                  )}
-                  
-                  {index === courseDetails.filter(d => d.status !== "D").length - 1 && (
-                    <button
-                      className={styles.addUnitButton}
-                      onClick={handleAddUnit}
-                    >
-                      <span>+</span>
-                    </button>
-                  )}
-                </div>
-              ))}
-          </div>
-        </div>
+        <CourseUnitManager />
         
         <div className={styles.rightColumn}>
           <div
