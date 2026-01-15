@@ -5,26 +5,25 @@ import CourseContentModal from "@/sections/course/add-content/course-contentModa
 import Schedule from "@/sections/course/add-content/schedule/schedule2";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import {useCourseEdit} from "@/pages/CourseEditPage/hooks/useCourseEdit";
-import {useNavigate, useParams} from "react-router-dom";
+import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import {renderBlock, renderUnitContent} from "@/pages/CourseEditPage/utils/courseRenderUtils";
+import {useLoadingState} from "@/pages/CourseEditPage/hooks/useLoadingState";
 
 const CourseEditPage = () => {
   const navigate = useNavigate();
   const {t} = useTranslation("course");
+  const {isLoading} = useLoadingState();
   const {
-    assignments,
     isEdit,
     activeIndex,
     setActiveIndex,
     isCourseContent,
     setIsCourseContent,
-    isLoading,
     courseInfo,
     courseDetails,
     setCourseDetails,
     scheduleEvents,
-    assignmentFiles,
     content,
     block,
     placeholderCourseName,
@@ -41,11 +40,7 @@ const CourseEditPage = () => {
     handleClickCourseTitle
   } = useCourseEdit();
   
-  
   const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  const {courseId} = useParams<{ courseId: string }>();
-  
   const courseNameRef = useRef<HTMLTextAreaElement>(null);
   const courseUnitsRef = useRef<HTMLDivElement>(null);
   const courseContentRef = useRef<HTMLDivElement>(null);
@@ -244,63 +239,7 @@ const CourseEditPage = () => {
             </div>
           </div>
           
-          <AssignmentsList
-            value={assignments}
-            onChange={(updatedAssignments) => {
-              setCourseDetails(prev => {
-                const updated = [...prev];
-                const week = updated[activeIndex];
-                if (!week) return prev;
-                
-                const existing = week.assignments || [];
-                const updatesById = new Map(
-                  (updatedAssignments || []).map(a => [a.id, a])
-                );
-                
-                const mergedExisting = existing.map(a =>
-                  updatesById.has(a.id) ? {...a, ...updatesById.get(a.id)} : a
-                );
-                
-                const newOnes = (updatedAssignments || []).filter(
-                  a => !existing.some(e => e.id === a.id)
-                );
-                
-                week.assignments = [...mergedExisting, ...newOnes];
-                updated[activeIndex] = {...week};
-                return updated;
-              });
-            }}
-            onDelete={(assignmentId) => {
-              if (!isCourseContent) {
-                setCourseDetails(prev => {
-                  const updated = [...prev];
-                  const week = updated[activeIndex];
-                  if (!week) return prev;
-                  
-                  week.assignments = (week.assignments || []).map(a => {
-                    if (a.id !== assignmentId) return a;
-                    
-                    if (a.status === "L" || a.status === "E") {
-                      return {...a, status: "D"};
-                    }
-                    
-                    return {...a, status: "REMOVED_LOCAL"};
-                  });
-                  
-                  week.assignments = week.assignments.filter(
-                    a => a.status !== "REMOVED_LOCAL"
-                  );
-                  
-                  updated[activeIndex] = {...week};
-                  return updated;
-                });
-              }
-            }}
-            isCourseContent={isCourseContent}
-            isViewMode={false}
-            courseId={courseId}
-            assignmentFiles={assignmentFiles}
-          />
+          <AssignmentsList isCourseContent={isCourseContent}/>
           
           {isCourseContent && (
             <Schedule

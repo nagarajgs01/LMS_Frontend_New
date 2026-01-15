@@ -1,10 +1,10 @@
-﻿import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { useAuth } from "@/contexts/AuthContext";
-import { useLoadingState } from './useLoadingState';
-import { hydrateCourseFromBundle } from '../utils/courseHydrationUtils';
-import { validateCourseName, extractCourseCode, isPlaceholderVisible } from '../utils/courseValidationUtils';
+﻿import {useState, useMemo, useEffect, useCallback} from 'react';
+import {useNavigate, useParams} from 'react-router-dom';
+import {useTranslation} from 'react-i18next';
+import {useAuth} from "@/contexts/AuthContext";
+import {useLoadingState} from './useLoadingState';
+import {hydrateCourseFromBundle} from '../utils/courseHydrationUtils';
+import {validateCourseName, extractCourseCode, isPlaceholderVisible} from '../utils/courseValidationUtils';
 import {
   handleCourseAdd,
   handleInstructorAdd,
@@ -26,6 +26,7 @@ import {
 } from "@/sections/course/add-content/schedule/schedule_CRUD_utils.jsx";
 
 interface Assignment {
+  weekLabel?: string
   id: string;
   title: string;
   criteria: string;
@@ -78,9 +79,9 @@ interface ScheduleEvent {
 
 export const useCourseEdit = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const { courseId } = useParams();
-  const { t } = useTranslation("course");
+  const {user} = useAuth();
+  const {courseId} = useParams();
+  const {t} = useTranslation("course");
   
   const isEdit = !!courseId;
   
@@ -88,7 +89,7 @@ export const useCourseEdit = () => {
   const [isCourseContent, setIsCourseContent] = useState(true);
   const [criteriaFilter, setCriteriaFilter] = useState("ALL");
   
-  const { isLoading, withLoading } = useLoadingState(false);
+  const {withLoading} = useLoadingState(false);
   
   const [initialCourseInfoContents, setInitialCourseInfoContents] = useState<any[]>([]);
   const [initialScheduleInfoEvents, setInitialScheduleInfoEvents] = useState<any[]>([]);
@@ -201,7 +202,7 @@ export const useCourseEdit = () => {
     return [];
   }, [courseDetails]);
   
-  const { content, block } = useMemo(() => {
+  const {content, block} = useMemo(() => {
     let content = "";
     let block = null;
     
@@ -219,25 +220,25 @@ export const useCourseEdit = () => {
       }
     }
     
-    return { content, block };
+    return {content, block};
   }, [isCourseContent, courseDetails, activeIndex, courseInfo]);
   
   const updateCourseDetail = useCallback((index: number, field: string, value: any) => {
     setCourseDetails(prev => {
       const newDetails = [...prev];
-      newDetails[index] = { ...newDetails[index], [field]: value };
+      newDetails[index] = {...newDetails[index], [field]: value};
       return newDetails;
     });
   }, []);
   
   const updateCourseInfo = useCallback((field: string, value: any) => {
-    setCourseInfo(prev => ({ ...prev, [field]: value }));
+    setCourseInfo(prev => ({...prev, [field]: value}));
   }, []);
   
   const handlePublish = async () => {
     await withLoading(async () => {
       const courseCode = extractCourseCode(courseInfo.name) || courseInfo.courseCode;
-      const courseInfoWithCode = { ...courseInfo, courseCode };
+      const courseInfoWithCode = {...courseInfo, courseCode};
       
       const response = await handleCourseAdd(courseInfoWithCode, user!.accessToken);
       const newCourseId = response.data.data.courseId;
@@ -246,7 +247,7 @@ export const useCourseEdit = () => {
       await handleCourseContentUpload(newCourseId, courseInfo.contents, user!.id, user!.accessToken);
       
       for (let i = 0; i < courseDetails.length; i++) {
-        const { name, title, description, contents } = courseDetails[i];
+        const {name, title, description, contents} = courseDetails[i];
         
         const contentRes = await handleContentAdd(newCourseId, description, name, title, i, user!.accessToken);
         const courseContentId = contentRes.data.data.courseContentId;
@@ -262,10 +263,8 @@ export const useCourseEdit = () => {
   const handleEdit = async () => {
     await withLoading(async () => {
       const courseCode = extractCourseCode(courseInfo.name) || courseInfo.courseCode;
-      const courseInfoWithCode = { ...courseInfo, courseCode };
-      
-      const response = await handleCourseEdit(courseId!, courseInfoWithCode, user!.accessToken);
-      
+      const courseInfoWithCode = {...courseInfo, courseCode};
+      await handleCourseEdit(courseId!, courseInfoWithCode, user!.accessToken);
       const hasCourseInfoChanged = JSON.stringify(initialCourseInfoContents) !== JSON.stringify(courseInfo.contents);
       if (hasCourseInfoChanged) {
         await handleCourseInfoContentDelete(initialCourseInfoContents, user!.accessToken);
@@ -312,7 +311,7 @@ export const useCourseEdit = () => {
           const activeAssignments = (week.assignments || []).filter(a => a.status !== "D");
           await handleAssignmentsPerWeekAdd(courseId!, week.id!, activeAssignments, user!.id, user!.accessToken);
         } else if (week.status === "N") {
-          const { name, title, description, contents } = week;
+          const {name, title, description, contents} = week;
           
           const contentRes = await handleContentAdd(courseId!, description, name, title, i, user!.accessToken);
           const courseContentId = contentRes.data.data.courseContentId;
@@ -344,7 +343,7 @@ export const useCourseEdit = () => {
     e.stopPropagation();
     
     setCourseDetails(prev => {
-      const marked = prev.map((w, i) => i === index ? { ...w, status: "D" } : w);
+      const marked = prev.map((w, i) => i === index ? {...w, status: "D"} : w);
       const active = marked.filter(w => w.status !== "D");
       
       active.forEach((w, i) => {
@@ -366,7 +365,6 @@ export const useCourseEdit = () => {
     isEdit,
     activeIndex,
     isCourseContent,
-    isLoading,
     courseInfo,
     courseDetails,
     scheduleEvents,

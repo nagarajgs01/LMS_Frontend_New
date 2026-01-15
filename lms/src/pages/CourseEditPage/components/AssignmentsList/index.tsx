@@ -1,42 +1,25 @@
-﻿import React, {useState, useEffect} from 'react';
+﻿import React, {useEffect, useState} from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './styles.module.scss';
 import AssignmentEditModal from "@/pages/CourseEditPage/components/AssignmentEditModal";
 import {
-  getBadgeColor,
   ASSIGNMENT_TYPES,
   getAssignmentContents,
+  getBadgeColor,
   normalizeAssignmentItems
 } from '@/sections/course/add-content/assignment/assignment_CRUD_utils.jsx';
-
-interface Assignment {
-  id?: string | number;
-  title: string;
-  dueTime: string;
-  type: string;
-  contents: any[];
-  status?: string;
-  weekLabel?: string;
-  isGroup?: boolean;
-}
+import {useCourseEdit} from "@/pages/CourseEditPage/hooks/useCourseEdit";
+import {Assignment} from "@/pages/CourseEditPage/types";
 
 interface AssignmentsListProps {
-  value?: Assignment[];
-  onChange?: (assignments: Assignment[]) => void;
-  onDelete?: (id: string | number) => void;
   isCourseContent?: boolean;
-  assignmentFiles?: any;
 }
 
 const AssignmentsList: React.FC<AssignmentsListProps> = (({
-                                                            value = [],
-                                                            onChange,
-                                                            onDelete,
                                                             isCourseContent = false,
-                                                            assignmentFiles
                                                           }) => {
+  const {assignments, setCourseDetails, assignmentFiles} = useCourseEdit();
   const {t} = useTranslation("course");
-  const [assignments, setAssignments] = useState<Assignment[]>(value.length ? value : []);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [initialDetails, setInitialDetails] = useState<Assignment>({
@@ -45,10 +28,6 @@ const AssignmentsList: React.FC<AssignmentsListProps> = (({
     type: ASSIGNMENT_TYPES[0],
     contents: []
   });
-  
-  useEffect(() => {
-    setAssignments(value);
-  }, [value]);
   
   useEffect(() => {
     if (activeIndex !== null && assignments[activeIndex]) {
@@ -64,8 +43,29 @@ const AssignmentsList: React.FC<AssignmentsListProps> = (({
   }, [activeIndex, assignments]);
   
   const updateAssignments = (next: Assignment[]) => {
-    setAssignments(next);
-    onChange?.(next);
+    // setAssignments(next);
+    setCourseDetails(prev => {
+      const updated = [...prev];
+      const week = updated[activeIndex];
+      if (!week) return prev;
+      
+      const existing = week.assignments || [];
+      const updatesById = new Map(
+        (next || []).map(a => [a.id, a])
+      );
+      
+      const mergedExisting = existing.map(a =>
+        updatesById.has(a.id) ? {...a, ...updatesById.get(a.id)} : a
+      );
+      
+      const newOnes = (next || []).filter(
+        a => !existing.some(e => e.id === a.id)
+      );
+      
+      week.assignments = [...mergedExisting, ...newOnes];
+      updated[activeIndex] = {...week};
+      return updated;
+    });
   };
   
   const openModal = () => setIsModalOpen(true);
@@ -115,7 +115,30 @@ const AssignmentsList: React.FC<AssignmentsListProps> = (({
     if (confirmDelete) {
       const updatedAssignments = assignments.filter((_, i) => i !== index);
       updateAssignments(updatedAssignments);
-      onDelete?.(assignments[index].id!);
+      if (!isCourseContent) {
+        setCourseDetails(prev => {
+          const updated = [...prev];
+          const week = updated[activeIndex];
+          if (!week) return prev;
+          
+          week.assignments = (week.assignments || []).map(a => {
+            if (a.id !== assignments[index].id!) return a;
+            
+            if (a.status === "L" || a.status === "E") {
+              return {...a, status: "D"};
+            }
+            
+            return {...a, status: "REMOVED_LOCAL"};
+          });
+          
+          week.assignments = week.assignments.filter(
+            a => a.status !== "REMOVED_LOCAL"
+          );
+          
+          updated[activeIndex] = {...week};
+          return updated;
+        });
+      }
     }
   };
   
@@ -222,7 +245,5 @@ const AssignmentsList: React.FC<AssignmentsListProps> = (({
     </div>
   );
 });
-
-AssignmentsList.displayName = 'AssignmentsList';
 
 export default AssignmentsList;
