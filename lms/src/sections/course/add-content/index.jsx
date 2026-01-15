@@ -1076,15 +1076,6 @@ const AddContent = () => {
                         </div>
                     </div>
 
-                    {/* Code above adds Filter dropdown and Search bar END (RAJ) */}
-
-                    {/* Weighting Groups */}
-                    {/* <AssignmentGroups
-                        value={assignmentGroups}
-                        onChange={setAssignmentGroups}
-                    />
-                    {/* Assignments List */}
-                    {/* Filter and Search for assignments and also show more/less button */}
                     <AssignmentsList
                         ref={assignmentsListRef}
                         value={displayedAssignments}     // still fine

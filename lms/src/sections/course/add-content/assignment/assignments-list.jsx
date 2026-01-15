@@ -162,9 +162,6 @@ const AssignmentsList = ({ ref, value = [], onChange, onDelete, isCourseContent,
                                 <img src="/icons/trash.png" alt="delete-unit" />
                             </button>
                         )}
-                        {/* <button className="text-gray-400 hover:text-gray-600">
-                    <img src="/icons/course/more.png" alt="more" />
-                    </button> */}
                     </div>
                 ))}
             </div>

@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import styles from './modal.module.scss';
 import { v4 as uuidv4 } from 'uuid';
-import FileUpload from '../../../dashboard/new-content/create-content/file-upload';
-import BlockEditor from './BlockEditor';
-import { useTranslation } from "react-i18next"; //for Multi-language
+import { useTranslation } from "react-i18next";
+import BlockEditor from "@/pages/CourseEditPage/components/AssignmentEditModal/components/BlockEditor/index.js"; //for Multi-language
 
 
 
@@ -23,60 +22,14 @@ const CourseContentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseI
         }
     }, [isOpen, initialDetails]);
     const isCourseContent = isCourseInfo; // true if it is course info, false if it is course unit's content
-    // const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
-    // const description = hasContents ? details.contents[0].description : details.description;
-    // const [file, setFile] = useState(null);
     const blockEditorRef = useRef(null);
-    // useEffect(() => {
-    //     const hasContents = Array.isArray(details.contents) && details.contents.length > 0;
-    //     const initialFile = hasContents ? details.contents[0].file : null;
-    //     setFile(initialFile);
-    //   }, [details]);
-    // const handleChangeContentFn = hasContents
-    // ? (e) => handleChangeContent(0, 'description', e.target.value)
-    // : (e) => handleChange('description', e.target.value);
-
-    // const handleChangeFn = hasContents
-    // ? (e) => handleChange('description', e.target.value)
-    // : (e) => handleChange('title', e.target.value);
 
     const modalContentRef = useRef(null);
-
-    // useEffect(() => {
-    //     setDetails(initialDetails);
-    // }, [initialDetails]);
-
-    // const resize = () => {
-    //     const el = blockEditorRef.current;
-    //     if (el) {
-    //         el.style.height = "auto";
-    //         el.style.height = `${el.scrollHeight}px`;
-    //     }
-    // };
-
-    // useEffect(() => {
-    //     if (isOpen) {
-    //         resize();
-    //     }
-    // }, [isOpen, details?.description]);
 
     const handleChange = (field, value) => {
         setDetails(prev => ({ ...prev, [field]: value }));
     };
-
-
-    const handleChangeContent = (index, field, value) => {
-        setDetails(prev => ({
-            ...prev,
-            contents: [
-                ...prev.contents.slice(0, index),
-                { ...(prev.contents?.[index] || {}), [field]: value },
-                ...prev.contents.slice(index + 1)
-            ]
-        }));
-    };
-
-    const handleSave = () => {
+  const handleSave = () => {
         if (!details.name || details.name.trim() === '') {
             setTitleError(t("courseContentModal.nameRequired"));
             return;
