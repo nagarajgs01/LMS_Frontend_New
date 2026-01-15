@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import styles from "./modal.module.scss";
 import axios from "axios";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext.js";
 
 const HOW_TO_JOIN = { FREE: "free", APPROVAL: "approval" };
 

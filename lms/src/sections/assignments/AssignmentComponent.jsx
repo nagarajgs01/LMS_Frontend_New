@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import dayjs from 'dayjs';
 import advancedFormat from 'dayjs/plugin/advancedFormat'; // ✅ this comes from the main dayjs package
 dayjs.extend(advancedFormat);
 import { useNavigate } from "react-router-dom";
 import "./AssignmentComponent.scss"; // Import the SCSS fileimport { getToken } from "../../utils/getToken";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext.js";
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 const AssignmentComponent = () => {
     const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;

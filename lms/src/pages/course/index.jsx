@@ -4,7 +4,7 @@ import styles from "./styles.module.scss";
 import CourseComponent from "../../sections/course/course-page-course";
 import DropdownMenu from "./dropdown-menu";
 import axios from "axios";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext.js";
 import { getToken } from "../../utils/getToken";
 
 import { useTranslation } from "react-i18next"; //Used for multi-language

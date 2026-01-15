@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import styles from './modal.module.scss';
 import BlockEditor from '../course-contentModal/BlockEditor';
 import { getBadgeColor, ASSIGNMENT_TYPES } from '../../add-content/assignment/assignment_CRUD_utils';
-import { useAuth } from '../../../../contexts/AuthContext';
+import { useAuth } from '../../../../contexts/AuthContext.js';
 import { useNavigate } from 'react-router-dom';
 import fetchFileById from "./../../../../utils/getFileUsingFileId.js";
 

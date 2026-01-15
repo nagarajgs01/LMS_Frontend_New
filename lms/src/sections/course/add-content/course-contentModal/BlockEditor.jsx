@@ -6,7 +6,7 @@ import { FILE_TYPES, getBadgeColor } from '../course_CRUD_utils';
 import { ASSIGNMENT_TYPES } from '../assignment/assignment_CRUD_utils';
 import FileUploadBox from './FileUploadBox_Component';
 import SelectionToolbar from './commandMenu/selectionToolbar';
-import { useAuth } from '../../../../contexts/AuthContext';
+import { useAuth } from '../../../../contexts/AuthContext.js';
 import axios from 'axios';
 import { useTranslation } from "react-i18next"; //for Multi-language
 

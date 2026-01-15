@@ -23,14 +23,7 @@ const Sidebar = () => {
   ];
   const [selectedItem, setSelectedItem] = useState(itemList[0]);
   const location = useLocation();
-
-  useEffect(() => {
-    const currentSection = location.pathname.split('/')[1]; // "course"
-    const matchedItem = itemList.find(item => item.path.split('/')[1] === currentSection);
-    if (matchedItem) {
-      setSelectedItem(matchedItem);
-    }
-  }, [location.pathname, t]); // Re-run when language changes
+ // Re-run when language changes
   
   const handleItemClick = (item) => {
     setSelectedItem(item);
@@ -72,5 +65,3 @@ const Sidebar = () => {
     </div>
   );
 };
-
-export default Sidebar;

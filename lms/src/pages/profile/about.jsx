@@ -3,7 +3,7 @@ import styles from "./styles.module.scss";
 import PostList from "../../sections/posts/post-list-profile";
 import CourseComponent from "../../sections/course/course-profile-about";
 import axios from "axios";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext.js";
 const About = () => {
     const [activeAction, setActiveAction] = useState("Learning");   
     const { user } = useAuth();

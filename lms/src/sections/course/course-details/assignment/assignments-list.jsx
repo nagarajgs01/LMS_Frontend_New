@@ -4,7 +4,7 @@ import modalStyles from '../course-contentModal/modal.module.scss';
 import AssignmentModal from './assignmentModule';
 import AssignmentModalStudent from './assignmentModuleStudent';
 import { getBadgeColor } from '../../add-content/assignment/assignment_CRUD_utils';
-import { useAuth } from "../../../../contexts/AuthContext";
+import { useAuth } from "../../../../contexts/AuthContext.js";
 import { getAssignmentSubmission } from './assignment_submission_CRUD_utils';
 import { getAssignmentContents } from "../../add-content/assignment/assignment_CRUD_utils";
 import { useTranslation } from "react-i18next"; //used for multi-language

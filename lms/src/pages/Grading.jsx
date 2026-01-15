@@ -4,7 +4,7 @@ import "./Grading.scss";
 import "./GradingPopup.scss";
 import CircularProgress from "../sections/grading/CircularProgress";
 import axios from "axios";
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext.js';
 import { Tooltip } from '@mui/material';
 import { createPortal } from "react-dom";
 import * as pdfjsLib from 'pdfjs-dist';

@@ -1,6 +1,6 @@
 import styles from "./styles.module.scss";
 import { useState, useEffect } from "react";
-import { useAuth } from "../../../contexts/AuthContext";
+import { useAuth } from "../../../contexts/AuthContext.js";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import ChatComponent from "../../dashboard/new-content/create-content/chatbot";

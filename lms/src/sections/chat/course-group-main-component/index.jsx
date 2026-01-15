@@ -4,7 +4,7 @@ import MessageInput from './MessageInput';
 import { useState, useEffect } from 'react';
 import RoosterRightColumn from './rooster-right-column';
 import axios from 'axios';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useAuth } from '../../../contexts/AuthContext.js';
 
 const CourseGroupComponent = ( {selectedChatSectionParams} ) => {
     const { courseId, title } = { courseId: selectedChatSectionParams.label[0], title: selectedChatSectionParams.label[1] };

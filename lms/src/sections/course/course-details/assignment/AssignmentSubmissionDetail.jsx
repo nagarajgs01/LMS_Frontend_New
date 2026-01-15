@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { useAuth } from "../../../../contexts/AuthContext";
+import { useAuth } from "../../../../contexts/AuthContext.js";
 import AssignmentModalStudent from "./assignmentModuleStudent";
 import { useTranslation } from "react-i18next"; //for Multi-language
 

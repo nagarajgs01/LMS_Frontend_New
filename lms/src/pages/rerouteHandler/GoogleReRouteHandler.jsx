@@ -2,7 +2,7 @@ import axios from 'axios';
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { useAuth } from 'src/contexts/AuthContext';
+import { useAuth } from '@/contexts/AuthContext.js';
 
 const API_DOMAIN = import.meta.env.VITE_SIGNUP_API_DOMAIN_NAME;
 

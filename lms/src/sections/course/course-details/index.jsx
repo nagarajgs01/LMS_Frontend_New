@@ -7,7 +7,7 @@ import AssignmentsList from "./assignment/assignments-list";
 import AssignmentDownloads from "./assignment/assignmentDownloads";
 import CourseContentDownloads from "./course-contentModal/courseContentDownloads";
 import CourseContentModal from "./course-contentModal";
-import { useAuth } from "../../../contexts/AuthContext";
+import { useAuth } from "../../../contexts/AuthContext.js";
 import { useParams } from 'react-router-dom';
 import { useMemo } from "react";
 import {
