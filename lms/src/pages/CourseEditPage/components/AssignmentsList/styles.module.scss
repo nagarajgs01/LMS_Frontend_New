@@ -9,7 +9,7 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    margin-top: 0rem;
+    margin-top: 0;
 }
 
 .courseUnitsContent {
@@ -142,7 +142,7 @@
         }
 
         .separator {
-            margin-left: 0rem;
+            margin-left: 0;
             margin-right: 0.5rem;
         }
 
@@ -538,10 +538,10 @@
     display: flex;
     flex-direction: column;
     gap: 0.9rem;
-    &:hover {
-        background: #FAFBFE;
-        border-color: #E2E8F0;
-    }
+    // &:hover {
+    //     background: #FAFBFE;
+    //     border-color: #E2E8F0;
+    // }
 }
 
 .rightColumn {
@@ -585,14 +585,14 @@
     line-height: 1;
     transition: background .18s, border-color .18s;
 
-    &:hover {
-        background: #E3E9F2;
-        border-color: #C5CFDA;
-    }
+    // &:hover {
+    //     background: #E3E9F2;
+    //     border-color: #C5CFDA;
+    // }
 
-    &:active {
-        background: #D7DFEA;
-    }
+    // &:active {
+    //     background: #D7DFEA;
+    // }
 
     &:disabled {
         opacity: .55;
@@ -769,4 +769,169 @@
     background: transparent;
     border-color: transparent;
     padding: 0;
+}
+
+.assignmentsList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.assignmentItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+    
+    &:hover {
+        background-color: #F7FAFC;
+        border-color: #CBD5E0;
+    }
+}
+
+.assignmentInfo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+}
+
+.assignmentType {
+    width: 110px;
+}
+
+.typeBadge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 9999px;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.assignmentTitle {
+    font-size: 0.875rem;
+    color: #2D3748;
+    font-weight: 500;
+}
+
+.deleteButton {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(226, 232, 240, 1);
+    color: #718096;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    
+    &:hover {
+        background-color: #FC8181;
+        color: white;
+    }
+}
+
+.hoverBg {
+    &:hover {
+        background-color: #F7FAFC;
+    }
+}
+
+.card {
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.sectionHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.2rem;
+    
+    h3 {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #2D3748;
+        letter-spacing: 0.2px;
+    }
+}
+
+.lightActionBtn {
+    background: #EEF2F8;
+    color: #2D3748;
+    border: 1px solid #D2DAE6;
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 0.45rem 0.9rem;
+    border-radius: 10px;
+    cursor: pointer;
+    line-height: 1;
+    transition: background 0.18s, border-color 0.18s;
+    
+    &:hover {
+        background: #E3E9F2;
+        border-color: #C5CFDA;
+    }
+    
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+}
+
+.dashedPlaceholder {
+    border: 1.5px dashed #CBD5E0;
+    border-radius: 12px;
+    min-height: 74px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    
+    &:hover {
+        border-color: #566FE8;
+    }
+}
+
+.placeholderInner {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: #718096;
+    font-size: 0.78rem;
+    font-weight: 500;
+    user-select: none;
+}
+
+.plusCircle {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: #F1F4F9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    line-height: 1;
+    font-weight: 400;
+    color: #566FE8;
+    border: 1px solid #E2E8F0;
 }

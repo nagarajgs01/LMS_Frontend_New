@@ -17,7 +17,7 @@ const PostDetail = lazy(() => import("./sections/posts/post-detail"));
 const Roster = lazy(() => import("./pages/roster"));
 const Grading = lazy(() => import("./pages/Grading"));
 const Profile = lazy(() => import("./pages/profile"));
-const AddContent = lazy(() => import("./sections/course/add-content"));
+const CourseEditPage = lazy(() => import("@/pages/CourseEditPage"));
 const CreateContent = lazy(() => import("./sections/dashboard/new-content/create-content"));
 const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
@@ -115,7 +115,7 @@ const App = () => {
               <Route path="roster/:courseId" element={<Roster/>}/>
               <Route path="grading" element={<Grading/>}/>
               <Route path="profile" element={<Profile/>}/>
-              <Route path="course/add-content/:courseId?" element={<AddContent/>}/>
+              <Route path="course/add-content/:courseId?" element={<CourseEditPage/>}/>
               <Route path="create/:contentType" element={<CreateContent/>}/>
               <Route path="roster/create" element={<CreateGroup/>}/>
               <Route path="chat" element={<Chat/>}/>
