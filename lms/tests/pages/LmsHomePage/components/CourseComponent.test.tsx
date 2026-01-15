@@ -12,7 +12,7 @@ vi.mock('@/pages/LmsHomePage/hooks/useCourseList', () => ({
 }));
 
 vi.mock('@/pages/LmsHomePage/components/CourseCard', async () => {
-  return await vi.importActual('../__mocks__/CourseCard');
+  return await vi.importActual('../mocks/CourseCard');
 });
 
 const mockedUseCourseList = vi.mocked(useCourseList);
