@@ -3,35 +3,39 @@ import styles from "./schedule.module.scss";
 import ScheduleModal from "./scheduleModule";
 const ONE_DAY = 24 * 60 * 60 * 1000;
 
+const buildHourSlots = () =>
+    Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0") + ":00");
+
+
 function getThisWeeksMonday() {
     const today = new Date();
     const day = today.getDay(); // Sunday = 0, Monday = 1, ..., Saturday = 6
-    const diff = today.getDate() - day + (day === 0 ? -6 : 1); 
+    const diff = today.getDate() - day + (day === 0 ? -6 : 1);
     // if today is Sunday (0), go back 6 days; otherwise go back to Monday
     return new Date(today.setDate(diff));
 }
-  
-  function fmtUS(d) {
+
+function fmtUS(d) {
     // -> "02/17/2025"
     return d.toLocaleDateString("en-US", {
-      month: "2-digit",
-      day: "2-digit",
-      year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        year: "numeric",
     });
-  }
-  
-  function fmtYMD(d) {
+}
+
+function fmtYMD(d) {
     // Local YYYY-MM-DD for <input type="date"> (avoid UTC shift)
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
-  }
-  
+}
+
 
 export default function Schedule({
     events = [],
-    slots = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00"]
+    slots = buildHourSlots(),
 }) {
     const [monday, setMonday] = useState(getThisWeeksMonday());
     const [modalOpen, setModalOpen] = useState(false);
@@ -40,14 +44,14 @@ export default function Schedule({
         // let external handler run if provided
         const dateObj = addDays(monday, dayIdx);
         setPendingSlot({
-           dayIdx,
-           startIdx: slotIdx,
-           endIdx: slotIdx + 1,
-           dateStart: fmtYMD(dateObj),  // "02-17-2025" for <input type="date">
-           dateEnd: fmtYMD(dateObj),
-           building: "",
-           classRoom: "",
-           isEditing: false
+            dayIdx,
+            startIdx: slotIdx,
+            endIdx: slotIdx + 1,
+            dateStart: fmtYMD(dateObj),  // "02-17-2025" for <input type="date">
+            dateEnd: fmtYMD(dateObj),
+            building: "",
+            classRoom: "",
+            isEditing: false
         });
         setModalOpen(true);
     };
@@ -94,24 +98,24 @@ export default function Schedule({
 
     const isValidEvent = (event) => {
         const stripTime = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      
+
         const weekStart = stripTime(new Date(monday));
         const weekEnd = new Date(weekStart);
         weekEnd.setDate(weekStart.getDate() + event.weekday - 1);
-      
+
         const parseLocalDate = (str) => {
-          const [y, m, d] = str.split("-").map(Number);
-          return new Date(y, m - 1, d); // local midnight
+            const [y, m, d] = str.split("-").map(Number);
+            return new Date(y, m - 1, d); // local midnight
         };
-      
+
         const eventStart = parseLocalDate(event.dateStart);
         const eventEnd = parseLocalDate(event.dateEnd);
-      
+
         if (eventStart > weekEnd) return false;   // event begins after this week
         if (eventEnd < weekEnd) return false;   // event ended before this week
 
         return true; // valid overlap
-      };
+    };
 
     return (
         <div className={styles.card}>
@@ -150,14 +154,14 @@ export default function Schedule({
                     {days.map((dayLabel, dIdx) => (
                         <div key={dayLabel} className={styles.dayColumn}>
                             <div className={styles.dayHeader}>{dayLabel}</div>
-                                {/* blank cells */}
-                                {slots.map((slot, sIdx) => (
-                                    <div
-                                        key={slot}
-                                        className={styles.cell}
-                                        // onClick={() => handleAdd({ dayIdx: dIdx, slotIdx: sIdx })}
-                                    >
-                                        {/* {dIdx === 0 && sIdx === 0 && (
+                            {/* blank cells */}
+                            {slots.map((slot, sIdx) => (
+                                <div
+                                    key={slot}
+                                    className={styles.cell}
+                                // onClick={() => handleAdd({ dayIdx: dIdx, slotIdx: sIdx })}
+                                >
+                                    {/* {dIdx === 0 && sIdx === 0 && (
                                             <button className={styles.addBtn} onClick={(e) => {
                                                 e.stopPropagation();                // don't trigger the cell click twice
                                                 handleAdd({ dayIdx: dIdx, slotIdx: sIdx });
@@ -165,36 +169,36 @@ export default function Schedule({
                                                 <span className={styles.plus}>+</span>Add&nbsp;new
                                             </button>
                                         )} */}
+                                </div>
+                            ))}
+
+
+                            {/* events */}
+                            {events
+                                .filter((e) => e.dayIdx === dIdx && isValidEvent(e))
+                                .map((e) => (
+                                    <div
+                                        key={e.id}
+                                        className={styles.event}
+                                        style={{
+                                            top: e.slotIdx * 40 + 40,
+                                            height: e.duration * 40,
+                                        }}
+                                        onClick={(ev) => {
+                                            ev.stopPropagation();
+                                            handleModify({ e })
+                                        }}
+                                    >
+                                        <span className={styles.eventType}>{e.building}</span>
+                                        <span className={styles.eventTitle}>{e.classRoom}</span>
+                                        <span className={styles.closeBtn} onClick={(ev) => {
+                                            ev.stopPropagation();
+                                            handleDelete({ e })
+                                        }}>×</span>
                                     </div>
                                 ))}
-
-
-                                {/* events */}
-                                {events
-                                    .filter((e) => e.dayIdx === dIdx && isValidEvent(e))
-                                    .map((e) => (
-                                        <div
-                                            key={e.id}
-                                            className={styles.event}
-                                            style={{
-                                                top: e.slotIdx * 40 + 40,
-                                                height: e.duration * 40,
-                                            }}
-                                            onClick={(ev) => {
-                                                ev.stopPropagation();
-                                                handleModify({ e })
-                                            }}
-                                        >
-                                            <span className={styles.eventType}>{e.building}</span>
-                                            <span className={styles.eventTitle}>{e.classRoom}</span>
-                                            <span className={styles.closeBtn} onClick={(ev) => {
-                                                ev.stopPropagation();
-                                                handleDelete({ e })
-                                            }}>×</span>
-                                        </div>
-                                ))}
-                            </div>
-                        ))}
+                        </div>
+                    ))}
                 </div>
             </div>
             <ScheduleModal
