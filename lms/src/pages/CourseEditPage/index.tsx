@@ -1,5 +1,5 @@
 import styles from "./styles.module.scss";
-import {useRef, useEffect} from "react";
+import {useRef, useEffect, useState} from "react";
 import AssignmentsList from "./components/AssignmentsList";
 import CourseContentModal from "@/sections/course/add-content/course-contentModal";
 import Schedule from "@/sections/course/add-content/schedule/schedule2";
@@ -13,11 +13,10 @@ const CourseEditPage = () => {
   const navigate = useNavigate();
   const {t} = useTranslation("course");
   const {
+    assignments,
     isEdit,
     activeIndex,
     setActiveIndex,
-    isModalOpen,
-    setIsModalOpen,
     isCourseContent,
     setIsCourseContent,
     isLoading,
@@ -26,14 +25,6 @@ const CourseEditPage = () => {
     setCourseDetails,
     scheduleEvents,
     assignmentFiles,
-    criteriaFilter,
-    setCriteriaFilter,
-    searchTerm,
-    setSearchTerm,
-    showAllAssignments,
-    setShowAllAssignments,
-    displayedAssignments,
-    criteriaOptions,
     content,
     block,
     placeholderCourseName,
@@ -50,6 +41,9 @@ const CourseEditPage = () => {
     handleClickCourseTitle
   } = useCourseEdit();
   
+  
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  
   const {courseId} = useParams<{ courseId: string }>();
   
   const courseNameRef = useRef<HTMLTextAreaElement>(null);
@@ -63,8 +57,6 @@ const CourseEditPage = () => {
       courseNameRef.current.style.height = `${courseNameRef.current.scrollHeight}px`;
     }
   }, [courseInfo.name]);
-  
-  const INITIAL_ASSIGNMENT_COUNT = 4;
   
   const handleAddUnit = () => {
     const visibleCount = courseDetails.filter(d => d.status !== "D").length;
@@ -252,42 +244,8 @@ const CourseEditPage = () => {
             </div>
           </div>
           
-          <div className={styles.filterSection}>
-            <div className={styles.filterRow}>
-              <div className={styles.filterGroup}>
-                <span className={styles.filterLabel}>
-                  {t("addContent.filterLabel")}
-                </span>
-                <select
-                  value={criteriaFilter}
-                  onChange={(e) => setCriteriaFilter(e.target.value)}
-                  className={styles.filterSelect}
-                >
-                  <option value="ALL">
-                    {t("addContent.filterAllOption")}
-                  </option>
-                  {criteriaOptions.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              
-              <div className={styles.searchContainer}>
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder={t("addContent.assignmentSearchPlaceholder")}
-                  className={styles.searchInput}
-                />
-              </div>
-            </div>
-          </div>
-          
           <AssignmentsList
-            value={displayedAssignments}
+            value={assignments}
             onChange={(updatedAssignments) => {
               setCourseDetails(prev => {
                 const updated = [...prev];
@@ -343,21 +301,6 @@ const CourseEditPage = () => {
             courseId={courseId}
             assignmentFiles={assignmentFiles}
           />
-          
-          {displayedAssignments.length > INITIAL_ASSIGNMENT_COUNT && (
-            <div className={styles.showMoreContainer}>
-              <button
-                className={styles.showMoreButton}
-                onClick={() => setShowAllAssignments(prev => !prev)}
-              >
-                {showAllAssignments
-                  ? t("addContent.showLessAssignments")
-                  : t("addContent.showMoreAssignments", {
-                    moreCount: displayedAssignments.length - INITIAL_ASSIGNMENT_COUNT,
-                  })}
-              </button>
-            </div>
-          )}
           
           {isCourseContent && (
             <Schedule
