@@ -7,9 +7,9 @@
     "signOut": "退出登录"
   },
   "sidebar": {
-    "dashboard": "仪表盘",
+    "dashboard": "控制面板",
     "myCourse": "我的课程",
-    "chat": "聊天",
+    "chat": "群组聊天",
     "aiChatbot": "AI 助手"
   },
   "actions": {
@@ -19,4 +19,5 @@
     "continue": "继续",
     "loading": "加载中..."
   }
+
 }
