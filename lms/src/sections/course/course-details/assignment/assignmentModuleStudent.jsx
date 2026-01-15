@@ -12,7 +12,7 @@ import {
     isGroupFromMeta,
 } from './assignment_submission_CRUD_utils';
 import { normalizeCourseContentItems } from '../../add-content/course_CRUD_utils';
-import { useAuth } from '../../../../contexts/AuthContext';
+import { useAuth } from '../../../../contexts/AuthContext.js';
 const AssignmentModalStudent = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo, isViewMode, courseId, isGroup = false }) => {
     const [details, setDetails] = useState(initialDetails);
     const [savedBlocks, setSavedBlocks] = useState(null);

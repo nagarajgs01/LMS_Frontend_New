@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { useRef, useState, useEffect } from 'react';
-import { useAuth } from "../contexts/AuthContext"
+import { useAuth } from "../contexts/AuthContext.js"
 import ProgressBar from './ProgressBar';
 import { useNavigate } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';

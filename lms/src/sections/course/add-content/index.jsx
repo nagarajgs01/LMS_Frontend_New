@@ -5,7 +5,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 // import AssignmentGroups from "./assignment/assignment-groups";
 import AssignmentsList from "./assignment/assignments-list";
 import CourseContentModal from "./course-contentModal";
-import { useAuth } from "../../../contexts/AuthContext";
+import { useAuth } from "../../../contexts/AuthContext.js";
 import { useParams } from 'react-router-dom';
 import {
     getCourseInfo,

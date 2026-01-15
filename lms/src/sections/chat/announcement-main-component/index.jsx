@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import AnnouncementModal from './AnnouncementModal';
 import CreateAnnouncementModal from './CreateAnnouncementModal';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useAuth } from '../../../contexts/AuthContext.js';
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 
 export default function AnnouncementManager({ selectedChatSection, setSelectedChatSection, }) {

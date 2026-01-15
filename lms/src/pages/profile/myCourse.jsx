@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import CourseComponent from "../../sections/course/course-profile-about";
 import styles from "./styles.module.scss";
 import axios from "axios";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext.js";
 
 const MyCourse = () => {
     const VITE_COURSE_API_DOMAIN_NAME = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;

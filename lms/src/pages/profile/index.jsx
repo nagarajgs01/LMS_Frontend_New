@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import About from "./about";
 import MyCourse from "./myCourse";
 import Preferences from "./preferences";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext.js";
 import Cropper from 'react-easy-crop';
 import Slider from '@mui/material/Slider';
 import getCroppedImg from '../../utils/cropImage';

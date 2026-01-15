@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import GroupMenu from "../../sections/roster/menu";
 import styles from "./styles.module.scss";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../contexts/AuthContext.js";
 import axios from "axios";
 import CreateGroupModal from "./createGroup";
 

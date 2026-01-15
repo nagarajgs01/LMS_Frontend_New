@@ -1,5 +1,5 @@
 import ChatHeader from './header';
-import ChatContent from './chat-content';
+import ChatContent from '../../../components/ChatContent.tsx';
 import ChatHistory from './chat-history';
 import { useRef, useState } from 'react';
 const ChatMainComponent = () => {
