@@ -1,4 +1,4 @@
-﻿import React, {useEffect} from 'react';
+﻿import React, {useEffect, useState} from 'react';
 import {useEditor, EditorContent} from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -26,17 +26,54 @@ interface TextBlockProps {
   showToolbar?: boolean;
 }
 
-const RichTextEditor: React.FC<TextBlockProps> = ({
-                                               content = '',
-                                               disabled = false,
-                                               placeholder = 'input...',
-                                               onChange,
-                                               onMouseUp,
-                                               registerRef,
-                                               index = 0,
-                                               adjustHeight,
-                                               showToolbar = true,
-                                             }) => {
+const RichTextEditor: React.FC<TextBlockProps> = (props) => {
+  const [shouldRender, setShouldRender] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setShouldRender(true);
+      
+      requestAnimationFrame(() => {
+        setIsInitialized(true);
+      });
+    }
+  }, []);
+  
+  if (!shouldRender) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.loadingPlaceholder}>
+          Loading editor...
+        </div>
+      </div>
+    );
+  }
+  
+  if (!isInitialized) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.loadingPlaceholder}>
+          Loading editor...
+        </div>
+      </div>
+    );
+  }
+  
+  return <RichTextEditorClient {...props} />;
+};
+
+const RichTextEditorClient: React.FC<TextBlockProps> = ({
+                                                          content = '',
+                                                          disabled = false,
+                                                          placeholder = 'input...',
+                                                          onChange,
+                                                          onMouseUp,
+                                                          registerRef,
+                                                          index = 0,
+                                                          adjustHeight,
+                                                          showToolbar = true,
+                                                        }) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
