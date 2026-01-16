@@ -9,6 +9,25 @@ const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZon
 
 //FUNCTION ADDD BY RAJ
 
+const minutesToHHMMSS = (mins) => {
+  const m = Math.max(0, Math.min(24 * 60 - 1, Number(mins) || 0));
+  const hh = String(Math.floor(m / 60)).padStart(2, "0");
+  const mm = String(m % 60).padStart(2, "0");
+  return `${hh}:${mm}:00`;
+};
+
+const timeToMinutes = (t) => {
+  if (!t) return null;
+  const s = String(t).trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (!m) return null;
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  return hh * 60 + mm;
+};
+
+
 export const parseLocation = (location = "") => {
   const parts = location
     .split(",")
@@ -23,15 +42,32 @@ export const parseLocation = (location = "") => {
 
 //END OF CHANGES BY RAJ
 
+
 export const handleScheduleEventsAdd = async (courseId, scheduleEvents, userId, accessToken) => {
   try {
     for (const event of scheduleEvents) {
+      if (!event) continue;
+
+      const startMins =
+        Number.isFinite(event.startMins) ? event.startMins :
+          (typeof event.startTime === "string" ? timeToMinutes(event.startTime) : null) ??
+          (Number.isFinite(event.startIdx) ? event.startIdx * 60 : null);
+
+      const endMins =
+        Number.isFinite(event.endMins) ? event.endMins :
+          (typeof event.endTime === "string" ? timeToMinutes(event.endTime) : null) ??
+          (Number.isFinite(event.endIdx) ? event.endIdx * 60 : null);
+
+      const weekday =
+        Number.isFinite(event.weekday) ? event.weekday :
+          (Number.isFinite(event.dayIdx) ? event.dayIdx + 1 : null);
+
       const payload = {
-        courseId: courseId,
+        courseId,
         professorId: userId,
-        weekday: event.dayIdx + 1,
-        startTime: timeSlots[event.startIdx],
-        endTime: timeSlots[event.endIdx],
+        weekday,
+        startTime: minutesToHHMMSS(startMins),
+        endTime: minutesToHHMMSS(endMins),
         startDate: event.dateStart,
         endDate: event.dateEnd,
         location: [event.building, event.classRoom].filter(Boolean).join(", "),
@@ -71,19 +107,17 @@ export const getScheduleEvents = async (courseId, userId, accessToken) => {
       const { building, classRoom } = parseLocation(event.location);
       const { startTime, endTime, weekday } = event;
 
-      const startIdx = startTime ? timeSlots.indexOf(startTime) : null;
-      const endIdx = endTime ? timeSlots.indexOf(endTime) : null;
-
       return {
         ...event,
         dayIdx: weekday != null ? weekday - 1 : null,
-        startIdx,
-        endIdx,
+        startMins,
+        endMins,
         building,
         classRoom,
         dateStart: event.startDate,
         dateEnd: event.endDate
       };
+
     });
 
 

@@ -161,29 +161,47 @@ const AddContent = () => {
     const timeSlots = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
     const days = ['Mon, 2 June', 'Tue, 3 June', 'Wed, 4 June', 'Thu, 5 June', 'Fri, 6 June'];
 
-    const handleAddEvent = ({ dayIdx, startIdx, endIdx, dateStart, dateEnd, building, classRoom }) => {
+
+    const minutesToHHMMSS = (mins) => {
+        const m = Math.max(0, Math.min(24 * 60 - 1, Number(mins) || 0));
+        const hh = String(Math.floor(m / 60)).padStart(2, "0");
+        const mm = String(m % 60).padStart(2, "0");
+        return `${hh}:${mm}:00`;
+    };
+
+
+    const handleAddEvent = ({ dayIdx, startMins, endMins, dateStart, dateEnd, building, classRoom }) => {
         const newEvt = {
             id: Date.now(),
             dayIdx,
-            slotIdx: startIdx,
-            duration: endIdx - startIdx,
+            startMins,
+            endMins,
+            startTime: minutesToHHMMSS(startMins),
+            endTime: minutesToHHMMSS(endMins),
             dateStart,
             dateEnd,
             building,
             classRoom,
-        }
-
+        };
         setScheduleEvents(prev => [...prev, newEvt]);
     };
 
     const handleEditEvent = (e) => {
-        const editedEvt = {
-            ...e,
-            slotIdx: e.startIdx,
-            duration: e.endIdx - e.startIdx,
-        }
-        setScheduleEvents(prev => prev.map(evt => evt.id === e.id ? editedEvt : evt));
+        setScheduleEvents(prev =>
+            prev.map(evt =>
+                evt.id === e.id
+                    ? {
+                        ...evt,
+                        ...e,
+                        startTime: minutesToHHMMSS(e.startMins),
+                        endTime: minutesToHHMMSS(e.endMins),
+                        dayIdx: e.dayIdx,
+                    }
+                    : evt
+            )
+        );
     };
+
 
     const handleDeleteEvent = (e) => {
         setScheduleEvents(prev => prev.filter(evt => evt.id !== e.id));
@@ -315,8 +333,8 @@ const AddContent = () => {
                         return {
                             id: ev.id,
                             dayIdx,
-                            startTime: ev.startTime,  
-                            endTime: ev.endTime,      
+                            startTime: ev.startTime,
+                            endTime: ev.endTime,
                             dateStart: ev.startDate ?? "",
                             dateEnd: ev.endDate ?? "",
                             building,

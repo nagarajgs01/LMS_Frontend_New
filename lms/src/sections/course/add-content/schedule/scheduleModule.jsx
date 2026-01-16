@@ -48,6 +48,10 @@ export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDay
     setEndMins(initialEndMins);
   }, [initialStartMins, initialEndMins]);
 
+  useEffect(() => {
+    if (!open) return;
+    setDayIdx(initialDayIdx);
+  }, [open, initialDayIdx]);
 
   useEffect(() => {
     setBuilding(initialBuilding);
@@ -65,16 +69,7 @@ export default function ScheduleModal({ onAdd, onEdit, open, onClose, initialDay
     if (isEditing) {
       onEdit({ id, dayIdx, startMins, endMins, dateStart, dateEnd, building, classRoom });
     } else {
-      onAdd({
-        dayIdx,
-        startTime: minsToTime(startMins),
-        endTime: minsToTime(endMins),
-        dateStart,
-        dateEnd,
-        building,
-        classRoom
-      });
-      
+      onAdd({ dayIdx, startMins, endMins, dateStart, dateEnd, building, classRoom });
     }
     onClose();
   };
