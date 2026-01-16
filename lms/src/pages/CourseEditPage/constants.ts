@@ -1,4 +1,4 @@
-﻿import {CourseInfo, CourseUnit} from "@/pages/CourseEditPage/types";
+﻿import {AssignmentDetail, CourseInfo, CourseUnit} from "@/pages/CourseEditPage/types";
 
 export const DEFAULT_COURSE_UNIT: CourseUnit = {
   id: '000',
@@ -21,3 +21,16 @@ export const DEFAULT_COURSE_INFO: CourseInfo = {
   title: "",
   contents: []
 };
+
+export const DEFAULT_ASSIGNMENT_DETAIL: Omit<AssignmentDetail, 'id'> = {
+  contents: [{
+    type: "text",
+    content: {
+      name: ""
+    }
+  }],
+  dueTime: "",
+  isGroup: false,
+  title: "New Assignment",
+  type: "Homework"
+}

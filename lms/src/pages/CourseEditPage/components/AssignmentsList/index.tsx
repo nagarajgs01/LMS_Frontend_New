@@ -1,64 +1,20 @@
-﻿import React, {useState} from 'react';
+﻿import React from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './styles.module.scss';
-import AssignmentEditModal, {AssignmentDetail} from "@/pages/CourseEditPage/components/AssignmentEditModal";
-import {
-  getAssignmentContents
-} from '@/sections/course/add-content/assignment/assignment_CRUD_utils.jsx';
-import {Assignment} from "@/pages/CourseEditPage/types";
 import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
-import {v4} from "uuid";
 
 const AssignmentsList: React.FC = () => {
   const {t} = useTranslation("course");
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   
   const {
     courseUnits,
     activeUnitIndex,
-    updateAssignment,
-    addAssignment,
-    removeAssignment
+    removeAssignment,
+    openAssignmentEditModal
   } = useCourseUnitsStore();
   
   const currentUnit = activeUnitIndex !== null ? courseUnits[activeUnitIndex] : null;
   const assignments = currentUnit?.assignments || [];
-  
-  const openModal = () => setIsModalOpen(true);
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setEditingAssignment(null);
-  };
-  
-  const handleModalSave = (assignmentDetails: AssignmentDetails) => {
-    if (!assignmentDetails || activeUnitIndex === null) return;
-    
-    const assignment: Assignment = {
-      id: assignmentDetails.id,
-      title: assignmentDetails.title,
-      type: assignmentDetails.type,
-      dueTime: assignmentDetails.dueTime,
-      unitId: courseUnits[activeUnitIndex].id,
-      contents: assignmentDetails.contents || []
-    };
-    
-    if (editingAssignment) {
-      const assignmentIndex = assignments.findIndex(a => a.id === editingAssignment.id);
-      if (assignmentIndex !== -1) {
-        updateAssignment(activeUnitIndex, assignmentIndex, assignment);
-      }
-    } else {
-      addAssignment(activeUnitIndex, assignment);
-    }
-    
-    closeModal();
-  };
-  
-  const handleAddNewAssignment = () => {
-    setEditingAssignment(null);
-    setTimeout(openModal, 0);
-  };
   
   const handleDeleteAssignment = (e: React.MouseEvent, assignmentId: string) => {
     e.stopPropagation();
@@ -67,23 +23,6 @@ const AssignmentsList: React.FC = () => {
     const assignmentIndex = assignments.findIndex(a => a.id === assignmentId);
     if (assignmentIndex !== -1) {
       removeAssignment(activeUnitIndex, assignmentIndex);
-    }
-  };
-  
-  const handleAssignmentClick = async (assignment: Assignment) => {
-    try {
-      const token = JSON.parse(localStorage.getItem("user") || "{}")?.accessToken;
-      const contents = await getAssignmentContents(assignment.id, token);
-      
-      setEditingAssignment({
-        ...assignment,
-        contents: contents || []
-      });
-      openModal();
-    } catch (error) {
-      console.error("Failed to load assignment contents:", error);
-      setEditingAssignment(assignment);
-      openModal();
     }
   };
   
@@ -111,7 +50,7 @@ const AssignmentsList: React.FC = () => {
         <button
           type="button"
           className={styles.lightActionBtn}
-          onClick={handleAddNewAssignment}
+          onClick={() => {openAssignmentEditModal(null)}}
           title={t("assignmentsList.addAssignmentTitle")}
         >
           {t("assignmentsList.addNew")}
@@ -121,7 +60,7 @@ const AssignmentsList: React.FC = () => {
       {assignments.length === 0 && (
         <div
           className={styles.dashedPlaceholder}
-          onClick={handleAddNewAssignment}
+          onClick={() => {openAssignmentEditModal(null)}}
         >
           <div className={styles.placeholderInner}>
             <div className={styles.plusCircle}>+</div>
@@ -136,7 +75,7 @@ const AssignmentsList: React.FC = () => {
             <div
               key={assignment.id}
               className={styles.assignmentItem}
-              onClick={() => handleAssignmentClick(assignment)}
+              onClick={() => {openAssignmentEditModal(assignment.id)}}
             >
               <div className={styles.assignmentInfo}>
                 <div className={styles.assignmentType}>
@@ -160,30 +99,6 @@ const AssignmentsList: React.FC = () => {
           ))}
         </div>
       )}
-      
-      <AssignmentEditModal
-        key={editingAssignment?.id || 'new-assignment'}
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        onSave={handleModalSave}
-        initialDetails={editingAssignment ? {
-          id: editingAssignment.id,
-          title: editingAssignment.title,
-          dueTime: editingAssignment.dueTime,
-          type: editingAssignment.type,
-          contents: editingAssignment.contents || [],
-          isGroup: false,
-          status: "N"
-        } : {
-          id: v4(),
-          title: "",
-          dueTime: "",
-          type: "",
-          contents: [],
-          isGroup: false,
-          status: "N"
-        }}
-      />
     </div>
   );
 };

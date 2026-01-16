@@ -12,7 +12,6 @@ interface FileSectionProps {
   adjustHeight?: (id: string) => void;
   onFileDelete?: (id: string) => void;
   onFileTypeChange?: (index: number, type: string) => void;
-  disabled?: boolean;
 }
 
 const FileSection: React.FC<FileSectionProps> = ({
@@ -22,8 +21,7 @@ const FileSection: React.FC<FileSectionProps> = ({
                                                    blockRefs,
                                                    adjustHeight,
                                                    onFileDelete,
-                                                   onFileTypeChange,
-                                                   disabled
+                                                   onFileTypeChange
                                                  }) => {
   const fileBlocks = blocks.filter(block =>
     block.type === 'file' || block.type === 'image'
@@ -48,7 +46,6 @@ const FileSection: React.FC<FileSectionProps> = ({
             block={fileBlock}
             index={fileBlock.blockIndex!}
             isAssignment={isAssignment}
-            disabled={disabled}
             onDelete={onFileDelete}
             onTypeChange={onFileTypeChange}
           />

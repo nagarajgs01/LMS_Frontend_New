@@ -1,72 +1,28 @@
 ﻿import React from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './styles.module.scss';
-
-import {useBlockEditor} from "./hooks/useBlockEditor";
 import RichTextEditor from "@/components/RichTextEditor";
-import {BlockType} from "../../components/types";
-import FileSection from "./components/FileSection";
 
-interface BlockEditorProps {
-  initialBlocks?: any[];
-  disabled?: boolean;
-  isAssignment?: boolean;
-  assignmentType?: any;
-}
-
-const BlockEditor: React.FC<BlockEditorProps> = ({
-                                                   initialBlocks,
-                                                   disabled,
-                                                   isAssignment
-                                                 }) => {
+const BlockEditor: React.FC = () => {
   const {t} = useTranslation("course");
-  
-  const {
-    blocks,
-    setBlocks,
-    blockRefs,
-    adjustHeight
-  } = useBlockEditor({
-    initialBlocks,
-    disabled,
-    isAssignment
-  });
-  
-  const handleFileTypeChange = (index: number, type: BlockType) => {
-    setBlocks(prevBlocks =>
-      prevBlocks.map((block, i) =>
-        i === index
-          ? {...block, type}
-          : block
-      )
-    );
-  };
-  
-  const handleFileDelete = (id: string) => {
-    setBlocks(prevBlocks => prevBlocks.filter(block => block.id !== id));
-  };
-  blocks.filter(block =>
-    block.type === 'text'
-  );
   
   return (
     <div className={styles.editorContainer}>
       <RichTextEditor
-        content={blocks.map(b => b.content).join('\n')}
+        content={""}
         placeholder={t("blockEditor.placeholder")}
         onChange={(content: string) => console.log(content)}
       />
       
-      <FileSection
-        blocks={blocks}
-        setBlocks={setBlocks}
-        isAssignment={isAssignment}
-        blockRefs={blockRefs}
-        adjustHeight={adjustHeight}
-        onFileDelete={handleFileDelete}
-        onFileTypeChange={handleFileTypeChange}
-        disabled={disabled}
-      />
+      {/*<FileSection*/}
+      {/*  blocks={blocks}*/}
+      {/*  setBlocks={setBlocks}*/}
+      {/*  isAssignment={isAssignment}*/}
+      {/*  blockRefs={blockRefs}*/}
+      {/*  adjustHeight={adjustHeight}*/}
+      {/*  onFileDelete={handleFileDelete}*/}
+      {/*  onFileTypeChange={handleFileTypeChange}*/}
+      {/*/>*/}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import styles from './styles.module.scss';
 import CourseUnitManager from "./components/CourseUnitManager";
 import {CourseInfoEditor} from "@/pages/CourseEditPage/components/CourseInfoEditor";
 import CourseUnitEditor from "@/pages/CourseEditPage/components/CourseUnitEditor";
+import AssignmentEditModal from "@/pages/CourseEditPage/components/AssignmentEditModal";
 
 const CourseEditPage: React.FC = () => {
   const navigate = useNavigate();
@@ -70,6 +71,7 @@ const CourseEditPage: React.FC = () => {
             {activeUnitIndex === null ? <CourseInfoEditor/> : <CourseUnitEditor/>}
           </div>
         </div>
+        <AssignmentEditModal/>
       </div>
     </Suspense>
   );

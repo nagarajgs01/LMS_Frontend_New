@@ -32,7 +32,7 @@ export interface Assignment {
   type: string;
   dueTime: string;
   unitId: string;
-  contents: any[];
+  contents: AssignmentBlock[];
 }
 
 export interface AssignmentFile {
