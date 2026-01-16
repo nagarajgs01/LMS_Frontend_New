@@ -1,13 +1,13 @@
 ﻿import React from 'react';
 import {useTranslation} from 'react-i18next';
 import styles from '../../styles.module.scss';
-import {renderUnitContent} from "@/pages/CourseEditPage/utils/courseRenderUtils";
 import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
+import {CourseUnit} from "@/pages/CourseEditPage/types";
 
 const CourseUnitManager: React.FC = () => {
   const {t} = useTranslation("course");
   const s = useCourseUnitsStore();
-
+  
   return (
     <div className={styles.courseUnitsCategory}>
       <div className={styles.courseNameContainer}>
@@ -34,7 +34,7 @@ const CourseUnitManager: React.FC = () => {
           const originalIndex = s.units.indexOf(unit);
           
           return (
-            <CourseUnit
+            <CourseUnitComponent
               key={unit.id || originalIndex}
               unit={unit}
               originalIndex={originalIndex}
@@ -44,7 +44,7 @@ const CourseUnitManager: React.FC = () => {
               onSelect={() => {
                 s.setActiveUnitIndex(originalIndex);
               }}
-              onUpdate={(field: string, value: any) => s.updateUnit(originalIndex, { [field]: value })}
+              onUpdate={(field: string, value: any) => s.updateUnit(originalIndex, {[field]: value})}
               onDelete={() => {
                 s.removeUnit(originalIndex);
               }}
@@ -59,7 +59,7 @@ const CourseUnitManager: React.FC = () => {
 };
 
 interface CourseUnitProps {
-  unit: any;
+  unit: CourseUnit;
   originalIndex: number;
   visibleIndex: number;
   isActive: boolean;
@@ -71,33 +71,20 @@ interface CourseUnitProps {
   t: (key: string) => string;
 }
 
-const CourseUnit: React.FC<CourseUnitProps> = ({
-                                                 unit,
-                                                 isActive,
-                                                 isLast,
-                                                 onSelect,
-                                                 onUpdate,
-                                                 onDelete,
-                                                 onAddUnit,
-                                                 t
-                                               }) => {
+const CourseUnitComponent: React.FC<CourseUnitProps> = ({
+                                                          isActive,
+                                                          isLast,
+                                                          onSelect,
+                                                          onDelete,
+                                                          onAddUnit,
+                                                          t
+                                                        }) => {
   return (
     <div
       className={`${styles.courseUnitsItem} ${isActive ? styles.active : ""}`}
       onClick={onSelect}
     >
       <div className={styles.courseUnitsItemHeader}>
-        <input
-          type="text"
-          value={unit.name}
-          onChange={(e) => onUpdate("name", e.target.value)}
-          className={`${styles.unitInput} ${unit.name === "" ? styles.placeholderText : ""}`}
-          placeholder={t("addContent.unitPlaceholder")}
-        />
-        <div
-          className={styles.unitContent}
-          dangerouslySetInnerHTML={{__html: renderUnitContent(unit.contents[0])}}
-        />
       </div>
       
       <button

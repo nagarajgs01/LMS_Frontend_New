@@ -11,37 +11,8 @@ import {
   handleInstructorAdd
 } from '@/sections/course/add-content/course_CRUD_utils.jsx';
 import {handleAssignmentsPerWeekAdd} from "@/sections/course/add-content/assignment/assignment_CRUD_utils";
+import {Assignment, CourseInfo, CourseUnit} from "@/pages/CourseEditPage/types";
 
-interface CourseUnit {
-  name: string;
-  title: string;
-  description: string;
-  contents: any[];
-  assignments: Assignment[];
-  orderIndex?: number;
-}
-
-interface Assignment {
-  id?: string;
-  name: string;
-  dueDate: string;
-  description: string;
-  files?: any[];
-}
-
-interface CourseInfo {
-  courseCode: string;
-  teacherId: string;
-  instructorName: string;
-  school: string;
-  semester: string;
-  teacherName: string;
-  teacherPhone: string;
-  teacherEmail: string;
-  name: string;
-  title: string;
-  contents: any[];
-}
 
 interface CourseUnitsStore {
   courseInfo: CourseInfo;
@@ -74,6 +45,7 @@ interface CourseUnitsStore {
 }
 
 const DEFAULT_UNIT: CourseUnit = {
+  id: '---',
   name: `WEEK 1`,
   title: '',
   description: '',
@@ -84,7 +56,6 @@ const DEFAULT_UNIT: CourseUnit = {
 const DEFAULT_COURSE_INFO: CourseInfo = {
   courseCode: "ctest01",
   teacherId: "",
-  instructorName: "",
   school: "Test Uni",
   semester: "Spring 2025",
   teacherName: "",

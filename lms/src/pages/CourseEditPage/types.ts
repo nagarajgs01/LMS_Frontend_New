@@ -1,7 +1,11 @@
-﻿export interface CourseInfo {
+﻿export interface ContentBlock {
+  type: string;
+  content: string;
+}
+
+export interface CourseInfo {
   courseCode: string;
   teacherId: string;
-  instructorName: string;
   school: string;
   semester: string;
   teacherName: string;
@@ -9,28 +13,63 @@
   teacherEmail: string;
   name: string;
   title: string;
-  contents: any[];
+  contents: ContentBlock[];
   units?: number;
 }
 
 export interface CourseUnit {
-  id?: string;
+  id: string;
   name: string;
   title: string;
   description: string;
-  contents: any[];
+  contents: ContentBlock[];
   assignments: Assignment[];
-  orderIndex?: number;
 }
 
 export interface Assignment {
-  weekLabel?: string;
   id: string;
   title: string;
-  criteria: string;
   type: string;
-  dueTime: string | null;
-  courseContentId: string | null;
+  dueTime: string;
+  unitId: string;
   contents: any[];
-  unitIndex?: number;
+}
+
+export interface AssignmentFile {
+  id: string;
+  fileId: string;
+  assignmentId: string;
+  name: string;
+  assignmentType: string;
+  type: string;
+  path: string;
+  size: string;
+  dueTime: string;
+}
+
+export interface UiScheduleEvent {
+  id: string;
+  dayIdx: number;
+  slotIdx: number;
+  duration: number;
+  startIdx: number;
+  endIdx: number;
+  dateStart: string;
+  dateEnd: string;
+  building: string;
+  classRoom: string;
+}
+
+
+export interface HydrateParams {
+  courseId: string;
+  user: any;
+  t: any;
+}
+
+export interface HydratedCourseData {
+  courseInfo: CourseInfo;
+  courseUnits: CourseUnit[];
+  assignmentFiles: AssignmentFile[];
+  uiScheduleEvents: UiScheduleEvent[];
 }
