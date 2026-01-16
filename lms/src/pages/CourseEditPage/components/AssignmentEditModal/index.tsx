@@ -2,61 +2,46 @@
 import styles from './styles.module.scss';
 import {useTranslation} from "react-i18next";
 import BlockEditor from "./components/BlockEditor";
-
-interface Block {
-  type: string;
-  name?: string;
-  originalName?: string;
-  fileName?: string;
-  content?: { name: string };
-}
-
-export interface AssignmentDetails {
-  id: string;
-  title: string;
-  dueTime: string;
-  type: string;
-  contents: Block[];
-  isGroup?: boolean;
-  status: string;
-}
+import {AssignmentDetail, AssignmentBlock} from "@/pages/CourseEditPage/types";
 
 interface AssignmentModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialDetails: AssignmentDetails;
-  onSave: (details: AssignmentDetails) => void;
+  initialDetails: AssignmentDetail;
+  onSave: (details: AssignmentDetail) => void;
 }
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
 const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
-                                                                                  isOpen,
-                                                                                  onClose,
-                                                                                  initialDetails,
-                                                                                  onSave
-                                                                                }, ref) => {
+                                                                                isOpen,
+                                                                                onClose,
+                                                                                initialDetails,
+                                                                                onSave
+                                                                              }, ref) => {
   const {t} = useTranslation("course");
   
-  const [details, setDetails] = useState<AssignmentDetails>(initialDetails);
+  const [details, setDetails] = useState<AssignmentDetail>(initialDetails);
   const [titleError, setTitleError] = useState<string>("");
   const [dueTimeError, setDueTimeError] = useState<string>("");
-  const [savedBlocks, setSavedBlocks] = useState<Block[] | null>(
+  const [savedBlocks, setSavedBlocks] = useState<AssignmentBlock[] | null>(
     initialDetails.contents.length > 0 ? initialDetails.contents : null
   );
   const [isGroup, setIsGroup] = useState<boolean>(!!initialDetails?.isGroup);
   const [selectedType, setSelectedType] = useState<string>(details.type);
   
-  const blockEditorRef = useRef<any>(null);
-  
   useEffect(() => {
     if (isOpen) {
       setDetails(initialDetails);
       setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
+      setIsGroup(!!initialDetails?.isGroup);
+      setSelectedType(initialDetails.type);
+      setTitleError("");
+      setDueTimeError("");
     }
   }, [isOpen, initialDetails]);
   
-  const handleChange = (field: keyof AssignmentDetails, value: string) => {
+  const handleChange = (field: keyof AssignmentDetail, value: string) => {
     setDetails(prev => ({...prev, [field]: value}));
   };
   
@@ -74,9 +59,9 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
     setTitleError("");
     setDueTimeError("");
     
-    const rawBlocks = (blockEditorRef.current?.getBlocks?.() || []);
+    const rawBlocks = [];
     
-    const blocks = rawBlocks.map((block: Block) => {
+    const blocks = rawBlocks.map((block: AssignmentBlock) => {
       if (block.type !== "file") return block;
       
       const inferredName =
@@ -92,12 +77,11 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
     
     setSavedBlocks(blocks);
     
-    const updatedDetails: AssignmentDetails = {
+    const updatedDetails: AssignmentDetail = {
       ...details,
       type: selectedType,
       contents: blocks,
       isGroup,
-      status: details.status === "L" ? "E" : details.status || "N",
     };
     
     onSave(updatedDetails);
@@ -122,49 +106,54 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
           <button onClick={onClose} className={styles.closeButton}>×</button>
         </div>
         <div className={styles.modalBody}>
-          <input
-            type="text"
-            value={details ? details.title : ""}
-            onChange={(e) => {
-              handleChange('title', e.target.value);
-              if (titleError) setTitleError("");
-              if (dueTimeError) setDueTimeError("");
-            }}
-            placeholder={t("assignmentModal.titlePlaceholder")}
-            className={styles.titleInput}
-          />
-          {titleError && (
-            <p className="text-red-500 text-sm mt-[-1.2rem] mb-[1.2rem]">{titleError}</p>
-          )}
-          <div className="space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
-                <img src="/icons/assignments/clock.png" className="w-4 h-4" alt="clock"/>
+          <div className={styles.titleContainer}>
+            <input
+              type="text"
+              value={details ? details.title : ""}
+              onChange={(e) => {
+                handleChange('title', e.target.value);
+                if (titleError) setTitleError("");
+              }}
+              placeholder={t("assignmentModal.titlePlaceholder")}
+              className={styles.titleInput}
+            />
+            {titleError && (
+              <p className={styles.errorMessage}>{titleError}</p>
+            )}
+          </div>
+          
+          <div className={styles.formSection}>
+            <div className={styles.formRow}>
+              <div className={styles.formLabel}>
+                <img src="/icons/assignments/clock.png" className={styles.labelIcon} alt="clock"/>
                 <span>{t("assignmentModal.dueTimeLabel")}</span>
               </div>
               <div>
                 <input
                   type="datetime-local"
                   value={details.dueTime || new Date().toISOString().slice(0, 10) + "T23:59"}
-                  onChange={(e) => handleChange('dueTime', e.target.value)}
-                  className="text-sm border border-gray-300 rounded px-2 py-1 text-gray-800 outline-none"
+                  onChange={(e) => {
+                    handleChange('dueTime', e.target.value);
+                    if (dueTimeError) setDueTimeError("");
+                  }}
+                  className={styles.datetimeInput}
                 />
               </div>
             </div>
             
             {dueTimeError && (
-              <p className="text-red-500 text-sm mt-[-1rem] mb-[1.2rem]">{dueTimeError}</p>
+              <p className={styles.errorMessage}>{dueTimeError}</p>
             )}
             
-            <div className="flex items-center gap-4 border-b border-gray-300 pb-5 mb-8">
-              <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
-                <img src="/icons/assignments/document-text.png" className="w-4 h-4" alt="document"/>
+            <div className={styles.formRow}>
+              <div className={styles.formLabel}>
+                <img src="/icons/assignments/document-text.png" className={styles.labelIcon} alt="document"/>
                 <span>{t("assignmentModal.typeLabel")}</span>
               </div>
               <select
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
-                className="px-3 py-2 text-sm rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                className={styles.typeSelect}
               >
                 {DOCUMENT_CATEGORIES.map((type) => (
                   <option key={type} value={type}>
@@ -174,8 +163,9 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
               </select>
             </div>
           </div>
-          <div className="flex flex-col items-start relative">
-            <div className="flex items-start w-full mt-[-1.2rem] min-h-[20rem]">
+          
+          <div className={styles.editorContainer}>
+            <div className={styles.editorWrapper}>
               <BlockEditor
                 initialBlocks={savedBlocks}
                 isAssignment={true}
@@ -184,22 +174,24 @@ const AssignmentEditModal = forwardRef<HTMLDivElement, AssignmentModalProps>(({
             </div>
           </div>
           
-          <div className="flex items-center gap-2 min-w-[90px] text-gray-400 text-sm">
-            <label className="flex items-center gap-2 text-sm">
+          <div className={styles.checkboxContainer}>
+            <label className={styles.checkboxLabel}>
               <input
                 type="checkbox"
                 checked={isGroup}
                 onChange={(e) => setIsGroup(e.target.checked)}
+                className={styles.checkboxInput}
               />
               {t("assignmentModal.groupAssignment")}
             </label>
           </div>
         </div>
+        
         <div className={styles.modalFooter}>
-          <button className={styles.publishButtonDraft} onClick={onClose}>
+          <button className={styles.cancelButton} onClick={onClose}>
             {t("assignmentModal.cancelButton")}
           </button>
-          <button className={styles.publishButton} onClick={handleSave}>
+          <button className={styles.saveButton} onClick={handleSave}>
             {t("assignmentModal.saveButton")}
           </button>
         </div>

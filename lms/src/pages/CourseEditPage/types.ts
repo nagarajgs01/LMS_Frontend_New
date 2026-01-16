@@ -73,3 +73,20 @@ export interface HydratedCourseData {
   assignmentFiles: AssignmentFile[];
   uiScheduleEvents: UiScheduleEvent[];
 }
+
+export interface AssignmentBlock {
+  type: string;
+  name?: string;
+  originalName?: string;
+  fileName?: string;
+  content?: { name: string };
+}
+
+export interface AssignmentDetail {
+  id: string;
+  title: string;
+  dueTime: string;
+  type: string;
+  contents: AssignmentBlock[];
+  isGroup: boolean;
+}

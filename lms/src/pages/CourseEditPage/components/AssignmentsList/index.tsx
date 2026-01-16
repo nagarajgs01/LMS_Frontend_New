@@ -1,7 +1,7 @@
 ﻿import React, {useState} from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './styles.module.scss';
-import AssignmentEditModal, {AssignmentDetails} from "@/pages/CourseEditPage/components/AssignmentEditModal";
+import AssignmentEditModal, {AssignmentDetail} from "@/pages/CourseEditPage/components/AssignmentEditModal";
 import {
   getAssignmentContents
 } from '@/sections/course/add-content/assignment/assignment_CRUD_utils.jsx';
