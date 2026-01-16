@@ -1,0 +1,117 @@
+﻿import React, {useEffect, useRef, useState} from 'react';
+import {useTranslation} from "react-i18next";
+import styles from './styles.module.scss';
+import {v4} from "uuid";
+
+interface FileUploadBoxProps {
+  onUploadStart?: (taskId: string) => void;
+  onUploadSucceed?: (taskId: string) => void;
+  onUploadError?: (taskId: string, error: Error) => void;
+  uploadFunction: (file: File, abortSignal: AbortSignal) => Promise<void>;
+}
+
+const FileUploadBox: React.FC<FileUploadBoxProps> = ({
+                                                       onUploadStart,
+                                                       onUploadSucceed,
+                                                       onUploadError,
+                                                       uploadFunction
+                                                     }) => {
+  const abortController = new AbortController();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const {t} = useTranslation("course");
+  
+  useEffect(() => {
+    return () => {
+      abortController.abort();
+    };
+  }, []);
+  
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+  
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+  
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleFiles(e.dataTransfer.files);
+      e.dataTransfer.clearData();
+    }
+  };
+  
+  const handleChooseClick = () => {
+    fileInputRef.current?.click();
+  };
+  
+  const handleFiles = (files: FileList) => {
+    if (files.length === 0) return;
+    const file = files[0];
+    const id = v4();
+    uploadFunction(file, abortController.signal)
+      .then(() => {
+        onUploadSucceed(id)
+      })
+      .catch((reason) => {
+        onUploadError(id, reason)
+      });
+    onUploadStart(id);
+  };
+  
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      handleFiles(e.target.files);
+      e.target.value = '';
+    }
+  };
+  const getUploadAreaClass = () => {
+    const baseClass = styles.uploadArea;
+    return isDragging ? `${baseClass} ${styles.uploadAreaDragging}` : baseClass;
+  };
+  
+  return (
+    <div className={styles.container}>
+      <div
+        className={getUploadAreaClass()}
+        onClick={handleChooseClick}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <div className={styles.uploadAreaContent}>
+          <img
+            className={styles.uploadIcon}
+            src="/icons/add-content/directbox-send.png"
+            alt="Upload icon"
+          />
+          <p className={styles.promptText}>
+            {t("fileUploadBox.prompt")}{" "}
+            <span className={styles.chooseLink}>
+              {t("fileUploadBox.choose")}
+            </span>{" "}
+            {t("fileUploadBox.toUpload")}
+          </p>
+          <p className={styles.dragDropText}>
+            {t("fileUploadBox.dragDrop") || "or drag and drop"}
+          </p>
+        </div>
+        
+        <input
+          ref={fileInputRef}
+          type="file"
+          className={styles.fileInput}
+          multiple={false}
+          onChange={handleFileInputChange}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default FileUploadBox;

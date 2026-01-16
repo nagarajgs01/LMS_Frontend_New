@@ -2,6 +2,10 @@ import {createContext, useContext, useState, useEffect, ReactNode} from 'react';
 
 interface User {
   email: string;
+  name: string;
+  id: string;
+  phone?: string;
+  accessToken: string;
   [key: string]: unknown;
 }
 
