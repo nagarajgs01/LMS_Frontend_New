@@ -7,119 +7,84 @@ import {
   handleCourseContentUpload,
   handleCourseDetailsContentUpload,
   handleCourseEdit,
-  handleCourseInfoContentDelete,
   handleInstructorAdd
 } from '@/sections/course/add-content/course_CRUD_utils.jsx';
 import {handleAssignmentsPerWeekAdd} from "@/sections/course/add-content/assignment/assignment_CRUD_utils";
-import {Assignment, CourseInfo, CourseUnit} from "@/pages/CourseEditPage/types";
-
+import {Assignment, AssignmentFile, CourseInfo, CourseUnit} from "@/pages/CourseEditPage/types";
+import {DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "@/pages/CourseEditPage/constants";
 
 interface CourseUnitsStore {
   courseInfo: CourseInfo;
-  assignmentFiles: any[];
-  units: CourseUnit[];
-  activeUnitIndex: number | null;
-  initialCourseInfoContents: any[];
+  setCourseInfo: (courseInfo: Partial<CourseInfo>) => void;
   
-  setCourseInfo: (courseInfo: CourseInfo) => void;
-  setAssignmentFiles: (files: any[]) => void;
-  setUnits: (units: CourseUnit[]) => void;
+  courseUnits: CourseUnit[];
+  activeUnitIndex: number | null;
   setActiveUnitIndex: (index: number | null) => void;
-  setInitialCourseInfoContents: (contents: any[]) => void;
   
   addUnit: (unit?: Partial<CourseUnit>) => void;
   updateUnit: (unitIndex: number, updates: Partial<CourseUnit>) => void;
   removeUnit: (unitIndex: number) => void;
   
-  updateUnitContent: (unitIndex: number, contentIndex: number, content: any) => void;
-  addUnitContent: (unitIndex: number, content: any) => void;
-  removeUnitContent: (unitIndex: number, contentIndex: number) => void;
+  updateUnitContent: (unitIndex: number, content: string) => void;
   
   updateAssignment: (unitIndex: number, assignmentIndex: number, assignment: Partial<Assignment>) => void;
   addAssignment: (unitIndex: number, assignment: Assignment) => void;
   removeAssignment: (unitIndex: number, assignmentIndex: number) => void;
+  
+  assignmentFiles: AssignmentFile[];
   
   hydrateFromBundle: (params: { courseId: string; user: any; t: any }) => Promise<void>;
   handleCreateCourse: (user: any, navigate: any) => Promise<void>;
   handleUpdateCourse: (courseId: string, user: any, navigate: any) => Promise<void>;
 }
 
-const DEFAULT_UNIT: CourseUnit = {
-  id: '---',
-  name: `WEEK 1`,
-  title: '',
-  description: '',
-  contents: [],
-  assignments: [],
-};
-
-const DEFAULT_COURSE_INFO: CourseInfo = {
-  courseCode: "ctest01",
-  teacherId: "",
-  school: "Test Uni",
-  semester: "Spring 2025",
-  teacherName: "",
-  teacherPhone: "",
-  teacherEmail: "",
-  name: "",
-  title: "",
-  contents: []
-};
-
 export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
-  courseInfo: DEFAULT_COURSE_INFO,
+  courseInfo: {...DEFAULT_COURSE_INFO},
   assignmentFiles: [],
-  units: [{...DEFAULT_UNIT}],
+  courseUnits: [{...DEFAULT_COURSE_UNIT}],
   activeUnitIndex: null,
   initialCourseInfoContents: [],
   
-  setCourseInfo: (courseInfo) => set({courseInfo}),
-  
-  setAssignmentFiles: (assignmentFiles) => set({assignmentFiles}),
-  
-  setUnits: (units) => set({units}),
+  setCourseInfo: (courseInfo: Partial<CourseInfo>) => set({courseInfo: {...DEFAULT_COURSE_INFO, ...courseInfo}}),
   
   setActiveUnitIndex: (activeUnitIndex) => set({activeUnitIndex}),
   
-  setInitialCourseInfoContents: (initialCourseInfoContents) => set({initialCourseInfoContents}),
-  
   addUnit: (unit = {}) => {
-    const {units} = get();
-    const nextIndex = units.length;
+    const {courseUnits} = get();
+    const nextIndex = courseUnits.length;
     
     const newUnit: CourseUnit = {
-      ...DEFAULT_UNIT,
+      ...DEFAULT_COURSE_UNIT,
       name: `WEEK ${nextIndex + 1}`,
       ...unit,
-      orderIndex: nextIndex
     };
     
     set({
-      units: [...units, newUnit],
+      courseUnits: [...courseUnits, newUnit],
       activeUnitIndex: nextIndex
     });
   },
   
   updateUnit: (unitIndex, updates) => {
-    const {units} = get();
+    const {courseUnits} = get();
     
-    if (unitIndex < 0 || unitIndex >= units.length) return;
+    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
     
-    const newUnits = [...units];
+    const newUnits = [...courseUnits];
     newUnits[unitIndex] = {
       ...newUnits[unitIndex],
       ...updates
     };
     
-    set({units: newUnits});
+    set({courseUnits: newUnits});
   },
   
   removeUnit: (unitIndex) => {
-    const {units} = get();
+    const {courseUnits} = get();
     
-    if (unitIndex < 0 || unitIndex >= units.length) return;
+    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
     
-    const newUnits = units.filter((_, index) => index !== unitIndex);
+    const newUnits = courseUnits.filter((_, index) => index !== unitIndex);
     
     const updatedUnits = newUnits.map((unit, index) => ({
       ...unit,
@@ -127,59 +92,39 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
     }));
     
     set({
-      units: updatedUnits,
+      courseUnits: updatedUnits,
       activeUnitIndex: null
     });
   },
   
-  updateUnitContent: (unitIndex, contentIndex, content) => {
-    const {units} = get();
+  updateUnitContent: (unitIndex, content) => {
+    const {courseUnits} = get();
     
-    if (unitIndex < 0 || unitIndex >= units.length) return;
+    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
     
-    const newUnits = [...units];
+    const newUnits = [...courseUnits];
     const unit = newUnits[unitIndex];
-    
-    if (contentIndex >= 0 && contentIndex < unit.contents.length) {
-      unit.contents[contentIndex] = content;
+    if (unit.contents.length === 0) {
+      unit.contents.push({
+        type: "text",
+        content,
+      })
     } else {
-      unit.contents.push(content);
+      unit.contents[0] = {
+        type: "text",
+        content,
+      }
     }
     
-    set({units: newUnits});
-  },
-  
-  addUnitContent: (unitIndex, content) => {
-    const {units} = get();
-    
-    if (unitIndex < 0 || unitIndex >= units.length) return;
-    
-    const newUnits = [...units];
-    newUnits[unitIndex].contents.push(content);
-    
-    set({units: newUnits});
-  },
-  
-  removeUnitContent: (unitIndex, contentIndex) => {
-    const {units} = get();
-    
-    if (unitIndex < 0 || unitIndex >= units.length) return;
-    
-    const newUnits = [...units];
-    const unit = newUnits[unitIndex];
-    
-    if (contentIndex >= 0 && contentIndex < unit.contents.length) {
-      unit.contents.splice(contentIndex, 1);
-      set({units: newUnits});
-    }
+    set({courseUnits: newUnits});
   },
   
   updateAssignment: (unitIndex, assignmentIndex, assignment) => {
-    const {units} = get();
+    const {courseUnits} = get();
     
-    if (unitIndex < 0 || unitIndex >= units.length) return;
+    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
     
-    const newUnits = [...units];
+    const newUnits = [...courseUnits];
     const unit = newUnits[unitIndex];
     
     if (assignmentIndex >= 0 && assignmentIndex < unit.assignments.length) {
@@ -191,31 +136,31 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
       unit.assignments.push(assignment as Assignment);
     }
     
-    set({units: newUnits});
+    set({courseUnits: newUnits});
   },
   
   addAssignment: (unitIndex, assignment) => {
-    const {units} = get();
+    const {courseUnits} = get();
     
-    if (unitIndex < 0 || unitIndex >= units.length) return;
+    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
     
-    const newUnits = [...units];
+    const newUnits = [...courseUnits];
     newUnits[unitIndex].assignments.push(assignment);
     
-    set({units: newUnits});
+    set({courseUnits: newUnits});
   },
   
   removeAssignment: (unitIndex, assignmentIndex) => {
-    const {units} = get();
+    const {courseUnits} = get();
     
-    if (unitIndex < 0 || unitIndex >= units.length) return;
+    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
     
-    const newUnits = [...units];
+    const newUnits = [...courseUnits];
     const unit = newUnits[unitIndex];
     
     if (assignmentIndex >= 0 && assignmentIndex < unit.assignments.length) {
       unit.assignments.splice(assignmentIndex, 1);
-      set({units: newUnits});
+      set({courseUnits: newUnits});
     }
   },
   
@@ -233,24 +178,19 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
     
     const {
       courseInfo,
-      initialCourseInfoContents,
-      weeksWithAssignments,
+      courseUnits,
       assignmentFiles
     } = hydratedData;
     
     set({
       courseInfo,
-      initialCourseInfoContents,
+      courseUnits,
       assignmentFiles
     });
-    
-    for (const w of weeksWithAssignments) {
-      get().addUnit(w);
-    }
   },
   
   handleCreateCourse: async (user, navigate) => {
-    const {courseInfo, units} = get();
+    const {courseInfo, courseUnits} = get();
     const courseCode = extractCourseCode(courseInfo.name) || courseInfo.courseCode;
     const courseInfoWithCode = {...courseInfo, courseCode};
     
@@ -260,30 +200,30 @@ export const useCourseUnitsStore = create<CourseUnitsStore>((set, get) => ({
     await handleInstructorAdd(newCourseId, user.id, user.accessToken);
     await handleCourseContentUpload(newCourseId, courseInfo.contents, user.id, user.accessToken);
     
-    for (let i = 0; i < units.length; i++) {
-      const {name, title, description, contents} = units[i];
+    for (let i = 0; i < courseUnits.length; i++) {
+      const {name, title, description, contents} = courseUnits[i];
       
       const contentRes = await handleContentAdd(newCourseId, description, name, title, i, user.accessToken);
       const courseContentId = contentRes.data.data.courseContentId;
       await handleCourseDetailsContentUpload(newCourseId, courseContentId, contents, user.id, user.accessToken);
-      await handleAssignmentsPerWeekAdd(newCourseId, courseContentId, units[i].assignments ?? [], user.id, user.accessToken);
+      await handleAssignmentsPerWeekAdd(newCourseId, courseContentId, courseUnits[i].assignments ?? [], user.id, user.accessToken);
     }
     
     navigate(`/course/${newCourseId}`);
   },
   
   handleUpdateCourse: async (courseId, user, navigate) => {
-    const {courseInfo, initialCourseInfoContents} = get();
+    const {courseInfo} = get();
     const courseCode = extractCourseCode(courseInfo.name) || courseInfo.courseCode;
     const courseInfoWithCode = {...courseInfo, courseCode};
     
     await handleCourseEdit(courseId, courseInfoWithCode, user.accessToken);
     
-    const hasCourseInfoChanged = JSON.stringify(initialCourseInfoContents) !== JSON.stringify(courseInfo.contents);
-    if (hasCourseInfoChanged) {
-      await handleCourseInfoContentDelete(initialCourseInfoContents, user.accessToken);
-      await handleCourseContentUpload(courseId, courseInfo.contents, user.id, user.accessToken);
-    }
+    // const hasCourseInfoChanged = JSON.stringify(initialCourseInfoContents) !== JSON.stringify(courseInfo.contents);
+    // if (hasCourseInfoChanged) {
+    //   await handleCourseInfoContentDelete(initialCourseInfoContents, user.accessToken);
+    //   await handleCourseContentUpload(courseId, courseInfo.contents, user.id, user.accessToken);
+    // }
     
     navigate(`/course/${courseId}`);
   }

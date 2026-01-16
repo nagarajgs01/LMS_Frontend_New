@@ -30,8 +30,8 @@ const CourseUnitManager: React.FC = () => {
       <div className={styles.horizontalDivider}></div>
       
       <div className={styles.courseUnitsListContainer}>
-        {s.units.map((unit, index) => {
-          const originalIndex = s.units.indexOf(unit);
+        {s.courseUnits.map((unit, index) => {
+          const originalIndex = s.courseUnits.indexOf(unit);
           
           return (
             <CourseUnitComponent
@@ -40,7 +40,7 @@ const CourseUnitManager: React.FC = () => {
               originalIndex={originalIndex}
               visibleIndex={index}
               isActive={s.activeUnitIndex === originalIndex}
-              isLast={index === s.units.length - 1}
+              isLast={index === s.courseUnits.length - 1}
               onSelect={() => {
                 s.setActiveUnitIndex(originalIndex);
               }}
@@ -76,8 +76,7 @@ const CourseUnitComponent: React.FC<CourseUnitProps> = ({
                                                           isLast,
                                                           onSelect,
                                                           onDelete,
-                                                          onAddUnit,
-                                                          t
+                                                          onAddUnit
                                                         }) => {
   return (
     <div

@@ -15,7 +15,6 @@ export const useCourseEdit = () => {
     courseInfo,
     assignmentFiles,
     setCourseInfo,
-    setAssignmentFiles,
     hydrateFromBundle,
     handleCreateCourse,
     handleUpdateCourse
@@ -64,7 +63,6 @@ export const useCourseEdit = () => {
     courseInfo,
     assignmentFiles,
     setCourseInfo,
-    setAssignmentFiles,
     handleCreate,
     handleUpdate,
   };

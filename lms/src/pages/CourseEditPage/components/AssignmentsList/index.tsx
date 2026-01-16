@@ -12,8 +12,8 @@ import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsSt
 const AssignmentsList: React.FC = (() => {
   const {t} = useTranslation("course");
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const {units, activeUnitIndex} = useCourseUnitsStore();
-  const assignments = units[activeUnitIndex].assignments;
+  const {courseUnits, activeUnitIndex} = useCourseUnitsStore();
+  const assignments = courseUnits[activeUnitIndex].assignments;
   
   const openModal = () => setIsModalOpen(true);
   const closeModal = () => setIsModalOpen(false);
