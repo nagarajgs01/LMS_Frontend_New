@@ -1,5 +1,7 @@
 ﻿import axios from 'axios';
 
+// TODO: Cleanup
+
 export async function fetchCoursePageBundle(courseId: any, token: string, timezone: string) {
   const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
   

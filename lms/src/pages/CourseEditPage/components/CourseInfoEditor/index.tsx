@@ -2,11 +2,11 @@
 import {useTranslation} from "react-i18next";
 import RichTextEditor from "@/components/RichTextEditor";
 import styles from "./styles.module.scss";
-import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
+import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
 
 export const CourseInfoEditor: React.FC = () => {
   const {t} = useTranslation("course");
-  const {courseInfo} = useCourseUnitsStore();
+  const {courseInfo} = useCourseEditStore();
   
   return (
     <div className={styles.courseInfoEditor}>

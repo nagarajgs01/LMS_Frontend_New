@@ -1,7 +1,7 @@
 ﻿import React from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './styles.module.scss';
-import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
+import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
 
 const AssignmentsList: React.FC = () => {
   const {t} = useTranslation("course");
@@ -11,7 +11,7 @@ const AssignmentsList: React.FC = () => {
     activeUnitIndex,
     removeAssignment,
     openAssignmentEditModal
-  } = useCourseUnitsStore();
+  } = useCourseEditStore();
   
   const currentUnit = activeUnitIndex !== null ? courseUnits[activeUnitIndex] : null;
   const assignments = currentUnit?.assignments || [];

@@ -3,7 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import {useCourseEdit} from './hooks/useCourseEdit';
-import {useCourseUnitsStore} from './store/useCourseUnitsStore';
+import {useCourseEditStore} from './store/useCourseEditStore';
 import styles from './styles.module.scss';
 import CourseUnitManager from "./components/CourseUnitManager";
 import {CourseInfoEditor} from "@/pages/CourseEditPage/components/CourseInfoEditor";
@@ -19,7 +19,7 @@ const CourseEditPage: React.FC = () => {
     handleCreate,
     handleUpdate,
   } = useCourseEdit();
-  const {activeUnitIndex} = useCourseUnitsStore();
+  const {activeUnitIndex} = useCourseEditStore();
   
   return (
     <Suspense fallback={

@@ -2,8 +2,18 @@
 import {useTranslation} from 'react-i18next';
 import {useAuth} from "@/contexts/AuthContext";
 import {useLoadingState} from './useLoadingState';
-import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
+import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
 import {useSuspenseQuery} from "@tanstack/react-query";
+import {extractCourseCode} from '../utils/courseValidationUtils';
+import {
+  handleContentAdd,
+  handleCourseAdd,
+  handleCourseContentUpload,
+  handleCourseDetailsContentUpload,
+  handleCourseEdit,
+  handleInstructorAdd
+} from '@/sections/course/add-content/course_CRUD_utils.jsx';
+import {handleAssignmentsPerWeekAdd} from "@/sections/course/add-content/assignment/assignment_CRUD_utils";
 
 export const useCourseEdit = () => {
   const navigate = useNavigate();
@@ -15,10 +25,8 @@ export const useCourseEdit = () => {
     courseInfo,
     assignmentFiles,
     setCourseInfo,
-    hydrateFromBundle,
-    handleCreateCourse,
-    handleUpdateCourse
-  } = useCourseUnitsStore();
+    hydrateFromBundle
+  } = useCourseEditStore();
   
   const isEdit = !!courseId;
   const {withLoading} = useLoadingState(false);
@@ -47,14 +55,45 @@ export const useCourseEdit = () => {
   const handleCreate = async () => {
     await withLoading(async () => {
       if (!user) return;
-      await handleCreateCourse(user, navigate);
+      const {courseInfo, courseUnits} = useCourseEditStore();
+      const courseCode = extractCourseCode(courseInfo.name) || courseInfo.courseCode;
+      const courseInfoWithCode = {...courseInfo, courseCode};
+      
+      const response = await handleCourseAdd(courseInfoWithCode, user.accessToken);
+      const newCourseId = response.data.data.courseId;
+      
+      await handleInstructorAdd(newCourseId, user.id, user.accessToken);
+      await handleCourseContentUpload(newCourseId, courseInfo.contents, user.id, user.accessToken);
+      
+      for (let i = 0; i < courseUnits.length; i++) {
+        const {name, title, description, contents} = courseUnits[i];
+        
+        const contentRes = await handleContentAdd(newCourseId, description, name, title, i, user.accessToken);
+        const courseContentId = contentRes.data.data.courseContentId;
+        await handleCourseDetailsContentUpload(newCourseId, courseContentId, contents, user.id, user.accessToken);
+        await handleAssignmentsPerWeekAdd(newCourseId, courseContentId, courseUnits[i].assignments ?? [], user.id, user.accessToken);
+      }
+      
+      navigate(`/course/${newCourseId}`);
     });
   };
   
   const handleUpdate = async () => {
     await withLoading(async () => {
       if (!courseId || !user) return;
-      await handleUpdateCourse(courseId, user, navigate);
+      const {courseInfo} = useCourseEditStore();
+      const courseCode = extractCourseCode(courseInfo.name) || courseInfo.courseCode;
+      const courseInfoWithCode = {...courseInfo, courseCode};
+      
+      await handleCourseEdit(courseId, courseInfoWithCode, user.accessToken);
+      
+      // const hasCourseInfoChanged = JSON.stringify(initialCourseInfoContents) !== JSON.stringify(courseInfo.contents);
+      // if (hasCourseInfoChanged) {
+      //   await handleCourseInfoContentDelete(initialCourseInfoContents, user.accessToken);
+      //   await handleCourseContentUpload(courseId, courseInfo.contents, user.id, user.accessToken);
+      // }
+      
+      navigate(`/course/${courseId}`);
     });
   };
   

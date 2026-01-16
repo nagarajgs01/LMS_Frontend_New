@@ -1,6 +1,6 @@
 ﻿import React from 'react';
 import {useTranslation} from 'react-i18next';
-import {useCourseUnitsStore} from '@/pages/CourseEditPage/store/useCourseUnitsStore';
+import {useCourseEditStore} from '@/pages/CourseEditPage/store/useCourseEditStore';
 import {CourseUnit} from '@/pages/CourseEditPage/types';
 import styles from './styles.module.scss';
 
@@ -14,7 +14,7 @@ const getAssignmentCount = (unit: CourseUnit) => {
 
 const CourseUnitManager: React.FC = () => {
   const {t} = useTranslation("course");
-  const store = useCourseUnitsStore();
+  const store = useCourseEditStore();
   
   const handleCourseSelect = () => {
     store.setActiveUnitIndex(null);

@@ -1,7 +1,7 @@
 ﻿import React from 'react';
 import styles from './styles.module.scss';
 import {useTranslation} from "react-i18next";
-import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
+import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
 import RichTextEditor from "@/components/RichTextEditor";
 import FileSection from "./components/FileSection";
 
@@ -10,7 +10,7 @@ const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 const AssignmentEditModal: React.FC = (() => {
   const {t} = useTranslation("course");
   
-  const s = useCourseUnitsStore();
+  const s = useCourseEditStore();
   
   if (!s.isAssignmentModalOpen) return null;
   

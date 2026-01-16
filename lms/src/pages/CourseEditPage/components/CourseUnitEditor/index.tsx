@@ -2,11 +2,11 @@
 import {useTranslation} from "react-i18next";
 import styles from "./styles.module.scss";
 import AssignmentsList from "@/pages/CourseEditPage/components/AssignmentsList";
-import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
+import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
 
 export const CourseUnitEditor: React.FC = () => {
   const {t} = useTranslation("course");
-  const {courseUnits, activeUnitIndex, addAssignment} = useCourseUnitsStore();
+  const {courseUnits, activeUnitIndex} = useCourseEditStore();
   const unit = courseUnits[activeUnitIndex];
   
   return (
