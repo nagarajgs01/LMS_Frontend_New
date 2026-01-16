@@ -47,31 +47,6 @@ export const CourseUnitEditor: React.FC = () => {
       </div>
       
       <div className={styles.assignmentsSection}>
-        <div className={styles.sectionHeader}>
-          <h4 className={styles.sectionTitle}>
-            {t('detail.assignments')} {/* 修复：原为 assignments.title */}
-          </h4>
-          <button
-            className={styles.addButton}
-            onClick={() => {
-              const newAssignment: Assignment = {
-                id: v4(),
-                title: t('assignmentModal.defaultTitle'),
-                type: 'homework',
-                dueTime: '',
-                unitId: unit.id,
-                contents: []
-              };
-              addAssignment(activeUnitIndex, newAssignment);
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M12 5v14M5 12h14"/>
-            </svg>
-            {t('assignmentsList.addNew')}
-          </button>
-        </div>
-        
         <AssignmentsList/>
       </div>
     </div>

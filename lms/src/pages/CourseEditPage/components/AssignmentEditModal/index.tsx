@@ -12,6 +12,7 @@ interface Block {
 }
 
 export interface AssignmentDetails {
+  id: string;
   title: string;
   dueTime: string;
   type: string;

@@ -1,4 +1,4 @@
-﻿import {Course} from "../../../../src/pages/LmsHomePage/types";
+﻿import {Course} from "@/pages/LmsHomePage/types";
 
 export const mockCourses: Course[] = [
   {
