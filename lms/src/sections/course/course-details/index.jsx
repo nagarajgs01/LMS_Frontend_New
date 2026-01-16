@@ -17,8 +17,6 @@ import {
 import { getAssignmentListByCourseId, getAssignmentContents } from "../add-content/assignment/assignment_CRUD_utils";
 import { handleScheduleEventsAdd, getScheduleEvents, handleScheduleEventDelete } from "../add-content/schedule/schedule_CRUD_utils.jsx";
 import Schedule from "./schedule/schedule2";
-import QuizTakeModal from "./quiz/QuizTakeModal";
-
 import { fetchCoursePageBundle } from "../add-content/course_CRUD_utils";
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
@@ -40,6 +38,8 @@ const CourseDetailsPage = () => {
     const [isWeekLoading, setIsWeekLoading] = useState(false);
 
 
+    const [criteriaFilter, setCriteriaFilter] = useState("ALL");
+    const [searchTerm, setSearchTerm] = useState("");
 
 
     const isViewMode = true;
@@ -72,12 +72,6 @@ const CourseDetailsPage = () => {
 
     const [assignmentsList, setAssignmentsList] = useState([]);
     const [scheduleEvents, setScheduleEvents] = useState([]);
-
-    //quiz
-    const [selectedQuiz, setSelectedQuiz] = useState(null);
-    const [isQuizModalOpen, setIsQuizModalOpen] = useState(false);
-    const [quizItems, setQuizItems] = useState([]);
-
     // useEffect(() => {
     //     if (courseDetails.length > 0) {
     //         const combinedAssignments = courseDetails.flatMap((unit, index) =>
@@ -89,15 +83,6 @@ const CourseDetailsPage = () => {
     //         setAssignmentsList(combinedAssignments);
     //     }
     // }, [courseDetails]);
-
-    const toggleDropdown = () => {
-        setIsCourseListOpen((prev) => !prev);
-    };
-    const handleSelect = async (item) => {
-        setIsCourseListOpen(false);
-        navigate(`/course/${item.courseId}`);
-    };
-
     useEffect(() => {
         const fetchCourseOptions = async () => {
             const courseOptions = await axios.get(`${API_DOMAIN}/course/selectByUserId/${user.id}`, {
@@ -107,7 +92,6 @@ const CourseDetailsPage = () => {
 
                 }
             });
-            setCourseOptions(courseOptions.data.data.map(course => { return { courseName: course.name, courseId: course.id } }));
             setCourseOptions(courseOptions.data.data.map(course => { return { courseName: course.name, courseId: course.id } }));
         }
         fetchCourseOptions();
@@ -122,14 +106,70 @@ const CourseDetailsPage = () => {
     const placeholderCourseName = "[Course Code] Course Name";
 
 
+    // filter and search (RAJ)
+    const criteriaOptions = useMemo(() => {
+        const list = memoizedValue || [];
+        const set = new Set();
+
+        list.forEach((a) => {
+            if (!a) return;
+            if (a.criteria) set.add(a.criteria);
+            else if (a.type) set.add(a.type);
+        });
+
+        return Array.from(set);
+    }, [memoizedValue]);
+
+    const filteredAssignments = useMemo(() => {
+        const list = memoizedValue || [];
+        const search = searchTerm.trim().toLowerCase();
+
+        return list.filter((a) => {
+            if (!a) return false;
+
+            const crit = a.criteria || a.type || "";
+            const title = (a.title || "").toLowerCase();
+
+            const matchCriteria =
+                criteriaFilter === "ALL" ||
+                !criteriaFilter ||
+                crit === criteriaFilter;
+
+            const matchSearch =
+                !search || title.includes(search);
+
+            return matchCriteria && matchSearch;
+        });
+    }, [memoizedValue, criteriaFilter, searchTerm]);
+
     useEffect(() => {
-        if (!courseId || !user?.id || !user?.accessToken) return;
+        setCriteriaFilter("ALL");
+        setSearchTerm("");
+    }, [isCourseContent, activeIndex]);
+
+    // Files filtered to match the currently visible assignments (RAJ)
+    const filteredDownloadFiles = useMemo(() => {
+        const visibleIds = new Set((filteredAssignments || []).map(a => a.id));
+
+        const baseFiles = isCourseContent ? assignmentFiles : weekAssignmentFiles;
+
+        if (!baseFiles || visibleIds.size === 0) return [];
+
+        return baseFiles.filter((f) => {
+            return visibleIds.has(f.assignmentId);
+        });
+    }, [filteredAssignments, isCourseContent, assignmentFiles, weekAssignmentFiles]);
+
+    //END filter and search (RAJ)
+
+
+    useEffect(() => {
+        if (!courseId) return;
 
         const hydrateFromBundle = async () => {
             try {
                 const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-                // 1. 一次性拿到全部 bundle（更快）
                 const bundle = await fetchCoursePageBundle(
                     courseId,
                     user.id,
@@ -137,7 +177,6 @@ const CourseDetailsPage = () => {
                     timezone
                 );
 
-                // ---------- 课程基本信息 ----------
                 setCourseInfo((prev) => ({
                     ...prev,
                     courseCode: bundle.course?.courseCode ?? "",
@@ -151,116 +190,115 @@ const CourseDetailsPage = () => {
                     title: bundle.course?.title ?? "",
                     units: bundle.course?.courseUnitCount ?? 0,
                     contents: (bundle.courseInfoBlocks ?? []).map((block) =>
-                        typeof block === "string"
-                            ? { type: "text", content: block }
-                            : block
+                        typeof block === "string" ? { type: "text", content: block } : block
                     ),
                 }));
 
-                // ---------- 课程文件 ----------
+                const activities = (bundle.assignmentList ?? []).map(a => ({
+                    id: a.id,
+                    quizId: a.quizId ?? null,
+                    kind: a.kind ?? "assignment",
+                    title: a.title ?? "Untitled",
+                    criteria: a.criteria ?? (a.kind === "quiz" ? "Quiz" : "Assignment"),
+                    type: a.type ?? a.criteria ?? (a.kind === "quiz" ? "Quiz" : "Assignment"),
+                    dueTime: a.due ?? null,
+                    courseContentId: a.courseContentId ?? null,
+                    contents: [],
+                }));
+
+
+
+
+
+                const enrichedAssignmentFiles = (bundle.assignmentFiles ?? []).map(f => ({
+                    fileId: f.fileId || f.id,
+                    assignmentId: f.assignmentId,
+                    courseContentId: f.courseContentId,
+                    name: f.name ?? "Untitled",
+                    path: f.path,
+                    type: f.type,
+                    size: f.size,
+                    assignmentType: f.assignmentType ?? f.category ?? "Homework",
+                    dueTime: f.createTime ?? null,
+                }));
+
+                setAssignmentFiles(enrichedAssignmentFiles);
+
+
+                setAssignmentFiles(enrichedAssignmentFiles);
+
+                const weeksWithAssignments = (bundle.weeks ?? []).map(w => ({
+                    id: w.id,
+                    name: w.name,
+                    title: w.title ?? "",
+                    description: w.description ?? "",
+                    contents: (w.items ?? []).map(item => {
+                        if (typeof item === "string") return { type: "text", content: item };
+                        if (item?.type === "text") return { type: "text", content: item.content ?? "" };
+
+                        if (item?.type === "file") {
+                            const meta = bundle.courseFiles.find(f => f.fileId === item.fileId);
+                            return {
+                                type: "file",
+                                fileId: item.fileId,
+                                name: meta?.name || "",
+                                path: meta?.path || "",
+                                size: meta?.size || 0,
+                                category: meta?.category || "File",
+                            };
+                        }
+                        return null;
+                    }).filter(Boolean),
+
+                    assignments: activities.filter(a => a.courseContentId === w.id)
+
+                }));
+
+                setCourseDetails(weeksWithAssignments);
+                setAssignmentsList(activities);
+
                 setCourseFiles(
-                    (bundle.courseFiles ?? []).map((f) => ({
+                    (bundle.courseFiles ?? []).map(f => ({
                         id: f.fileId,
                         fileId: f.fileId,
                         name: f.name,
                         type: "file",
                         path: f.path,
                         size: f.size,
-                        category: f.category || "File",
+                        category: f.category || "File"
                     }))
                 );
 
-                // ---------- assignment files（给 normalizeAssignmentItems 用） ----------
-                const enrichedAssignmentFiles = (bundle.assignmentFiles ?? []).map(
-                    (f) => ({
-                        fileId: f.fileId || f.id,
-                        assignmentId: f.assignmentId,
-                        courseContentId: f.courseContentId,
-                        name: f.name ?? "Untitled",
-                        path: f.path,
-                        type: f.type,
-                        size: f.size,
-                        assignmentType: f.assignmentType ?? f.category ?? "Homework",
-                        dueTime: f.createTime ?? null,
-                    })
-                );
-                setAssignmentFiles(enrichedAssignmentFiles);
 
-                // ---------- weeks 基本结构（不急着填 assignments，后面用 quiz 接口来补） ----------
-                let weeksBase = (bundle.weeks ?? []).map((w) => ({
-                    id: w.id,
-                    name: w.name,
-                    title: w.title ?? "",
-                    description: w.description ?? "",
-                    contents: (w.items ?? [])
-                        .map((item) => {
-                            if (typeof item === "string") {
-                                return { type: "text", content: item };
-                            }
-                            if (item?.type === "text") {
-                                return {
-                                    type: "text",
-                                    content: item.content ?? "",
-                                };
-                            }
-
-                            if (item?.type === "file") {
-                                const meta = bundle.courseFiles.find(
-                                    (f) => f.fileId === item.fileId
-                                );
-                                return {
-                                    type: "file",
-                                    fileId: item.fileId,
-                                    name: meta?.name || "",
-                                    path: meta?.path || "",
-                                    size: meta?.size || 0,
-                                    category: meta?.category || "File",
-                                };
-                            }
-
-                            return null;
-                        })
-                        .filter(Boolean),
-                    // assignments 后面用 quiz 接口来填
-                    assignments: [],
-                }));
-
-                // ---------- 课表（schedule） ----------
                 const safeEvents = (bundle.schedule ?? [])
-                    .map((ev) => {
+                    .map(ev => {
                         if (!ev) return null;
 
                         const weekday = ev.weekday;
                         if (!weekday) return null;
 
-                        const dayIdx = weekday - 1; // 0..4
+                        const dayIdx = weekday - 1; // → 0..4
 
-                        const startHour = parseInt(
-                            ev.startTime?.split(":")[0],
-                            10
-                        );
+                        // BACKEND FORMAT: "16:00:00"
+                        const startHour = parseInt(ev.startTime?.split(":")[0], 10);
                         const endHour = parseInt(ev.endTime?.split(":")[0], 10);
 
                         if (isNaN(startHour) || isNaN(endHour)) {
-                            console.warn(
-                                "⚠️ Invalid backend time:",
-                                ev.startTime,
-                                ev.endTime
-                            );
+                            console.warn("⚠️ Invalid backend time:", ev.startTime, ev.endTime);
                             return null;
                         }
 
+                        // SLOT RANGE: 09:00–18:00
                         const slotIdx = startHour - 9;
                         const endIdx = endHour - 9;
                         const duration = endIdx - slotIdx;
 
                         if (slotIdx < 0 || duration <= 0) {
-                            console.warn("⚠️ Skipping invalid slot:", {
-                                slotIdx,
-                                duration,
-                            });
+                            console.warn("⚠️ Skipping invalid slot:", { slotIdx, duration });
                             return null;
                         }
+
+
 
                         return {
                             id: ev.id,
@@ -273,90 +311,31 @@ const CourseDetailsPage = () => {
                             dateStart: ev.startDate ?? "",
                             dateEnd: ev.endDate ?? "",
                             building: ev.location?.split(",")[0] ?? "",
-                            classRoom: ev.location?.split(",")[1] ?? "",
+                            classRoom: ev.location?.split(",")[1] ?? ""
                         };
                     })
                     .filter(Boolean);
 
                 setScheduleEvents(safeEvents);
 
-                // ---------- 用 “current 版本” 的接口补 assignments + quiz 逻辑 ----------
-                // 这里不预拉 contents，只建立结构（isQuiz 等字段），
-                // 具体 contents 在你点击行的时候再通过 getAssignmentContents 拉（已经实现了）。
-                const assignmentsListResponse =
-                    await getAssignmentListByCourseId(
-                        courseId,
-                        user.accessToken
-                    );
 
-                const allAssignmentsForList = [];
-
-                weeksBase = weeksBase.map((week) => {
-                    const match = assignmentsListResponse.find(
-                        (x) => x.courseContentId === week.id
-                    );
-                    if (!match) return week;
-
-                    const { courseContentId, assignments = [], quizzes = [] } =
-                        match;
-
-                    // hw 部分（不在这里 normalize contents）
-                    const hwItems = assignments.map((assignment) => {
-                        const mapped = {
-                            id: assignment.id,
-                            title: assignment.title ?? "Untitled",
-                            type: assignment.criteria ?? "Assignment",
-                            dueTime: assignment.due,
-                            contents: [],
-                            isQuiz: false,
-                            courseContentId,
-                        };
-                        allAssignmentsForList.push(mapped);
-                        return mapped;
-                    });
-
-                    // quiz 部分（保留你 current 的字段）
-                    const quizItems = quizzes.map((quiz) => {
-                        const mapped = {
-                            id: quiz.id,
-                            title: quiz.title,
-                            type: "Quiz",
-                            dueTime: quiz.dueAt,
-                            contents: [],
-                            isQuiz: true,
-                            attemptsAllowed: quiz.attemptsAllowed,
-                            timeLimitMinutes: quiz.timeLimitMinutes,
-                            integrityOn: quiz.integrityOn,
-                            publishState: quiz.publishState,
-                            courseContentId,
-                        };
-                        allAssignmentsForList.push(mapped);
-                        return mapped;
-                    });
-
-                    return {
-                        ...week,
-                        assignments: [...hwItems, ...quizItems],
-                    };
-                });
-
-                setCourseDetails(weeksBase);
-                setAssignmentsList(allAssignmentsForList);
             } catch (err) {
                 console.error("⚠️ Error hydrating CourseDetailsPage:", err);
             }
         };
 
+
         hydrateFromBundle();
     }, [courseId, user?.id, user?.accessToken]);
 
-    //const toggleDropdown = () => {
-    //setIsCourseListOpen((prev) => !prev);
-    //};
-    //const handleSelect = async (item) => {
-    //setIsCourseListOpen(false);
-    //navigate(`/course/${item.courseId}`);
-    //};
+
+    const toggleDropdown = () => {
+        setIsCourseListOpen((prev) => !prev);
+    };
+    const handleSelect = async (item) => {
+        setIsCourseListOpen(false);
+        navigate(`/course/${item.courseId}`);
+    };
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -364,7 +343,6 @@ const CourseDetailsPage = () => {
                 setIsCourseListOpen(false);
             }
         };
-
 
         document.addEventListener("mousedown", handleClickOutside);
         return () => {
@@ -460,6 +438,7 @@ const CourseDetailsPage = () => {
     };
 
 
+
     const handleSaveModal = (updatedDetails) => {
         if (!isCourseContent) {
             const newDetails = [...courseDetails];
@@ -469,22 +448,6 @@ const CourseDetailsPage = () => {
             setCourseInfo(updatedDetails);
         }
     };
-
-    const handleQuizClick = (quiz) => {
-        if (user.level !== "STUDENT") {
-            navigate(`/course/${courseId}/create-quiz`, {
-                state: {
-                    quizId: quiz.id,
-                    fromCourseDetail: true,
-                },
-            });
-            return;
-        }
-
-        setSelectedQuiz(quiz);
-        setIsQuizModalOpen(true);
-    };
-
 
     const weekFiles = !isCourseContent
         ? (courseDetails[activeIndex]?.contents || [])
@@ -532,6 +495,10 @@ const CourseDetailsPage = () => {
 
         return assignmentFiles.filter(f => f.courseContentId === weekId);
     }, [assignmentFiles, isCourseContent, activeIndex, courseDetails]);
+
+
+
+
     return (
 
         <div className="w-full">
@@ -631,7 +598,7 @@ const CourseDetailsPage = () => {
                                         setIsCourseContent(false);
 
                                         const currentWeek = courseDetails[index];
-                                        const assignments = currentWeek.assignments || [];
+                                        const assignments = (currentWeek.assignments || []).filter(a => a.kind !== "quiz");
 
                                         const allFiles = [];
 
@@ -800,15 +767,44 @@ const CourseDetailsPage = () => {
                         isCourseContent={isCourseContent}
                     />
 
-                    {/* Weighting Groups */}
-                    {/* <AssignmentGroups
-                        value={assignmentGroups}
-                        onChange={setAssignmentGroups}
-                    /> */}
+                    {/* Filter + Search for assignments (RAJ) */}
+                    <div className="flex flex-col gap-3 mb-4 mt-2">
+                        <div className="flex flex-wrap items-center gap-3 justify-between">
+                            {/* Criteria filter */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-sm text-gray-600">Filter by label:</span>
+                                <select
+                                    value={criteriaFilter}
+                                    onChange={(e) => setCriteriaFilter(e.target.value)}
+                                    className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
+                                >
+                                    <option value="ALL">All</option>
+                                    {criteriaOptions.map((c) => (
+                                        <option key={c} value={c}>
+                                            {c}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Search bar */}
+                            <div className="flex-1 flex justify-end">
+                                <input
+                                    type="text"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    placeholder="Search assignments by name..."
+                                    className="w-full max-w-xs border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[rgba(86,111,232,0.6)]"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    {/* Filter + Search for assignments END (RAJ) */}
+
                     {/* Assignments List */}
                     <AssignmentsList
                         ref={assignmentsListRef}
-                        value={memoizedValue}
+                        value={filteredAssignments}
                         onChange={(updatedAssignments) => {
                             if (!isCourseContent) {
                                 // Update assignments inside a specific WEEK
@@ -826,27 +822,25 @@ const CourseDetailsPage = () => {
                         isViewMode={isViewMode}
                         isCourseContent={isCourseContent}
                         courseId={courseId}
-
                         assignmentFiles={assignmentFiles}
-                        onQuizClick={handleQuizClick}
                     />
+
 
                     {isWeekLoading ? (
                         <div className="w-full text-center py-10">
                         </div>
                     ) : (
                         <AssignmentDownloads
-                            assignments={visibleAssignments}
-                            assignmentFiles={
-                                isCourseContent ? assignmentFiles : weekAssignmentFiles
-                            }
+                            assignments={(visibleAssignments || []).filter(a => a.kind !== "quiz")}
+                            assignmentFiles={isCourseContent ? assignmentFiles : weekAssignmentFiles}
                             isCourseContent={isCourseContent}
                         />
+
                     )}
 
 
 
-
+                    {/* <Assignments /> */}
                     {/* Schedule temporarily hidden */}
                     {/* <Schedule />  Sandeep  */}
                     {isCourseContent && (
@@ -870,22 +864,8 @@ const CourseDetailsPage = () => {
                 ref={courseContentModealRef}
             />
 
-            {user.level === "STUDENT" && (
-                <QuizTakeModal
-                    isOpen={isQuizModalOpen}
-                    onClose={() => setIsQuizModalOpen(false)}
-                    quiz={selectedQuiz}
-                    user={user}
-                    onStart={(quizAttemptId) => {
-                        if (!selectedQuiz) return;
-                        const url = `/course/${courseId}/quiz/${selectedQuiz.id}/take?attemptId=${quizAttemptId}`;
-                        window.open(url, "_blank", "noopener,noreferrer");
-                    }}
-                />
-            )}
         </div>
-    );
-};
-
+    )
+}
 
 export default CourseDetailsPage;

@@ -26,7 +26,6 @@ const getAuthHeaders = () => {
     };
 };
 
-// ======= 小组件 =======
 const PlusButton = ({ open, setOpen }) => {
     const [hover, setHover] = useState(false);
     const bg = open ? COLOR.red : hover ? COLOR.purple : COLOR.gray;
@@ -221,7 +220,6 @@ function buildQuestionPayload(q) {
     };
 }
 
-// ======= 题目编辑器（MCQ）=======
 const MCQEditor = ({ q, onChange, onDelete, onSaveOrUpdate, onUploadClick }) => {
     const update = (patch) => onChange({ ...q, ...patch });
     const normalizedCorrect = Array.isArray(q.correctIndices)
@@ -343,7 +341,6 @@ const MCQEditor = ({ q, onChange, onDelete, onSaveOrUpdate, onUploadClick }) => 
 
 
 
-// ======= 题目编辑器（Free Response）=======
 const FreeEditor = ({ q, onChange, onDelete, onSaveOrUpdate, onUploadClick }) => {
     const update = (patch) => onChange({ ...q, ...patch });
     return (
@@ -386,7 +383,6 @@ const FreeEditor = ({ q, onChange, onDelete, onSaveOrUpdate, onUploadClick }) =>
     );
 };
 
-// =================== 主组件 ===================
 const ManualCreateQuiz = () => {
     const navigate = useNavigate();
     const { courseId } = useParams();
@@ -741,6 +737,13 @@ const ManualCreateQuiz = () => {
                     ←
                 </button>
                 <div className="flex items-center gap-2 ml-auto">
+                    <button
+                        className="px-4 py-2 rounded-md text-white"
+                        style={{ background: COLOR.red }}
+                        onClick={() => navigate(`/course/${courseId}/quiz/${quizId}/submissions`)}
+                    >
+                        View Submission
+                    </button>
                     <button
                         className="px-4 py-2 rounded-md text-white"
                         style={{ background: COLOR.purple }}

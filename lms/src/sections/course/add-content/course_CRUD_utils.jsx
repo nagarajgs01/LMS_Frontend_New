@@ -94,13 +94,7 @@ export const getBadgeColor = (type) => {
 
 // START OF NEW CODE FOR REDUCING LOADING TIME
 
-/**
- * 优化的课程内容项标准化函数 - 使用文件元数据缓存
- * @param {Array} items - 课程内容项数组
- * @param {string} token - 访问令牌
- * @param {boolean} loadFileContent - 是否加载文件内容（默认false，只获取元数据）
- * @returns {Promise<Array>} 标准化后的内容项数组
- */
+
 export const normalizeCourseContentItems = async (items, token, loadFileContent = false) => {
   if (!items || items.length === 0) return [];
 
@@ -110,7 +104,6 @@ export const normalizeCourseContentItems = async (items, token, loadFileContent 
     sortedItems.map(async (item) => {
       if (item.type === "file" && item.fileId) {
         try {
-          // 使用缓存的文件元数据获取（依赖外部预加载）
           const metadata = await getFileMetadata(item.fileId, token);
           return buildFileObject(item, metadata, token, loadFileContent);
         } catch (err) {
@@ -119,7 +112,6 @@ export const normalizeCourseContentItems = async (items, token, loadFileContent 
         }
       }
 
-      // For text/content type items
       return {
         id: item.id,
         type: item.type,
@@ -129,12 +121,7 @@ export const normalizeCourseContentItems = async (items, token, loadFileContent 
   );
 };
 
-/**
- * 批量预加载文件元数据
- * @param {Array} items - 课程内容项数组
- * @param {string} token - 访问令牌
- * @returns {Promise<Set>} 文件ID集合
- */
+
 export const preloadFileMetadata = async (items, token) => {
   if (!items || items.length === 0) return new Set();
 
@@ -179,104 +166,121 @@ const normalizeItems = (items = []) =>
       }
   );
 
-  export async function fetchCoursePageBundle(courseId, userId, token, timezone) {
-    try {
-      //THIS IS JUST TILL WE HAVE THE API PORT FIXED IT SHOULD BE SAME FOR ALL API 8080, THEN REMOVE FILE_API
+export async function fetchCoursePageBundle(courseId, userId, token, timezone) {
+  try {
+    //THIS IS JUST TILL WE HAVE THE API PORT FIXED IT SHOULD BE SAME FOR ALL API 8080, THEN REMOVE FILE_API
 
-      const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // Uses 8080
-      const FILE_API = "https://api.xlearnedu.com:8084/api";   // uses 8084
-  
-      const headers = {
-        token,
-        "X-Timezone": timezone,
-      };
-  
-  
-      const courseLookup = await axios.get(`${API}/course/selectById/${courseId}`, { headers });
-      const teacherId = courseLookup?.data?.data?.teacherId;
-  
+    const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
+    const FILE_API = "https://api.xlearnedu.com:8084/api";
 
-      const [
-        courseRes,
-        weeksRes,
-        courseInfoRes,
-        assignmentsRes,
-        courseFilesRes,
-        assignmentFilesRes,
-        scheduleRes
-      ] = await Promise.all([
-        axios.get(`${API}/course/selectById/${courseId}`, { headers }),
-  
-        axios.get(`${API}/courseContent/selectByCourseIdWithItems/${courseId}`, { headers }),
-  
-        axios.get(`${API}/courseContentItem/selectCourseInfo/${courseId}`, { headers }),
-  
-        axios.get(`${API}/assignment/selectByCourseId/${courseId}`, { headers }),
-  
-        // NEED TO CHANGE THE FILE_API(8084) TO API(8080) WHEN THE API IS DEPLOYED IN STABLE SERVER
-        axios.get(`${API}/courseContentItem/selectCourseFilesByCourseId`, {
-          params: { courseId },
-          headers: { token },
-        }),
-  
-        // NEED TO CHANGE THE FILE_API(8084) TO API(8080) WHEN THE API IS DEPLOYED IN STABLE SERVER
-        axios.get(`${API}/assignmentContentItem/selectAssignmentFilesByCourseId`, {
-          params: { courseId },
-          headers: { token },
-        }),
-  
-        axios.get(
-          `${API}/courseSchedule/selectAll?courseId=${courseId}&professorId=${teacherId}`,
-          { headers }
-        )
-      ]);
-  
-      const assignmentList =
-        (assignmentsRes?.data?.data ?? []).flatMap((group) =>
-          (group.assignments ?? []).map((a) => ({
-            id: a.id,
-            title: a.title,
-            criteria: a.criteria,
-            due: a.due,
-            courseContentId: a.courseContentId,
-          }))
-        );
-  
-      const courseFiles = (courseFilesRes?.data?.data ?? []).map(f => ({
-        fileId: f.id,
-        name: f.name ?? "Untitled",
-        path: f.path,
-        type: f.type,
-        category: f.category ?? "Course Slides",
-        badgeType: f.category ?? "Course Slides",
-      }));
-  
-  
-      const assignmentFiles = (assignmentFilesRes?.data?.data ?? []).map(f => ({
-        fileId: f.id,
-        assignmentId: f.assignmentId,
-        name: f.name ?? "Untitled",
-        path: f.path,
-        type: f.type,
-        assignmentType: f.category ?? "Homework",
-        dueTime: f.createTime,
-      }));
-  
-      return {
-        course: courseRes?.data?.data ?? {},
-        weeks: weeksRes?.data?.data ?? [],       
-        courseInfoBlocks: courseInfoRes?.data?.data ?? [],
-        assignmentList,
-        courseFiles,
-        assignmentFiles,
-        schedule: scheduleRes?.data?.data ?? [], 
-      };
-  
-    } catch (err) {
-      console.error("Error fetching course bundle:", err);
-      throw err;
-    }
-  }  
+    const headers = {
+      token,
+      "X-Timezone": timezone,
+    };
+
+
+    const courseLookup = await axios.get(`${API}/course/selectById/${courseId}`, { headers });
+    const teacherId = courseLookup?.data?.data?.teacherId;
+
+
+    const [
+      courseRes,
+      weeksRes,
+      courseInfoRes,
+      assignmentsRes,
+      courseFilesRes,
+      assignmentFilesRes,
+      scheduleRes
+    ] = await Promise.all([
+      axios.get(`${API}/course/selectById/${courseId}`, { headers }),
+
+      axios.get(`${API}/courseContent/selectByCourseIdWithItems/${courseId}`, { headers }),
+
+      axios.get(`${API}/courseContentItem/selectCourseInfo/${courseId}`, { headers }),
+
+      axios.get(`${API}/assignment/selectByCourseId/${courseId}`, { headers }),
+
+      // NEED TO CHANGE THE FILE_API(8084) TO API(8080) WHEN THE API IS DEPLOYED IN STABLE SERVER
+      axios.get(`${API}/courseContentItem/selectCourseFilesByCourseId`, {
+        params: { courseId },
+        headers: { token },
+      }),
+
+      // NEED TO CHANGE THE FILE_API(8084) TO API(8080) WHEN THE API IS DEPLOYED IN STABLE SERVER
+      axios.get(`${API}/assignmentContentItem/selectAssignmentFilesByCourseId`, {
+        params: { courseId },
+        headers: { token },
+      }),
+
+      axios.get(
+        `${API}/courseSchedule/selectAll?courseId=${courseId}&professorId=${teacherId}`,
+        { headers }
+      )
+    ]);
+
+    const assignmentList =
+      (assignmentsRes?.data?.data ?? []).flatMap((group) => {
+        const asgs = (group.assignments ?? []).map((a) => ({
+          id: a.id,
+          kind: "assignment",
+          title: a.title ?? "Untitled",
+          criteria: a.criteria ?? "Assignment",
+          type: a.criteria ?? "Assignment",
+          due: a.due ?? null,
+          courseContentId: a.courseContentId ?? group.courseContentId,
+        }));
+
+        const quizzes = (group.quizzes ?? []).map((q) => ({
+          id: `quiz-${q.id}`,
+          quizId: q.id,
+          kind: "quiz",
+          title: q.title ?? "Untitled Quiz",
+          criteria: "Quiz",
+          type: "Quiz",
+          due: q.dueAt ?? null,
+          courseContentId: q.courseContentId ?? group.courseContentId,
+        }));
+
+        return [...asgs, ...quizzes];
+      });
+
+
+
+    const courseFiles = (courseFilesRes?.data?.data ?? []).map(f => ({
+      fileId: f.id,
+      name: f.name ?? "Untitled",
+      path: f.path,
+      type: f.type,
+      category: f.category ?? "Course Slides",
+      badgeType: f.category ?? "Course Slides",
+    }));
+
+
+    const assignmentFiles = (assignmentFilesRes?.data?.data ?? []).map(f => ({
+      fileId: f.id,
+      assignmentId: f.assignmentId,
+      name: f.name ?? "Untitled",
+      path: f.path,
+      type: f.type,
+      assignmentType: f.category ?? "Homework",
+      dueTime: f.createTime,
+    }));
+
+    return {
+      course: courseRes?.data?.data ?? {},
+      weeks: weeksRes?.data?.data ?? [],
+      courseInfoBlocks: courseInfoRes?.data?.data ?? [],
+      assignmentList,
+      courseFiles,
+      assignmentFiles,
+      schedule: scheduleRes?.data?.data ?? [],
+    };
+
+  } catch (err) {
+    console.error("Error fetching course bundle:", err);
+    throw err;
+  }
+}
 
 
 // --- END NEW CODE BY RAJ ---
@@ -337,10 +341,8 @@ export const getCourseContentInfo = async (courseId, token) => {
 
       const responseData = response.data.data;
 
-      // 预加载文件元数据
       await preloadFileMetadata(responseData, token);
 
-      // 使用优化的标准化函数（不加载文件内容）
       const simplifiedContents = await normalizeCourseContentItems(responseData, token, false);
       return simplifiedContents;
 
@@ -747,3 +749,48 @@ export const blobToBase64 = (blob) => {
     reader.readAsDataURL(blob);
   });
 };
+
+export const handleCourseContentUpdate = async (courseContentId, data, token) => {
+  try {
+    const payload = {
+      id: courseContentId,
+      name: data.name,
+      title: data.title,
+      description: data.description,
+      orderIndex: data.orderIndex,
+    };
+
+    const response = await axios.put(
+      `${VITE_COURSE_API_DOMAIN}/courseContent/update`,
+      payload,
+      {
+        headers: {
+          token,
+        },
+      }
+    );
+
+    if (response.data.code !== "200") {
+      console.error(`Failed to update course content with id ${courseContentId}`);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("Error updating course content:", error);
+    return false;
+  }
+};
+
+export const handleQuizDelete = async (quizzes, token) => {
+  const deletePromises = (quizzes || [])
+    .filter(q => q.quizId)
+    .map(q =>
+      axios.delete(`${VITE_COURSE_API_DOMAIN}/quiz/delete/${q.quizId}`, {
+        headers: { token },
+      })
+    );
+
+  await Promise.all(deletePromises);
+};
+

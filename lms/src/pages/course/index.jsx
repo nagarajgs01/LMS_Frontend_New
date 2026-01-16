@@ -24,14 +24,14 @@ const Course = () => {
         "HW2",
     ];
     const courseTemplate = {
-            instructor: "Sylvia Reyes",
-            title: "[CS01] Computer Science",
-            units: "8",
-            skills: "95",
-            classTime: "April 18 09:00",
-            classroom: "I-A Room #200",
-            favorite: false,
-            id: 1
+        instructor: "Sylvia Reyes",
+        title: "[CS01] Computer Science",
+        units: "8",
+        skills: "95",
+        classTime: "April 18 09:00",
+        classroom: "I-A Room #200",
+        favorite: false,
+        id: 1
     }
     useEffect(() => {
         const fetchData = async () => {
@@ -46,19 +46,20 @@ const Course = () => {
                 if (response.data.data) {
                     const transformedCourses = response.data.data.map(course => {
                         const schedules = (course.courseSchedules || []).map(sch => ({
-                          classtime: `${dayFormat[sch.weekday - 1]} ${sch.startTime.slice(0, 5)}`,
-                          classroom: sch.location ?? "",
+                            classtime: `${dayFormat[sch.weekday - 1]} ${(sch.startTime?.slice(0, 5) ?? "TBA")}`,
+                            classroom: sch.location ?? "",
                         }));
-                    
+
+
                         return {
-                          id: course.id,
-                          instructor: course.teacherName,
-                          title: course.name,
-                          units: course.courseUnitCount,
-                          skills: courseTemplate.skills,
-                          schedules,  
-                          favorite: courseTemplate.favorite,
-                          avatar: "/icons/default_avatar.jpg"
+                            id: course.id,
+                            instructor: course.teacherName,
+                            title: course.name,
+                            units: course.courseUnitCount,
+                            skills: courseTemplate.skills,
+                            schedules,
+                            favorite: courseTemplate.favorite,
+                            avatar: "/icons/default_avatar.jpg"
                         };
                     });
                     // const transformedCourses = response.data.data.map(course => ({
@@ -86,7 +87,7 @@ const Course = () => {
     const endIndex = startIndex + itemsPerPage;
     const paginatedCourses = courseList.slice(startIndex, endIndex);
     const totalPages = Math.ceil(courseList.length / itemsPerPage);
-    
+
     return (
         <div className={styles.coursesContainer}>
             <div className={styles.tabsContainer}>
@@ -102,17 +103,17 @@ const Course = () => {
                 >
                     My Collection
                 </div> */}
-                <div className="flex-1"/>
+                <div className="flex-1" />
                 {/* <DropdownMenu options={options} /> */}
                 {user.level !== "STUDENT" && (
-                <button
-                    className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
-                    onClick={() => navigate("/course/add-content")}
-                >
-                    <span className="font-light text-[1.6rem]">+</span>
-                    <span className="text-[1rem] mt-[0.1rem]">New Content</span>
-                </button>
-                )}     
+                    <button
+                        className="mr-5 bg-[rgba(86,111,232,1)] cursor-pointer text-white font-medium px-4 text-sm font-medium rounded-lg flex items-center space-x-2 justify-center hover:bg-[rgba(86,111,232,0.9)] transition-all duration-300"
+                        onClick={() => navigate("/course/add-content")}
+                    >
+                        <span className="font-light text-[1.6rem]">+</span>
+                        <span className="text-[1rem] mt-[0.1rem]">New Content</span>
+                    </button>
+                )}
             </div>
             <div className={styles.courseListContainer}>
                 {paginatedCourses.map((course, index) => (
@@ -130,11 +131,11 @@ const Course = () => {
                 />
                 {[...Array(totalPages)].map((_, i) => (
                     <span
-                    key={i}
-                    className={`${styles.paginationNumber} ${currentPage === i + 1 ? styles.active : ""}`}
-                    onClick={() => setCurrentPage(i + 1)}
+                        key={i}
+                        className={`${styles.paginationNumber} ${currentPage === i + 1 ? styles.active : ""}`}
+                        onClick={() => setCurrentPage(i + 1)}
                     >
-                    {i + 1}
+                        {i + 1}
                     </span>
                 ))}
                 <img
@@ -146,17 +147,17 @@ const Course = () => {
                 <span className={styles.linesPerPage}>Lines per page</span>
                 <div className={styles.linesPerPageContainer}>
                     <select
-                    value={itemsPerPage}
-                    onChange={(e) => {
-                        setItemsPerPage(Number(e.target.value));
-                        setCurrentPage(1); // Reset to page 1 on change
-                    }}
+                        value={itemsPerPage}
+                        onChange={(e) => {
+                            setItemsPerPage(Number(e.target.value));
+                            setCurrentPage(1); // Reset to page 1 on change
+                        }}
                     >
-                    {[5, 10, 20].map((count) => (
-                        <option key={count} value={count}>
-                        {count}
-                        </option>
-                    ))}
+                        {[5, 10, 20].map((count) => (
+                            <option key={count} value={count}>
+                                {count}
+                            </option>
+                        ))}
                     </select>
                 </div>
             </div>

@@ -4,6 +4,7 @@ import axios from "axios";
 
 const VITE_QUIZ_API_DOMAIN = import.meta.env.VITE_QUIZ_API_DOMAIN_NAME;
 
+
 const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
     const [integrityChecked, setIntegrityChecked] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -30,42 +31,38 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
         try {
             setLoading(true);
 
+            const nowIso = dayjs().toISOString();
+
             const payload = {
                 id: 0,
                 quizId: quiz.id,
                 studentId: user.id,
-                attemptNo: 0,
-                startedAt: dayjs().toISOString(),
+                startedAt: nowIso,
                 submittedAt: null,
                 timeSpentSeconds: 0,
                 state: "IN_PROGRESS",
                 autoScore: 0,
                 manualScore: 0,
                 finalScore: 0,
-                updatedAt: dayjs().toISOString(),
+                updatedAt: nowIso,
             };
 
-            const res = await axios.post(
-                `${VITE_QUIZ_API_DOMAIN}/quizAttempt/add`,
-                payload,
-                {
-                    headers: { token: user.accessToken },
-                }
-            );
+            const res = await axios.post(`${VITE_QUIZ_API_DOMAIN}/quizAttempt/add`, payload, {
+                headers: { token: user.accessToken },
+            });
 
-            if (res.data.code !== "200") {
+            if (res.data?.code !== "200") {
                 alert("Failed to start quiz");
                 return;
             }
 
-            const quizAttemptId =
-                res.data.data?.quizAttemptId ?? res.data.data?.id;
-
-            if (!quizAttemptId) {
+            const attemptId = res.data?.data?.quizAttemptId ?? res.data?.data?.id;
+            if (!attemptId) {
                 alert("Failed to get quizAttemptId");
                 return;
             }
-            onStart?.(quizAttemptId);
+
+            onStart?.(attemptId);
             onClose?.();
         } catch (e) {
             console.error("start quiz failed:", e);
@@ -83,18 +80,12 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
                 {/* header */}
                 <div className="flex items-center justify-between px-8 py-5 border-b border-gray-200">
                     <div className="flex items-center gap-3">
-                        <button
-                            className="p-1 rounded-full hover:bg-gray-100"
-                            onClick={onClose}
-                        >
+                        <button className="p-1 rounded-full hover:bg-gray-100" onClick={onClose}>
                             <img src="/icons/course/arrow-left-v2.png" alt="back" />
                         </button>
                         <span className="text-gray-500 text-sm">Exam / Quiz</span>
                     </div>
-                    <button
-                        className="text-gray-400 text-2xl leading-none"
-                        onClick={onClose}
-                    >
+                    <button className="text-gray-400 text-2xl leading-none" onClick={onClose}>
                         ×
                     </button>
                 </div>
@@ -105,17 +96,13 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
 
                     <div className="space-y-4 text-sm text-gray-600 mb-10">
                         <div className="flex items-center gap-4">
-                            <img src="/icons/assignments/clock.png" className="w-4 h-4" />
+                            <img src="/icons/assignments/clock.png" className="w-4 h-4" alt="" />
                             <span className="w-24 text-gray-400">Due time</span>
-                            <span>
-                                {quiz.dueTime
-                                    ? dayjs(quiz.dueTime).format("MMM D, YYYY HH:mm")
-                                    : "-"}
-                            </span>
+                            <span>{quiz.dueTime ? dayjs(quiz.dueTime).format("MMM D, YYYY HH:mm") : "-"}</span>
                         </div>
 
                         <div className="flex items-center gap-4">
-                            <img src="/icons/assignments/clock.png" className="w-4 h-4" />
+                            <img src="/icons/assignments/clock.png" className="w-4 h-4" alt="" />
                             <span className="w-24 text-gray-400">Time Limit</span>
                             <span>{formatTime(timeLimitSeconds)}</span>
                         </div>
@@ -129,10 +116,7 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
                                 onChange={(e) => setIntegrityChecked(e.target.checked)}
                             />
                             <div>
-                                <label
-                                    htmlFor="integrity"
-                                    className="text-gray-600 font-medium"
-                                >
+                                <label htmlFor="integrity" className="text-gray-600 font-medium">
                                     Check Integrity
                                 </label>
                                 <p className="text-xs text-gray-400 max-w-xl mt-1">
@@ -145,10 +129,7 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
                     </div>
 
                     <div className="mt-10 flex justify-end gap-3">
-                        <button
-                            className="px-5 py-2 rounded-xl border border-gray-300 text-gray-700 text-sm"
-                            onClick={onClose}
-                        >
+                        <button className="px-5 py-2 rounded-xl border border-gray-300 text-gray-700 text-sm" onClick={onClose}>
                             Cancel
                         </button>
 
@@ -160,7 +141,7 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
                             disabled={!integrityChecked || loading}
                             onClick={handleStart}
                         >
-                            Continue
+                            {loading ? "Starting..." : "Continue"}
                         </button>
                     </div>
                 </div>
@@ -170,3 +151,4 @@ const QuizTakeModal = ({ isOpen, onClose, quiz, user, onStart }) => {
 };
 
 export default QuizTakeModal;
+

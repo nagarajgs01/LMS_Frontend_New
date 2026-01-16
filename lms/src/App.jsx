@@ -32,6 +32,9 @@ const FacebookReRouteHandler = lazy(() => import("./pages/rerouteHandler/Faceboo
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"))
 const ManualCreateQuiz = lazy(() => import("./sections/course/add-content/assignment/manualCreateQuiz"));
 const QuizTakePage = lazy(() => import('./sections/course/course-details/quiz/QuizTakePage'));
+const QuizSubmissionsPage = lazy(() => import("./sections/course/add-content/assignment/QuizSubmissionsPage"));
+const QuizGradingPage = lazy(() => import("./sections/course/add-content/assignment/QuizGradingPage"));
+
 
 const App = () => {
   return (
@@ -97,7 +100,10 @@ const App = () => {
               <Route path="aibot" element={<AIBot />} />
               <Route path="settings" element={<Settings />} />
               <Route path="course/:courseId/create-quiz" element={<ManualCreateQuiz />} />
+              <Route path="course/:courseId/quiz/:quizId/submissions" element={<QuizSubmissionsPage />} />
               <Route path="/course/:courseId/quiz/:quizId/take" element={<QuizTakePage />} />
+              <Route path="course/:courseId/quiz/:quizId/grade" element={<QuizGradingPage />} />
+
 
             </Route>
           </Routes>
