@@ -3,27 +3,19 @@ import axios from 'axios';
 import {useTranslation} from 'react-i18next';
 import {useAuth} from '@/contexts/AuthContext';
 import {ASSIGNMENT_TYPES} from '@/sections/course/add-content/assignment/assignment_CRUD_utils';
-import styles from './FileBlock.module.scss';
-import {FILE_TYPES} from "@/sections/course/add-content/course_CRUD_utils";
+import styles from './styles.module.scss';
 
 interface FileBlockProps {
   block: any;
   index: number;
-  isAssignment?: boolean;
   disabled?: boolean;
-  onDelete: (id: string) => void;
-  onTypeChange: (index: number, type: string) => void;
 }
 
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
 
 const FileBlock: React.FC<FileBlockProps> = ({
-                                               block,
-                                               index,
-                                               isAssignment,
-                                               onDelete,
-                                               onTypeChange
+                                               block
                                              }) => {
   const {t} = useTranslation("course");
   const {user} = useAuth();
@@ -61,17 +53,10 @@ const FileBlock: React.FC<FileBlockProps> = ({
     setIsDeleting(true);
     try {
       if (block.id && block.fileId) {
-        if (isAssignment) {
-          await axios.delete(
-            `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${block.id}`,
-            {headers: {token: user.accessToken}}
-          );
-        } else {
-          await axios.delete(
-            `${VITE_COURSE_API_DOMAIN}/courseContentItem/delete/${block.id}`,
-            {headers: {token: user.accessToken}}
-          );
-        }
+        await axios.delete(
+          `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${block.id}`,
+          {headers: {token: user.accessToken}}
+        );
         
         if (block.fileId) {
           await axios.delete(
@@ -80,8 +65,6 @@ const FileBlock: React.FC<FileBlockProps> = ({
           );
         }
       }
-      
-      onDelete(block.id);
     } catch (error) {
       console.error("Error deleting file:", error);
       alert(t("blockEditor.deleteFileFailed"));
@@ -103,7 +86,6 @@ const FileBlock: React.FC<FileBlockProps> = ({
   
   const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     e.stopPropagation();
-    onTypeChange(index, e.target.value);
   };
   
   return (
@@ -134,7 +116,7 @@ const FileBlock: React.FC<FileBlockProps> = ({
           onClick={(e) => e.stopPropagation()}
           onChange={handleTypeChange}
         >
-          {(isAssignment ? ASSIGNMENT_TYPES : FILE_TYPES).map((type: string) => (
+          {ASSIGNMENT_TYPES.map((type: string) => (
             <option key={type} value={type}>
               {type}
             </option>

@@ -1,8 +1,9 @@
 ﻿import React from 'react';
 import styles from './styles.module.scss';
 import {useTranslation} from "react-i18next";
-import BlockEditor from "./components/BlockEditor";
 import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
+import RichTextEditor from "@/components/RichTextEditor";
+import FileSection from "./components/FileSection";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
@@ -79,11 +80,15 @@ const AssignmentEditModal: React.FC = (() => {
           
           <div className={styles.editorContainer}>
             <div className={styles.editorWrapper}>
-              <BlockEditor
-                initialBlocks={[]}
-                isAssignment={true}
-                assignmentType={s.assignmentModalDetail.type}
-              />
+              <div className={styles.editorContainer}>
+                <RichTextEditor
+                  content={""}
+                  placeholder={t("blockEditor.placeholder")}
+                  onChange={(content: string) => console.log(content)}
+                />
+                
+                <FileSection/>
+              </div>
             </div>
           </div>
           

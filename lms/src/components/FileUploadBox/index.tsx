@@ -1,28 +1,31 @@
-﻿import React, {useRef, useState} from 'react';
-import {v4} from 'uuid';
+﻿import React, {useEffect, useRef, useState} from 'react';
 import {useTranslation} from "react-i18next";
-import {ASSIGNMENT_TYPES} from "@/sections/course/add-content/assignment/assignment_CRUD_utils";
-import {FILE_TYPES} from "@/sections/course/add-content/course_CRUD_utils";
 import styles from './styles.module.scss';
+import {v4} from "uuid";
 
 interface FileUploadBoxProps {
-  blocks: any[];
-  setBlocks: (blocks: any[]) => void;
-  isAssignment?: boolean;
-  blockRefs: any;
-  adjustHeight: (id: string) => void;
+  onUploadStart?: (taskId: string) => void;
+  onUploadSucceed?: (taskId: string) => void;
+  onUploadError?: (taskId: string, error: Error) => void;
+  uploadFunction: (file: File, abortSignal: AbortSignal) => Promise<void>;
 }
 
 const FileUploadBox: React.FC<FileUploadBoxProps> = ({
-                                                       blocks,
-                                                       setBlocks,
-                                                       isAssignment,
-                                                       blockRefs,
-                                                       adjustHeight
+                                                       onUploadStart,
+                                                       onUploadSucceed,
+                                                       onUploadError,
+                                                       uploadFunction
                                                      }) => {
+  const abortController = new AbortController();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const {t} = useTranslation("course");
+  
+  useEffect(() => {
+    return () => {
+      abortController.abort();
+    };
+  }, []);
   
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -48,58 +51,25 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
   };
   
   const handleFiles = (files: FileList) => {
+    if (files.length === 0) return;
     const file = files[0];
-    if (!file) return;
-    
-    if (blocks.length === 0) {
-      const fileBlock = {
-        id: v4(),
-        type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
-        content: file,
-        name: file.name,
-        size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-        mime: file.type,
-      };
-      setBlocks([fileBlock]);
-      return;
-    }
-    
-    const lastBlock = blocks[blocks.length - 1].content.length > 0 ? blocks.length : blocks.length - 1;
-    const fileBlock = {
-      id: v4(),
-      type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
-      content: file,
-      name: file.name,
-      size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-      mime: file.type,
-      blockIndex: lastBlock,
-    };
-    const nextTextBlock = {
-      id: v4(),
-      type: "text",
-      content: "",
-    };
-    
-    const updated = [...blocks];
-    updated.splice(lastBlock + 1, 0, fileBlock);
-    setBlocks(updated);
-    `${(file.size / 1024 / 1024).toFixed(1)} MB`;
-    file.name.split(".").pop()?.toLowerCase();
-    setTimeout(() => {
-      const el = blockRefs.current[nextTextBlock.id];
-      if (el) {
-        el.focus();
-        adjustHeight(el);
-      }
-    }, 0);
+    const id = v4();
+    uploadFunction(file, abortController.signal)
+      .then(() => {
+        onUploadSucceed(id)
+      })
+      .catch((reason) => {
+        onUploadError(id, reason)
+      });
+    onUploadStart(id);
   };
   
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       handleFiles(e.target.files);
+      e.target.value = '';
     }
   };
-  
   const getUploadAreaClass = () => {
     const baseClass = styles.uploadArea;
     return isDragging ? `${baseClass} ${styles.uploadAreaDragging}` : baseClass;
