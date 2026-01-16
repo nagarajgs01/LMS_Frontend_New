@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import styles from "./schedule.module.scss";
 import ScheduleModal from "./scheduleModule";
 
@@ -31,17 +31,21 @@ const timeToMinutes = (t) => {
 };
 
 const getStartMinutes = (e) => {
+    const mins = e.startMins ?? e.start_minutes ?? e.startMinute;
+    if (Number.isFinite(mins)) return mins;
+
     const t = e.startTime ?? e.start_time ?? e.start ?? e.schedule?.startTime;
     return timeToMinutes(t) ?? 0;
 };
 
 const getEndMinutes = (e, startMins) => {
+    const mins = e.endMins ?? e.end_minutes ?? e.endMinute;
+    if (Number.isFinite(mins)) return Math.max(startMins + 1, mins);
+
     const t = e.endTime ?? e.end_time ?? e.end ?? e.schedule?.endTime;
     const endMins = timeToMinutes(t);
-    return endMins != null ? Math.max(startMins + 1, endMins) : startMins + 60; // fallback 1hr
+    return endMins != null ? Math.max(startMins + 1, endMins) : startMins + 60;
 };
-
-
 
 function getThisWeeksMonday() {
     const today = new Date();
@@ -104,7 +108,11 @@ function fmtYMD(d) {
 export default function Schedule({
     events = [],
     slots = buildSlots(STEP_MINUTES),
+    onAdd,
+    onEdit,
+    onDelete,
 }) {
+
 
     console.log("Schedule events sample:", events?.[0]);
 
@@ -118,9 +126,32 @@ export default function Schedule({
     const HEADER_HEIGHT = 40;
     const PX_PER_MIN = HOUR_HEIGHT / 60;
 
-
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
     const addDays = (d, n) => new Date(d.getTime() + n * ONE_DAY);
+
+    const stripTime = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+    const gridScrollRef = useRef(null);
+
+    const [nowTick, setNowTick] = useState(Date.now());
+
+    const today = new Date(nowTick);
+    const weekStart = stripTime(new Date(monday));  // monday (00:00)
+    const todayDateOnly = stripTime(today);
+
+    const todayOffsetDays = Math.round((todayDateOnly - weekStart) / ONE_DAY);
+    const isTodayInThisWeek = todayOffsetDays >= 0 && todayOffsetDays < 5;
+    const todayIdx = isTodayInThisWeek ? todayOffsetDays : null;
+
+    const nowMinsOfDay = today.getHours() * 60 + today.getMinutes();
+
+
+    const slotToMinutes = (slotStr) => {
+        const [hh, mm = "0"] = String(slotStr).split(":");
+        return Number(hh) * 60 + Number(mm);
+    };
+
 
     const handleAdd = ({ dayIdx, slotIdx }) => {
         // let external handler run if provided
@@ -206,6 +237,28 @@ export default function Schedule({
         return true; // valid overlap
     };
 
+
+    useEffect(() => {
+        const id = setInterval(() => setNowTick(Date.now()), 30_000);
+        return () => clearInterval(id);
+    }, []);
+
+    useEffect(() => {
+        const el = gridScrollRef.current;
+        if (!el) return;
+
+        const gridStartMins = slotToMinutes(slots[0]);         // usually 0 now (00:00)
+        const targetMins = isTodayInThisWeek ? nowMinsOfDay : 9 * 60; // if not this week, scroll to 09:00
+        const targetPx = HEADER_HEIGHT + (targetMins - gridStartMins) * PX_PER_MIN;
+
+        // center-ish view: show some time above current line
+        const desiredScrollTop = Math.max(0, targetPx - 200);
+
+        el.scrollTo({ top: desiredScrollTop, behavior: "smooth" });
+    }, [monday, slots, isTodayInThisWeek, nowTick]);
+
+
+
     return (
         <div className={styles.card}>
             {/* top bar */}
@@ -223,7 +276,7 @@ export default function Schedule({
             </div>
 
             {/* Grid */}
-            <div className={styles.scheduleGrid}>
+            <div className={styles.scheduleGrid} ref={gridScrollRef}>
                 {/* times */}
                 <div className={styles.timeColumn}>
                     {slots.map((t) => {
@@ -233,6 +286,7 @@ export default function Schedule({
                                 key={t}
                                 className={styles.timeSlot}
                                 style={{ height: PX_PER_MIN * STEP_MINUTES }}
+                                onClick={() => handleAdd({ dayIdx: dIdx, slotIdx: sIdx })}
                             >
 
                                 {show ? t : ""}
@@ -245,7 +299,7 @@ export default function Schedule({
                 {/* day columns */}
                 <div className={styles.daysContainer}>
                     {days.map((dayLabel, dIdx) => (
-                        <div key={dayLabel} className={styles.dayColumn}>
+                        <div key={dayLabel} className={styles.dayColumn} style={{ position: "relative" }}>
                             <div className={styles.dayHeader}>{dayLabel}</div>
                             {/* blank cells */}
                             {slots.map((slot, sIdx) => (
@@ -303,11 +357,49 @@ export default function Schedule({
                                     );
                                 })}
 
+                            {isTodayInThisWeek && dIdx === todayIdx && (() => {
+                                const gridStartMins = slotToMinutes(slots[0]); // 00:00 if 24-hr grid
+                                const gridEndMins = slotToMinutes(slots[slots.length - 1]) + 60;
+
+                                const clampedNow = clamp(nowMinsOfDay, gridStartMins, gridEndMins);
+                                const topPx = HEADER_HEIGHT + (clampedNow - gridStartMins) * PX_PER_MIN;
+
+                                return (
+                                    <div
+                                        style={{
+                                            position: "absolute",
+                                            left: 0,
+                                            right: 0,
+                                            top: topPx,
+                                            height: 2,
+                                            background: "#ef4444", // red
+                                            zIndex: 5,
+                                            pointerEvents: "none",
+                                        }}
+                                    >
+                                        {/* small dot like Google Calendar */}
+                                        <div
+                                            style={{
+                                                position: "absolute",
+                                                left: -4,
+                                                top: -4,
+                                                width: 10,
+                                                height: 10,
+                                                borderRadius: "50%",
+                                                background: "#ef4444",
+                                            }}
+                                        />
+                                    </div>
+                                );
+                            })()}
+
                         </div>
                     ))}
                 </div>
             </div>
             <ScheduleModal
+                onAdd={onAdd}
+                onEdit={onEdit}
                 open={modalOpen}
                 onClose={() => {
                     setModalOpen(false);
