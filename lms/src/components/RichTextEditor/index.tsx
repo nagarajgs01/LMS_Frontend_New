@@ -11,6 +11,10 @@ import BulletList from '@tiptap/extension-bullet-list';
 import OrderedList from '@tiptap/extension-ordered-list';
 import ListItem from '@tiptap/extension-list-item';
 import Link from '@tiptap/extension-link';
+import Blockquote from '@tiptap/extension-blockquote';
+import Code from '@tiptap/extension-code';
+import CodeBlock from '@tiptap/extension-code-block';
+import HorizontalRule from '@tiptap/extension-horizontal-rule';
 import Toolbar from './Toolbar';
 import styles from './styles.module.scss';
 
@@ -66,7 +70,7 @@ const RichTextEditor: React.FC<TextBlockProps> = (props) => {
 const RichTextEditorClient: React.FC<TextBlockProps> = ({
                                                           content = '',
                                                           disabled = false,
-                                                          placeholder = 'input...',
+                                                          placeholder = 'Start writing your content here...',
                                                           onChange,
                                                           onMouseUp,
                                                           registerRef,
@@ -77,10 +81,7 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
-        code: false,
-        codeBlock: false,
         horizontalRule: false,
-        blockquote: false,
       }),
       Heading.configure({
         levels: [1, 2, 3],
@@ -98,6 +99,10 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
           class: styles.link,
         },
       }),
+      Blockquote,
+      Code,
+      CodeBlock,
+      HorizontalRule,
       Placeholder.configure({
         placeholder,
         emptyEditorClass: styles.placeholder,
@@ -118,6 +123,7 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
       attributes: {
         class: styles.editor,
         'data-testid': 'text-block-editor',
+        spellcheck: 'true',
       },
     },
   });
@@ -168,6 +174,18 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
         event.preventDefault();
         editor.chain().focus().toggleUnderline().run();
       }
+      if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+        event.preventDefault();
+        const previousUrl = editor.getAttributes('link').href;
+        const url = window.prompt('Input Link', previousUrl);
+        
+        if (url === null) return;
+        if (url === '') {
+          editor.chain().focus().extendMarkRange('link').unsetLink().run();
+          return;
+        }
+        editor.chain().focus().extendMarkRange('link').setLink({href: url}).run();
+      }
     };
     
     editor.view.dom.addEventListener('keydown', handleKeyDown);
@@ -178,7 +196,7 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
   
   return (
     <div className={`${styles.container} ${disabled ? styles.disabled : ''}`}>
-      {showToolbar && <Toolbar editor={editor} disabled={disabled}/>}
+      {showToolbar && editor && <Toolbar editor={editor} disabled={disabled}/>}
       <EditorContent editor={editor}/>
     </div>
   );
