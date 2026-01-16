@@ -5,7 +5,8 @@ import {
   AssignmentFile,
   CourseInfo,
   CourseUnit,
-  HydratedCourseData, HydrateParams,
+  HydratedCourseData,
+  HydrateParams,
   UiScheduleEvent
 } from "@/pages/CourseEditPage/types";
 

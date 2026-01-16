@@ -1,8 +1,6 @@
-﻿import {Assignment} from "@/pages/CourseEditPage/types";
-import React from "react";
+﻿import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./styles.module.scss";
-import {v4} from "uuid";
 import AssignmentsList from "@/pages/CourseEditPage/components/AssignmentsList";
 import {useCourseUnitsStore} from "@/pages/CourseEditPage/store/useCourseUnitsStore";
 

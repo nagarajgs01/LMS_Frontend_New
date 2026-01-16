@@ -10,13 +10,7 @@ import {
   handleInstructorAdd
 } from '@/sections/course/add-content/course_CRUD_utils.jsx';
 import {handleAssignmentsPerWeekAdd} from "@/sections/course/add-content/assignment/assignment_CRUD_utils";
-import {
-  Assignment,
-  AssignmentDetail,
-  AssignmentFile,
-  CourseInfo,
-  CourseUnit
-} from "@/pages/CourseEditPage/types";
+import {Assignment, AssignmentDetail, AssignmentFile, CourseInfo, CourseUnit} from "@/pages/CourseEditPage/types";
 import {DEFAULT_ASSIGNMENT_DETAIL, DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "@/pages/CourseEditPage/constants";
 import {v4} from "uuid";
 

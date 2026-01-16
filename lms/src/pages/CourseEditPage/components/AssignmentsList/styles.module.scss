@@ -149,12 +149,29 @@
     white-space: nowrap;
 }
 
-.homeworkBadge { background-color: #4299E1; }
-.quizBadge { background-color: #48BB78; }
-.projectBadge { background-color: #ED8936; }
-.examBadge { background-color: #9F7AEA; }
-.labBadge { background-color: #F56565; }
-.defaultBadge { background-color: #718096; }
+.homeworkBadge {
+    background-color: #4299E1;
+}
+
+.quizBadge {
+    background-color: #48BB78;
+}
+
+.projectBadge {
+    background-color: #ED8936;
+}
+
+.examBadge {
+    background-color: #9F7AEA;
+}
+
+.labBadge {
+    background-color: #F56565;
+}
+
+.defaultBadge {
+    background-color: #718096;
+}
 
 .assignmentTitle {
     font-size: 0.85rem;

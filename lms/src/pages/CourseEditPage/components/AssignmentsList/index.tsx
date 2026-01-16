@@ -50,7 +50,9 @@ const AssignmentsList: React.FC = () => {
         <button
           type="button"
           className={styles.lightActionBtn}
-          onClick={() => {openAssignmentEditModal(null)}}
+          onClick={() => {
+            openAssignmentEditModal(null)
+          }}
           title={t("assignmentsList.addAssignmentTitle")}
         >
           {t("assignmentsList.addNew")}
@@ -60,7 +62,9 @@ const AssignmentsList: React.FC = () => {
       {assignments.length === 0 && (
         <div
           className={styles.dashedPlaceholder}
-          onClick={() => {openAssignmentEditModal(null)}}
+          onClick={() => {
+            openAssignmentEditModal(null)
+          }}
         >
           <div className={styles.placeholderInner}>
             <div className={styles.plusCircle}>+</div>
@@ -75,7 +79,9 @@ const AssignmentsList: React.FC = () => {
             <div
               key={assignment.id}
               className={styles.assignmentItem}
-              onClick={() => {openAssignmentEditModal(assignment.id)}}
+              onClick={() => {
+                openAssignmentEditModal(assignment.id)
+              }}
             >
               <div className={styles.assignmentInfo}>
                 <div className={styles.assignmentType}>
