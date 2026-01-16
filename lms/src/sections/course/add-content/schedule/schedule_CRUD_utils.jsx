@@ -2,11 +2,8 @@ import axios from 'axios';
 import { deduplicateRequest } from '../../../../utils/requestDeduplication';
 
 const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
-const timeSlots = [
-  "09:00:00", "10:00:00", "11:00:00", "12:00:00",
-  "13:00:00", "14:00:00", "15:00:00", "16:00:00",
-  "17:00:00", "18:00:00"
-];
+const timeSlots = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00:00`);
+
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Los_Angeles';
 
 
@@ -28,32 +25,30 @@ export const parseLocation = (location = "") => {
 
 export const handleScheduleEventsAdd = async (courseId, scheduleEvents, userId, accessToken) => {
   try {
-    scheduleEvents.forEach(async (event) => {
+    for (const event of scheduleEvents) {
       const payload = {
         courseId: courseId,
         professorId: userId,
         weekday: event.dayIdx + 1,
-        startTime: timeSlots[event.slotIdx],
-        endTime: timeSlots[event.slotIdx + event.duration],
+        startTime: timeSlots[event.startIdx],
+        endTime: timeSlots[event.endIdx],
         startDate: event.dateStart,
         endDate: event.dateEnd,
-        location:
-          event.building && event.classRoom
-            ? `${event.building}, ${event.classRoom}`
-            : event.building || "",
+        location: [event.building, event.classRoom].filter(Boolean).join(", "),
         timezone: getBrowserTimeZone()
       };
+
       const response = await axios.post(`${VITE_COURSE_API_DOMAIN}/courseSchedule/add`, payload, {
-        headers: {
-          'token': accessToken
-        }
+        headers: { token: accessToken }
       });
+
       if (response.data.code !== "200") {
         alert("Error publishing a course");
         console.log("🧾 response", response);
         return;
       }
-    });
+    }
+
   } catch (error) {
     console.error("Error publishing a course:", error);
   }
@@ -82,8 +77,8 @@ export const getScheduleEvents = async (courseId, userId, accessToken) => {
       return {
         ...event,
         dayIdx: weekday != null ? weekday - 1 : null,
-        slotIdx: startIdx,
-        duration: (startIdx !== null && endIdx !== null ? endIdx - startIdx : null),
+        startIdx,
+        endIdx,
         building,
         classRoom,
         dateStart: event.startDate,

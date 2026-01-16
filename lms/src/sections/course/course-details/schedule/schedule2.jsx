@@ -1,10 +1,46 @@
 import React, { useState, useMemo } from "react";
 import styles from "./schedule.module.scss";
 import ScheduleModal from "./scheduleModule";
-const ONE_DAY = 24 * 60 * 60 * 1000;
 
-const buildHourSlots = () =>
-    Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0") + ":00");
+const ONE_DAY = 24 * 60 * 60 * 1000;
+const STEP_MINUTES = 5;
+
+const buildSlots = (stepMinutes = STEP_MINUTES) => {
+    const total = (24 * 60) / stepMinutes;
+    return Array.from({ length: total }, (_, i) => {
+        const mins = i * stepMinutes;
+        const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+        const mm = String(mins % 60).padStart(2, "0");
+        return `${hh}:${mm}`;
+    });
+};
+
+const timeToMinutes = (t) => {
+    if (!t) return null;
+    if (typeof t === "number" && Number.isFinite(t)) return t; // if already minutes
+
+    const s = String(t).trim();
+    // supports "13:00", "13:00:00", "10:32"
+    const m = s.match(/^(\d{1,2})(?::(\d{2}))?(?::(\d{2}))?$/);
+    if (!m) return null;
+
+    const hh = Number(m[1]);
+    const mm = Number(m[2] ?? 0);
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+    return hh * 60 + mm;
+};
+
+const getStartMinutes = (e) => {
+    const t = e.startTime ?? e.start_time ?? e.start ?? e.schedule?.startTime;
+    return timeToMinutes(t) ?? 0;
+};
+
+const getEndMinutes = (e, startMins) => {
+    const t = e.endTime ?? e.end_time ?? e.end ?? e.schedule?.endTime;
+    const endMins = timeToMinutes(t);
+    return endMins != null ? Math.max(startMins + 1, endMins) : startMins + 60; // fallback 1hr
+};
+
 
 
 function getThisWeeksMonday() {
@@ -24,6 +60,38 @@ function fmtUS(d) {
     });
 }
 
+const timeToIdx = (t) => {
+    if (t == null) return null;
+
+    // allow numbers directly (0..23)
+    if (typeof t === "number" && Number.isFinite(t)) return t;
+
+    const s = String(t).trim();
+
+    // handles "16:00", "16:00:00"
+    const match = s.match(/^(\d{1,2})(?::\d{2})?(?::\d{2})?$/);
+    if (match) {
+        const hh = Number(match[1]);
+        return hh >= 0 && hh <= 23 ? hh : null;
+    }
+
+    return null; // unknown format
+};
+
+const getStartIdx = (e) => {
+    const t = e.startTime ?? e.start_time ?? e.start ?? e.schedule?.startTime;
+    const idx = timeToIdx(t);
+    return idx != null ? idx : 0;
+};
+
+const getEndIdx = (e, startIdx) => {
+    const t = e.endTime ?? e.end_time ?? e.end ?? e.schedule?.endTime;
+    const idx = timeToIdx(t);
+    return idx != null ? Math.max(startIdx + 1, idx) : startIdx + 1;
+};
+
+
+
 function fmtYMD(d) {
     // Local YYYY-MM-DD for <input type="date"> (avoid UTC shift)
     const y = d.getFullYear();
@@ -35,11 +103,25 @@ function fmtYMD(d) {
 
 export default function Schedule({
     events = [],
-    slots = buildHourSlots(),
+    slots = buildSlots(STEP_MINUTES),
 }) {
+
+    console.log("Schedule events sample:", events?.[0]);
+
+
     const [monday, setMonday] = useState(getThisWeeksMonday());
     const [modalOpen, setModalOpen] = useState(false);
     const [pendingSlot, setPendingSlot] = useState(null); // { dayIdx, slotIdx } | null
+
+
+    const HOUR_HEIGHT = 40;
+    const HEADER_HEIGHT = 40;
+    const PX_PER_MIN = HOUR_HEIGHT / 60;
+
+
+
+    const addDays = (d, n) => new Date(d.getTime() + n * ONE_DAY);
+
     const handleAdd = ({ dayIdx, slotIdx }) => {
         // let external handler run if provided
         const dateObj = addDays(monday, dayIdx);
@@ -47,7 +129,7 @@ export default function Schedule({
             dayIdx,
             startIdx: slotIdx,
             endIdx: slotIdx + 1,
-            dateStart: fmtYMD(dateObj),  // "02-17-2025" for <input type="date">
+            dateStart: fmtYMD(dateObj),
             dateEnd: fmtYMD(dateObj),
             building: "",
             classRoom: "",
@@ -56,11 +138,19 @@ export default function Schedule({
         setModalOpen(true);
     };
     const handleModify = ({ e }) => {
+
+        const startMins = getStartMinutes(e);
+        const endMins = getEndMinutes(e, startMins);
+
+        const startIdx = Math.floor(startMins / STEP_MINUTES);
+        const endIdx = Math.ceil(endMins / STEP_MINUTES);
+
+
         setPendingSlot({
             id: e.id,
             dayIdx: e.dayIdx,
-            startIdx: e.slotIdx,
-            endIdx: e.duration + e.slotIdx,
+            startIdx,
+            endIdx,
             dateStart: e.dateStart,
             dateEnd: e.dateEnd,
             building: e.building,
@@ -74,7 +164,6 @@ export default function Schedule({
             onDelete(e);
         }
     };
-    const addDays = (d, n) => new Date(d.getTime() + n * ONE_DAY);
 
     const niceDate = (d) =>
         d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -137,16 +226,20 @@ export default function Schedule({
             <div className={styles.scheduleGrid}>
                 {/* times */}
                 <div className={styles.timeColumn}>
-                    {slots.map((t) => (
-                        <div
-                            key={t}
-                            className={
-                                styles.timeSlot
-                            }
-                        >
-                            {t}
-                        </div>
-                    ))}
+                    {slots.map((t) => {
+                        const show = t.endsWith(":00"); // show only full hours
+                        return (
+                            <div
+                                key={t}
+                                className={styles.timeSlot}
+                                style={{ height: PX_PER_MIN * STEP_MINUTES }}
+                            >
+
+                                {show ? t : ""}
+                            </div>
+                        );
+                    })}
+
                 </div>
 
                 {/* day columns */}
@@ -159,8 +252,9 @@ export default function Schedule({
                                 <div
                                     key={slot}
                                     className={styles.cell}
-                                // onClick={() => handleAdd({ dayIdx: dIdx, slotIdx: sIdx })}
+                                    style={{ height: PX_PER_MIN * STEP_MINUTES }}
                                 >
+
                                     {/* {dIdx === 0 && sIdx === 0 && (
                                             <button className={styles.addBtn} onClick={(e) => {
                                                 e.stopPropagation();                // don't trigger the cell click twice
@@ -176,27 +270,39 @@ export default function Schedule({
                             {/* events */}
                             {events
                                 .filter((e) => e.dayIdx === dIdx && isValidEvent(e))
-                                .map((e) => (
-                                    <div
-                                        key={e.id}
-                                        className={styles.event}
-                                        style={{
-                                            top: e.slotIdx * 40 + 40,
-                                            height: e.duration * 40,
-                                        }}
-                                        onClick={(ev) => {
-                                            ev.stopPropagation();
-                                            handleModify({ e })
-                                        }}
-                                    >
-                                        <span className={styles.eventType}>{e.building}</span>
-                                        <span className={styles.eventTitle}>{e.classRoom}</span>
-                                        <span className={styles.closeBtn} onClick={(ev) => {
-                                            ev.stopPropagation();
-                                            handleDelete({ e })
-                                        }}>×</span>
-                                    </div>
-                                ))}
+                                .map((e) => {
+                                    const startMins = getStartMinutes(e);
+                                    const endMins = getEndMinutes(e, startMins);
+                                    const durationMins = Math.max(1, endMins - startMins);
+
+                                    return (
+                                        <div
+                                            key={e.id}
+                                            className={styles.event}
+                                            style={{
+                                                top: HEADER_HEIGHT + startMins * PX_PER_MIN,
+                                                height: Math.max(PX_PER_MIN * STEP_MINUTES, durationMins * PX_PER_MIN),
+                                            }}
+                                            onClick={(ev) => {
+                                                ev.stopPropagation();
+                                                handleModify({ e });
+                                            }}
+                                        >
+                                            <span className={styles.eventType}>{e.building}</span>
+                                            <span className={styles.eventTitle}>{e.classRoom}</span>
+                                            <span
+                                                className={styles.closeBtn}
+                                                onClick={(ev) => {
+                                                    ev.stopPropagation();
+                                                    handleDelete({ e });
+                                                }}
+                                            >
+                                                ×
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+
                         </div>
                     ))}
                 </div>
@@ -210,7 +316,7 @@ export default function Schedule({
                 // prefill the modal
                 initialDayIdx={pendingSlot?.dayIdx ?? 0}
                 initialStartIdx={pendingSlot?.startIdx ?? 0}
-                initialEndIdx={pendingSlot?.endIdx ?? 0}
+                initialEndIdx={pendingSlot?.endIdx ?? 1}
                 initialDateStart={pendingSlot?.dateStart ?? ""}      // "02-17-2025"
                 initialDateEnd={pendingSlot?.dateEnd ?? ""}
                 initialBuilding={pendingSlot?.building ?? ""}

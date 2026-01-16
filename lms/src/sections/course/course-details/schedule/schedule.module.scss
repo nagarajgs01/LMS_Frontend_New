@@ -39,7 +39,9 @@
 }
 
 .scheduleGrid {
-    display: flex;
+  max-height: 420px; 
+  overflow-y: auto;
+  align-items: flex-start;
 }
 
 .timeColumn {
@@ -54,6 +56,11 @@
     color: #A0AEC0;
     text-align: right;
     padding-right: 0.5rem;
+}
+
+.timeSlot,
+.cell {
+  flex-shrink: 0;
 }
 
 .daysContainer {
@@ -153,7 +160,7 @@
     height: 40px;
     border-bottom: 1px solid #EDF2F7;
     // cursor: pointer;
-   
+
 }
 
 // .addBtn {
@@ -176,9 +183,11 @@
     flex-direction: column;
     gap: .25rem;
     cursor: pointer;
+
     &:hover {
         background: #4C6EF5;
     }
+
     .closeBtn {
         content: "×";
         display: none;
@@ -189,6 +198,7 @@
         font-weight: bold;
         // cursor: pointer;
     }
+
     // &:hover .closeBtn {
     //     display: block; /* show on hover */
     // }

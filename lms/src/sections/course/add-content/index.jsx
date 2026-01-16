@@ -310,31 +310,21 @@ const AddContent = () => {
                         const dayIdx = weekdayToDayIdx[ev.weekday];
                         if (dayIdx == null) return null;
 
-                        const startHour = parseHour24(ev.startTime);
-                        const endHour = parseHour24(ev.endTime);
-
-                        if (startHour == null || endHour == null) return null;
-
-                        const slotIdx = Math.max(0, startHour - 9);      // 09:00 → 0
-                        const endIdx = Math.max(slotIdx + 1, endHour - 9);
-
                         const { building, classRoom } = parseLocation(ev.location ?? "");
 
                         return {
                             id: ev.id,
                             dayIdx,
-                            slotIdx,
-                            duration: endIdx - slotIdx,
-                            startIdx: slotIdx,
-                            endIdx,
+                            startTime: ev.startTime,  
+                            endTime: ev.endTime,      
                             dateStart: ev.startDate ?? "",
                             dateEnd: ev.endDate ?? "",
                             building,
                             classRoom,
                         };
-
                     })
                     .filter(Boolean);
+
 
                 setScheduleEvents(uiScheduleEvents);
 

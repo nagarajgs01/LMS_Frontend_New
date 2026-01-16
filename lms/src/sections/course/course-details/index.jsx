@@ -205,7 +205,7 @@ const CourseDetailsPage = () => {
                     submissionRequired:
                         typeof a.submissionRequired === "boolean"
                             ? a.submissionRequired
-                            : true, 
+                            : true,
                 }));
 
                 const weekToAssignment = {};
@@ -304,15 +304,14 @@ const CourseDetailsPage = () => {
                             return null;
                         }
 
-                        // SLOT RANGE: 09:00–18:00
-                        const slotIdx = startHour - 9;
-                        const endIdx = endHour - 9;
-                        const duration = endIdx - slotIdx;
+                        const startIdx = startHour; 
+                        const endIdx = endHour;     
 
-                        if (slotIdx < 0 || duration <= 0) {
-                            console.warn("⚠️ Skipping invalid slot:", { slotIdx, duration });
+                        if (endIdx <= startIdx) {
+                            console.warn("⚠️ Skipping invalid time range:", { startIdx, endIdx });
                             return null;
                         }
+
 
 
 
@@ -320,15 +319,15 @@ const CourseDetailsPage = () => {
                             id: ev.id,
                             weekday,
                             dayIdx,
-                            slotIdx,
-                            duration,
-                            startIdx: slotIdx,
-                            endIdx,
+                            startTime: ev.startTime,
+                            endTime: ev.endTime,
+                            startIdx,
+                            endIdx,                          
                             dateStart: ev.startDate ?? "",
                             dateEnd: ev.endDate ?? "",
-                            building: ev.location?.split(",")[0] ?? "",
-                            classRoom: ev.location?.split(",")[1] ?? ""
-                        };
+                            building: ev.location?.split(",")[0]?.trim() ?? "",
+                            classRoom: ev.location?.split(",")[1]?.trim() ?? ""
+                          };                          
                     })
                     .filter(Boolean);
 
