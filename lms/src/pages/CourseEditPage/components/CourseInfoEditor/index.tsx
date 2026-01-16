@@ -12,7 +12,7 @@ export const CourseInfoEditor: React.FC = () => {
     <div className={styles.courseInfoEditor}>
       <div className={styles.formSection}>
         <label className={styles.formLabel}>
-          {t('addContent.courseName')}
+          {t('form.titleLabel')}
           <input
             type="text"
             value={courseInfo.name || ''}
@@ -20,12 +20,12 @@ export const CourseInfoEditor: React.FC = () => {
               // TODO
             }}
             className={styles.textInput}
-            placeholder={t('addContent.untitledCourse')}
+            placeholder={t('addContent.placeholderCourseName')}
           />
         </label>
         
         <label className={styles.formLabel}>
-          {t('addContent.courseCode')}
+          {t('form.codeLabel')}
           <input
             type="text"
             value={courseInfo.courseCode || ''}
@@ -39,7 +39,7 @@ export const CourseInfoEditor: React.FC = () => {
       
       <div className={styles.richEditorSection}>
         <h4 className={styles.sectionTitle}>
-          {t('addContent.courseDescription')}
+          {t('form.descriptionLabel')}
         </h4>
         <RichTextEditor
           content={courseInfo.contents[0].content}

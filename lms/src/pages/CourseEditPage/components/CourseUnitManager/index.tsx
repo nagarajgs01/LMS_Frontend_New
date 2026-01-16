@@ -35,14 +35,14 @@ const CourseUnitManager: React.FC = () => {
           </div>
           <div className={styles.courseInfo}>
             <h3 className={styles.courseName}>
-              {store.courseInfo.name || t('addContent.untitledCourse')}
+              {store.courseInfo.name || t('addContent.placeholderCourseName')}
             </h3>
             <div className={styles.courseMeta}>
               <span className={styles.unitCount}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path d="M3 3h18v18H3zM8 7v10M16 7v10"/>
                 </svg>
-                {store.courseUnits.length} {t('course.units')}
+                {store.courseUnits.length} {store.courseUnits.length === 1 ? t('card.weeksSingular') : t('card.weeksPlural')}
               </span>
               {store.courseInfo.courseCode && (
                 <>
@@ -81,7 +81,7 @@ const CourseUnitManager: React.FC = () => {
               </svg>
             </div>
             <p className={styles.emptyText}>
-              {t('course.noUnitsAdded')}
+              {t('list.noCourses')}
             </p>
           </div>
         )}
@@ -93,7 +93,7 @@ const CourseUnitManager: React.FC = () => {
           onClick={() => store.addUnit()}
         >
           <span className={styles.addIcon}>+</span>
-          {t('addContent.addUnitButton')}
+          {t('schedule.addNew')}
         </button>
       </div>
     </div>
@@ -119,7 +119,7 @@ const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
                                                        }) => {
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm(t('course.confirmDeleteUnit'))) {
+    if (window.confirm(t('addContent.confirmDeleteWeek'))) {  // 修复：原为 course.confirmDeleteUnit
       onDelete();
     }
   };
@@ -137,11 +137,11 @@ const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
           {unit.name || `${t('addContent.weekLabel')} ${index + 1}`}
         </h4>
         <p className={styles.unitDescription}>
-          {unit.description || t('course.noDescription')}
+          {unit.description || ''}
           {getAssignmentCount(unit) > 0 && (
             <>
               {' • '}
-              {getAssignmentCount(unit)} {t('course.assignments')}
+              {getAssignmentCount(unit)} {t('detail.assignments')}
             </>
           )}
         </p>
@@ -150,7 +150,7 @@ const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
         <button
           className={`${styles.actionButton} ${styles.delete}`}
           onClick={handleDelete}
-          title={t('course.deleteUnit')}
+          title={t('card.deleteCourse')}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
@@ -160,5 +160,4 @@ const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
     </div>
   );
 };
-
 export default CourseUnitManager;

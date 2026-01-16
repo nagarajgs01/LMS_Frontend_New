@@ -21,7 +21,7 @@ export const CourseUnitEditor: React.FC = () => {
             // TODO
           }}
           className={styles.unitTitleInput}
-          placeholder={t('addContent.unitNamePlaceholder')}
+          placeholder={t('detail.unitPlaceholder')}
         />
         <input
           type="text"
@@ -30,7 +30,7 @@ export const CourseUnitEditor: React.FC = () => {
             // TODO
           }}
           className={styles.unitSubtitleInput}
-          placeholder={t('addContent.unitTitlePlaceholder')}
+          placeholder={t('detail.unitPlaceholder')}
         />
       </div>
       
@@ -41,7 +41,7 @@ export const CourseUnitEditor: React.FC = () => {
             // TODO
           }}
           className={styles.textarea}
-          placeholder={t('addContent.unitDescriptionPlaceholder')}
+          placeholder={t('form.descriptionLabel')}
           rows={3}
         />
       </div>
@@ -49,14 +49,14 @@ export const CourseUnitEditor: React.FC = () => {
       <div className={styles.assignmentsSection}>
         <div className={styles.sectionHeader}>
           <h4 className={styles.sectionTitle}>
-            {t('assignments.title')}
+            {t('detail.assignments')} {/* 修复：原为 assignments.title */}
           </h4>
           <button
             className={styles.addButton}
             onClick={() => {
               const newAssignment: Assignment = {
                 id: v4(),
-                title: t('assignments.newAssignment'),
+                title: t('assignmentModal.defaultTitle'),
                 type: 'homework',
                 dueTime: '',
                 unitId: unit.id,
@@ -68,7 +68,7 @@ export const CourseUnitEditor: React.FC = () => {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path d="M12 5v14M5 12h14"/>
             </svg>
-            {t('assignments.addAssignment')}
+            {t('assignmentsList.addNew')}
           </button>
         </div>
         
@@ -77,5 +77,4 @@ export const CourseUnitEditor: React.FC = () => {
     </div>
   );
 };
-
 export default CourseUnitEditor;
