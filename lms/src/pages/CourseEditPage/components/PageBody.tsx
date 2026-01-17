@@ -14,7 +14,7 @@ export const PageBody: React.FC = () => {
   const hideSidebar = useMemo(() => mode === "singleEdit", [mode]);
   
   return (
-    <div className={styles.contentArea}>
+    <div className={`${styles.contentArea} ${hideSidebar ? styles.withHiddenSidebar : ''}`}>
       <div className={`${styles.sidebar} ${hideSidebar ? styles.hidden : ''}`}>
         <CourseUnitsManager/>
       </div>
