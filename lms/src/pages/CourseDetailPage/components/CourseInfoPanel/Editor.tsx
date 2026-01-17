@@ -1,7 +1,7 @@
 ﻿import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import styles from './Editor.module.scss';
-import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
+import {useCourseEditStore} from "../../store/useCourseEditStore";
 import RichTextEditor from "@/components/RichTextEditor";
 import {ChevronDown, ChevronUp} from "lucide-react";
 

@@ -8,7 +8,7 @@ import {
   HydratedCourseData,
   HydrateParams,
   UiScheduleEvent
-} from "@/pages/CourseEditPage/types";
+} from "../types";
 
 const parseHour24 = (t: string) => {
   if (!t || typeof t !== "string") return null;

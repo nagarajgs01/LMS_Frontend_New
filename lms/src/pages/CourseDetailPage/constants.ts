@@ -1,4 +1,4 @@
-﻿import {AssignmentDetail, CourseInfo, CourseUnit} from "@/pages/CourseEditPage/types";
+﻿import {AssignmentDetail, CourseInfo, CourseUnit} from "./types";
 
 export const DEFAULT_COURSE_UNIT: CourseUnit = {
   id: '000',

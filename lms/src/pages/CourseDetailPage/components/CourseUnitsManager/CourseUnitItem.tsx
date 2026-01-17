@@ -1,4 +1,4 @@
-﻿import {CourseUnit} from "@/pages/CourseEditPage/types";
+﻿import {CourseUnit} from "../../types";
 import React from "react";
 import styles from "./CourseUnitItem.module.scss";
 import {DeleteButton} from "@/components/DeleteButton";

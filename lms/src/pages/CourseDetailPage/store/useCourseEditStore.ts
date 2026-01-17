@@ -1,7 +1,7 @@
 ﻿import {create} from 'zustand';
 import {hydrateCourseFromBundle} from '../utils/courseHydrationUtils';
-import {Assignment, AssignmentDetail, AssignmentFile, CourseInfo, CourseUnit} from "@/pages/CourseEditPage/types";
-import {DEFAULT_ASSIGNMENT_DETAIL, DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "@/pages/CourseEditPage/constants";
+import {Assignment, AssignmentDetail, AssignmentFile, CourseInfo, CourseUnit} from "../types";
+import {DEFAULT_ASSIGNMENT_DETAIL, DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
 import {v4} from "uuid";
 
 interface CourseInfoStore {

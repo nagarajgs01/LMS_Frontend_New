@@ -8,7 +8,7 @@ const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LmsHomePage"));
 const Course = lazy(() => import("./pages/CoursePage"));
 const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
-const CourseEditPage = lazy(() => import("./pages/CourseEditPage"));
+const CourseEditPage = lazy(() => import("./pages/CourseDetailPage"));
 const AssignmentSubmissionDetail = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetail"));
 const AssignmentSubmissionDetailTeacher = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetailTeacher"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));

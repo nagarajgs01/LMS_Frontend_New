@@ -1,7 +1,8 @@
 ﻿import React from "react";
 import styles from "./index.module.scss";
 import {ChevronLeft} from "lucide-react";
-import {useCoursePageMode} from "@/pages/CourseEditPage/contexts/CoursePageModeContext";
+import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
+import {AssignmentEdit} from "./AssignmentEdit";
 
 export const SingleEditPanel: React.FC = () => {
   const {setMode} = useCoursePageMode();
@@ -15,7 +16,7 @@ export const SingleEditPanel: React.FC = () => {
         />
       </div>
       <div className={styles.content}>
-      
+        <AssignmentEdit/>
       </div>
     </div>
   );

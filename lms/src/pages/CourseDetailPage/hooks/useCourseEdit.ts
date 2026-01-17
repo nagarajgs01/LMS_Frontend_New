@@ -2,7 +2,7 @@
 import {useTranslation} from 'react-i18next';
 import {useAuth} from "@/contexts/AuthContext";
 import {useLoadingState} from './useLoadingState';
-import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
+import {useCourseEditStore} from "../store/useCourseEditStore";
 import {useSuspenseQuery} from "@tanstack/react-query";
 import {extractCourseCode} from '../utils/courseValidationUtils';
 import {

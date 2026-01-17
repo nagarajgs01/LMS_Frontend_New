@@ -1,8 +1,8 @@
 ﻿import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./Editor.module.scss";
-import AssignmentsList from "@/pages/CourseEditPage/components/AssignmentsList";
-import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
+import AssignmentsList from "../AssignmentsList";
+import {useCourseEditStore} from "../../store/useCourseEditStore";
 
 export const Editor: React.FC = () => {
   const {t} = useTranslation("course");

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 const Footer = () => {
   return (
-    <footer className="footer">
+    <footer className="footerContainer">
     <div className="footer-container">
       {/* Left Section */}
       <div className="footer-brand">

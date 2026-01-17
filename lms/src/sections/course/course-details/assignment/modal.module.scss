@@ -57,7 +57,7 @@
     color: #A0AEC0;
 }
 
-.modalBody {
+.bodyContainer {
     flex-grow: 1;
     padding: 0 2rem;
 }
@@ -124,7 +124,7 @@
 }
 
 
-.modalFooter {
+.footerContainer {
     display: flex;
     justify-content: flex-end;
     gap: 0.75rem;

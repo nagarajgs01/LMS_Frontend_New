@@ -1,11 +1,10 @@
 import React, {Suspense} from 'react';
 import styles from './index.module.scss';
-import AssignmentEditModal from "@/pages/CourseEditPage/components/AssignmentEditModal";
-import {CoursePageModeProvider} from "@/pages/CourseEditPage/contexts/CoursePageModeContext";
-import PageHeader from "@/pages/CourseEditPage/components/PageHeader";
-import {PageBody} from "@/pages/CourseEditPage/components/PageBody";
+import {CoursePageModeProvider} from "./contexts/CoursePageModeContext";
+import PageHeader from "./components/PageHeader";
+import {PageBody} from "./components/PageBody";
 
-const CourseEditPage: React.FC = () => {
+const CourseDetailPage: React.FC = () => {
   return (
     <CoursePageModeProvider>
       <Suspense fallback={
@@ -16,11 +15,10 @@ const CourseEditPage: React.FC = () => {
         <div className={styles.container}>
           <PageHeader/>
           <PageBody/>
-          <AssignmentEditModal/>
         </div>
       </Suspense>
     </CoursePageModeProvider>
   );
 };
 
-export default CourseEditPage;
+export default CourseDetailPage;
