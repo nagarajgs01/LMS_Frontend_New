@@ -6,7 +6,7 @@ import AuthLayout from "./layouts/AuthLayout";
 
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LmsHomePage"));
-const Course = lazy(() => import("./pages/course"));
+const Course = lazy(() => import("./pages/CoursePage"));
 const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
 const CourseDetailsPage = lazy(() => import("./sections/course/course-details"));
 const AssignmentSubmissionDetail = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetail"));
