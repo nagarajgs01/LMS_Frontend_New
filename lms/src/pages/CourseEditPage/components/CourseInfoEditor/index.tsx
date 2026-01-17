@@ -1,21 +1,22 @@
-﻿import React from 'react';
+﻿import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import styles from './styles.module.scss';
 import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
 import RichTextEditor from "@/components/RichTextEditor";
+import {ChevronDown, ChevronUp} from "lucide-react";
 
 export const CourseInfoEditor: React.FC = () => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation('course');
   const {courseInfo, setCourseInfo} = useCourseEditStore();
   
   return (
     <div className={styles.courseInfoEditor}>
-      <div className={styles.formSection}>
-        <h3 className={styles.sectionTitle}>{t('form.basicInfo')}</h3>
-        
+      <CollapsibleSection title={t('form.basicInfo')}>
         <div className={styles.formGrid}>
-          <label className={styles.formLabel}>
-            {t('form.courseCode')}
+          <div className={styles.formField}>
+            <label className={styles.formLabel}>
+              {t('form.courseCode')}
+            </label>
             <input
               type="text"
               value={courseInfo.courseCode}
@@ -23,10 +24,12 @@ export const CourseInfoEditor: React.FC = () => {
               className={styles.textInput}
               placeholder="CS101"
             />
-          </label>
+          </div>
           
-          <label className={styles.formLabel}>
-            {t('form.courseName')}
+          <div className={styles.formField}>
+            <label className={styles.formLabel}>
+              {t('form.courseName')}
+            </label>
             <input
               type="text"
               value={courseInfo.name}
@@ -34,10 +37,12 @@ export const CourseInfoEditor: React.FC = () => {
               className={styles.textInput}
               placeholder={t('form.courseNamePlaceholder')}
             />
-          </label>
+          </div>
           
-          <label className={styles.formLabel}>
-            {t('form.school')}
+          <div className={styles.formField}>
+            <label className={styles.formLabel}>
+              {t('form.school')}
+            </label>
             <input
               type="text"
               value={courseInfo.school}
@@ -45,10 +50,12 @@ export const CourseInfoEditor: React.FC = () => {
               className={styles.textInput}
               placeholder={t('form.schoolPlaceholder')}
             />
-          </label>
+          </div>
           
-          <label className={styles.formLabel}>
-            {t('form.semester')}
+          <div className={styles.formField}>
+            <label className={styles.formLabel}>
+              {t('form.semester')}
+            </label>
             <input
               type="text"
               value={courseInfo.semester}
@@ -56,16 +63,16 @@ export const CourseInfoEditor: React.FC = () => {
               className={styles.textInput}
               placeholder="2024 Spring"
             />
-          </label>
+          </div>
         </div>
-      </div>
+      </CollapsibleSection>
       
-      <div className={styles.formSection}>
-        <h3 className={styles.sectionTitle}>{t('form.teacherInfo')}</h3>
-        
+      <CollapsibleSection title={t('form.teacherInfo')}>
         <div className={styles.formGrid}>
-          <label className={styles.formLabel}>
-            {t('form.teacherName')}
+          <div className={styles.formField}>
+            <label className={styles.formLabel}>
+              {t('form.teacherName')}
+            </label>
             <input
               type="text"
               value={courseInfo.teacherName}
@@ -73,10 +80,12 @@ export const CourseInfoEditor: React.FC = () => {
               className={styles.textInput}
               placeholder={t('form.teacherNamePlaceholder')}
             />
-          </label>
+          </div>
           
-          <label className={styles.formLabel}>
-            {t('form.teacherEmail')}
+          <div className={styles.formField}>
+            <label className={styles.formLabel}>
+              {t('form.teacherEmail')}
+            </label>
             <input
               type="email"
               value={courseInfo.teacherEmail}
@@ -84,10 +93,12 @@ export const CourseInfoEditor: React.FC = () => {
               className={styles.textInput}
               placeholder="teacher@example.com"
             />
-          </label>
+          </div>
           
-          <label className={styles.formLabel}>
-            {t('form.teacherPhone')}
+          <div className={styles.formField}>
+            <label className={styles.formLabel}>
+              {t('form.teacherPhone')}
+            </label>
             <input
               type="tel"
               value={courseInfo.teacherPhone}
@@ -95,23 +106,54 @@ export const CourseInfoEditor: React.FC = () => {
               className={styles.textInput}
               placeholder="1234567890"
             />
-          </label>
+          </div>
         </div>
-      </div>
+      </CollapsibleSection>
       
-      <div className={styles.richEditorSection}>
-        <h3 className={styles.sectionTitle}>
-          {t('form.courseDescription')}
-          <span className={styles.markdownHint}>
-            {t('form.markdownSupported')}
-          </span>
-        </h3>
-        
+      <CollapsibleSection title={t('form.courseDescription')}>
         <RichTextEditor
           content={courseInfo.contents}
-          onChange={() => {}}
+          onChange={() => {
+          }}
           placeholder={t('form.descriptionPlaceholder')}
         />
+      </CollapsibleSection>
+    </div>
+  );
+};
+
+interface CollapsibleSectionProps {
+  title: string;
+  children: React.ReactNode;
+}
+
+const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
+                                                                 title,
+                                                                 children
+                                                               }) => {
+  const [isExpanded, setIsExpanded] = useState(true);
+  
+  return (
+    <div className={`${styles.collapsibleSection}`}>
+      <div
+        className={styles.collapsibleHeader}
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        <h3 className={styles.sectionTitle}>{title}</h3>
+        <button
+          type="button"
+          className={styles.toggleButton}
+          aria-label={isExpanded ? 'fold' : 'expand'}
+        >
+          {isExpanded ? <ChevronUp size={20}/> : <ChevronDown size={20}/>}
+        </button>
+      </div>
+      
+      <div
+        className={`${styles.collapsibleContent} ${isExpanded ? styles.expanded : styles.collapsed}`}
+        aria-hidden={!isExpanded}
+      >
+        {children}
       </div>
     </div>
   );
