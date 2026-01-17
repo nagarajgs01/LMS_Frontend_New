@@ -35,7 +35,7 @@ const PageHeader: React.FC = () => {
       <React.Fragment>
         <button
           className={styles.cancelButton}
-          onClick={() => navigate(-1)}
+          onClick={() => setMode("view")}
         >
           {t("addContent.cancelButton")}
         </button>
