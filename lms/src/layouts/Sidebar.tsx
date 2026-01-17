@@ -1,5 +1,5 @@
-import React, {useState} from 'react';
-import {Link} from 'react-router-dom';
+import React, {useEffect, useState} from 'react';
+import {Link, useLocation} from 'react-router-dom';
 import styles from './Sidebar.module.scss';
 import {useTranslation} from 'react-i18next';
 import {SIDEBAR_CONFIGS} from "@/configs/routes.config";
@@ -7,6 +7,12 @@ import {SIDEBAR_CONFIGS} from "@/configs/routes.config";
 const Sidebar: React.FC = () => {
   const {t} = useTranslation();
   const [selectedSidebarIndex, setSelectedSidebarIndex] = useState(0);
+  const {pathname} = useLocation();
+  
+  useEffect(() => {
+    const index = SIDEBAR_CONFIGS.findIndex(c => c.path === pathname);
+    setSelectedSidebarIndex(index);
+  }, []);
   
   return (
     <div className={styles.sidebar}>

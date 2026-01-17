@@ -1,7 +1,6 @@
 .layoutContainer {
     display: flex;
     height: 100%;
-    padding: 1rem;
     box-sizing: border-box;
     gap: 1rem;
 }
@@ -15,7 +14,6 @@
 }
 
 .mainContent {
-    padding: 1rem;
     height: 100%;
     width: 100%;
     flex-grow: 1;

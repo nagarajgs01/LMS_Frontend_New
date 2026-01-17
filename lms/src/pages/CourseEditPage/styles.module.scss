@@ -1,9 +1,11 @@
 .container {
     width: 100%;
-    min-height: 100vh;
-    background: #FAFBFE;
+    height: 100%;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    margin: 0;
 }
 
 .header {
@@ -14,8 +16,6 @@
     padding: 1.25rem 1.5rem;
     background: white;
     border-bottom: 1px solid #E2E8F0;
-    position: sticky;
-    top: 0;
     z-index: 10;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
@@ -131,9 +131,9 @@
 .contentArea {
     flex: 1;
     display: flex;
-    padding: 1.5rem;
     gap: 1.5rem;
     overflow: hidden;
+    padding: 1rem;
 }
 
 .rightColumn {
