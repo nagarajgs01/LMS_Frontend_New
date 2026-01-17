@@ -1,7 +1,7 @@
 ﻿import React from 'react';
 import {Editor} from '@tiptap/react';
 import {Level} from '@tiptap/extension-heading';
-import styles from './styles.module.scss';
+import styles from './index.module.scss';
 
 interface ToolbarProps {
   editor: Editor | null;

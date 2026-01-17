@@ -6,9 +6,9 @@ import AuthLayout from "./layouts/AuthLayout";
 
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LmsHomePage"));
-const Course = lazy(() => import("./pages/course"));
+const Course = lazy(() => import("./pages/CoursePage"));
 const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
-const CourseDetailsPage = lazy(() => import("./sections/course/course-details"));
+const CourseEditPage = lazy(() => import("./pages/CourseDetailPage"));
 const AssignmentSubmissionDetail = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetail"));
 const AssignmentSubmissionDetailTeacher = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetailTeacher"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
@@ -17,7 +17,6 @@ const PostDetail = lazy(() => import("./sections/posts/post-detail"));
 const Roster = lazy(() => import("./pages/roster"));
 const Grading = lazy(() => import("./pages/Grading"));
 const Profile = lazy(() => import("./pages/profile"));
-const CourseEditPage = lazy(() => import("./pages/CourseEditPage"));
 const CreateContent = lazy(() => import("./sections/dashboard/new-content/create-content"));
 const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
@@ -26,7 +25,7 @@ const Settings = lazy(() => import("./pages/settings"));
 const Login = lazy(() => import("./pages/login/LoginView"));
 const Signup = lazy(() => import("./pages/signup/SignUpView"));
 const LinkedinReRouteHandler = lazy(() => import("./pages/rerouteHandler/LinkedinReRouteHandler"));
-const SignupSocialMedia = lazy(() => import("./pages/Signup-socialmedia"));
+const SignupSocialMedia = lazy(() => import("./pages/./SignupSocialMedia"));
 const GoogleReRouteHandler = lazy(() => import("./pages/rerouteHandler/GoogleReRouteHandler"));
 const MicrosoftRerouteHandler = lazy(() => import("./pages/rerouteHandler/MicrosoftReRouteHandler"));
 const FacebookReRouteHandler = lazy(() => import("./pages/rerouteHandler/FacebookReRouteHandler"))
@@ -102,7 +101,7 @@ const App = () => {
             <Route path="/" element={<PrivateRoute><Layout/></PrivateRoute>}>
               <Route index element={<LMSHome/>}/>
               <Route path="course" element={<Course/>}/>
-              <Route path="course/:courseId" element={<CourseDetailsPage/>}/>
+              <Route path="course/:courseId" element={<CourseEditPage/>}/>
               <Route path="course/:courseId/assignment/:assignmentId/submission"
                      element={<AssignmentSubmissionDetail/>}/>
               <Route path="/course/:courseId/assignment/:assignmentId/submission/teacher"

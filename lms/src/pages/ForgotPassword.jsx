@@ -1,11 +1,10 @@
 import axios from 'axios';
-import { useRef, useState, useEffect } from 'react';
-import { useAuth } from "../contexts/AuthContext.js"
+import {useRef, useState, useEffect} from 'react';
 import ProgressBar from './ProgressBar';
-import { useNavigate } from 'react-router-dom';
-import { useLocation } from 'react-router-dom';
-import { Icon } from '@iconify/react';
-import { useTranslation } from 'react-i18next';  //Used for multi-language
+import {useNavigate} from 'react-router-dom';
+import {useLocation} from 'react-router-dom';
+import {Icon} from '@iconify/react';
+import {useTranslation} from 'react-i18next';  //Used for multi-language
 
 
 export default function ForgotPassword() {
@@ -14,42 +13,35 @@ export default function ForgotPassword() {
   const qs = new URLSearchParams(location.search);
   const forcedFromQuery = qs.get('forced') === '1';
   const emailFromQuery = qs.get('email') || '';
-
+  
   const forcedState = location.state?.forced === true || forcedFromQuery;
   const forcedEmail = location.state?.email || emailFromQuery;
-
-
-
-  const [inputUsername, setInputUsername] = useState('');
-  const [nickname, setnickname] = useState('');
   const [emailid, setEmail] = useState('');
   const [passwordfield, setPassword] = useState('');
   const [passwordfieldnew, setPasswordNew] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [inputLevel, setInputLevel] = useState('');
-  const [invitationCode, setInvitationCode] = useState('');
+  
   const [verificationCode, setVerificationCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const API_DOMAIN = import.meta.env.VITE_API_DOMAIN_NAME;
-  const [isVerificationButtonDisabled, setIsVerificationButtonDisabled] = useState(false);
+  
   const [showOtpScreen, setShowOtpScreen] = useState(false);
   const [showNewPasswordScreen, setNewPasswordScreen] = useState(false);
   const [showSuccessPasswordScreen, setSuccessPasswordScreen] = useState(false);
   const inputRefs = useRef([]);
-  const [countdown, setCountdown] = useState(0);
+  
   const [resetToken, setResetToken] = useState(null);
   const [otpError, setOtpError] = useState(false);
   const [passwordError, setPasswordError] = useState('');
   const [confirmPasswordError, setConfirmPasswordError] = useState('');
-
+  
   //used for multi-language
-  const { t } = useTranslation("auth");
-
-
-
+  const {t} = useTranslation("auth");
+  
+  
   useEffect(() => {
     if (forcedState && forcedEmail) {
       setEmail(forcedEmail);
@@ -58,9 +50,9 @@ export default function ForgotPassword() {
       setOtpError(false);
     }
   }, [forcedState, forcedEmail]);
-
+  
   // Determine the current progress step based on which screen is showing
-  let currentStep = 1;
+  let currentStep;
   if (showSuccessPasswordScreen) {
     currentStep = 4;
   } else if (showNewPasswordScreen) {
@@ -70,19 +62,16 @@ export default function ForgotPassword() {
   } else {
     currentStep = 1;
   }
-
+  
   const handleChange = (setter) => (e) => {
     setter(e.target.value);
   };
-
+  
   const handlePasswordChange = (e) => {
     setPassword(e.target.value);
   };
-
-  const handlePasswordChangeNew = (e) => {
-    setPasswordNew(e.target.value);
-  };
-
+  
+  
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -90,20 +79,20 @@ export default function ForgotPassword() {
     setError('');
     setSuccess('');
   };
-
+  
   const handleKeyDown = (e, index) => {
     if (e.key === "Backspace" && !verificationCode[index] && index > 0) {
       inputRefs.current[index - 1].focus();
     }
   };
-
+  
   const backtoresetpassword = async () => {
     setShowOtpScreen(false)
     setVerificationCode(''); // Clear OTP input
     setOtpError(false); // Clear OTP error state
     setError(''); // Clear any error messages
   }
-
+  
   const backtootpscreen = async () => {
     setShowOtpScreen(true)
     setNewPasswordScreen(false)
@@ -114,7 +103,7 @@ export default function ForgotPassword() {
     setError('');
     setVerificationCode(''); // Clear OTP input
   }
-
+  
   const handleVerifyEmail = async () => {
     if (!verificationCode || verificationCode.trim() === "") {
       setError(t("forgotPasswordErrors.codeRequired"));
@@ -122,18 +111,18 @@ export default function ForgotPassword() {
       return;
     }
     setOtpError(false);
-
+    
     setLoading(true);
     setError('');
     setSuccess('');
-
+    
     try {
       // Prepare the JSON payload
       const payload = {
         email: emailid,
         code: verificationCode,
       };
-
+      
       const response = await axios.post(`${API_DOMAIN}/resetPasswordValidation`, payload);
       console.log(response)
       // Check the response. Only if it is "Success" do we move on
@@ -145,11 +134,9 @@ export default function ForgotPassword() {
         }
         setNewPasswordScreen(true);
         setShowOtpScreen(false);
-      }
-      else if (response.data.msg === "Incorrect Verification Code") {
+      } else if (response.data.msg === "Incorrect Verification Code") {
         alert(t("forgotPasswordErrors.incorrectCode"))
-      }
-      else {
+      } else {
         // If we have an error message from the server, set it
         setError(response.data.msg || t("forgotPasswordErrors.invalidCode"));
       }
@@ -160,48 +147,48 @@ export default function ForgotPassword() {
       setLoading(false);
     }
   };
-
+  
   const handleSuccessScreen = async (e) => {
     e.preventDefault();
-
+    
     // Clear previous errors
     setPasswordError('');
     setConfirmPasswordError('');
-
+    
     // Check if passwords are empty
     if (!passwordfield || passwordfield.trim() === "") {
       setPasswordError(t("forgotPasswordErrors.passwordRequired"));
       return;
     }
-
+    
     // Check password length first
     if (passwordfield.length < 8) {
       setPasswordError(t("forgotPasswordErrors.passwordTooShort"));
       return;
     }
-
+    
     if (!passwordfieldnew || passwordfieldnew.trim() === "") {
       setConfirmPasswordError(t("forgotPasswordErrors.confirmPasswordRequired"));
       return;
     }
-
+    
     // Check if passwords match
     if (passwordfield !== passwordfieldnew) {
       setConfirmPasswordError(t("forgotPasswordErrors.passwordsDontMatch"));
       return;
     }
-
+    
     // Check if the verification token exists
     if (!resetToken) {
       console.log("session no")
       setError(t("forgotPasswordErrors.sessionExpired"));
       return;
     }
-
+    
     setLoading(true);
     setError('');
     setSuccess('');
-
+    
     try {
       // Build the payload.
       // Adjust the key names if your backend expects different ones.
@@ -211,7 +198,7 @@ export default function ForgotPassword() {
         role: 'USER',
         type: 'reset',
       };
-
+      
       // Make the PUT request with the token in the headers.
       const response = await axios.put(`${API_DOMAIN}/updatePassword`, payload, {
         headers: {
@@ -219,13 +206,13 @@ export default function ForgotPassword() {
         },
       });
       console.log("res", response)
-
+      
       // Evaluate response and update UI
       if (response.data.msg === 'Success') {
         console.log("hi, ")
         setNewPasswordScreen(false);
         setSuccessPasswordScreen(true);
-
+        
       } else {
         setError(response.data.msg || t("forgotPasswordErrors.updateFailed"));
       }
@@ -236,27 +223,27 @@ export default function ForgotPassword() {
       setLoading(false);
     }
   };
-
+  
   const handleResetButton = async () => {
     // Reset any previous messages and start loading
     if (!emailid || emailid.trim() === "") {
       setError(t("forgotPasswordErrors.emailRequired"));
       return;
     }
-
+    
     // Reset OTP state when resending
     setVerificationCode(''); // Clear OTP input
     setOtpError(false); // Clear OTP error state
-
+    
     setLoading(true);
     setError('');
     setSuccess('');
-
+    
     try {
       // Prepare the form data if your API expects multipart/form-data
       const formData = new FormData();
       formData.append('email', emailid);
-
+      
       // Make the POST request to your verification endpoint
       const response = await axios.post(`${API_DOMAIN}/sendResetEmailVerification`, formData, {
         headers: {
@@ -277,7 +264,7 @@ export default function ForgotPassword() {
       setLoading(false);
     }
   };
-
+  
   const renderForm = (
     <form onSubmit={handleSubmit}>
       <div className="flex flex-col items-start justify-center">
@@ -288,7 +275,7 @@ export default function ForgotPassword() {
           {t("forgotPassword.subtitle")}
         </p>
       </div>
-
+      
       <div className="space-y-4 mt-6">
         <div>
           <input
@@ -312,9 +299,9 @@ export default function ForgotPassword() {
           )}
         </div>
       </div>
-
+      
       {success && <p className="text-green-500 text-sm mt-2">{success}</p>}
-
+      
       <button
         type="button"
         onClick={handleResetButton}
@@ -332,20 +319,22 @@ export default function ForgotPassword() {
       </button>
     </form>
   );
-
+  
   return (
     <div>
       <div className="min-h-screen flex flex-col items-center justify-center bg-white text-gray-900 px-4">
-        <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden">
+        <div
+          className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl overflow-hidden">
           {/* Left Section */}
           <div className="sp-2 flex flex-col items-center justify-center">
-            <img src="/icons/login/login-img.png" alt="Coursistant UI" className="w-full h-[95%] object-cover rounded-2xl" />
+            <img src="/icons/login/login-img.png" alt="Coursistant UI"
+                 className="w-full h-[95%] object-cover rounded-2xl"/>
           </div>
-
+          
           {/* Right Section */}
           <div className="flex-1 flex flex-col items-center justify-between bg-white mt-12 p-12">
             <div className="w-full max-w-md">
-
+              
               {!forcedState && !showOtpScreen && !showNewPasswordScreen && !showSuccessPasswordScreen && (
                 <>
                   <a
@@ -366,7 +355,7 @@ export default function ForgotPassword() {
                   </p>
                 </>
               )}
-
+              
               {showOtpScreen && (
                 <>
                   <div className="flex flex-col items-start justify-center">
@@ -385,7 +374,7 @@ export default function ForgotPassword() {
                       {t("forgotPassword.otpSubtitlePrefix")} <span className='text-[#2D3748]'>{emailid}</span>
                     </p>
                   </div>
-
+                  
                   <div className="flex justify-start gap-3 mb-3">
                     {[...Array(6)].map((_, index) => (
                       <input
@@ -405,12 +394,12 @@ export default function ForgotPassword() {
                           const newCodeArray = verificationCode.split("");
                           newCodeArray[index] = e.target.value;
                           setVerificationCode(newCodeArray.join(""));
-
+                          
                           if (e.target.value) {
                             setError('');
                             setOtpError(false);
                           }
-
+                          
                           if (e.target.value && index < inputRefs.current.length - 1) {
                             inputRefs.current[index + 1].focus();
                           }
@@ -442,7 +431,7 @@ export default function ForgotPassword() {
                       t("forgotPassword.verifyButton")
                     )}
                   </button>
-
+                  
                   <p className="text-sm text-[#A0AEC0] text-center mt-4 mb-12">
                     {t("forgotPassword.noEmailText")}
                     <button
@@ -454,7 +443,7 @@ export default function ForgotPassword() {
                   </p>
                 </>
               )}
-
+              
               {showNewPasswordScreen && (
                 <>
                   <div className="flex flex-col items-start justify-center">
@@ -471,7 +460,7 @@ export default function ForgotPassword() {
                       {t("forgotPassword.newPasswordSubtitle")}
                     </p>
                   </div>
-
+                  
                   <div className="space-y-6">
                     <div className="relative">
                       <input
@@ -491,7 +480,8 @@ export default function ForgotPassword() {
                         onClick={() => setShowPassword(!showPassword)}
                         className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
                       >
-                        <Icon className="cursor-pointer" icon={showPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} width={20} height={20} />
+                        <Icon className="cursor-pointer" icon={showPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'}
+                              width={20} height={20}/>
                       </button>
                     </div>
                     {passwordError && (
@@ -499,7 +489,7 @@ export default function ForgotPassword() {
                         {passwordError}
                       </p>
                     )}
-
+                    
                     <div className="relative">
                       <input
                         type={showConfirmPassword ? "text" : "password"}
@@ -516,7 +506,7 @@ export default function ForgotPassword() {
                           // Clear errors when focusing
                           setPasswordError('');
                           setConfirmPasswordError('');
-
+                          
                           // Validate password length when moving to confirm field
                           if (passwordfield && passwordfield.length >= 8) {
                             setPasswordError('');
@@ -528,7 +518,8 @@ export default function ForgotPassword() {
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
                       >
-                        <Icon className="cursor-pointer" icon={showConfirmPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} width={20} height={20} />
+                        <Icon className="cursor-pointer"
+                              icon={showConfirmPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} width={20} height={20}/>
                       </button>
                     </div>
                   </div>
@@ -553,11 +544,11 @@ export default function ForgotPassword() {
                   </button>
                 </>
               )}
-
+              
               {showSuccessPasswordScreen && (
                 <>
                   <div className="flex flex-col items-start justify-center">
-
+                    
                     <h1 className="text-3xl lg:text-4xl font-medium mb-2">
                       {t("forgotPassword.successTitle")}
                     </h1>
@@ -565,7 +556,7 @@ export default function ForgotPassword() {
                       {t("forgotPassword.successSubtitle")}
                     </p>
                   </div>
-
+                  
                   <button
                     onClick={() => navigate("/login")}
                     disabled={loading}
@@ -583,7 +574,7 @@ export default function ForgotPassword() {
                 </>
               )}
             </div>
-            <ProgressBar step={currentStep} />
+            <ProgressBar step={currentStep}/>
           </div>
         </div>
       </div>
