@@ -2,6 +2,7 @@
 .postContainer {
     width: 95%;
     margin: 0 auto;
+    
     .postFooterContainer {
         margin-left: -1.5rem;
         margin-top: 2rem;
@@ -13,6 +14,7 @@
         display: flex;
         justify-content: center;
         pointer-events: none;
+        
         .postFooter {
             width: 50%;
             margin: 0 auto;
@@ -24,15 +26,16 @@
             padding: 0.5rem;
             border: 2px solid transparent;
             box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
-            background-image: 
-                linear-gradient(white, white),  /* inside */
-                linear-gradient(45deg, #2D0FB4, #4983FF, #3EF8C3); /* border */
+            background-image: linear-gradient(white, white), /* inside */
+            linear-gradient(45deg, #2D0FB4, #4983FF, #3EF8C3); /* border */
             background-origin: border-box;
             background-clip: padding-box, border-box;
+            
             p {
                 color: #A0AEC0;
                 margin-left: 0.3rem;
             }
+            
             .postFooterActions {
                 display: flex;
                 align-items: center;
@@ -43,17 +46,20 @@
                 font-size: 0.9rem;
                 transition: background-color 0.3s ease;
                 pointer-events: auto;
+                
                 img {
                     margin-left: 0.5rem;
                 }
+                
                 &:hover {
                     background-color: #4983FF;
                 }
+                
                 p {
                     color: white;
                 }
             }
         }
-
+        
     }
 }

@@ -35,11 +35,6 @@ function mimeFromDataUrl(s) {
     const m = /^data:([^;]+)/i.exec(s);
     return m ? m[1] : "application/octet-stream";
 }
-
-function buildAuthHeaders(token) {
-    return token ? { token: token, Authorization: `Bearer ${token}` } : undefined;
-}
-
 // CAHNGES MADE BY RAJ START
 
 const blobCache = new Map();

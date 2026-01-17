@@ -25,7 +25,7 @@ const Settings = lazy(() => import("./pages/settings"));
 const Login = lazy(() => import("./pages/login/LoginView"));
 const Signup = lazy(() => import("./pages/signup/SignUpView"));
 const LinkedinReRouteHandler = lazy(() => import("./pages/rerouteHandler/LinkedinReRouteHandler"));
-const SignupSocialMedia = lazy(() => import("./pages/Signup-socialmedia"));
+const SignupSocialMedia = lazy(() => import("./pages/./SignupSocialMedia"));
 const GoogleReRouteHandler = lazy(() => import("./pages/rerouteHandler/GoogleReRouteHandler"));
 const MicrosoftRerouteHandler = lazy(() => import("./pages/rerouteHandler/MicrosoftReRouteHandler"));
 const FacebookReRouteHandler = lazy(() => import("./pages/rerouteHandler/FacebookReRouteHandler"))
