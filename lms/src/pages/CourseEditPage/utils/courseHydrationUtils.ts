@@ -43,13 +43,12 @@ export const hydrateCourseFromBundle = async ({courseId, user, t}: HydrateParams
     teacherPhone: bundle.course?.teacherPhone ?? "",
     teacherEmail: bundle.course?.teacherEmail ?? "",
     name: bundle.course?.name ?? "",
-    title: bundle.course?.title ?? "",
     units: bundle.course?.courseUnitCount ?? 0,
     contents: (bundle.courseInfoBlocks ?? []).map((block: any) =>
       typeof block === "string"
         ? {type: "text", content: block}
         : block
-    ),
+    )[0].content ?? "",
   };
   
   const assignments: Assignment[] = (bundle.assignmentList ?? []).map((a: any) => {

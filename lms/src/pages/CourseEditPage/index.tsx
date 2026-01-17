@@ -5,11 +5,11 @@ import CourseUnitManager from "./components/CourseUnitManager";
 import {CourseInfoEditor} from "@/pages/CourseEditPage/components/CourseInfoEditor";
 import CourseUnitEditor from "@/pages/CourseEditPage/components/CourseUnitEditor";
 import AssignmentEditModal from "@/pages/CourseEditPage/components/AssignmentEditModal";
-import {CoursePageModeProvider} from "@/pages/CourseEditPage/contexts/CoursePageModeContext";
+import {CoursePageModeProvider, useCoursePageMode} from "@/pages/CourseEditPage/contexts/CoursePageModeContext";
 import PageHeader from "@/pages/CourseEditPage/components/PageHeader";
+import {CourseInfoDisplay} from "@/pages/CourseEditPage/components/CourseInfoDisplay";
 
 const CourseEditPage: React.FC = () => {
-  const {activeUnitIndex} = useCourseEditStore();
   return (
     <CoursePageModeProvider>
       <Suspense fallback={
@@ -19,18 +19,27 @@ const CourseEditPage: React.FC = () => {
       }>
         <div className={styles.container}>
           <PageHeader/>
-          
-          <div className={styles.contentArea}>
-            <CourseUnitManager/>
-            <div className={styles.rightColumn}>
-              {activeUnitIndex === null ? <CourseInfoEditor/> : <CourseUnitEditor/>}
-            </div>
-          </div>
-          
+          <ContentArea/>
           <AssignmentEditModal/>
         </div>
       </Suspense>
     </CoursePageModeProvider>
+  );
+};
+
+const ContentArea: React.FC = () => {
+  const {activeUnitIndex} = useCourseEditStore();
+  const {mode} = useCoursePageMode();
+  
+  return (
+    <div className={styles.contentArea}>
+      <CourseUnitManager/>
+      <div className={styles.rightColumn}>
+        {activeUnitIndex === null ?
+          (mode === "edit" ? <CourseInfoEditor/> : <CourseInfoDisplay/>) :
+          <CourseUnitEditor/>}
+      </div>
+    </div>
   );
 };
 

@@ -18,8 +18,7 @@ export const DEFAULT_COURSE_INFO: CourseInfo = {
   teacherPhone: "",
   teacherEmail: "",
   name: "",
-  title: "",
-  contents: []
+  contents: ""
 };
 
 export const DEFAULT_ASSIGNMENT_DETAIL: Omit<AssignmentDetail, 'id'> = {

@@ -1,0 +1,147 @@
+﻿.courseInfoDisplay {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    height: 100%;
+}
+
+.headerCard {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 1rem;
+    padding: 2rem;
+    color: white;
+}
+
+.courseHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.courseTitle {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0;
+    color: white;
+}
+
+.courseMeta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    opacity: 0.9;
+}
+
+.courseCode {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-weight: 600;
+}
+
+.separator {
+    opacity: 0.6;
+}
+
+.infoSection {
+    background: white;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.sectionTitle {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #2D3748;
+    margin: 0 0 1.5rem 0;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid #F7FAFC;
+}
+
+.infoGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1.25rem;
+}
+
+.infoItem {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.infoLabel {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #718096;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.infoValue {
+    font-size: 1rem;
+    color: #2D3748;
+    font-weight: 500;
+}
+
+.infoLink {
+    color: #566FE8;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+.infoLink:hover {
+    color: #4A5FD8;
+    text-decoration: underline;
+}
+
+.markdownContent {
+    line-height: 1.6;
+    color: #4A5568;
+}
+
+.markdownContent h1,
+.markdownContent h2,
+.markdownContent h3 {
+    color: #2D3748;
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.markdownContent p {
+    margin-bottom: 1rem;
+}
+
+.markdownContent ul,
+.markdownContent ol {
+    margin-left: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.markdownContent code {
+    background: #F7FAFC;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-family: 'Monaco', 'Menlo', monospace;
+    font-size: 0.875em;
+}
+
+.markdownContent pre {
+    background: #F7FAFC;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    margin-bottom: 1rem;
+}
+
+.noContent {
+    color: #A0AEC0;
+    font-style: italic;
+    padding: 2rem;
+    text-align: center;
+    background: #F7FAFC;
+    border-radius: 0.5rem;
+}

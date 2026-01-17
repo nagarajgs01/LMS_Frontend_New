@@ -12,8 +12,7 @@ export interface CourseInfo {
   teacherPhone: string;
   teacherEmail: string;
   name: string;
-  title: string;
-  contents: ContentBlock[];
+  contents: string;
   units?: number;
 }
 
