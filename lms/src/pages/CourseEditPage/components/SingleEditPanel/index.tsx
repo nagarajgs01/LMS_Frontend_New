@@ -1,7 +1,22 @@
 ﻿import React from "react";
+import styles from "./index.module.scss";
+import {ChevronLeft} from "lucide-react";
+import {useCoursePageMode} from "@/pages/CourseEditPage/contexts/CoursePageModeContext";
 
 export const SingleEditPanel: React.FC = () => {
-  return (<React.Fragment>
-  
-  </React.Fragment>);
+  const {setMode} = useCoursePageMode();
+  return (
+    <div className={styles.container}>
+      <div className={styles.header}>
+        <ChevronLeft
+          size={"2rem"}
+          color={"gray"}
+          onClick={() => setMode("edit")}
+        />
+      </div>
+      <div className={styles.content}>
+      
+      </div>
+    </div>
+  );
 }

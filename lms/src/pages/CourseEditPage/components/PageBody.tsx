@@ -7,7 +7,6 @@ import {CourseUnitPanel} from "./CourseUnitPanel";
 import {useCoursePageMode} from "../contexts/CoursePageModeContext";
 import {SingleEditPanel} from "./SingleEditPanel";
 
-// 组件部分
 export const PageBody: React.FC = () => {
   const {activeUnitIndex} = useCourseEditStore();
   const {mode} = useCoursePageMode();
@@ -21,7 +20,7 @@ export const PageBody: React.FC = () => {
       </div>
       
       <div className={styles.rightColumn}>
-        <div className={styles.panelContainer}>
+        <div className={`${styles.panelContainer} ${hideSidebar ? styles.withHiddenSidebar : ''}`}>
           <div className={`${styles.panel} ${hideSidebar ? styles.hidden : styles.visible}`}>
             {
               activeUnitIndex === null ?
