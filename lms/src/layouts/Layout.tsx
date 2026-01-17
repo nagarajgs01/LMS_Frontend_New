@@ -2,13 +2,15 @@ import React, {useEffect, useMemo} from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import {Outlet, useLocation, useNavigate} from "react-router-dom";
-import './Layout.scss';
+import styles from './Layout.module.scss';
 import {useAuth} from "@/contexts/AuthContext"
+import {SIDEBAR_CONFIGS} from "@/configs/routes.config";
 
 const Layout: React.FC = () => {
   const navigate = useNavigate();
-  const {user} = useAuth();
   const location = useLocation();
+  
+  const {user} = useAuth();
   useEffect(() => {
     if (!user) {
       alert('Please login to continue');
@@ -16,16 +18,16 @@ const Layout: React.FC = () => {
     }
   }, [user, navigate]);
   
-  const hideLayout = useMemo(() => {
-    return /^\/(course\/\d+\/\d+|course\/\d+|post\/\d+|course\/add-content(\/\d+)?|create\/[a-zA-Z]+|roster+|roster\/[0-9]+|roster\/create|course\/\d+\/file-management)$/.test(location.pathname);
-  }, [location]);
+  const showLayout = useMemo(() =>
+      SIDEBAR_CONFIGS.some(c => c.path === location.pathname),
+    [location]);
   
   return (
-    <div className="layout-container">
-      {!hideLayout && <Sidebar/>}
-      <div className="content-area">
-        {!hideLayout && <Header/>}
-        <main className="main-content">
+    <div className={styles.layoutContainer}>
+      {showLayout && <Sidebar/>}
+      <div className={styles.contentArea}>
+        {showLayout && <Header/>}
+        <main className={styles.mainContent}>
           <Outlet/>
         </main>
       </div>

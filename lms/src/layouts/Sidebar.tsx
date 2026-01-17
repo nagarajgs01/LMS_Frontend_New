@@ -1,60 +1,12 @@
-import React, {useState, useEffect} from 'react';
+import React, {useState} from 'react';
 import {Link} from 'react-router-dom';
 import styles from './Sidebar.module.scss';
-import {useNavigate, useLocation} from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import {useTranslation} from 'react-i18next';
+import {SIDEBAR_CONFIGS} from "@/configs/routes.config";
 
 const Sidebar: React.FC = () => {
-  const { t } = useTranslation();
-  useNavigate();
-  const itemList = [
-    {
-      name: 'Dashboard',
-      label: t('sidebar.dashboard'),
-      icon: 'icon-home',
-      path: '/',
-      unfilledSrc: '/icons/home_unfill.png',
-      filledSrc: '/icons/home_fill.png'
-    },
-    {
-      name: 'My Course',
-      label: t('sidebar.myCourse'),
-      icon: 'icon-course',
-      path: '/course',
-      unfilledSrc: '/icons/course_unfill.png',
-      filledSrc: '/icons/course_fill.png'
-    },
-    {
-      name: 'Chat',
-      label: t('sidebar.chat'),
-      icon: 'icon-chat',
-      path: '/chat',
-      unfilledSrc: '/icons/chat_unfill.svg',
-      filledSrc: '/icons/post_fill.png'
-    },
-    {
-      name: 'AI Chatbot',
-      label: t('sidebar.aiChatbot'),
-      path: '/aibot',
-      unfilledSrc: '/icons/ai_course.png',
-      filledSrc: '/icons/ai_course.png',
-      iconClass: 'icon-ai-bot'
-    },
-  ];
-  const [selectedItem, setSelectedItem] = useState(itemList[0]);
-  const location = useLocation();
-  
-  useEffect(() => {
-    const currentSection = location.pathname.split('/')[1]; // "course"
-    const matchedItem = itemList.find(item => item.path.split('/')[1] === currentSection);
-    if (matchedItem) {
-      setSelectedItem(matchedItem);
-    }
-  }, [location.pathname, t]);
-  
-  const handleItemClick = (item) => {
-    setSelectedItem(item);
-  };
+  const {t} = useTranslation();
+  const [selectedSidebarIndex, setSelectedSidebarIndex] = useState(0);
   
   return (
     <div className={styles.sidebar}>
@@ -62,7 +14,7 @@ const Sidebar: React.FC = () => {
         to="/"
         className={`${styles.logo}`}
         onClick={() => {
-          setSelectedItem(itemList[0]);
+          setSelectedSidebarIndex(0);
         }}
       >
         <img className="p-1 align-middle" src="/icons/coursistant_icon_ver2.png" alt="Logo"/>
@@ -70,19 +22,19 @@ const Sidebar: React.FC = () => {
       <nav>
         <ul>
           {
-            itemList.map((item, index) => (
+            SIDEBAR_CONFIGS.map((item, index) => (
               <Link
                 key={index}
                 to={item.path}
-                onClick={() => handleItemClick(item)}
+                onClick={() => setSelectedSidebarIndex(index)}
               >
-                <div className={`${styles.itemContent} ${selectedItem.name === item.name ? styles.active : ''}`}>
+                <div className={`${styles.itemContent} ${selectedSidebarIndex === index ? styles.active : ''}`}>
                   <img
-                    src={selectedItem.name === item.name ? item.filledSrc : item.unfilledSrc}
+                    src={selectedSidebarIndex === index ? item.sidebarItem.filledIcon : item.sidebarItem.unfilledIcon}
                     alt={item.name}
-                    className={`${styles.responsiveImage} ${item.iconClass || ''}`}
+                    className={styles.responsiveImage}
                   />
-                  <span>{item.label}</span>
+                  <span>{t(item.sidebarItem.translationLabel)}</span>
                 </div>
               </Link>
             ))
