@@ -183,37 +183,6 @@
     flex: 1;
 }
 
-.deleteButton {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #EDF2F7;
-    color: #718096;
-    border: none;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background-color 0.2s, color 0.2s;
-    padding: 0;
-}
-
-.deleteButton:hover {
-    background-color: #FC8181;
-    color: white;
-}
-
-.deleteButton img {
-    width: 14px;
-    height: 14px;
-    transition: filter 0.2s;
-}
-
-.deleteButton:hover img {
-    filter: brightness(0) invert(1);
-}
-
 @media (max-width: 768px) {
     .card {
         padding: 1rem;

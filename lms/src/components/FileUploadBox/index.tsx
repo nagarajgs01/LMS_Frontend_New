@@ -1,6 +1,6 @@
 ﻿import React, {useEffect, useRef, useState} from 'react';
 import {useTranslation} from "react-i18next";
-import styles from './styles.module.scss';
+import styles from './index.module.scss';
 import {v4} from "uuid";
 
 interface FileUploadBoxProps {

@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useState} from "react";
 import {useNavigate} from "react-router-dom";
-import styles from "./styles.module.scss";
+import styles from "./index.module.scss";
 import CourseComponent from "../../sections/course/course-page-course";
 import axios from "axios";
 import {useAuth} from "@/contexts/AuthContext.js";

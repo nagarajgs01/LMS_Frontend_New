@@ -1,5 +1,5 @@
 import React, {useState} from "react";
-import styles from "./styles.module.scss"
+import styles from "./index.module.scss"
 import AnnouncementManager from "../../sections/Notification/index.jsx";
 import {useWidgetLayout} from "@/pages/LmsHomePage/hooks/useWidgetLayout";
 import {Dashboard} from "@/pages/LmsHomePage/components/Dashboard";

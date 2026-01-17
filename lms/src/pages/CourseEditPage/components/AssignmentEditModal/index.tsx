@@ -1,5 +1,5 @@
 ﻿import React from 'react';
-import styles from './styles.module.scss';
+import styles from './index.module.scss';
 import {useTranslation} from "react-i18next";
 import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
 import RichTextEditor from "@/components/RichTextEditor";

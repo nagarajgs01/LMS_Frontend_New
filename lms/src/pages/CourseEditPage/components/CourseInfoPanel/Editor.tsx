@@ -1,11 +1,11 @@
 ﻿import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import styles from './styles.module.scss';
+import styles from './Editor.module.scss';
 import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
 import RichTextEditor from "@/components/RichTextEditor";
 import {ChevronDown, ChevronUp} from "lucide-react";
 
-export const CourseInfoEditor: React.FC = () => {
+export const Editor: React.FC = () => {
   const {t} = useTranslation('course');
   const {courseInfo, setCourseInfo} = useCourseEditStore();
   

@@ -1,10 +1,10 @@
 ﻿import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import {useTranslation} from 'react-i18next';
-import styles from './styles.module.scss';
-import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
+import styles from './Display.module.scss';
+import {useCourseEditStore} from "../../store/useCourseEditStore";
 
-export const CourseInfoDisplay: React.FC = () => {
+export const Display: React.FC = () => {
   const {t} = useTranslation("course");
   const {courseInfo} = useCourseEditStore();
   

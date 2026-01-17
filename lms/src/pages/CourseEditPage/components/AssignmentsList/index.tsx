@@ -1,7 +1,8 @@
 ﻿import React from 'react';
 import {useTranslation} from "react-i18next";
-import styles from './styles.module.scss';
+import styles from './index.module.scss';
 import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
+import {DeleteButton} from "@/components/DeleteButton";
 
 const AssignmentsList: React.FC = () => {
   const {t} = useTranslation("course");
@@ -94,13 +95,12 @@ const AssignmentsList: React.FC = () => {
                 </span>
               </div>
               
-              <button
-                className={styles.deleteButton}
-                onClick={(e) => handleDeleteAssignment(e, assignment.id)}
-                title={t("assignmentsList.deleteAssignment")}
-              >
-                <img src="/icons/trash.png" alt="delete-assignment"/>
-              </button>
+              <DeleteButton
+                onClick={(e) => {
+                  handleDeleteAssignment(e, assignment.id)
+                }}
+                title={t('card.deleteCourse')}
+              />
             </div>
           ))}
         </div>

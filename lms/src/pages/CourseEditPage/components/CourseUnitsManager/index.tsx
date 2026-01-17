@@ -1,18 +1,10 @@
 ﻿import React from 'react';
 import {useTranslation} from 'react-i18next';
-import {useCourseEditStore} from '@/pages/CourseEditPage/store/useCourseEditStore';
-import {CourseUnit} from '@/pages/CourseEditPage/types';
-import styles from './styles.module.scss';
+import {useCourseEditStore} from '../../store/useCourseEditStore';
+import styles from './index.module.scss';
+import {CourseUnitItem} from "./CourseUnitItem";
 
-const getUnitNumber = (index: number) => {
-  return (index + 1).toString().padStart(2, '0');
-};
-
-const getAssignmentCount = (unit: CourseUnit) => {
-  return unit.assignments?.length || 0;
-};
-
-const CourseUnitManager: React.FC = () => {
+const CourseUnitsManager: React.FC = () => {
   const {t} = useTranslation("course");
   const store = useCourseEditStore();
   
@@ -100,64 +92,4 @@ const CourseUnitManager: React.FC = () => {
   );
 };
 
-interface CourseUnitItemProps {
-  unit: CourseUnit;
-  index: number;
-  isActive: boolean;
-  onSelect: () => void;
-  onDelete: () => void;
-  t: (key: string) => string;
-}
-
-const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
-                                                         unit,
-                                                         index,
-                                                         isActive,
-                                                         onSelect,
-                                                         onDelete,
-                                                         t
-                                                       }) => {
-  const handleDelete = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (window.confirm(t('addContent.confirmDeleteWeek'))) {  // 修复：原为 course.confirmDeleteUnit
-      onDelete();
-    }
-  };
-  
-  return (
-    <div
-      className={`${styles.unitItem} ${isActive ? styles.active : ''}`}
-      onClick={onSelect}
-    >
-      <div className={styles.unitIndex}>
-        {getUnitNumber(index)}
-      </div>
-      <div className={styles.unitContent}>
-        <h4 className={styles.unitTitle}>
-          {unit.name || `${t('addContent.weekLabel')} ${index + 1}`}
-        </h4>
-        <p className={styles.unitDescription}>
-          {unit.description || ''}
-          {getAssignmentCount(unit) > 0 && (
-            <>
-              {' • '}
-              {getAssignmentCount(unit)} {t('detail.assignments')}
-            </>
-          )}
-        </p>
-      </div>
-      <div className={styles.unitActions}>
-        <button
-          className={`${styles.actionButton} ${styles.delete}`}
-          onClick={handleDelete}
-          title={t('card.deleteCourse')}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-          </svg>
-        </button>
-      </div>
-    </div>
-  );
-};
-export default CourseUnitManager;
+export default CourseUnitsManager;

@@ -1,10 +1,10 @@
 ﻿import React, {useMemo} from "react";
 import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
-import {useCourseEdit} from "../../hooks/useCourseEdit";
-import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
-import styles from "./styles.module.scss";
+import styles from "./PageHeader.module.scss";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import {useCourseEdit} from "../hooks/useCourseEdit";
+import {useCoursePageMode} from "../contexts/CoursePageModeContext";
 
 const PageHeader: React.FC = () => {
   const navigate = useNavigate();

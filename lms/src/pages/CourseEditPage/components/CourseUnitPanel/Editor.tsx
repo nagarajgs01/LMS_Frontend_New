@@ -1,10 +1,10 @@
 ﻿import React from "react";
 import {useTranslation} from "react-i18next";
-import styles from "./styles.module.scss";
+import styles from "./Editor.module.scss";
 import AssignmentsList from "@/pages/CourseEditPage/components/AssignmentsList";
 import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
 
-export const CourseUnitEditor: React.FC = () => {
+export const Editor: React.FC = () => {
   const {t} = useTranslation("course");
   const {courseUnits, activeUnitIndex} = useCourseEditStore();
   const unit = courseUnits[activeUnitIndex];
@@ -50,4 +50,4 @@ export const CourseUnitEditor: React.FC = () => {
     </div>
   );
 };
-export default CourseUnitEditor;
+export default Editor;

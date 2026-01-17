@@ -16,7 +16,7 @@ import Code from '@tiptap/extension-code';
 import CodeBlock from '@tiptap/extension-code-block';
 import HorizontalRule from '@tiptap/extension-horizontal-rule';
 import Toolbar from './Toolbar';
-import styles from './styles.module.scss';
+import styles from './index.module.scss';
 import {Markdown} from "tiptap-markdown";
 
 interface TextBlockProps {
@@ -121,8 +121,8 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
     content,
     editable: !disabled,
     onUpdate: ({editor}) => {
-      // const md = editor.markdown.get();
-      // onChange?.(md);
+      const md = editor.getText();
+      onChange?.(md);
     },
     onSelectionUpdate: ({editor}) => {
       if (onMouseUp && editor.state.selection.empty === false) {
