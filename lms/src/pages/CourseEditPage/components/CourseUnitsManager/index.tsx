@@ -13,7 +13,7 @@ const CourseUnitsManager: React.FC = () => {
   };
   
   return (
-    <div className={styles.sidebar}>
+    <React.Fragment>
       <div
         className={`${styles.courseHeader} ${store.activeUnitIndex === null ? styles.active : ''}`}
         onClick={handleCourseSelect}
@@ -88,7 +88,7 @@ const CourseUnitsManager: React.FC = () => {
           {t('schedule.addNew')}
         </button>
       </div>
-    </div>
+    </React.Fragment>
   );
 };
 

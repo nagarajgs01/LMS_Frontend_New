@@ -8,40 +8,6 @@
     margin: 0;
 }
 
-.contentArea {
-    flex: 1;
-    display: flex;
-    gap: 1.5rem;
-    overflow: hidden;
-    padding: 1rem;
-}
-
-.rightColumn {
-    flex: 1;
-    background: white;
-    border-radius: 1rem;
-    border: 1px solid #E2E8F0;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
-
-.courseContentTitle {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: #2D3748;
-    padding: 1.5rem 1.5rem 0.75rem;
-    margin: 0;
-    border-bottom: 1px solid #F1F5F9;
-}
-
-.editorContainer {
-    flex: 1;
-    padding: 1.5rem;
-    overflow-y: auto;
-}
-
 .loadingOverlay {
     position: fixed;
     inset: 0;

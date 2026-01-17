@@ -1,15 +1,11 @@
 import React, {Suspense} from 'react';
-import {useCourseEditStore} from './store/useCourseEditStore';
 import styles from './index.module.scss';
-import CourseUnitsManager from "./components/CourseUnitsManager";
 import AssignmentEditModal from "@/pages/CourseEditPage/components/AssignmentEditModal";
 import {CoursePageModeProvider} from "@/pages/CourseEditPage/contexts/CoursePageModeContext";
 import PageHeader from "@/pages/CourseEditPage/components/PageHeader";
-import {CourseInfoPanel} from "@/pages/CourseEditPage/components/CourseInfoPanel";
-import {CourseUnitPanel} from "@/pages/CourseEditPage/components/CourseUnitPanel";
+import {PageBody} from "@/pages/CourseEditPage/components/PageBody";
 
 const CourseEditPage: React.FC = () => {
-  const {activeUnitIndex} = useCourseEditStore();
   return (
     <CoursePageModeProvider>
       <Suspense fallback={
@@ -19,16 +15,7 @@ const CourseEditPage: React.FC = () => {
       }>
         <div className={styles.container}>
           <PageHeader/>
-          
-          <div className={styles.contentArea}>
-            <CourseUnitsManager/>
-            <div className={styles.rightColumn}>
-              {activeUnitIndex === null ?
-                <CourseInfoPanel/> :
-                <CourseUnitPanel/>}
-            </div>
-          </div>
-          
+          <PageBody/>
           <AssignmentEditModal/>
         </div>
       </Suspense>

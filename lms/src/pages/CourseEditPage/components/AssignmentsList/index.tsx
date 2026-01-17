@@ -1,8 +1,9 @@
 ﻿import React from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './index.module.scss';
-import {useCourseEditStore} from "@/pages/CourseEditPage/store/useCourseEditStore";
+import {useCourseEditStore} from "../../store/useCourseEditStore";
 import {DeleteButton} from "@/components/DeleteButton";
+import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
 
 const AssignmentsList: React.FC = () => {
   const {t} = useTranslation("course");
@@ -10,9 +11,9 @@ const AssignmentsList: React.FC = () => {
   const {
     courseUnits,
     activeUnitIndex,
-    removeAssignment,
-    openAssignmentEditModal
+    removeAssignment
   } = useCourseEditStore();
+  const {setMode} = useCoursePageMode();
   
   const currentUnit = activeUnitIndex !== null ? courseUnits[activeUnitIndex] : null;
   const assignments = currentUnit?.assignments || [];
@@ -52,7 +53,7 @@ const AssignmentsList: React.FC = () => {
           type="button"
           className={styles.lightActionBtn}
           onClick={() => {
-            openAssignmentEditModal(null)
+            setMode("singleEdit")
           }}
           title={t("assignmentsList.addAssignmentTitle")}
         >
@@ -64,7 +65,7 @@ const AssignmentsList: React.FC = () => {
         <div
           className={styles.dashedPlaceholder}
           onClick={() => {
-            openAssignmentEditModal(null)
+            setMode("singleEdit")
           }}
         >
           <div className={styles.placeholderInner}>
@@ -81,7 +82,7 @@ const AssignmentsList: React.FC = () => {
               key={assignment.id}
               className={styles.assignmentItem}
               onClick={() => {
-                openAssignmentEditModal(assignment.id)
+                setMode("singleEdit")
               }}
             >
               <div className={styles.assignmentInfo}>
