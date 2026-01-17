@@ -28,7 +28,6 @@ export const useCourseEdit = () => {
     hydrateFromBundle
   } = useCourseEditStore();
   
-  const isEdit = !!courseId;
   const {withLoading} = useLoadingState(false);
   
   const fetch = async () => {
@@ -87,18 +86,11 @@ export const useCourseEdit = () => {
       
       await handleCourseEdit(courseId, courseInfoWithCode, user.accessToken);
       
-      // const hasCourseInfoChanged = JSON.stringify(initialCourseInfoContents) !== JSON.stringify(courseInfo.contents);
-      // if (hasCourseInfoChanged) {
-      //   await handleCourseInfoContentDelete(initialCourseInfoContents, user.accessToken);
-      //   await handleCourseContentUpload(courseId, courseInfo.contents, user.id, user.accessToken);
-      // }
-      
       navigate(`/course/${courseId}`);
     });
   };
   
   return {
-    isEdit,
     courseInfo,
     assignmentFiles,
     setCourseInfo,
