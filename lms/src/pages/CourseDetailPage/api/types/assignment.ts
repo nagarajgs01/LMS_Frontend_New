@@ -1,18 +1,28 @@
 ﻿import {
   AssignmentBase,
   AssignmentThumbnail,
-  StudentAssignment,
-  AssignmentForReview
+  AssignmentForStudent,
+  AssignmentForReview,
+  SubmissionState,
+  ReviewState
 } from "@/pages/CourseDetailPage/types";
+
+export interface AssignmentQuery {
+  courseCode: string,
+  courseUnitId: string,
+  assignmentId: string
+}
 
 export type CreateAssignmentRequest = Omit<AssignmentThumbnail, 'roleSpecificInfo'>;
 
-export type UpdateAssignmentRequest = Omit<AssignmentThumbnail, 'id' | 'roleSpecificInfo'>;
+export type AssignmentForStudentResponse = AssignmentForStudent;
 
-export type AssignmentForStudentResponse = StudentAssignment;
-
-export type AssignmentSubmissionRequest = Omit<StudentAssignment, keyof AssignmentBase>
+export type AssignmentSubmissionRequest = SubmissionState;
 
 export type AssignmentForEditResponse = AssignmentBase;
 
+export type UpdateAssignmentRequest = Omit<AssignmentBase, 'id' | 'updatedAt'>;
+
 export type AssignmentForReviewResponse = AssignmentForReview;
+
+export type ReviewSubmissionRequest = ReviewState;

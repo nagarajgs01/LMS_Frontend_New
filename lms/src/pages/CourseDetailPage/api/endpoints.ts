@@ -1,65 +1,65 @@
 ﻿import {
+  CourseQuery,
   CourseDetailResponse,
   CreateCourseRequest,
   CourseUpdateRequest,
-  CreateCourseUnitRequest,
-  UpdateCourseUnitRequest
 } from "./types/course";
 import {
+  CourseUnitQuery,
+  CreateCourseUnitRequest,
+  UpdateCourseUnitRequest,
+} from "./types/courseUnit";
+import {
+  AssignmentQuery,
   CreateAssignmentRequest,
-  UpdateAssignmentRequest,
   AssignmentForStudentResponse,
   AssignmentSubmissionRequest,
   AssignmentForEditResponse,
   AssignmentForReviewResponse,
+  ReviewSubmissionRequest,
+  UpdateAssignmentRequest,
 } from './types/assignment';
 
 export interface ICourseService {
-  getCourseDetail(courseCode: string): Promise<CourseDetailResponse>;
+  getCourseDetail(query: CourseQuery): Promise<CourseDetailResponse>;
   
-  createCourse(courseInfo: CreateCourseRequest): Promise<void>;
+  createCourse(query: Omit<CourseQuery, 'courseCode'>, courseInfo: CreateCourseRequest): Promise<void>;
   
-  updateCourse(courseCode: string, updates: CourseUpdateRequest): Promise<void>;
+  updateCourse(query: CourseQuery, updates: CourseUpdateRequest): Promise<void>;
   
-  deleteCourse(courseCode: string): Promise<void>;
+  deleteCourse(query: CourseQuery): Promise<void>;
+}
+
+export interface ICourseUnitService {
+  createCourseUnit(query: Omit<CourseUnitQuery, 'courseUnitId'>, courseUnit: CreateCourseUnitRequest): Promise<void>;
   
-  createCourseUnit(courseCode: string, courseUnit: CreateCourseUnitRequest): Promise<void>;
+  updateCourseUnit(query: CourseUnitQuery, updates: UpdateCourseUnitRequest): Promise<void>;
   
-  updateCourseUnit(courseCode: string, courseUnitId: string, updates: UpdateCourseUnitRequest): Promise<void>;
-  
-  deleteCourseUnit(courseCode: string, courseUnitId: string): Promise<void>;
+  deleteCourseUnit(query: CourseUnitQuery): Promise<void>;
 }
 
 export interface IAssignmentService {
-  createAssignment(courseCode: string, courseUnitId: string, data: CreateAssignmentRequest): Promise<void>;
+  createAssignment(query: Omit<AssignmentQuery, 'assignmentId'>, assignment: CreateAssignmentRequest): Promise<void>;
   
-  updateAssignment(courseCode: string, courseUnitId: string, assignmentId: string, data: UpdateAssignmentRequest): Promise<void>;
+  deleteAssignment(query: AssignmentQuery): Promise<void>;
   
-  deleteAssignment(courseCode: string, courseUnitId: string, assignmentId: string): Promise<void>;
+  getAssignmentForStudent(query: AssignmentQuery): Promise<AssignmentForStudentResponse>;
   
-  getAssignmentForStudent(courseCode: string, courseUnitId: string, assignmentId: string): Promise<AssignmentForStudentResponse>;
+  submitAssignment(query: AssignmentQuery, submission: AssignmentSubmissionRequest): Promise<void>;
   
-  submitAssignment(courseCode: string, courseUnitId: string, assignmentId: string, submission: AssignmentSubmissionRequest): Promise<void>;
+  getAssignmentForEdit(query: AssignmentQuery): Promise<AssignmentForEditResponse>;
   
-  getAssignmentForEdit(courseCode: string, courseUnitId: string, assignmentId: string): Promise<AssignmentForEditResponse>;
+  updateAssignment(query: AssignmentQuery, updates: UpdateAssignmentRequest): Promise<void>;
   
-  getAssignmentForReview(courseCode: string, courseUnitId: string, assignmentId: string): Promise<AssignmentForReviewResponse>;
-}
-
-export interface ISubmissionService {
-  submitAssignment(data: SubmissionRequest): Promise<void>;
+  getAssignmentForReview(query: AssignmentQuery): Promise<AssignmentForReviewResponse>;
   
-  gradeAssignment(data: GradeRequest): Promise<void>;
-  
-  uploadFile(file: File): Promise<FileInfo>;
-  
-  deleteFile(fileId: string): Promise<void>;
+  reviewSubmission(query: AssignmentQuery & { studentId: string }, review: ReviewSubmissionRequest): Promise<void>;
 }
 
 export interface IServiceFactory {
   getCourseService(): ICourseService;
   
-  getAssignmentService(): IAssignmentService;
+  getCourseUnitService(): ICourseUnitService;
   
-  getSubmissionService(): ISubmissionService;
+  getAssignmentService(): IAssignmentService;
 }
