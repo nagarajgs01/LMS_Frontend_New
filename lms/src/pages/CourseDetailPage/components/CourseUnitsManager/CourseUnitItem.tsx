@@ -1,7 +1,7 @@
 ﻿import {CourseUnit} from "../../types";
 import React from "react";
 import styles from "./CourseUnitItem.module.scss";
-import {DeleteButton} from "@/components/DeleteButton";
+import {IconButton} from "@/components/IconButton";
 
 const getUnitNumber = (index: number) => {
   return (index + 1).toString().padStart(2, '0');
@@ -58,7 +58,8 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
         </p>
       </div>
       <div className={styles.unitActions}>
-        <DeleteButton
+        <IconButton
+          type={"delete"}
           onClick={handleDelete}
           title={t('card.deleteCourse')}
         />

@@ -21,7 +21,7 @@ interface CourseUnitsStore {
 
 interface AssignmentsStore {
   addAssignment: (unitIndex: number, assignment: Assignment) => void;
-  removeAssignment: (unitIndex: number, assignmentIndex: number) => void;
+  removeAssignment: (unitIndex: number, assignmentIndex: string) => void;
   assignmentFiles: AssignmentFile[];
   uploadAssignmentFile: (file: File, assignmentId: string) => Promise<void>;
   removeAssignmentFile: (fileId: string, assignmentId: string) => void;
@@ -135,16 +135,17 @@ export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
     set({courseUnits: newUnits});
   },
   
-  removeAssignment: (unitIndex, assignmentIndex) => {
+  removeAssignment: (unitIndex, assignmentId) => {
     const {courseUnits} = get();
     
     if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
     
     const newUnits = [...courseUnits];
     const unit = newUnits[unitIndex];
+    const index = unit.assignments.findIndex(a => a.id === assignmentId);
     
-    if (assignmentIndex >= 0 && assignmentIndex < unit.assignments.length) {
-      unit.assignments.splice(assignmentIndex, 1);
+    if (index >= 0 && index < unit.assignments.length) {
+      unit.assignments.splice(index, 1);
       set({courseUnits: newUnits});
     }
   },
