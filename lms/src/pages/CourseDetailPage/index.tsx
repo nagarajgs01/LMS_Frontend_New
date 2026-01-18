@@ -3,15 +3,12 @@ import styles from './index.module.scss';
 import {CoursePageModeProvider} from "./contexts/useCourseDetail";
 import PageHeader from "./components/PageHeader";
 import {PageBody} from "./components/PageBody";
+import {LoadingOverlay} from "@/components/LoadingOverlay";
 
 const CourseDetailPage: React.FC = () => {
   return (
     <CoursePageModeProvider>
-      <Suspense fallback={
-        <div className={styles.loadingOverlay}>
-          <div className={styles.loadingSpinner}/>
-        </div>
-      }>
+      <Suspense fallback={<LoadingOverlay/>}>
         <div className={styles.container}>
           <PageHeader/>
           <PageBody/>

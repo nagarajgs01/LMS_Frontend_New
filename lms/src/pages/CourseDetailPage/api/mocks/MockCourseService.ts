@@ -5,23 +5,20 @@ import {
   CreateCourseRequest,
   CourseUpdateRequest,
 } from '../types/course';
-import {mockAssignments, mockCourses, mockCourseUnits} from './mockData';
+import {mockAssignments, mockCourses, mockCourseUnits, setMockCourseUnits} from '@/mocks/mockData';
 
 export class MockCourseService implements ICourseService {
-  private courses = [...mockCourses];
-  private courseUnits = [...mockCourseUnits];
-  
   async getCourseDetail(query: CourseQuery): Promise<CourseDetailResponse> {
     // Simulate network delay
     await this.delay();
     
-    const course = this.courses.find(c => c.courseCode === query.courseCode);
+    const course = mockCourses.find(c => c.courseCode === query.courseCode);
     if (!course) {
       throw new Error(`Course with code ${query.courseCode} not found`);
     }
     
     // Get course units for this course
-    const unitsForCourse = this.courseUnits.map(unit => ({
+    const unitsForCourse = mockCourseUnits.map(unit => ({
       ...unit,
       assignments: this.getAssignmentsForUnit(unit.id),
     }));
@@ -36,7 +33,7 @@ export class MockCourseService implements ICourseService {
     await this.delay();
     
     // Check if the course code already exists
-    if (this.courses.some(c => c.courseCode === courseInfo.courseCode)) {
+    if (mockCourses.some(c => c.courseCode === courseInfo.courseCode)) {
       throw new Error(`Course with code ${courseInfo.courseCode} already exists`);
     }
     
@@ -45,19 +42,19 @@ export class MockCourseService implements ICourseService {
       courseUnits: [], // Empty units array for new course
     };
     
-    this.courses.push(newCourse);
+    mockCourses.push(newCourse);
   }
   
   async updateCourse(query: CourseQuery, updates: CourseUpdateRequest): Promise<void> {
     await this.delay();
     
-    const courseIndex = this.courses.findIndex(c => c.courseCode === query.courseCode);
+    const courseIndex = mockCourses.findIndex(c => c.courseCode === query.courseCode);
     if (courseIndex === -1) {
       throw new Error(`Course with code ${query.courseCode} not found`);
     }
     
-    this.courses[courseIndex] = {
-      ...this.courses[courseIndex],
+    mockCourses[courseIndex] = {
+      ...mockCourses[courseIndex],
       ...updates,
     };
   }
@@ -65,21 +62,19 @@ export class MockCourseService implements ICourseService {
   async deleteCourse(query: CourseQuery): Promise<void> {
     await this.delay();
     
-    const courseIndex = this.courses.findIndex(c => c.courseCode === query.courseCode);
+    const courseIndex = mockCourses.findIndex(c => c.courseCode === query.courseCode);
     if (courseIndex === -1) {
       throw new Error(`Course with code ${query.courseCode} not found`);
     }
     
-    this.courses.splice(courseIndex, 1);
-    
-    // Also remove any course units associated with this course
-    // (In a real implementation, this would be handled by cascade delete)
+    mockCourses.splice(courseIndex, 1);
+    setMockCourseUnits(mockCourseUnits.filter(u => u.parentCourseCode !== query.courseCode));
   }
   
   private getAssignmentsForUnit(unitId: string) {
     // Generate thumbnails for assignments in this unit
     return mockAssignments
-      .filter(assignment => assignment.id.includes(unitId.substring(0, 3)))
+      .filter(assignment => assignment.parentUnitId === unitId)
       .map((assignment, index) => ({
         id: assignment.id,
         index,

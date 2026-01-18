@@ -1,4 +1,4 @@
-﻿import {FileInfo} from '../file';
+﻿import {FileInfo} from '@/types';
 
 export interface AssignmentBase {
   id: string;

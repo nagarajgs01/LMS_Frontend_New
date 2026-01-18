@@ -1,4 +1,4 @@
-﻿import {FileInfo} from '../file';
+﻿import {FileInfo} from "@/types";
 
 export interface SubmissionState {
   // The number of submissions made by the student

@@ -177,38 +177,3 @@
         color: #ffffff;
     }
 }
-
-.pageSizeSelector {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: 24px;
-    padding-left: 24px;
-    border-left: 1px solid #e2e8f0;
-}
-
-.pageSizeLabel {
-    font-size: 14px;
-    color: #64748b;
-}
-
-.pageSizeSelect {
-    padding: 8px 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: #ffffff;
-    font-size: 14px;
-    color: #334155;
-    cursor: pointer;
-    transition: border-color 0.2s ease;
-    
-    &:hover {
-        border-color: #cbd5e1;
-    }
-    
-    &:focus {
-        outline: none;
-        border-color: #566FE8;
-        box-shadow: 0 0 0 3px rgba(86, 111, 232, 0.1);
-    }
-}

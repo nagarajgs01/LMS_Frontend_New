@@ -1,24 +1,7 @@
 ﻿import {
-  CourseInfo,
-  CourseUnit,
   FileInfo,
-  AssignmentBase,
-  AssignmentForReview,
-  StudentState,
-  SubmissionState,
-  ReviewState,
-  AssignmentForStudent,
-  AssignmentThumbnail,
-  StudentAssignmentThumbnail,
-  TeacherAssignmentThumbnail,
-  AssignmentSettings,
-} from '../../types';
+} from '@/types';
 
-// Helper type for EitherOr (not provided in types but mentioned)
-type EitherOr<T, U> = T | U;
-
-// Mock data generators
-const generateId = () => Math.random().toString(36).substring(2, 15);
 const generateDate = (offsetDays = 0) => {
   const date = new Date();
   date.setDate(date.getDate() + offsetDays);
@@ -26,7 +9,8 @@ const generateDate = (offsetDays = 0) => {
 };
 
 // Mock files
-const mockFiles: FileInfo[] = [
+// noinspection SpellCheckingInspection
+let mockFiles: FileInfo[] = [
   {
     id: 'file-1',
     name: 'assignment-instructions.pdf',
@@ -44,13 +28,13 @@ const mockFiles: FileInfo[] = [
 ];
 
 // Mock assignment settings
-const mockAssignmentSettings: AssignmentSettings = {
+let mockAssignmentSettings = {
   allowLateSubmission: true,
   allowedResubmissionCount: 3,
 };
 
 // Mock courses
-export const mockCourses: CourseInfo[] = [
+export let mockCourses = [
   {
     courseCode: 'CS101',
     name: 'Introduction to Computer Science',
@@ -75,10 +59,13 @@ export const mockCourses: CourseInfo[] = [
   },
 ];
 
+export const setMockCourses = (data: typeof mockCourses) => mockCourses = data;
+
 // Mock course units
-export const mockCourseUnits: CourseUnit[] = [
+export let mockCourseUnits = [
   {
     id: 'unit-1',
+    parentCourseCode: 'CS101',
     index: 0,
     title: 'Introduction to Programming',
     description: 'Basic programming concepts and algorithms',
@@ -86,6 +73,7 @@ export const mockCourseUnits: CourseUnit[] = [
   },
   {
     id: 'unit-2',
+    parentCourseCode: 'CS101',
     index: 1,
     title: 'Data Structures',
     description: 'Arrays, linked lists, stacks, and queues',
@@ -93,10 +81,13 @@ export const mockCourseUnits: CourseUnit[] = [
   },
 ];
 
+export const setMockCourseUnits = (data: typeof mockCourseUnits) => mockCourseUnits = data;
+
 // Mock assignments
-export const mockAssignments: AssignmentBase[] = [
+export let mockAssignments = [
   {
     id: 'assignment-1',
+    parentUnitId: 'unit-1',
     title: 'Hello World Program',
     description: 'Write your first program that prints "Hello, World!"',
     type: 'programming',
@@ -107,21 +98,25 @@ export const mockAssignments: AssignmentBase[] = [
   },
   {
     id: 'assignment-2',
+    parentUnitId: 'unit-1',
     title: 'Linked List Implementation',
     description: 'Implement a singly linked list with basic operations',
     type: 'programming',
-    dueTime: generateDate(21), // Due in 3 weeks
+    dueTime: generateDate(21),
     attachments: mockFiles,
     updatedAt: generateDate(-7),
     settings: {...mockAssignmentSettings, allowLateSubmission: false},
   },
 ];
 
+export const setMockAssignments = (data: typeof mockAssignments) => mockAssignments = data;
+
 // Mock student states for review
-export const mockStudentStates: StudentState[] = [
+export let mockStudentStates = [
   {
     studentId: 'student-1',
     studentName: 'Alice Johnson',
+    assignmentId: 'assignment-1',
     submission: {
       submissionCount: 2,
       submittedAt: generateDate(-1),
@@ -137,6 +132,7 @@ export const mockStudentStates: StudentState[] = [
   {
     studentId: 'student-2',
     studentName: 'Bob Williams',
+    assignmentId: 'assignment-1',
     submission: {
       submissionCount: 1,
       submittedAt: generateDate(-2),
@@ -148,7 +144,10 @@ export const mockStudentStates: StudentState[] = [
   {
     studentId: 'student-3',
     studentName: 'Charlie Brown',
+    assignmentId: 'assignment-1',
     submission: null,
     review: null,
   },
 ];
+
+export const setMockStudentStates = (data: typeof mockStudentStates) => mockStudentStates = data;

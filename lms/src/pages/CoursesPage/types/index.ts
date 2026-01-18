@@ -3,5 +3,5 @@
   name: string;
   teacherName: string;
   courseUnitsCount: number;
-  avatar?: string;
+  avatarUrl?: string;
 }
