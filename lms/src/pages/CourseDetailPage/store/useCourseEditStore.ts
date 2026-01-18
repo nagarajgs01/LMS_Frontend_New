@@ -1,7 +1,13 @@
 ﻿import {create} from 'zustand';
-import {hydrateCourseFromBundle} from '../utils/courseHydrationUtils';
-import {AssignmentThumbnail, AssignmentFile, CourseInfo, CourseUnit} from "../types";
+import {AssignmentThumbnail, CourseInfo, CourseUnit} from "../types";
+import {MockServiceFactory} from "../api/mocks"
 import {DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
+import {v4} from "uuid";
+
+const serviceFactory = new MockServiceFactory();
+
+const courseService = serviceFactory.getCourseService();
+const courseUnitService = serviceFactory.getCourseUnitService();
 
 interface CourseInfoStore {
   courseInfo: CourseInfo;
@@ -9,33 +15,29 @@ interface CourseInfoStore {
 }
 
 interface CourseUnitsStore {
-  courseUnits: CourseUnit[];
   activeUnitIndex: number | null;
   setActiveUnitIndex: (index: number | null) => void;
-  addUnit: (unit?: Partial<CourseUnit>) => void;
-  updateUnit: (unitIndex: number, updates: Partial<CourseUnit>) => void;
-  removeUnit: (unitIndex: number) => void;
-  updateUnitContent: (unitIndex: number, content: string) => void;
+  createUnit: () => Promise<void>;
+  updateUnit: (unitIndex: number, updates: Partial<CourseUnit>) => Promise<void>;
+  removeUnit: (unitIndex: number) => Promise<void>;
 }
 
 interface AssignmentsStore {
   addAssignment: (assignment: AssignmentThumbnail) => void;
   removeAssignment: (assignment: AssignmentThumbnail) => void;
   updateAssignment: (assignment: AssignmentThumbnail) => void;
-  assignmentFiles: AssignmentFile[];
   uploadAssignmentFile: (file: File, assignmentId: string) => Promise<void>;
   removeAssignmentFile: (fileId: string, assignmentId: string) => void;
 }
 
 interface CourseDataStore {
-  hydrateFromBundle: (params: { courseId: string; user: any; t: any }) => Promise<void>;
+  loadCourseInfo: (params: { courseCode: string; user: any; }) => Promise<void>;
 }
 
 type CourseEditStore = CourseInfoStore & CourseUnitsStore & AssignmentsStore & CourseDataStore;
 
 export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
   courseInfo: {...DEFAULT_COURSE_INFO},
-  courseUnits: [{...DEFAULT_COURSE_UNIT}],
   activeUnitIndex: null,
   assignmentFiles: [],
   
@@ -43,74 +45,67 @@ export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
   
   setActiveUnitIndex: (activeUnitIndex) => set({activeUnitIndex}),
   
-  addUnit: (unit = {}) => {
-    const {courseUnits} = get();
-    const nextIndex = courseUnits.length;
+  createUnit: async () => {
+    const {courseInfo} = get();
     
+    const nextIndex = courseInfo.courseUnits.length;
     const newUnit: CourseUnit = {
       ...DEFAULT_COURSE_UNIT,
-      name: `WEEK ${nextIndex + 1}`,
-      ...unit,
+      index: nextIndex,
+      id: v4()
     };
     
+    await courseUnitService.createCourseUnit({courseCode: courseInfo.courseCode}, newUnit);
+    
+    const newCourseInfo: CourseInfo = {...courseInfo};
+    newCourseInfo.courseUnits = [...courseInfo.courseUnits, newUnit];
     set({
-      courseUnits: [...courseUnits, newUnit],
+      courseInfo: newCourseInfo,
       activeUnitIndex: nextIndex
     });
   },
   
-  updateUnit: (unitIndex, updates) => {
-    const {courseUnits} = get();
+  updateUnit: async (unitIndex, updates) => {
+    const {courseInfo} = get();
+    if (unitIndex < 0 || unitIndex >= courseInfo.courseUnits.length) return;
     
-    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
-    
-    const newUnits = [...courseUnits];
-    newUnits[unitIndex] = {
-      ...newUnits[unitIndex],
+    const newUnit = {
+      ...courseInfo.courseUnits[unitIndex],
       ...updates
     };
     
-    set({courseUnits: newUnits});
+    await courseUnitService.updateCourseUnit({
+      courseCode: courseInfo.courseCode,
+      courseUnitId: newUnit.id
+    }, newUnit)
+    
+    const newCourseInfo: CourseInfo = {...courseInfo};
+    newCourseInfo.courseUnits[unitIndex] = newUnit;
+    set({courseInfo: newCourseInfo});
   },
   
-  removeUnit: (unitIndex) => {
-    const {courseUnits} = get();
+  removeUnit: async (unitIndex) => {
+    const {courseInfo} = get();
+    if (unitIndex < 0 || unitIndex >= courseInfo.courseUnits.length) return;
     
-    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
+    const idForRemoval = courseInfo.courseUnits[unitIndex].id;
     
-    const newUnits = courseUnits.filter((_, index) => index !== unitIndex);
+    await courseUnitService.deleteCourseUnit({courseCode: courseInfo.courseCode, courseUnitId: idForRemoval});
     
-    const updatedUnits = newUnits.map((unit, index) => ({
-      ...unit,
-      orderIndex: index
-    }));
+    const newUnits = courseInfo.courseUnits.filter((_, index) => index !== unitIndex);
+    const updatedUnits = newUnits.map((unit, index) => {
+      const u: CourseUnit = {
+        ...unit,
+        index
+      }
+      return u;
+    });
+    const newCourseInfo: CourseInfo = {...courseInfo, courseUnits: updatedUnits};
     
     set({
-      courseUnits: updatedUnits,
+      courseInfo: newCourseInfo,
       activeUnitIndex: null
     });
-  },
-  
-  updateUnitContent: (unitIndex, content) => {
-    const {courseUnits} = get();
-    
-    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
-    
-    const newUnits = [...courseUnits];
-    const unit = newUnits[unitIndex];
-    if (unit.content.length === 0) {
-      unit.content.push({
-        type: "text",
-        content,
-      })
-    } else {
-      unit.content[0] = {
-        type: "text",
-        content,
-      }
-    }
-    
-    set({courseUnits: newUnits});
   },
   
   addAssignment: (assignment) => {
@@ -155,29 +150,11 @@ export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
     set({courseUnits: newUnits});
   },
   
-  hydrateFromBundle: async (params) => {
-    const {courseId, user, t} = params;
-    if (!courseId || !user) return;
+  loadCourseInfo: async ({courseCode, user}) => {
+    if (!courseCode || !user) return;
     
-    const hydratedData = await hydrateCourseFromBundle({
-      courseId,
-      user,
-      t
-    });
-    
-    if (!hydratedData) return;
-    
-    const {
-      courseInfo,
-      courseUnits,
-      assignmentFiles
-    } = hydratedData;
-    
-    set({
-      courseInfo,
-      courseUnits,
-      assignmentFiles
-    });
+    const courseInfo = await courseService.getCourseDetail({courseCode});
+    set({courseInfo});
   },
   
   uploadAssignmentFile: async (file: File, assignmentId: string) => {

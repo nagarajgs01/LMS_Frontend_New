@@ -4,7 +4,7 @@ import {ChevronLeft} from "lucide-react";
 import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
 import {AssignmentEdit} from "./AssignmentEdit";
 import {useCourseEditStore} from "@/pages/CourseDetailPage/store/useCourseEditStore";
-import {DEFAULT_ASSIGNMENT} from "@/pages/CourseDetailPage/constants";
+import {DEFAULT_ASSIGNMENT_THUMBNAIL} from "@/pages/CourseDetailPage/constants";
 import {v4} from "uuid";
 
 export const SingleEditPanel: React.FC = () => {
@@ -19,7 +19,7 @@ export const SingleEditPanel: React.FC = () => {
         />
       </div>
       <div className={styles.content}>
-        <AssignmentEdit assignment={{...DEFAULT_ASSIGNMENT, id: v4(), unitId: v4()}}/>
+        <AssignmentEdit assignment={{...DEFAULT_ASSIGNMENT_THUMBNAIL, id: v4(), unitId: v4()}}/>
       </div>
     </div>
   );

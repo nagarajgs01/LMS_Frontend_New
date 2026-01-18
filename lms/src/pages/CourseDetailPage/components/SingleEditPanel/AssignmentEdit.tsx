@@ -3,9 +3,9 @@ import {useTranslation} from "react-i18next";
 import styles from "./AssignmentEdit.module.scss";
 import RichTextEditor from "@/components/RichTextEditor";
 import FileSection from "./components/FileSection";
-import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
-import {useAssignmentEdit} from "@/pages/CourseDetailPage/components/SingleEditPanel/hooks/useAssignmentEdit";
-import {AssignmentThumbnail} from "@/pages/CourseDetailPage/types";
+import {useCoursePageMode} from "../../contexts/useCoursePageMode";
+import {useAssignmentEdit} from "./hooks/useAssignmentEdit";
+import {AssignmentThumbnail} from "../../types";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 

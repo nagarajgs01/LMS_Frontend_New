@@ -1,6 +1,6 @@
 import React, {Suspense} from 'react';
 import styles from './index.module.scss';
-import {CoursePageModeProvider} from "./contexts/CoursePageModeContext";
+import {CoursePageModeProvider} from "./contexts/useCoursePageMode";
 import PageHeader from "./components/PageHeader";
 import {PageBody} from "./components/PageBody";
 

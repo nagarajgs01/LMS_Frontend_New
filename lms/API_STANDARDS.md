@@ -114,7 +114,7 @@ public class AssignmentThumbnail {
     private Integer index; // Starting from 0
     private String title;
     private String type;
-    private String dueTime; // ISO 8601 format: "yyyy-MM-dd'T'HH:mm:ss"
+    private String dueTime; // ISO 8601 format
     
     // Role-specific information (mutually exclusive fields)
     // For students:

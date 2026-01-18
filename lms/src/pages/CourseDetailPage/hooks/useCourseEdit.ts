@@ -25,7 +25,7 @@ export const useCourseEdit = () => {
     courseInfo,
     assignmentFiles,
     setCourseInfo,
-    hydrateFromBundle
+    loadCourseInfo
   } = useCourseEditStore();
   
   const {withLoading} = useLoadingState(false);
@@ -33,8 +33,8 @@ export const useCourseEdit = () => {
   const fetch = async () => {
     if (!courseId || !user) return;
     
-    await hydrateFromBundle({
-      courseId,
+    await loadCourseInfo({
+      courseCode: courseId,
       user,
       t
     });

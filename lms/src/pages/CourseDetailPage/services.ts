@@ -1,4 +1,4 @@
-﻿import {MockServiceFactory} from './api/mock';
+﻿import {MockServiceFactory} from './api/mocks';
 import {IServiceFactory} from './api/endpoints';
 
 const USE_MOCK = true;

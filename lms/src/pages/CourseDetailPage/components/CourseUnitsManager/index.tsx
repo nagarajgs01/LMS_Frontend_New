@@ -82,7 +82,7 @@ const CourseUnitsManager: React.FC = () => {
       <div className={styles.addUnitSection}>
         <button
           className={styles.addUnitButton}
-          onClick={() => store.addUnit()}
+          onClick={() => store.createUnit()}
         >
           <span className={styles.addIcon}>+</span>
           {t('schedule.addNew')}
