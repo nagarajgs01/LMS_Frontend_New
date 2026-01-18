@@ -41,7 +41,7 @@ interface AssignmentsStore {
 }
 
 interface CourseDataStore {
-  loadCourseInfo: (params: { courseCode: string; user: any; }) => Promise<void>;
+  loadCourseInfo: (params: { courseCode: string; }) => Promise<void>;
 }
 
 export type CourseEditStore = ContextStore & CourseInfoStore & CourseUnitsStore & AssignmentsStore & CourseDataStore;
@@ -187,7 +187,7 @@ export const createCourseEditStore = (initialRole: UserRole) => {
     
     deleteAssignment: async (assignmentIndex) => {
       const {courseInfo, activeUnitIndex} = get();
-      if (activeUnitIndex === null || assignmentIndex < 0 || assignmentIndex > courseInfo.courseUnits[assignmentIndex].assignments.length ) return;
+      if (activeUnitIndex === null || assignmentIndex < 0 || assignmentIndex > courseInfo.courseUnits[assignmentIndex].assignments.length) return;
       
       await assignmentService.deleteAssignment({
         courseCode: courseInfo.courseCode,
@@ -211,9 +211,7 @@ export const createCourseEditStore = (initialRole: UserRole) => {
       set({courseInfo: newCourseInfo});
     },
     
-    loadCourseInfo: async ({courseCode, user}) => {
-      if (!courseCode || !user) return;
-      
+    loadCourseInfo: async ({courseCode}) => {
       const courseInfo = await courseService.getCourseDetail({courseCode});
       set({courseInfo});
     },
