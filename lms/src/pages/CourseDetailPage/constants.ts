@@ -12,15 +12,13 @@ export const DEFAULT_COURSE_INFO: CourseInfo = {
   courseUnits: []
 };
 
-export const DEFAULT_COURSE_UNIT: Omit<CourseUnit, 'id'> = {
-  index: Number.MAX_SAFE_INTEGER,
+export const DEFAULT_COURSE_UNIT: Omit<CourseUnit, 'id' | 'index'> = {
   title: 'New course unit',
   description: 'Unit description.',
   assignments: [],
 };
 
-export const DEFAULT_ASSIGNMENT_THUMBNAIL: Omit<AssignmentThumbnail, 'id' | 'roleSpecificInfo'> = {
-  index: Number.MAX_SAFE_INTEGER,
+export const DEFAULT_ASSIGNMENT_THUMBNAIL: Omit<AssignmentThumbnail, 'id' | 'index' | 'roleSpecificInfo'> = {
   title: "New assignment",
   type: "Homework",
   dueTime: "2026-01-01T00:00:00Z",

@@ -3,7 +3,7 @@ import {useTranslation} from "react-i18next";
 import styles from "./AssignmentEdit.module.scss";
 import RichTextEditor from "@/components/RichTextEditor";
 import FileSection from "./components/FileSection";
-import {useCoursePageMode} from "../../contexts/useCoursePageMode";
+import {useCourseDetail} from "../../contexts/useCourseDetail";
 import {useAssignmentEdit} from "./hooks/useAssignmentEdit";
 import {AssignmentThumbnail} from "../../types";
 
@@ -16,7 +16,7 @@ interface AssignmentEditProps {
 export const AssignmentEdit: React.FC<AssignmentEditProps> = ({assignment}) => {
   const {t} = useTranslation("course");
   
-  const {mode, setMode} = useCoursePageMode();
+  const {mode, setMode} = useCourseDetail();
   const {currentAssignment, updateAssignment, saveAssignment} = useAssignmentEdit(assignment);
   
   const [isGroup, setIsGroup] = useState(false);

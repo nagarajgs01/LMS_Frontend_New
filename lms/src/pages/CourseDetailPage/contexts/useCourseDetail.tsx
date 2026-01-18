@@ -1,18 +1,23 @@
-﻿import React, {createContext, useContext} from 'react';
+﻿import React, {createContext, useContext, useMemo} from 'react';
+import {
+  CourseEditStoreHook,
+  createCourseEditStore
+} from "../store/useCourseEditStore";
 
 export type UserRole = "teacher" | "student";
 export type PageMode = "create" | "edit" | "view" | "singleEdit";
 
-interface CoursePageModeContextValue {
+interface CourseDetailContextValue {
   role: UserRole;
   mode: PageMode;
   setMode: (mode: PageMode) => void;
+  useCourseEditStore: CourseEditStoreHook;
 }
 
-const CoursePageContext = createContext<CoursePageModeContextValue | undefined>(undefined);
+const CourseDetailContext = createContext<CourseDetailContextValue | null>(null);
 
-export const useCoursePageMode = () => {
-  const context = useContext(CoursePageContext);
+export const useCourseDetail = () => {
+  const context = useContext(CourseDetailContext);
   if (!context) {
     throw new Error('useCoursePage must be used within CoursePageProvider');
   }
@@ -31,16 +36,20 @@ export const CoursePageModeProvider: React.FC<CoursePageModeProviderProps> = ({
                                                                         initialMode = 'view'
                                                                       }) => {
   const [mode, setMode] = React.useState<PageMode>(initialMode);
+  const store = useMemo(() => {
+    return createCourseEditStore(role);
+  }, [role]);
   
-  const value: CoursePageModeContextValue = {
+  const value: CourseDetailContextValue = {
     role,
     mode,
     setMode,
+    useCourseEditStore: store,
   };
   
   return (
-    <CoursePageContext.Provider value={value}>
+    <CourseDetailContext.Provider value={value}>
       {children}
-    </CoursePageContext.Provider>
+    </CourseDetailContext.Provider>
   );
 };

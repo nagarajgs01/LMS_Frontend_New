@@ -8,6 +8,7 @@ import {
   AssignmentForReviewResponse,
   ReviewSubmissionRequest,
   UpdateAssignmentRequest,
+  UpdateAssignmentThumbnailRequest,
 } from '../types/assignment';
 import {mockAssignments, mockStudentStates} from './mockData';
 
@@ -117,19 +118,12 @@ export class MockAssignmentService implements IAssignmentService {
     return assignment;
   }
   
-  async updateAssignment(query: AssignmentQuery, updates: UpdateAssignmentRequest): Promise<void> {
-    await this.delay();
-    
-    const assignmentIndex = this.assignments.findIndex(a => a.id === query.assignmentId);
-    if (assignmentIndex === -1) {
-      throw new Error(`Assignment with ID ${query.assignmentId} not found`);
-    }
-    
-    this.assignments[assignmentIndex] = {
-      ...this.assignments[assignmentIndex],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
+  async updateAssignmentThumbnail(query: AssignmentQuery, updates: UpdateAssignmentThumbnailRequest): Promise<void> {
+    return this.updateAssignmentPrivate(query, updates);
+  }
+  
+  updateAssignment(query: AssignmentQuery, updates: UpdateAssignmentRequest): Promise<void> {
+    return this.updateAssignmentPrivate(query, updates);
   }
   
   async getAssignmentForReview(query: AssignmentQuery): Promise<AssignmentForReviewResponse> {
@@ -178,6 +172,21 @@ export class MockAssignmentService implements IAssignmentService {
         gradedAt: new Date().toISOString(),
       },
     });
+  }
+  
+  private async updateAssignmentPrivate(query: AssignmentQuery, updates: UpdateAssignmentRequest | UpdateAssignmentThumbnailRequest): Promise<void> {
+    await this.delay();
+    
+    const assignmentIndex = this.assignments.findIndex(a => a.id === query.assignmentId);
+    if (assignmentIndex === -1) {
+      throw new Error(`Assignment with ID ${query.assignmentId} not found`);
+    }
+    
+    this.assignments[assignmentIndex] = {
+      ...this.assignments[assignmentIndex],
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    };
   }
   
   private delay(ms = 300): Promise<void> {

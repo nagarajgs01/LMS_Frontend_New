@@ -1,13 +1,25 @@
 ﻿import {create} from 'zustand';
-import {AssignmentThumbnail, CourseInfo, CourseUnit} from "../types";
+import {
+  AssignmentThumbnail,
+  CourseInfo,
+  CourseUnit,
+  StudentAssignmentThumbnail,
+  TeacherAssignmentThumbnail
+} from "../types";
 import {MockServiceFactory} from "../api/mocks"
-import {DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
+import {DEFAULT_ASSIGNMENT_THUMBNAIL, DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
 import {v4} from "uuid";
+import {UserRole} from "@/pages/CourseDetailPage/contexts/useCourseDetail";
 
 const serviceFactory = new MockServiceFactory();
 
 const courseService = serviceFactory.getCourseService();
 const courseUnitService = serviceFactory.getCourseUnitService();
+const assignmentService = serviceFactory.getAssignmentService();
+
+interface ContextStore {
+  role: UserRole;
+}
 
 interface CourseInfoStore {
   courseInfo: CourseInfo;
@@ -17,151 +29,195 @@ interface CourseInfoStore {
 interface CourseUnitsStore {
   activeUnitIndex: number | null;
   setActiveUnitIndex: (index: number | null) => void;
-  createUnit: () => Promise<void>;
-  updateUnit: (unitIndex: number, updates: Partial<CourseUnit>) => Promise<void>;
-  removeUnit: (unitIndex: number) => Promise<void>;
+  createCourseUnit: () => Promise<void>;
+  updateCourseUnit: (unitIndex: number, updates: Partial<Omit<CourseUnit, 'id' | 'index' | 'assignments'>>) => Promise<void>;
+  deleteCourseUnit: (unitIndex: number) => Promise<void>;
 }
 
 interface AssignmentsStore {
-  addAssignment: (assignment: AssignmentThumbnail) => void;
-  removeAssignment: (assignment: AssignmentThumbnail) => void;
-  updateAssignment: (assignment: AssignmentThumbnail) => void;
-  uploadAssignmentFile: (file: File, assignmentId: string) => Promise<void>;
-  removeAssignmentFile: (fileId: string, assignmentId: string) => void;
+  createAssignment: () => Promise<void>;
+  updateAssignment: (assignmentIndex: number, updates: Partial<Omit<AssignmentThumbnail, 'id' | 'index' | 'roleSpecificInfo'>>) => Promise<void>;
+  deleteAssignment: (assignmentIndex: number) => Promise<void>;
 }
 
 interface CourseDataStore {
   loadCourseInfo: (params: { courseCode: string; user: any; }) => Promise<void>;
 }
 
-type CourseEditStore = CourseInfoStore & CourseUnitsStore & AssignmentsStore & CourseDataStore;
+export type CourseEditStore = ContextStore & CourseInfoStore & CourseUnitsStore & AssignmentsStore & CourseDataStore;
 
-export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
-  courseInfo: {...DEFAULT_COURSE_INFO},
-  activeUnitIndex: null,
-  assignmentFiles: [],
-  
-  setCourseInfo: (courseInfo: Partial<CourseInfo>) => set({courseInfo: {...DEFAULT_COURSE_INFO, ...courseInfo}}),
-  
-  setActiveUnitIndex: (activeUnitIndex) => set({activeUnitIndex}),
-  
-  createUnit: async () => {
-    const {courseInfo} = get();
+export const createCourseEditStore = (initialRole: UserRole) => {
+  return create<CourseEditStore>((set, get) => ({
+    role: initialRole,
+    courseInfo: {...DEFAULT_COURSE_INFO},
+    activeUnitIndex: null,
+    assignmentFiles: [],
     
-    const nextIndex = courseInfo.courseUnits.length;
-    const newUnit: CourseUnit = {
-      ...DEFAULT_COURSE_UNIT,
-      index: nextIndex,
-      id: v4()
-    };
+    setCourseInfo: (courseInfo: Partial<CourseInfo>) => set({courseInfo: {...DEFAULT_COURSE_INFO, ...courseInfo}}),
     
-    await courseUnitService.createCourseUnit({courseCode: courseInfo.courseCode}, newUnit);
-    
-    const newCourseInfo: CourseInfo = {...courseInfo};
-    newCourseInfo.courseUnits = [...courseInfo.courseUnits, newUnit];
-    set({
-      courseInfo: newCourseInfo,
-      activeUnitIndex: nextIndex
-    });
-  },
-  
-  updateUnit: async (unitIndex, updates) => {
-    const {courseInfo} = get();
-    if (unitIndex < 0 || unitIndex >= courseInfo.courseUnits.length) return;
-    
-    const newUnit = {
-      ...courseInfo.courseUnits[unitIndex],
-      ...updates
-    };
-    
-    await courseUnitService.updateCourseUnit({
-      courseCode: courseInfo.courseCode,
-      courseUnitId: newUnit.id
-    }, newUnit)
-    
-    const newCourseInfo: CourseInfo = {...courseInfo};
-    newCourseInfo.courseUnits[unitIndex] = newUnit;
-    set({courseInfo: newCourseInfo});
-  },
-  
-  removeUnit: async (unitIndex) => {
-    const {courseInfo} = get();
-    if (unitIndex < 0 || unitIndex >= courseInfo.courseUnits.length) return;
-    
-    const idForRemoval = courseInfo.courseUnits[unitIndex].id;
-    
-    await courseUnitService.deleteCourseUnit({courseCode: courseInfo.courseCode, courseUnitId: idForRemoval});
-    
-    const newUnits = courseInfo.courseUnits.filter((_, index) => index !== unitIndex);
-    const updatedUnits = newUnits.map((unit, index) => {
-      const u: CourseUnit = {
-        ...unit,
-        index
+    setActiveUnitIndex: (activeUnitIndex) => {
+      const {courseInfo} = get();
+      if (activeUnitIndex !== null && (activeUnitIndex < 0 || activeUnitIndex > courseInfo.courseUnits.length)) {
+        set({activeUnitIndex: null});
+        return;
       }
-      return u;
-    });
-    const newCourseInfo: CourseInfo = {...courseInfo, courseUnits: updatedUnits};
+      set({activeUnitIndex});
+    },
     
-    set({
-      courseInfo: newCourseInfo,
-      activeUnitIndex: null
-    });
-  },
-  
-  addAssignment: (assignment) => {
-    const {courseUnits} = get();
-    const unitIndex = courseUnits.findIndex(u => u.id === assignment.unitId);
+    createCourseUnit: async () => {
+      const {courseInfo} = get();
+      
+      const nextIndex = courseInfo.courseUnits.length;
+      const newUnit: CourseUnit = {
+        ...DEFAULT_COURSE_UNIT,
+        index: nextIndex,
+        id: v4()
+      };
+      
+      await courseUnitService.createCourseUnit({
+        courseCode: courseInfo.courseCode
+      }, newUnit);
+      
+      const newCourseInfo: CourseInfo = {...courseInfo};
+      newCourseInfo.courseUnits = [...courseInfo.courseUnits, newUnit];
+      set({
+        courseInfo: newCourseInfo,
+        activeUnitIndex: nextIndex
+      });
+    },
     
-    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
+    updateCourseUnit: async (unitIndex, updates) => {
+      const {courseInfo} = get();
+      if (unitIndex < 0 || unitIndex >= courseInfo.courseUnits.length) return;
+      
+      const newUnit: CourseUnit = {
+        ...courseInfo.courseUnits[unitIndex],
+        ...updates
+      };
+      
+      await courseUnitService.updateCourseUnit({
+        courseCode: courseInfo.courseCode,
+        courseUnitId: newUnit.id
+      }, newUnit);
+      
+      const newCourseInfo: CourseInfo = {...courseInfo};
+      newCourseInfo.courseUnits[unitIndex] = newUnit;
+      set({courseInfo: newCourseInfo});
+    },
     
-    const newUnits = [...courseUnits];
-    newUnits[unitIndex].assignments.push(assignment);
+    deleteCourseUnit: async (unitIndex) => {
+      const {courseInfo} = get();
+      if (unitIndex < 0 || unitIndex >= courseInfo.courseUnits.length) return;
+      
+      const idForRemoval = courseInfo.courseUnits[unitIndex].id;
+      
+      await courseUnitService.deleteCourseUnit({
+        courseCode: courseInfo.courseCode,
+        courseUnitId: idForRemoval
+      });
+      
+      const newUnits = courseInfo.courseUnits.splice(unitIndex, 1);
+      for (let i = unitIndex; i < newUnits.length; i++) {
+        const u = newUnits[i];
+        u.index--;
+        await courseUnitService.updateCourseUnit({
+          courseCode: courseInfo.courseCode,
+          courseUnitId: u.id
+        }, u);
+      }
+      const newCourseInfo: CourseInfo = {...courseInfo, courseUnits: newUnits};
+      
+      set({
+        courseInfo: newCourseInfo,
+        activeUnitIndex: null
+      });
+    },
     
-    set({courseUnits: newUnits});
-  },
-  
-  removeAssignment: (assignment) => {
-    const {courseUnits} = get();
-    const unitIndex = courseUnits.findIndex(u => u.id === assignment.unitId);
+    createAssignment: async () => {
+      const {courseInfo, activeUnitIndex, role} = get();
+      if (activeUnitIndex === null) return;
+      
+      const newAssignment: Omit<AssignmentThumbnail, 'roleSpecificInfo'> = {
+        ...DEFAULT_ASSIGNMENT_THUMBNAIL,
+        id: v4(),
+        index: courseInfo.courseUnits[activeUnitIndex].assignments.length,
+      };
+      
+      await assignmentService.createAssignment({
+        courseCode: courseInfo.courseCode,
+        courseUnitId: courseInfo.courseUnits[activeUnitIndex].id
+      }, newAssignment);
+      
+      const newCourseInfo: CourseInfo = {...courseInfo};
+      const roleSpecific: EitherOr<TeacherAssignmentThumbnail, StudentAssignmentThumbnail> =
+        role === "teacher" ? {
+          totalStudentsCount: 0,
+          submittedCount: 0,
+          gradedCount: 0,
+          averageGrade: null,
+        } : {
+          submissionsCount: 0,
+          grade: null,
+        };
+      newCourseInfo.courseUnits[activeUnitIndex].assignments.push({...newAssignment, roleSpecificInfo: roleSpecific});
+      
+      set({courseInfo: newCourseInfo});
+    },
     
-    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
+    updateAssignment: async (assignmentIndex, updates) => {
+      const {courseInfo, activeUnitIndex} = get();
+      if (activeUnitIndex === null) return;
+      
+      const newAssignment: AssignmentThumbnail = {
+        ...courseInfo.courseUnits[activeUnitIndex].assignments[assignmentIndex],
+        ...updates,
+      }
+      
+      await assignmentService.updateAssignmentThumbnail({
+        courseCode: courseInfo.courseCode,
+        courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
+        assignmentId: newAssignment.id,
+      }, newAssignment);
+      
+      const newCourseInfo: CourseInfo = {...courseInfo};
+      newCourseInfo.courseUnits[activeUnitIndex].assignments[assignmentIndex] = newAssignment;
+      
+      set({courseInfo: newCourseInfo});
+    },
     
-    const newUnits = [...courseUnits];
-    const unit = newUnits[unitIndex];
-    const index = unit.assignments.findIndex(a => a.id === assignment.id);
+    deleteAssignment: async (assignmentIndex) => {
+      const {courseInfo, activeUnitIndex} = get();
+      if (activeUnitIndex === null || assignmentIndex < 0 || assignmentIndex > courseInfo.courseUnits[assignmentIndex].assignments.length ) return;
+      
+      await assignmentService.deleteAssignment({
+        courseCode: courseInfo.courseCode,
+        courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
+        assignmentId: courseInfo.courseUnits[activeUnitIndex].assignments[assignmentIndex].id,
+      });
+      
+      const newAssignments = courseInfo.courseUnits[activeUnitIndex].assignments.splice(assignmentIndex, 1);
+      for (let i = assignmentIndex; i < newAssignments.length; i++) {
+        const a = newAssignments[i];
+        a.index--;
+        await assignmentService.updateAssignmentThumbnail({
+          courseCode: courseInfo.courseCode,
+          courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
+          assignmentId: a.id,
+        }, a);
+      }
+      const newCourseInfo: CourseInfo = {...courseInfo};
+      newCourseInfo.courseUnits[activeUnitIndex].assignments = newAssignments;
+      
+      set({courseInfo: newCourseInfo});
+    },
     
-    if (index >= 0 && index < unit.assignments.length) {
-      unit.assignments.splice(index, 1);
-      set({courseUnits: newUnits});
-    }
-  },
-  
-  updateAssignment: (assignment: AssignmentThumbnail) => {
-    const {courseUnits} = get();
-    const unitIndex = courseUnits.findIndex(u => u.id === assignment.unitId);
-    
-    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
-    
-    const newUnits = [...courseUnits];
-    const unit = newUnits[unitIndex];
-    const index = unit.assignments.findIndex(a => a.id === assignment.id);
-    unit.assignments[index] = assignment;
-    
-    set({courseUnits: newUnits});
-  },
-  
-  loadCourseInfo: async ({courseCode, user}) => {
-    if (!courseCode || !user) return;
-    
-    const courseInfo = await courseService.getCourseDetail({courseCode});
-    set({courseInfo});
-  },
-  
-  uploadAssignmentFile: async (file: File, assignmentId: string) => {
-    // TODO
-  },
-  
-  removeAssignmentFile: (fileId: string, assignmentId: string) => {
-    // TODO
-  },
-}));
+    loadCourseInfo: async ({courseCode, user}) => {
+      if (!courseCode || !user) return;
+      
+      const courseInfo = await courseService.getCourseDetail({courseCode});
+      set({courseInfo});
+    },
+  }));
+};
+
+export type CourseEditStoreHook = ReturnType<typeof createCourseEditStore>;

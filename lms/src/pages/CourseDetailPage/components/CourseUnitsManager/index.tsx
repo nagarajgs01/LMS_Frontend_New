@@ -59,7 +59,7 @@ const CourseUnitsManager: React.FC = () => {
                 index={index}
                 isActive={store.activeUnitIndex === index}
                 onSelect={() => store.setActiveUnitIndex(index)}
-                onDelete={() => store.removeUnit(index)}
+                onDelete={() => store.deleteCourseUnit(index)}
                 t={t}
               />
             ))}
@@ -82,7 +82,7 @@ const CourseUnitsManager: React.FC = () => {
       <div className={styles.addUnitSection}>
         <button
           className={styles.addUnitButton}
-          onClick={() => store.createUnit()}
+          onClick={() => store.createCourseUnit()}
         >
           <span className={styles.addIcon}>+</span>
           {t('schedule.addNew')}

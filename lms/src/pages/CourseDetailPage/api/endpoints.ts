@@ -18,6 +18,7 @@ import {
   AssignmentForReviewResponse,
   ReviewSubmissionRequest,
   UpdateAssignmentRequest,
+  UpdateAssignmentThumbnailRequest,
 } from './types/assignment';
 
 export interface ICourseService {
@@ -48,6 +49,8 @@ export interface IAssignmentService {
   submitAssignment(query: AssignmentQuery, submission: AssignmentSubmissionRequest): Promise<void>;
   
   getAssignmentForEdit(query: AssignmentQuery): Promise<AssignmentForEditResponse>;
+  
+  updateAssignmentThumbnail(query: AssignmentQuery, updates: UpdateAssignmentThumbnailRequest): Promise<void>;
   
   updateAssignment(query: AssignmentQuery, updates: UpdateAssignmentRequest): Promise<void>;
   
