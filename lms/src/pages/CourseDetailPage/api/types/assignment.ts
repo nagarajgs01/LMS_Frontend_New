@@ -5,7 +5,7 @@
   AssignmentForReview,
   SubmissionState,
   ReviewState
-} from "@/pages/CourseDetailPage/types";
+} from "../../types";
 
 export interface AssignmentQuery {
   courseCode: string,

@@ -276,3 +276,277 @@ For the `AssignmentThumbnail` role-specific fields:
 - Use Jakarta Bean Validation annotations (`@NotNull`, `@Size`, `@Pattern`, etc.)
 - Add `@Valid` annotation on controller method parameters
 - Implement custom validators for complex validation rules
+
+---
+
+## Appendix: New Api Designs
+
+### Business types
+
+```typescript
+// course.ts
+import {AssignmentThumbnail} from "./assignment";
+
+export interface CourseInfo {
+  courseCode: string;
+  name: string;
+  description: string;
+  school: string;
+  semester: string;
+  teacherName: string;
+  teacherPhone: string;
+  teacherEmail: string;
+  courseUnits: CourseUnit[];
+}
+
+export interface CourseUnit {
+  id: string;
+  // The index (starting from 0) the unit appears in the units list
+  index: number;
+  title: string;
+  // A markdown string (disallow html for safety)
+  description: string;
+  assignments: AssignmentThumbnail[]
+}
+
+// file.ts
+export interface FileInfo {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  uploadedAt: string;
+}
+
+
+// assignment/base.ts
+import {FileInfo} from '../file';
+
+export interface AssignmentBase {
+  id: string;
+  title: string;
+  description: string;
+  type: string;
+  dueTime: string;
+  attachments: FileInfo[];
+  updatedAt: string;
+  settings: AssignmentSettings;
+}
+
+export interface AssignmentSettings {
+  allowLateSubmission: boolean;
+  allowedResubmissionCount: number;
+}
+
+
+// assignment/review.ts
+import {AssignmentBase} from "./base";
+import {
+  ReviewState,
+  SubmissionState
+} from "./state";
+
+export interface AssignmentForReview extends AssignmentBase {
+  studentStates: StudentState[];
+}
+
+export interface StudentState {
+  studentId: string;
+  studentName: string;
+  submission?: SubmissionState;
+  review?: ReviewState;
+}
+
+
+// assignment/state.ts
+import {FileInfo} from '../file';
+
+export interface SubmissionState {
+  // The number of submissions made by the student
+  submissionCount: number;
+  submittedAt: string;
+  submissionContent: string;
+  submissionFiles: FileInfo[];
+}
+
+export interface ReviewState {
+  grade: number;
+  gradedAt: string;
+  teacherComment: string;
+}
+
+
+// assignment/student.ts
+import {AssignmentBase} from "./base";
+import {
+  ReviewState,
+  SubmissionState
+} from "./state";
+
+export interface AssignmentForStudent extends AssignmentBase {
+  submission?: SubmissionState;
+  review?: ReviewState;
+}
+
+
+// assignment/thumbnail.ts
+export interface AssignmentThumbnail {
+  id: string;
+  // The index (starting from 0) the assignment appears in the assignments list
+  index: number;
+  title: string;
+  type: string;
+  // A specified time format should be agreed
+  dueTime: string;
+  roleSpecificInfo: EitherOr<TeacherAssignmentThumbnail, StudentAssignmentThumbnail>;
+}
+
+export interface StudentAssignmentThumbnail {
+  // The number of submissions made by the student
+  submissionsCount: number;
+  // The grade the student received for submission, null if not graded
+  grade?: number;
+}
+
+export interface TeacherAssignmentThumbnail {
+  totalStudentsCount: number;
+  submittedCount: number;
+  gradedCount: number;
+  averageGrade?: number;
+}
+```
+
+### Final DTO types
+
+```typescript
+// assignment.ts
+import {
+  AssignmentBase,
+  AssignmentThumbnail,
+  AssignmentForStudent,
+  AssignmentForReview,
+  SubmissionState,
+  ReviewState
+} from "../../types";
+
+export interface AssignmentQuery {
+  courseCode: string,
+  courseUnitId: string,
+  assignmentId: string
+}
+
+export type CreateAssignmentRequest = Omit<AssignmentThumbnail, 'roleSpecificInfo'>;
+
+export type AssignmentForStudentResponse = AssignmentForStudent;
+
+export type AssignmentSubmissionRequest = SubmissionState;
+
+export type AssignmentForEditResponse = AssignmentBase;
+
+export type UpdateAssignmentRequest = Omit<AssignmentBase, 'id' | 'updatedAt'>;
+
+export type AssignmentForReviewResponse = AssignmentForReview;
+
+export type ReviewSubmissionRequest = ReviewState;
+
+
+// course.ts
+import {
+  CourseInfo
+} from "../../types";
+
+export interface CourseQuery {
+  courseCode: string;
+}
+
+export type CourseDetailResponse = CourseInfo;
+
+export type CreateCourseRequest = Omit<CourseInfo, 'courseUnits'>
+
+export type CourseUpdateRequest = Omit<CourseInfo, 'courseCode' | 'courseUnits'>;
+
+
+// courseUnit.ts
+import {
+  CourseUnit
+} from "../../types";
+
+export interface CourseUnitQuery {
+  courseCode: string;
+  courseUnitId: string;
+}
+
+export type CreateCourseUnitRequest = Omit<CourseUnit, 'assignments'>;
+
+export type UpdateCourseUnitRequest = Omit<CourseUnit, 'id' | 'assignments'>;
+```
+
+### Services and endpoints
+
+```typescript
+import {
+  CourseQuery,
+  CourseDetailResponse,
+  CreateCourseRequest,
+  CourseUpdateRequest,
+} from "./types/course";
+import {
+  CourseUnitQuery,
+  CreateCourseUnitRequest,
+  UpdateCourseUnitRequest,
+} from "./types/courseUnit";
+import {
+  AssignmentQuery,
+  CreateAssignmentRequest,
+  AssignmentForStudentResponse,
+  AssignmentSubmissionRequest,
+  AssignmentForEditResponse,
+  AssignmentForReviewResponse,
+  ReviewSubmissionRequest,
+  UpdateAssignmentRequest,
+} from './types/assignment';
+
+export interface ICourseService {
+  getCourseDetail(query: CourseQuery): Promise<CourseDetailResponse>;
+  
+  createCourse(query: Omit<CourseQuery, 'courseCode'>, courseInfo: CreateCourseRequest): Promise<void>;
+  
+  updateCourse(query: CourseQuery, updates: CourseUpdateRequest): Promise<void>;
+  
+  deleteCourse(query: CourseQuery): Promise<void>;
+}
+
+export interface ICourseUnitService {
+  createCourseUnit(query: Omit<CourseUnitQuery, 'courseUnitId'>, courseUnit: CreateCourseUnitRequest): Promise<void>;
+  
+  updateCourseUnit(query: CourseUnitQuery, updates: UpdateCourseUnitRequest): Promise<void>;
+  
+  deleteCourseUnit(query: CourseUnitQuery): Promise<void>;
+}
+
+export interface IAssignmentService {
+  createAssignment(query: Omit<AssignmentQuery, 'assignmentId'>, assignment: CreateAssignmentRequest): Promise<void>;
+  
+  deleteAssignment(query: AssignmentQuery): Promise<void>;
+  
+  getAssignmentForStudent(query: AssignmentQuery): Promise<AssignmentForStudentResponse>;
+  
+  submitAssignment(query: AssignmentQuery, submission: AssignmentSubmissionRequest): Promise<void>;
+  
+  getAssignmentForEdit(query: AssignmentQuery): Promise<AssignmentForEditResponse>;
+  
+  updateAssignment(query: AssignmentQuery, updates: UpdateAssignmentRequest): Promise<void>;
+  
+  getAssignmentForReview(query: AssignmentQuery): Promise<AssignmentForReviewResponse>;
+  
+  reviewSubmission(query: AssignmentQuery & { studentId: string }, review: ReviewSubmissionRequest): Promise<void>;
+}
+
+export interface IServiceFactory {
+  getCourseService(): ICourseService;
+  
+  getCourseUnitService(): ICourseUnitService;
+  
+  getAssignmentService(): IAssignmentService;
+}
+```

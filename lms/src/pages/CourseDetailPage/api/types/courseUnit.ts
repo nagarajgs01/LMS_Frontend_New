@@ -1,4 +1,6 @@
-﻿import {CourseUnit} from "../../types";
+﻿import {
+  CourseUnit
+} from "../../types";
 
 export interface CourseUnitQuery {
   courseCode: string;
