@@ -1,18 +1,25 @@
-﻿import React from "react";
+﻿import React, {useState} from "react";
 import {useTranslation} from "react-i18next";
-import {useCourseEditStore} from "../../store/useCourseEditStore";
 import styles from "./AssignmentEdit.module.scss";
 import RichTextEditor from "@/components/RichTextEditor";
 import FileSection from "./components/FileSection";
 import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
+import {useAssignmentEdit} from "@/pages/CourseDetailPage/components/SingleEditPanel/hooks/useAssignmentEdit";
+import {AssignmentThumbnail} from "@/pages/CourseDetailPage/types";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
-export const AssignmentEdit: React.FC = () => {
+interface AssignmentEditProps {
+  assignment: AssignmentThumbnail;
+}
+
+export const AssignmentEdit: React.FC<AssignmentEditProps> = ({assignment}) => {
   const {t} = useTranslation("course");
   
   const {mode, setMode} = useCoursePageMode();
-  const s = useCourseEditStore();
+  const {currentAssignment, updateAssignment, saveAssignment} = useAssignmentEdit(assignment);
+  
+  const [isGroup, setIsGroup] = useState(false);
   
   if (mode !== "singleEdit") return null;
   
@@ -22,9 +29,9 @@ export const AssignmentEdit: React.FC = () => {
         <div className={styles.titleContainer}>
           <input
             type="text"
-            value={s.assignmentModalDetail.title}
+            value={currentAssignment.title}
             onChange={(e) => {
-              s.setAssignmentDetail({title: e.target.value});
+              updateAssignment({title: e.target.value});
             }}
             placeholder={t("assignmentModal.titlePlaceholder")}
             className={styles.titleInput}
@@ -40,9 +47,9 @@ export const AssignmentEdit: React.FC = () => {
             <div>
               <input
                 type="datetime-local"
-                value={s.assignmentModalDetail.dueTime || new Date().toISOString().slice(0, 10) + "T23:59"}
+                value={currentAssignment.dueTime || new Date().toISOString().slice(0, 10) + "T23:59"}
                 onChange={(e) => {
-                  s.setAssignmentDetail({dueTime: e.target.value});
+                  updateAssignment({dueTime: e.target.value});
                 }}
                 className={styles.datetimeInput}
               />
@@ -55,9 +62,9 @@ export const AssignmentEdit: React.FC = () => {
               <span>{t("assignmentModal.typeLabel")}</span>
             </div>
             <select
-              value={s.assignmentModalDetail.type}
+              value={currentAssignment.type}
               onChange={(e) => {
-                s.setAssignmentDetail({type: e.target.value});
+                updateAssignment({type: e.target.value});
               }}
               className={styles.typeSelect}
             >
@@ -88,9 +95,9 @@ export const AssignmentEdit: React.FC = () => {
           <label className={styles.checkboxLabel}>
             <input
               type="checkbox"
-              checked={s.assignmentModalDetail.isGroup}
+              checked={isGroup}
               onChange={(e) => {
-                s.setAssignmentDetail({isGroup: e.target.checked});
+                setIsGroup(e.target.checked);
               }}
               className={styles.checkboxInput}
             />
@@ -104,7 +111,7 @@ export const AssignmentEdit: React.FC = () => {
           {t("assignmentModal.cancelButton")}
         </button>
         <button className={styles.saveButton} onClick={() => {
-          s.saveAssignmentDetails().then(() => setMode("edit"));
+          saveAssignment();
         }}>
           {t("assignmentModal.saveButton")}
         </button>

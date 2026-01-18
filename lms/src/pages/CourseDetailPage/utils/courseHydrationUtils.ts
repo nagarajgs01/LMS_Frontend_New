@@ -1,7 +1,7 @@
 ﻿import {fetchCoursePageBundle} from './bundle';
 import {parseLocation} from "@/sections/course/add-content/schedule/schedule_CRUD_utils.jsx";
 import {
-  Assignment,
+  AssignmentThumbnail,
   AssignmentFile,
   CourseInfo,
   CourseUnit,
@@ -51,8 +51,8 @@ export const hydrateCourseFromBundle = async ({courseId, user, t}: HydrateParams
     )[0].content ?? "",
   };
   
-  const assignments: Assignment[] = (bundle.assignmentList ?? []).map((a: any) => {
-    const assignment: Assignment = {
+  const assignments: AssignmentThumbnail[] = (bundle.assignmentList ?? []).map((a: any) => {
+    const assignment: AssignmentThumbnail = {
       id: a.id,
       title: a.title ?? "Untitled",
       type: a.criteria ?? "Assignment",
@@ -69,7 +69,7 @@ export const hydrateCourseFromBundle = async ({courseId, user, t}: HydrateParams
       name: t("addContent.weekLabel", {index: index + 1}),
       title: w.title ?? "Untitled",
       description: w.description ?? "No description",
-      contents: w.items ?? [],
+      content: w.items ?? [],
       assignments: assignments.filter(
         (a) => a.unitId === w.id
       ),

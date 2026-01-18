@@ -1,13 +1,13 @@
 ﻿import React, {useCallback, useEffect, useMemo, useState} from "react";
 import styles from "./AssignmentItem.module.scss";
 import {IconButton} from "@/components/IconButton";
-import {Assignment} from "../../types";
+import {AssignmentThumbnail} from "../../types";
 import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
 import {useTranslation} from "react-i18next";
 import {useCourseEditStore} from "../../store/useCourseEditStore";
 
 interface AssignmentItemProps {
-  assignment: Assignment;
+  assignment: AssignmentThumbnail;
 }
 
 export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
@@ -28,7 +28,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
   
   const saveTitle = useCallback(() => {
     if (activeUnitIndex !== null && editedTitle.trim() !== assignment.title && editedTitle.trim()) {
-      // updateAssignment(activeUnitIndex, assignment.id, { title: editedTitle.trim() });
+      // setAssignmentDetail({title: editedTitle.trim()});
     }
     setIsEditingTitle(false);
   }, [editedTitle, assignment.title, assignment.id, activeUnitIndex]);
@@ -88,7 +88,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
           onClick={(e) => {
             e.stopPropagation();
             if (activeUnitIndex === null) return;
-            removeAssignment(activeUnitIndex, assignment.id);
+            removeAssignment(assignment);
           }}
           title={t('assignment.delete')}
         />

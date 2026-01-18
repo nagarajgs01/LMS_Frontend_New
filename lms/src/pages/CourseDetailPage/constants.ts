@@ -1,11 +1,11 @@
-﻿import {AssignmentDetail, CourseInfo, CourseUnit} from "./types";
+﻿import {AssignmentThumbnail, CourseInfo, CourseUnit} from "./types";
 
 export const DEFAULT_COURSE_UNIT: CourseUnit = {
   id: '000',
   name: `WEEK 1`,
   title: '',
   description: '',
-  contents: [],
+  content: [],
   assignments: [],
 };
 
@@ -21,7 +21,7 @@ export const DEFAULT_COURSE_INFO: CourseInfo = {
   contents: ""
 };
 
-export const DEFAULT_ASSIGNMENT_DETAIL: Omit<AssignmentDetail, 'id'> = {
+export const DEFAULT_ASSIGNMENT: Omit<AssignmentThumbnail, 'id' | 'unitId'> = {
   contents: [{
     type: "text",
     content: {
@@ -29,7 +29,6 @@ export const DEFAULT_ASSIGNMENT_DETAIL: Omit<AssignmentDetail, 'id'> = {
     }
   }],
   dueTime: "",
-  isGroup: false,
   title: "New Assignment",
   type: "Homework"
 }

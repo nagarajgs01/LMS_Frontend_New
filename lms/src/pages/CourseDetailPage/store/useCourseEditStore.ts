@@ -1,8 +1,7 @@
 ﻿import {create} from 'zustand';
 import {hydrateCourseFromBundle} from '../utils/courseHydrationUtils';
-import {Assignment, AssignmentDetail, AssignmentFile, CourseInfo, CourseUnit} from "../types";
-import {DEFAULT_ASSIGNMENT_DETAIL, DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
-import {v4} from "uuid";
+import {AssignmentThumbnail, AssignmentFile, CourseInfo, CourseUnit} from "../types";
+import {DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
 
 interface CourseInfoStore {
   courseInfo: CourseInfo;
@@ -20,35 +19,25 @@ interface CourseUnitsStore {
 }
 
 interface AssignmentsStore {
-  addAssignment: (unitIndex: number, assignment: Assignment) => void;
-  removeAssignment: (unitIndex: number, assignmentIndex: string) => void;
+  addAssignment: (assignment: AssignmentThumbnail) => void;
+  removeAssignment: (assignment: AssignmentThumbnail) => void;
+  updateAssignment: (assignment: AssignmentThumbnail) => void;
   assignmentFiles: AssignmentFile[];
   uploadAssignmentFile: (file: File, assignmentId: string) => Promise<void>;
   removeAssignmentFile: (fileId: string, assignmentId: string) => void;
-}
-
-interface AssignmentModalStore {
-  isAssignmentModalOpen: boolean;
-  assignmentModalDetail: AssignmentDetail;
-  setAssignmentDetail: (assignmentDetail: Partial<Omit<AssignmentDetail, 'id'>>) => void;
-  openAssignmentEditModal: (assignmentId?: string) => void;
-  closeAssignmentEditModal: () => void;
-  saveAssignmentDetails: () => Promise<void>;
 }
 
 interface CourseDataStore {
   hydrateFromBundle: (params: { courseId: string; user: any; t: any }) => Promise<void>;
 }
 
-type CourseEditStore = CourseInfoStore & CourseUnitsStore & AssignmentsStore & AssignmentModalStore & CourseDataStore;
+type CourseEditStore = CourseInfoStore & CourseUnitsStore & AssignmentsStore & CourseDataStore;
 
 export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
   courseInfo: {...DEFAULT_COURSE_INFO},
   courseUnits: [{...DEFAULT_COURSE_UNIT}],
   activeUnitIndex: null,
   assignmentFiles: [],
-  isAssignmentModalOpen: false,
-  assignmentModalDetail: {...DEFAULT_ASSIGNMENT_DETAIL, id: ""},
   
   setCourseInfo: (courseInfo: Partial<CourseInfo>) => set({courseInfo: {...DEFAULT_COURSE_INFO, ...courseInfo}}),
   
@@ -109,13 +98,13 @@ export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
     
     const newUnits = [...courseUnits];
     const unit = newUnits[unitIndex];
-    if (unit.contents.length === 0) {
-      unit.contents.push({
+    if (unit.content.length === 0) {
+      unit.content.push({
         type: "text",
         content,
       })
     } else {
-      unit.contents[0] = {
+      unit.content[0] = {
         type: "text",
         content,
       }
@@ -124,8 +113,9 @@ export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
     set({courseUnits: newUnits});
   },
   
-  addAssignment: (unitIndex, assignment) => {
+  addAssignment: (assignment) => {
     const {courseUnits} = get();
+    const unitIndex = courseUnits.findIndex(u => u.id === assignment.unitId);
     
     if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
     
@@ -135,19 +125,34 @@ export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
     set({courseUnits: newUnits});
   },
   
-  removeAssignment: (unitIndex, assignmentId) => {
+  removeAssignment: (assignment) => {
     const {courseUnits} = get();
+    const unitIndex = courseUnits.findIndex(u => u.id === assignment.unitId);
     
     if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
     
     const newUnits = [...courseUnits];
     const unit = newUnits[unitIndex];
-    const index = unit.assignments.findIndex(a => a.id === assignmentId);
+    const index = unit.assignments.findIndex(a => a.id === assignment.id);
     
     if (index >= 0 && index < unit.assignments.length) {
       unit.assignments.splice(index, 1);
       set({courseUnits: newUnits});
     }
+  },
+  
+  updateAssignment: (assignment: AssignmentThumbnail) => {
+    const {courseUnits} = get();
+    const unitIndex = courseUnits.findIndex(u => u.id === assignment.unitId);
+    
+    if (unitIndex < 0 || unitIndex >= courseUnits.length) return;
+    
+    const newUnits = [...courseUnits];
+    const unit = newUnits[unitIndex];
+    const index = unit.assignments.findIndex(a => a.id === assignment.id);
+    unit.assignments[index] = assignment;
+    
+    set({courseUnits: newUnits});
   },
   
   hydrateFromBundle: async (params) => {
@@ -173,39 +178,6 @@ export const useCourseEditStore = create<CourseEditStore>((set, get) => ({
       courseUnits,
       assignmentFiles
     });
-  },
-  
-  setAssignmentDetail: (detail) => {
-    const {assignmentModalDetail} = get();
-    set({assignmentModalDetail: {...assignmentModalDetail, ...detail}});
-  },
-  
-  openAssignmentEditModal: (assignmentId?: string) => {
-    set({isAssignmentModalOpen: true});
-    const {courseUnits, activeUnitIndex} = get();
-    if (activeUnitIndex !== null && assignmentId !== null) {
-      const assignment = courseUnits[activeUnitIndex].assignments.find(a => a.id === assignmentId);
-      const detail: AssignmentDetail = {
-        contents: assignment.contents,
-        dueTime: assignment.dueTime,
-        id: assignment.id,
-        isGroup: false,
-        title: assignment.title,
-        type: assignment.type
-      };
-      set({assignmentModalDetail: detail});
-    } else {
-      const detail: AssignmentDetail = {...DEFAULT_ASSIGNMENT_DETAIL, id: v4()};
-      set({assignmentModalDetail: detail});
-    }
-  },
-  
-  closeAssignmentEditModal: () => {
-    set({isAssignmentModalOpen: false});
-  },
-  
-  saveAssignmentDetails: async () => {
-    // TODO
   },
   
   uploadAssignmentFile: async (file: File, assignmentId: string) => {

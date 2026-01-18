@@ -65,11 +65,11 @@ export const useCourseEdit = () => {
       await handleCourseContentUpload(newCourseId, courseInfo.contents, user.id, user.accessToken);
       
       for (let i = 0; i < courseUnits.length; i++) {
-        const {name, title, description, contents} = courseUnits[i];
+        const {name, title, description, content} = courseUnits[i];
         
         const contentRes = await handleContentAdd(newCourseId, description, name, title, i, user.accessToken);
         const courseContentId = contentRes.data.data.courseContentId;
-        await handleCourseDetailsContentUpload(newCourseId, courseContentId, contents, user.id, user.accessToken);
+        await handleCourseDetailsContentUpload(newCourseId, courseContentId, content, user.id, user.accessToken);
         await handleAssignmentsPerWeekAdd(newCourseId, courseContentId, courseUnits[i].assignments ?? [], user.id, user.accessToken);
       }
       
