@@ -1,38 +1,49 @@
 ﻿import {
-  CourseInfo,
-  CourseUnit,
-  AssignmentThumbnail,
-  StudentAssignmentDetail,
-  TeacherAssignmentDetail,
+  CourseDetailResponse,
+  CreateCourseRequest,
+  CourseUpdateRequest,
+  CreateCourseUnitRequest,
+  UpdateCourseUnitRequest
+} from "./types/course";
+import {
   CreateAssignmentRequest,
   UpdateAssignmentRequest,
-  SubmissionRequest,
-  GradeRequest,
-  Role,
-  AssignmentBase,
-  FileInfo,
-} from '../types';
+  AssignmentForStudentResponse,
+  AssignmentSubmissionRequest,
+  AssignmentForEditResponse,
+  AssignmentForReviewResponse,
+} from './types/assignment';
 
 export interface ICourseService {
-  getCourse(courseId: string): Promise<CourseInfo>;
+  getCourseDetail(courseCode: string): Promise<CourseDetailResponse>;
   
-  getCourseUnits(courseId: string): Promise<CourseUnit[]>;
+  createCourse(courseInfo: CreateCourseRequest): Promise<void>;
   
-  getUnitAssignments(unitId: string, role: Role): Promise<AssignmentThumbnail[]>;
+  updateCourse(courseCode: string, updates: CourseUpdateRequest): Promise<void>;
+  
+  deleteCourse(courseCode: string): Promise<void>;
+  
+  createCourseUnit(courseCode: string, courseUnit: CreateCourseUnitRequest): Promise<void>;
+  
+  updateCourseUnit(courseCode: string, courseUnitId: string, updates: UpdateCourseUnitRequest): Promise<void>;
+  
+  deleteCourseUnit(courseCode: string, courseUnitId: string): Promise<void>;
 }
 
 export interface IAssignmentService {
-  getAssignmentForStudent(assignmentId: string, studentId: string): Promise<StudentAssignmentDetail>;
+  createAssignment(courseCode: string, courseUnitId: string, data: CreateAssignmentRequest): Promise<void>;
   
-  getAssignmentForTeacher(assignmentId: string): Promise<TeacherAssignmentDetail>;
+  updateAssignment(courseCode: string, courseUnitId: string, assignmentId: string, data: UpdateAssignmentRequest): Promise<void>;
   
-  getAssignmentForEdit(assignmentId: string): Promise<AssignmentBase>;
+  deleteAssignment(courseCode: string, courseUnitId: string, assignmentId: string): Promise<void>;
   
-  createAssignment(data: CreateAssignmentRequest): Promise<{ id: string }>;
+  getAssignmentForStudent(courseCode: string, courseUnitId: string, assignmentId: string): Promise<AssignmentForStudentResponse>;
   
-  updateAssignment(data: UpdateAssignmentRequest): Promise<void>;
+  submitAssignment(courseCode: string, courseUnitId: string, assignmentId: string, submission: AssignmentSubmissionRequest): Promise<void>;
   
-  deleteAssignment(assignmentId: string): Promise<void>;
+  getAssignmentForEdit(courseCode: string, courseUnitId: string, assignmentId: string): Promise<AssignmentForEditResponse>;
+  
+  getAssignmentForReview(courseCode: string, courseUnitId: string, assignmentId: string): Promise<AssignmentForReviewResponse>;
 }
 
 export interface ISubmissionService {

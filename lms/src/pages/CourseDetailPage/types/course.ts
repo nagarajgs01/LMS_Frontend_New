@@ -2,7 +2,6 @@
 
 export interface CourseInfo {
   courseCode: string;
-  teacherId: string;
   name: string;
   description: string;
   school: string;
@@ -10,22 +9,15 @@ export interface CourseInfo {
   teacherName: string;
   teacherPhone: string;
   teacherEmail: string;
-  createdAt: string;
-  updatedAt: string;
+  courseUnits: CourseUnit[];
 }
 
 export interface CourseUnit {
   id: string;
-  courseId: string;
-  name: string;
+  // The index (starting from 0) the unit appears in the units list
+  index: number;
   title: string;
+  // A markdown string (disallow html for safety)
   description: string;
-  order: number;
-  assignments: AssignmentThumbnail[];
-  createdAt: string;
-  updatedAt: string;
+  assignments: AssignmentThumbnail[]
 }
-
-export type Role = 'student' | 'teacher';
-export type Mode = 'view' | 'edit' | 'singleEdit';
-export type AssignmentStatus = 'published' | 'draft' | 'archived';

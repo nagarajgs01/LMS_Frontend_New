@@ -1,28 +1,16 @@
 ﻿import {IAssignmentService} from '../endpoints';
 import {
   AssignmentBase,
-  StudentAssignmentDetail,
-  TeacherAssignmentDetail,
+  AssignmentForReview,
   CreateAssignmentRequest,
   UpdateAssignmentRequest,
-  StudentSubmissionInfo,
-  StudentSubmission,
-  AssignmentStatistics,
+  StudentStates,
 } from '../../types';
 
 export class MockAssignmentService implements IAssignmentService {
-  private mockAssignments: Record<string, AssignmentBase> = {};
-  private mockStudentSubmissions: Record<string, StudentSubmissionInfo> = {};
-  private mockTeacherSubmissions: Record<string, StudentSubmission[]> = {};
-  
-  constructor() {
-    this.initializeMockData();
-  }
-  
-  private initializeMockData() {
-    const assignment1Id = 'assignment-001';
-    this.mockAssignments[assignment1Id] = {
-      id: assignment1Id,
+  private mockAssignments: AssignmentBase[] = [
+    {
+      id: 'assignment-001',
       unitId: 'unit-001',
       title: 'First Programming Assignment',
       description: 'Complete basic programming exercises and submit Python files',
@@ -35,22 +23,16 @@ export class MockAssignmentService implements IAssignmentService {
           name: 'Assignment_Requirements.pdf',
           type: 'application/pdf',
           size: 1024000,
-          url: '/files/assignments/001/requirements.pdf',
           uploadedAt: '2024-02-10T10:00:00Z',
-          uploadedBy: 'teacher-001',
         },
         {
           id: 'file-002',
           name: 'Sample_Code.py',
           type: 'text/x-python',
           size: 5120,
-          url: '/files/assignments/001/sample.py',
           uploadedAt: '2024-02-10T10:05:00Z',
-          uploadedBy: 'teacher-001',
         },
       ],
-      status: 'published',
-      createdAt: '2024-02-10T09:00:00Z',
       updatedAt: '2024-02-10T09:00:00Z',
       settings: {
         allowLateSubmission: true,
@@ -59,11 +41,9 @@ export class MockAssignmentService implements IAssignmentService {
         allowResubmission: false,
         gradeVisibility: 'afterDueDate',
       },
-    };
-    
-    const assignment2Id = 'assignment-002';
-    this.mockAssignments[assignment2Id] = {
-      id: assignment2Id,
+    },
+    {
+      id: 'assignment-002',
       unitId: 'unit-001',
       title: 'Data Types Exercise',
       description: 'Practice with Python data types and basic operations',
@@ -76,13 +56,9 @@ export class MockAssignmentService implements IAssignmentService {
           name: 'Exercise_Worksheet.pdf',
           type: 'application/pdf',
           size: 512000,
-          url: '/files/assignments/002/worksheet.pdf',
           uploadedAt: '2024-02-15T14:00:00Z',
-          uploadedBy: 'teacher-001',
         },
       ],
-      status: 'published',
-      createdAt: '2024-02-15T13:00:00Z',
       updatedAt: '2024-02-15T13:00:00Z',
       settings: {
         allowLateSubmission: false,
@@ -91,8 +67,16 @@ export class MockAssignmentService implements IAssignmentService {
         allowResubmission: true,
         gradeVisibility: 'immediate',
       },
-    };
-    
+    }
+  ];
+  private mockStudentSubmissions: Record<string, StudentSubmissionInfo> = {};
+  private mockTeacherSubmissions: Record<string, StudentStates[]> = {};
+  
+  constructor() {
+    this.initializeMockData();
+  }
+  
+  private initializeMockData() {
     this.mockStudentSubmissions[`assignment-001-student-001`] = {
       isSubmitted: true,
       submittedAt: '2024-03-14T15:30:00Z',
@@ -103,9 +87,7 @@ export class MockAssignmentService implements IAssignmentService {
           name: 'main.py',
           type: 'text/x-python',
           size: 2048,
-          url: '/files/submissions/001/student-001/main.py',
           uploadedAt: '2024-03-14T15:30:00Z',
-          uploadedBy: 'student-001',
         },
       ],
       grade: 92,
@@ -119,8 +101,8 @@ export class MockAssignmentService implements IAssignmentService {
     this.mockTeacherSubmissions['assignment-001'] = this.generateStudentSubmissions('assignment-001', 10);
   }
   
-  private generateStudentSubmissions(assignmentId: string, count: number): StudentSubmission[] {
-    const submissions: StudentSubmission[] = [];
+  private generateStudentSubmissions(assignmentId: string, count: number): StudentStates[] {
+    const submissions: StudentStates[] = [];
     const assignment = this.mockAssignments[assignmentId];
     
     for (let i = 1; i <= count; i++) {
@@ -142,9 +124,7 @@ export class MockAssignmentService implements IAssignmentService {
           name: `assignment${i}.py`,
           type: 'text/x-python',
           size: 1024 * i,
-          url: `/files/submissions/${assignmentId}/${studentId}/main.py`,
           uploadedAt: `2024-03-${14 + i}T10:00:00Z`,
-          uploadedBy: studentId,
         }] : [],
         isGraded: graded,
         grade: graded ? Math.floor(Math.random() * 20) + 80 : undefined,
@@ -159,7 +139,7 @@ export class MockAssignmentService implements IAssignmentService {
     return submissions;
   }
   
-  private generateStatistics(submissions: StudentSubmission[]): AssignmentStatistics {
+  private generateStatistics(submissions: StudentStates[]): AssignmentStatistics {
     const gradedSubmissions = submissions.filter(s => s.isGraded && s.grade !== undefined);
     const submittedSubmissions = submissions.filter(s => s.isSubmitted);
     const lateSubmissions = submissions.filter(s => s.lateSubmission).length;
@@ -215,7 +195,7 @@ export class MockAssignmentService implements IAssignmentService {
     };
   }
   
-  async getAssignmentForTeacher(assignmentId: string): Promise<TeacherAssignmentDetail> {
+  async getAssignmentForTeacher(assignmentId: string): Promise<AssignmentForReview> {
     const assignment = this.mockAssignments[assignmentId];
     if (!assignment) {
       throw new Error(`Assignment ${assignmentId} not found`);
@@ -226,7 +206,7 @@ export class MockAssignmentService implements IAssignmentService {
     
     return {
       ...assignment,
-      submissions,
+      studentStates: submissions,
       statistics,
     };
   }
