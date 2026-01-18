@@ -1,18 +1,5 @@
-﻿import {MockCourseService} from './courseService';
-import {MockAssignmentService} from './assignmentService';
-import {MockSubmissionService} from './submissionService';
-import {IServiceFactory} from '../endpoints';
-
-export class MockServiceFactory implements IServiceFactory {
-  getCourseService() {
-    return new MockCourseService();
-  }
-  
-  getAssignmentService() {
-    return new MockAssignmentService();
-  }
-  
-  getSubmissionService() {
-    return new MockSubmissionService();
-  }
-}
+﻿export {MockCourseService} from './MockCourseService';
+export {MockCourseUnitService} from './MockCourseUnitService';
+export {MockAssignmentService} from './MockAssignmentService';
+export {MockServiceFactory} from './MockServiceFactory';
+export {mockCourses, mockCourseUnits, mockAssignments, mockStudentStates} from './mockData';
