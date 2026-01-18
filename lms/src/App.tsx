@@ -6,7 +6,7 @@ import AuthLayout from "./layouts/AuthLayout";
 
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LmsHomePage"));
-const Course = lazy(() => import("./pages/CoursePage"));
+const CoursesPage = lazy(() => import("./pages/CoursesPage"));
 const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
 const CourseEditPage = lazy(() => import("./pages/CourseDetailPage"));
 const AssignmentSubmissionDetail = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetail"));
@@ -100,7 +100,7 @@ const App = () => {
             
             <Route path="/" element={<PrivateRoute><Layout/></PrivateRoute>}>
               <Route index element={<LMSHome/>}/>
-              <Route path="course" element={<Course/>}/>
+              <Route path="course" element={<CoursesPage/>}/>
               <Route path="course/:courseId" element={<CourseEditPage/>}/>
               <Route path="course/:courseId/assignment/:assignmentId/submission"
                      element={<AssignmentSubmissionDetail/>}/>
