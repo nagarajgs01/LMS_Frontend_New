@@ -216,6 +216,7 @@ export const createCourseEditStore = (initialRole: UserRole) => {
     
     loadCourseInfo: async ({courseCode}) => {
       const courseInfo = await courseService.getCourseDetail({courseCode});
+      console.log(courseInfo);
       set({courseInfo});
     },
   }));

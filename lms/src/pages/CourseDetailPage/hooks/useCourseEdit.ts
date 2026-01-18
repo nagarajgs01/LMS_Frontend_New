@@ -16,8 +16,9 @@ export const useCourseEdit = () => {
   useLoadingState(false);
   
   const fetch = async () => {
+    console.log(courseId);
     if (!courseId) return;
-    await loadCourseInfo({courseCode: courseId})
+    await loadCourseInfo({courseCode: courseId});
     return {hydrated: true};
   }
   

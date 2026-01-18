@@ -1,7 +1,8 @@
 ﻿import React, {useMemo} from 'react';
 import styles from './CourseItem.module.scss';
-import {CourseInfoThumbnail} from './types';
+import {CourseInfoThumbnail} from '../types';
 import {useTranslation} from "react-i18next";
+import {useNavigate, useNavigation} from "react-router-dom";
 
 interface CourseItemProps extends CourseInfoThumbnail {
   schedules?: Array<{
@@ -17,8 +18,10 @@ const CourseItem: React.FC<CourseItemProps> = ({
                                                  name,
                                                  teacherName,
                                                  courseUnitsCount,
-                                                 avatar = '/icons/default_avatar.jpg'
+                                                 avatarUrl = '/icons/default_avatar.jpg'
                                                }) => {
+  const navigate = useNavigate();
+  
   const {t} = useTranslation("course");
   const dayNames = useMemo(() => [
     t("days.monday"),
@@ -49,7 +52,9 @@ const CourseItem: React.FC<CourseItemProps> = ({
   }, [])
   
   return (
-    <div className={styles.courseItem}>
+    <div className={styles.courseItem}
+         onClick={() => navigate(`/course/${courseCode}`)}
+    >
       <div className={styles.courseHeader}>
         <div className={styles.courseCode}>{courseCode}</div>
       </div>
@@ -58,7 +63,7 @@ const CourseItem: React.FC<CourseItemProps> = ({
         <div className={styles.courseTitle}>{name}</div>
         <div className={styles.instructorInfo}>
           <div className={styles.avatarContainer}>
-            <img src={avatar} alt={teacherName} className={styles.avatar}/>
+            <img src={avatarUrl} alt={teacherName} className={styles.avatar}/>
           </div>
           <span className={styles.instructorName}>{teacherName}</span>
         </div>
