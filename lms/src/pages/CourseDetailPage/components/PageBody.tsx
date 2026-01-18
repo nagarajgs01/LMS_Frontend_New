@@ -1,15 +1,14 @@
 ﻿import React, {useMemo} from "react";
 import styles from "./PageBody.module.scss";
-import {useCourseEditStore} from "../store/useCourseEditStore";
 import CourseUnitsManager from "./CourseUnitsManager";
 import {CourseInfoPanel} from "./CourseInfoPanel";
 import {CourseUnitPanel} from "./CourseUnitPanel";
-import {useCoursePageMode} from "../contexts/CoursePageModeContext";
 import {SingleEditPanel} from "./SingleEditPanel";
+import {useCourseDetail} from "../contexts/useCourseDetail";
 
 export const PageBody: React.FC = () => {
+  const {mode, useCourseEditStore} = useCourseDetail();
   const {activeUnitIndex} = useCourseEditStore();
-  const {mode} = useCoursePageMode();
   
   const hideSidebar = useMemo(() => mode === "singleEdit", [mode]);
   

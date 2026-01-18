@@ -23,7 +23,7 @@ interface ContextStore {
 
 interface CourseInfoStore {
   courseInfo: CourseInfo;
-  setCourseInfo: (courseInfo: Partial<CourseInfo>) => void;
+  updateCourseInfo: (updates: Partial<Omit<CourseInfo, 'courseUnits'>>) => void;
 }
 
 interface CourseUnitsStore {
@@ -53,7 +53,10 @@ export const createCourseEditStore = (initialRole: UserRole) => {
     activeUnitIndex: null,
     assignmentFiles: [],
     
-    setCourseInfo: (courseInfo: Partial<CourseInfo>) => set({courseInfo: {...DEFAULT_COURSE_INFO, ...courseInfo}}),
+    updateCourseInfo: (updates) => {
+      const {courseInfo} = get();
+      set({courseInfo: {...courseInfo, ...updates}})
+    },
     
     setActiveUnitIndex: (activeUnitIndex) => {
       const {courseInfo} = get();

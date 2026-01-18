@@ -1,23 +1,24 @@
-﻿import React from 'react';
+﻿import React, {useMemo} from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './index.module.scss';
-import {useCourseEditStore} from "../../store/useCourseEditStore";
-import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
-import {AssignmentItem} from "@/pages/CourseDetailPage/components/AssignmentsList/AssignmentItem";
+import {AssignmentItem} from "../AssignmentsList/AssignmentItem";
+import {useCourseDetail} from "../../contexts/useCourseDetail";
+import {AssignmentThumbnail} from "../../types";
 
 const AssignmentsList: React.FC = () => {
   const {t} = useTranslation("course");
   
+  const {setMode, useCourseEditStore} = useCourseDetail();
   const {
-    courseUnits,
+    courseInfo,
     activeUnitIndex
   } = useCourseEditStore();
-  const {setMode} = useCoursePageMode();
   
-  const currentUnit = activeUnitIndex !== null ? courseUnits[activeUnitIndex] : null;
-  const assignments = currentUnit?.assignments || [];
+  const assignments: AssignmentThumbnail[] = useMemo(() => {
+    return activeUnitIndex !== null ? courseInfo.courseUnits[activeUnitIndex].assignments : [];
+  }, [courseInfo, activeUnitIndex]);
   
-  if (activeUnitIndex === null || !currentUnit) {
+  if (activeUnitIndex === null) {
     return null;
   }
   

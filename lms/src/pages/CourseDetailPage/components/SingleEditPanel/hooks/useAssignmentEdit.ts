@@ -1,9 +1,10 @@
 ﻿import {AssignmentThumbnail} from "@/pages/CourseDetailPage/types";
 import {useState} from "react";
-import {useCourseEditStore} from "@/pages/CourseDetailPage/store/useCourseEditStore";
+import {useCourseDetail} from "@/pages/CourseDetailPage/contexts/useCourseDetail";
 
 export const useAssignmentEdit = (assignment: AssignmentThumbnail) => {
   const [currentAssignment, setCurrentAssignment] = useState<AssignmentThumbnail>(assignment);
+  const {useCourseEditStore} = useCourseDetail();
   const {updateAssignment: save} = useCourseEditStore();
   
   const updateAssignment = (update: Partial<Omit<AssignmentThumbnail, 'id' | 'unitId'>>) => {
@@ -11,7 +12,7 @@ export const useAssignmentEdit = (assignment: AssignmentThumbnail) => {
   }
   
   const saveAssignment = () => {
-    save(currentAssignment);
+    save(assignment.index, currentAssignment).then();
   }
   
   return {

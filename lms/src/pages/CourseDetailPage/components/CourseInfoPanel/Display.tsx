@@ -2,10 +2,11 @@
 import ReactMarkdown from 'react-markdown';
 import {useTranslation} from 'react-i18next';
 import styles from './Display.module.scss';
-import {useCourseEditStore} from "../../store/useCourseEditStore";
+import {useCourseDetail} from "@/pages/CourseDetailPage/contexts/useCourseDetail";
 
 export const Display: React.FC = () => {
   const {t} = useTranslation("course");
+  const {useCourseEditStore} = useCourseDetail();
   const {courseInfo} = useCourseEditStore();
   
   const formatCourseName = (code: string, name: string) => {
@@ -57,11 +58,7 @@ export const Display: React.FC = () => {
       <div className={styles.infoSection}>
         <h3 className={styles.sectionTitle}>{t('display.courseDescription')}</h3>
         <div className={styles.markdownContent}>
-          {courseInfo.contents ? (
-            <ReactMarkdown>{courseInfo.contents}</ReactMarkdown>
-          ) : (
-            <p className={styles.noContent}>{t('display.noDescription')}</p>
-          )}
+          <ReactMarkdown>{courseInfo.description}</ReactMarkdown>
         </div>
       </div>
     </div>

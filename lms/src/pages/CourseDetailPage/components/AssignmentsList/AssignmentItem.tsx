@@ -2,9 +2,8 @@
 import styles from "./AssignmentItem.module.scss";
 import {IconButton} from "@/components/IconButton";
 import {AssignmentThumbnail} from "../../types";
-import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
 import {useTranslation} from "react-i18next";
-import {useCourseEditStore} from "../../store/useCourseEditStore";
+import {useCourseDetail} from "../../contexts/useCourseDetail";
 
 interface AssignmentItemProps {
   assignment: AssignmentThumbnail;
@@ -12,12 +11,11 @@ interface AssignmentItemProps {
 
 export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
   const {t} = useTranslation("course");
+  const {mode, setMode, useCourseEditStore} = useCourseDetail();
   const {
     activeUnitIndex,
-    removeAssignment,
+    deleteAssignment,
   } = useCourseEditStore();
-  
-  const {mode, setMode} = useCoursePageMode();
   
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState(assignment.title);
@@ -88,13 +86,13 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
           onClick={(e) => {
             e.stopPropagation();
             if (activeUnitIndex === null) return;
-            removeAssignment(assignment);
+            deleteAssignment(assignment.index);
           }}
           title={t('assignment.delete')}
         />
       </React.Fragment>
     );
-  }, [mode, setMode, activeUnitIndex, removeAssignment, assignment.id, t]);
+  }, [mode, setMode, activeUnitIndex, deleteAssignment, assignment.id, t]);
   
   const handleItemClick = (e: React.MouseEvent) => {
     if (mode !== 'view' && !e.defaultPrevented) {

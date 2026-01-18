@@ -1,21 +1,28 @@
 ﻿import React from 'react';
 import {useTranslation} from 'react-i18next';
-import {useCourseEditStore} from '../../store/useCourseEditStore';
 import styles from './index.module.scss';
 import {CourseUnitItem} from "./CourseUnitItem";
+import {useCourseDetail} from "@/pages/CourseDetailPage/contexts/useCourseDetail";
 
 const CourseUnitsManager: React.FC = () => {
   const {t} = useTranslation("course");
-  const store = useCourseEditStore();
+  const {useCourseEditStore} = useCourseDetail();
+  const {
+    activeUnitIndex,
+    setActiveUnitIndex,
+    courseInfo,
+    deleteCourseUnit,
+    createCourseUnit
+  } = useCourseEditStore();
   
   const handleCourseSelect = () => {
-    store.setActiveUnitIndex(null);
+    setActiveUnitIndex(null);
   };
   
   return (
     <React.Fragment>
       <div
-        className={`${styles.courseHeader} ${store.activeUnitIndex === null ? styles.active : ''}`}
+        className={`${styles.courseHeader} ${activeUnitIndex === null ? styles.active : ''}`}
         onClick={handleCourseSelect}
       >
         <div className={styles.courseHeaderContent}>
@@ -27,19 +34,19 @@ const CourseUnitsManager: React.FC = () => {
           </div>
           <div className={styles.courseInfo}>
             <h3 className={styles.courseName}>
-              {store.courseInfo.name || t('addContent.placeholderCourseName')}
+              {courseInfo.name || t('addContent.placeholderCourseName')}
             </h3>
             <div className={styles.courseMeta}>
               <span className={styles.unitCount}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path d="M3 3h18v18H3zM8 7v10M16 7v10"/>
                 </svg>
-                {store.courseUnits.length} {store.courseUnits.length === 1 ? t('card.weeksSingular') : t('card.weeksPlural')}
+                {courseInfo.courseUnits.length} {courseInfo.courseUnits.length === 1 ? t('card.weeksSingular') : t('card.weeksPlural')}
               </span>
-              {store.courseInfo.courseCode && (
+              {courseInfo.courseCode && (
                 <>
                   <span>•</span>
-                  <span>{store.courseInfo.courseCode}</span>
+                  <span>{courseInfo.courseCode}</span>
                 </>
               )}
             </div>
@@ -50,16 +57,16 @@ const CourseUnitsManager: React.FC = () => {
       <div className={styles.divider}/>
       
       <div className={styles.unitsContainer}>
-        {store.courseUnits.length > 0 ? (
+        {courseInfo.courseUnits.length > 0 ? (
           <div className={styles.unitsList}>
-            {store.courseUnits.map((unit, index) => (
+            {courseInfo.courseUnits.map((unit, index) => (
               <CourseUnitItem
                 key={unit.id || index}
                 unit={unit}
                 index={index}
-                isActive={store.activeUnitIndex === index}
-                onSelect={() => store.setActiveUnitIndex(index)}
-                onDelete={() => store.deleteCourseUnit(index)}
+                isActive={activeUnitIndex === index}
+                onSelect={() => setActiveUnitIndex(index)}
+                onDelete={() => deleteCourseUnit(index)}
                 t={t}
               />
             ))}
@@ -82,7 +89,7 @@ const CourseUnitsManager: React.FC = () => {
       <div className={styles.addUnitSection}>
         <button
           className={styles.addUnitButton}
-          onClick={() => store.createCourseUnit()}
+          onClick={() => createCourseUnit()}
         >
           <span className={styles.addIcon}>+</span>
           {t('schedule.addNew')}

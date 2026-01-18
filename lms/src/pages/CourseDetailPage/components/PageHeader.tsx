@@ -3,16 +3,13 @@ import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import styles from "./PageHeader.module.scss";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import {useCourseEdit} from "../hooks/useCourseEdit";
-import {useCoursePageMode} from "../contexts/CoursePageModeContext";
+import {useCourseDetail} from "../contexts/useCourseDetail";
 
 const PageHeader: React.FC = () => {
   const navigate = useNavigate();
   const {t} = useTranslation("course");
-  const {
-    courseInfo,
-  } = useCourseEdit();
-  const {mode, setMode} = useCoursePageMode();
+  const {mode, setMode, useCourseEditStore} = useCourseDetail();
+  const {courseInfo} = useCourseEditStore();
   
   const renderActionButtons = useMemo(() => {
     if (mode === "view") {

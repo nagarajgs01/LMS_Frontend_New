@@ -1,13 +1,14 @@
 ﻿import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import styles from './Editor.module.scss';
-import {useCourseEditStore} from "../../store/useCourseEditStore";
 import RichTextEditor from "@/components/RichTextEditor";
 import {ChevronDown, ChevronUp} from "lucide-react";
+import {useCourseDetail} from "@/pages/CourseDetailPage/contexts/useCourseDetail";
 
 export const Editor: React.FC = () => {
   const {t} = useTranslation('course');
-  const {courseInfo, setCourseInfo} = useCourseEditStore();
+  const {useCourseEditStore} = useCourseDetail();
+  const {courseInfo, updateCourseInfo} = useCourseEditStore();
   
   return (
     <div className={styles.courseInfoEditor}>
@@ -20,7 +21,7 @@ export const Editor: React.FC = () => {
             <input
               type="text"
               value={courseInfo.courseCode}
-              onChange={(e) => setCourseInfo({courseCode: e.target.value})}
+              onChange={(e) => updateCourseInfo({courseCode: e.target.value})}
               className={styles.textInput}
               placeholder="CS101"
             />
@@ -33,7 +34,7 @@ export const Editor: React.FC = () => {
             <input
               type="text"
               value={courseInfo.name}
-              onChange={(e) => setCourseInfo({name: e.target.value})}
+              onChange={(e) => updateCourseInfo({name: e.target.value})}
               className={styles.textInput}
               placeholder={t('form.courseNamePlaceholder')}
             />
@@ -46,7 +47,7 @@ export const Editor: React.FC = () => {
             <input
               type="text"
               value={courseInfo.school}
-              onChange={(e) => setCourseInfo({school: e.target.value})}
+              onChange={(e) => updateCourseInfo({school: e.target.value})}
               className={styles.textInput}
               placeholder={t('form.schoolPlaceholder')}
             />
@@ -59,7 +60,7 @@ export const Editor: React.FC = () => {
             <input
               type="text"
               value={courseInfo.semester}
-              onChange={(e) => setCourseInfo({semester: e.target.value})}
+              onChange={(e) => updateCourseInfo({semester: e.target.value})}
               className={styles.textInput}
               placeholder="2024 Spring"
             />
@@ -76,7 +77,7 @@ export const Editor: React.FC = () => {
             <input
               type="text"
               value={courseInfo.teacherName}
-              onChange={(e) => setCourseInfo({teacherName: e.target.value})}
+              onChange={(e) => updateCourseInfo({teacherName: e.target.value})}
               className={styles.textInput}
               placeholder={t('form.teacherNamePlaceholder')}
             />
@@ -89,7 +90,7 @@ export const Editor: React.FC = () => {
             <input
               type="email"
               value={courseInfo.teacherEmail}
-              onChange={(e) => setCourseInfo({teacherEmail: e.target.value})}
+              onChange={(e) => updateCourseInfo({teacherEmail: e.target.value})}
               className={styles.textInput}
               placeholder="teacher@example.com"
             />
@@ -102,7 +103,7 @@ export const Editor: React.FC = () => {
             <input
               type="tel"
               value={courseInfo.teacherPhone}
-              onChange={(e) => setCourseInfo({teacherPhone: e.target.value})}
+              onChange={(e) => updateCourseInfo({teacherPhone: e.target.value})}
               className={styles.textInput}
               placeholder="1234567890"
             />
@@ -112,8 +113,9 @@ export const Editor: React.FC = () => {
       
       <CollapsibleSection title={t('form.courseDescription')}>
         <RichTextEditor
-          content={courseInfo.contents}
-          onChange={() => {
+          content={courseInfo.description}
+          onChange={(content) => {
+            updateCourseInfo({description: content});
           }}
           placeholder={t('form.descriptionPlaceholder')}
         />

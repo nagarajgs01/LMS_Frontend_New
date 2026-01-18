@@ -30,7 +30,7 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
                                                               }) => {
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm(t('addContent.confirmDeleteWeek'))) {  // 修复：原为 course.confirmDeleteUnit
+    if (window.confirm(t('addContent.confirmDeleteWeek'))) {
       onDelete();
     }
   };
@@ -45,7 +45,7 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
       </div>
       <div className={styles.unitContent}>
         <h4 className={styles.unitTitle}>
-          {unit.name || `${t('addContent.weekLabel')} ${index + 1}`}
+          {unit.title || `${t('addContent.weekLabel')} ${index + 1}`}
         </h4>
         <p className={styles.unitDescription}>
           {unit.description || ''}

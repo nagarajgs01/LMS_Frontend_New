@@ -1,14 +1,10 @@
 ﻿import React from "react";
 import styles from "./index.module.scss";
 import {ChevronLeft} from "lucide-react";
-import {useCoursePageMode} from "../../contexts/CoursePageModeContext";
-import {AssignmentEdit} from "./AssignmentEdit";
-import {useCourseEditStore} from "@/pages/CourseDetailPage/store/useCourseEditStore";
-import {DEFAULT_ASSIGNMENT_THUMBNAIL} from "@/pages/CourseDetailPage/constants";
-import {v4} from "uuid";
+import {useCourseDetail} from "../../contexts/useCourseDetail";
 
 export const SingleEditPanel: React.FC = () => {
-  const {setMode} = useCoursePageMode();
+  const {setMode} = useCourseDetail();
   return (
     <div className={styles.container}>
       <div className={styles.header}>
@@ -19,7 +15,6 @@ export const SingleEditPanel: React.FC = () => {
         />
       </div>
       <div className={styles.content}>
-        <AssignmentEdit assignment={{...DEFAULT_ASSIGNMENT_THUMBNAIL, id: v4(), unitId: v4()}}/>
       </div>
     </div>
   );
