@@ -6,6 +6,7 @@ import styles from "./AssignmentSubmit.module.scss";
 import {SubmissionState} from "../../types/assignment";
 import {FileInfo} from "@/types";
 import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../../constants";
+import {formatFileSize} from "@/utils/formats/fileSize";
 
 export const AssignmentSubmit: React.FC = () => {
   const {t} = useTranslation("course");
@@ -145,12 +146,4 @@ export const AssignmentSubmit: React.FC = () => {
       </div>
     </div>
   );
-};
-
-const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return "0 Bytes";
-  const k = 1024;
-  const sizes = ["Bytes", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
 };

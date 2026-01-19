@@ -6,9 +6,8 @@ import {LoadingOverlay} from "@/components/LoadingOverlay";
 import {MockServiceFactory} from "../../api/mocks";
 import {useSuspenseQuery} from "@tanstack/react-query";
 import {AssignmentBase} from "../../types";
-import {useAssignmentEditStore} from "@/pages/CourseDetailPage/store/useAssignmentEditStore";
-import {AssignmentEdit} from "@/pages/CourseDetailPage/components/SingleEditPanel/AssignmentEdit";
-import {AssignmentSubmit} from "@/pages/CourseDetailPage/components/SingleEditPanel/AssignmentSubmit";
+import {useAssignmentEditStore} from "../../store/useAssignmentEditStore";
+import {AssignmentReview} from "./AssignmentReview";
 
 interface SingleEditPanelProps {
   assignmentId?: string;
@@ -68,7 +67,7 @@ const Container: React.FC<SingleEditPanelProps> = ({
   
   return (
     <div className={styles.content}>
-      <AssignmentSubmit/>
+      <AssignmentReview/>
     </div>
   );
 }

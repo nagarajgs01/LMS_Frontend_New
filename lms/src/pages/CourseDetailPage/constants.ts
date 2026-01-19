@@ -1,4 +1,11 @@
-﻿import {CourseInfo, CourseUnit, AssignmentThumbnail, AssignmentBase, AssignmentForStudent} from "./types";
+﻿import {
+  CourseInfo,
+  CourseUnit,
+  AssignmentThumbnail,
+  AssignmentBase,
+  AssignmentForStudent,
+  AssignmentForReview
+} from "./types";
 
 export const DEFAULT_COURSE_INFO: CourseInfo = {
   courseCode: "COURSE",
@@ -38,4 +45,9 @@ export const DEFAULT_ASSIGNMENT_BASE: Omit<AssignmentBase, 'id' | 'updatedAt'> =
 
 export const DEFAULT_ASSIGNMENT_FOR_STUDENT: Omit<AssignmentForStudent, 'id' | 'updatedAt'> = {
   ...DEFAULT_ASSIGNMENT_BASE,
+}
+
+export const DEFAULT_ASSIGNMENT_FOR_REVIEW: Omit<AssignmentForReview, 'id' | 'updatedAt'> = {
+  ...DEFAULT_ASSIGNMENT_BASE,
+  studentStates: []
 }

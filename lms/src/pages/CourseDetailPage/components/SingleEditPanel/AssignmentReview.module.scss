@@ -1,0 +1,403 @@
+﻿.container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    background-color: #f8fafc;
+}
+
+.sidebar {
+    width: 300px;
+    background-color: white;
+    border-right: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+.sidebarHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.sidebarTitle {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #2d3748;
+    margin: 0;
+}
+
+.studentCount {
+    background-color: #edf2f7;
+    color: #4a5568;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.studentList {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.studentItem {
+    width: 100%;
+    padding: 1rem 1.5rem;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-bottom: 1px solid #f7fafc;
+    
+    &:hover {
+        background-color: #f7fafc;
+    }
+    
+    &.selected {
+        background-color: #ebf8ff;
+        border-right: 3px solid #566fe8;
+    }
+}
+
+.studentInfo {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0.5rem;
+}
+
+.studentName {
+    font-weight: 500;
+    color: #2d3748;
+    margin-bottom: 0.25rem;
+}
+
+.submissionTime {
+    font-size: 0.75rem;
+    color: #a0aec0;
+}
+
+.statusIndicator {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.statusDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.statusText {
+    font-size: 0.75rem;
+    color: #718096;
+    text-transform: capitalize;
+}
+
+.mainContent {
+    flex: 1;
+    overflow-y: auto;
+    padding: 2rem;
+}
+
+.headerSection {
+    background-color: white;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.assignmentHeader {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.assignmentTitle {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #2d3748;
+    margin-bottom: 0.5rem;
+}
+
+.assignmentMeta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.typeBadge {
+    background-color: #ebf8ff;
+    color: #3182ce;
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.dueTime {
+    color: #718096;
+    font-size: 0.875rem;
+}
+
+.studentHeader {
+    padding-top: 1rem;
+}
+
+.studentName {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #2d3748;
+    margin-bottom: 0.5rem;
+}
+
+.submissionInfo {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.875rem;
+}
+
+.submissionCount {
+    color: #718096;
+}
+
+.submissionDate {
+    color: #38a169;
+    font-weight: 500;
+}
+
+.contentGrid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+    height: calc(100vh - 250px);
+}
+
+.submissionSection,
+.reviewSection {
+    background-color: white;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    overflow-y: auto;
+}
+
+.sectionTitle {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #2d3748;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.submissionContent {
+    margin-bottom: 1.5rem;
+}
+
+.contentPreview {
+    line-height: 1.6;
+    color: #4a5568;
+    padding: 1rem;
+    background-color: #f8fafc;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+}
+
+.submissionFiles {
+    margin-top: 1.5rem;
+}
+
+.filesTitle {
+    font-size: 1rem;
+    font-weight: 500;
+    color: #2d3748;
+    margin-bottom: 0.75rem;
+}
+
+.fileList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.fileItem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background-color: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    text-decoration: none;
+    color: #4a5568;
+    transition: all 0.2s;
+    
+    &:hover {
+        background-color: #f7fafc;
+        border-color: #cbd5e0;
+    }
+}
+
+.fileName {
+    font-weight: 500;
+}
+
+.fileSize {
+    color: #a0aec0;
+    font-size: 0.875rem;
+}
+
+.noSubmission {
+    padding: 3rem;
+    text-align: center;
+    color: #718096;
+    background-color: #f8fafc;
+    border-radius: 0.75rem;
+    border: 1px dashed #e2e8f0;
+}
+
+/* 评分区域样式 */
+.gradeInputGroup {
+    margin-bottom: 1.5rem;
+}
+
+.gradeLabel {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #4a5568;
+    margin-bottom: 0.5rem;
+}
+
+.gradeInputWrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.gradeInput {
+    width: 120px;
+    padding: 0.75rem 1rem 0.75rem 0.75rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-align: right;
+    color: #2d3748;
+    
+    &:focus {
+        outline: none;
+        border-color: #566fe8;
+        box-shadow: 0 0 0 3px rgba(86, 111, 232, 0.1);
+    }
+    
+    &:disabled {
+        background-color: #f7fafc;
+        opacity: 0.5;
+    }
+}
+
+.gradeSuffix {
+    position: absolute;
+    right: 0.75rem;
+    color: #a0aec0;
+    font-size: 0.875rem;
+}
+
+.commentSection {
+    margin-bottom: 1.5rem;
+}
+
+.commentLabel {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #4a5568;
+    margin-bottom: 0.5rem;
+}
+
+.commentEditor {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.actionButtons {
+    margin-bottom: 1.5rem;
+}
+
+.saveButton {
+    width: 100%;
+    background-color: #566fe8;
+    color: white;
+    border: none;
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    
+    &:hover:not(:disabled) {
+        background-color: #4a5fd6;
+    }
+    
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.previousReview {
+    padding: 1rem;
+    background-color: #f8fafc;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+}
+
+.previousTitle {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #718096;
+    margin-bottom: 0.5rem;
+}
+
+.previousContent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.previousGrade {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    font-weight: 600;
+    
+    & span:first-child {
+        font-size: 1.25rem;
+        color: #566fe8;
+    }
+    
+    & span:last-child {
+        color: #a0aec0;
+        font-size: 0.875rem;
+    }
+}
+
+.previousComment {
+    color: #4a5568;
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.gradedTime {
+    font-size: 0.75rem;
+    color: #a0aec0;
+}
