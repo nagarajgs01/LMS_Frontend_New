@@ -11,7 +11,7 @@ interface AssignmentItemProps {
 
 export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
   const {t} = useTranslation("course");
-  const {mode, setMode, useCourseWorkspaceStore} = useCourseWorkspace();
+  const {mode, openDetailWorkspace, useCourseWorkspaceStore} = useCourseWorkspace();
   const {
     activeUnitIndex,
     deleteAssignment,
@@ -63,7 +63,9 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
             type={"view"}
             onClick={(e) => {
               e.stopPropagation();
-              setMode("singleEdit");
+              openDetailWorkspace("student-assignment", {
+                assignmentId: assignment.id
+              });
             }}
             title={t('assignment.viewDetails')}
           />
@@ -77,7 +79,10 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
           onClick={(e) => {
             e.stopPropagation();
             if (activeUnitIndex === null) return;
-            setMode("singleEdit");
+            openDetailWorkspace("teacher-assignment-edit", {
+              assignmentId: assignment.id,
+              isNew: false
+            });
           }}
           title={t('assignment.editDetails')}
         />
@@ -92,7 +97,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
         />
       </React.Fragment>
     );
-  }, [mode, setMode, activeUnitIndex, deleteAssignment, assignment.id, t]);
+  }, [mode, openDetailWorkspace, activeUnitIndex, deleteAssignment, assignment.id, t]);
   
   const handleItemClick = (e: React.MouseEvent) => {
     if (mode !== 'view' && !e.defaultPrevented) {

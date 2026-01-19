@@ -15,15 +15,14 @@ type DetailWorkspaceConfigMap = {
 
 const detailWorkspaceConfigs: Partial<DetailWorkspaceConfigMap> = {
   'student-assignment': StudentAssignmentConfig,
-  'teacher-assignment-edit':  AssignmentEditConfig,
+  'teacher-assignment-edit': AssignmentEditConfig,
 };
 
-export const DetailWorkspace: React.FC<{
-  type: DetailWorkspaceType;
-  query: any;
-}> = ({type, query}) => {
+export const DetailWorkspace: React.FC = () => {
   const context = useCourseWorkspace();
   const workspaceStore = context.useCourseWorkspaceStore();
+  
+  const {type, props: query} = useCourseWorkspace().detailWorkspaceProps;
   
   const config = useMemo(() => {
     return detailWorkspaceConfigs[type];

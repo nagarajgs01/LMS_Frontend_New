@@ -9,7 +9,7 @@ import {useCourseWorkspace} from "../contexts/useCourseWorkspace";
 import {DetailWorkspace} from "./DetailWorkspace";
 
 export const PageBody: React.FC = () => {
-  const {mode, setMode, useCourseWorkspaceStore} = useCourseWorkspace();
+  const {mode, closeDetailWorkspace, useCourseWorkspaceStore} = useCourseWorkspace();
   const {activeUnitIndex} = useCourseWorkspaceStore();
   
   const hideSidebar = useMemo(() => mode === "singleEdit", [mode]);
@@ -36,18 +36,12 @@ export const PageBody: React.FC = () => {
                 <ChevronLeft
                   size={"2rem"}
                   color={"gray"}
-                  onClick={() => setMode("edit")}
+                  onClick={() => closeDetailWorkspace()}
                 />
               </div>
               <Suspense fallback={<LoadingOverlay/>}>
                 <div className={styles.workspaceContent}>
-                  {
-                    mode === "singleEdit" &&
-                    <DetailWorkspace
-                      type={"student-assignment"}
-                      query={{assignmentId: null}}
-                    />
-                  }
+                  {mode === "singleEdit" && <DetailWorkspace/>}
                 </div>
               </Suspense>
             </div>

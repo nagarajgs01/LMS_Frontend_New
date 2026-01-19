@@ -5,6 +5,7 @@ import {
 } from "../stores/useCourseWorkspaceStore";
 import {IServiceFactory} from "../api/endpoints";
 import {MockServiceFactory} from "../api/mocks";
+import {DetailWorkspaceType} from "../config";
 
 export type UserRole = "teacher" | "student";
 export type PageMode = "create" | "edit" | "view" | "singleEdit";
@@ -17,6 +18,12 @@ export interface CourseWorkspaceContextValue {
   setMode: (mode: PageMode) => void;
   useCourseWorkspaceStore: CourseWorkspaceHook;
   serviceFactory: IServiceFactory;
+  detailWorkspaceProps: {
+    type: DetailWorkspaceType;
+    props: any;
+  }
+  openDetailWorkspace: (type: DetailWorkspaceType, props: any) => void;
+  closeDetailWorkspace: () => void;
 }
 
 const CourseWorkspaceContext = createContext<CourseWorkspaceContextValue | null>(null);
@@ -45,13 +52,30 @@ export const CourseWorkspaceProvider: React.FC<CourseWorkspaceProviderProps> = (
     return createCourseWorkspaceStore(role);
   }, [role]);
   
+  const [detailWorkspaceProps, setDetailWorkspaceProps] = React.useState<{
+    type: DetailWorkspaceType | null;
+    props: any | null;
+  }>({
+    type: null,
+    props: null,
+  });
+  
   const value: CourseWorkspaceContextValue = useMemo(() => {
     return {
       role,
       mode,
       setMode,
       useCourseWorkspaceStore: store,
-      serviceFactory
+      serviceFactory,
+      detailWorkspaceProps,
+      openDetailWorkspace: (type, props) => {
+        setDetailWorkspaceProps({type, props});
+        setMode("singleEdit");
+      },
+      closeDetailWorkspace: () => {
+        setMode("edit");
+        setDetailWorkspaceProps({type: null, props: null})
+      }
     }
   }, [role, mode, store]);
   
