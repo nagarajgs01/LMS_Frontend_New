@@ -13,7 +13,6 @@ import {UserRole} from "@/pages/CourseDetailPage/contexts/useCourseDetail";
 
 const serviceFactory = new MockServiceFactory();
 
-const courseService = serviceFactory.getCourseService();
 const courseUnitService = serviceFactory.getCourseUnitService();
 const assignmentService = serviceFactory.getAssignmentService();
 
@@ -41,7 +40,7 @@ interface AssignmentsStore {
 }
 
 interface CourseDataStore {
-  loadCourseInfo: (params: { courseCode: string; }) => Promise<void>;
+  loadCourseInfo: (courseInfo: CourseInfo) => void;
 }
 
 export type CourseEditStore = ContextStore & CourseInfoStore & CourseUnitsStore & AssignmentsStore & CourseDataStore;
@@ -214,9 +213,7 @@ export const createCourseEditStore = (initialRole: UserRole) => {
       set({courseInfo: newCourseInfo});
     },
     
-    loadCourseInfo: async ({courseCode}) => {
-      const courseInfo = await courseService.getCourseDetail({courseCode});
-      console.log(courseInfo);
+    loadCourseInfo: (courseInfo) => {
       set({courseInfo});
     },
   }));
