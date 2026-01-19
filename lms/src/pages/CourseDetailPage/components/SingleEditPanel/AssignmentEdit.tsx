@@ -1,25 +1,32 @@
-﻿import React, {useState} from "react";
+﻿import React, {useEffect, useState} from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./AssignmentEdit.module.scss";
 import RichTextEditor from "@/components/RichTextEditor";
 import FileSection from "./components/FileSection";
 import {useCourseDetail} from "../../contexts/useCourseDetail";
-import {useAssignmentEdit} from "./hooks/useAssignmentEdit";
-import {AssignmentThumbnail} from "../../types";
+import {useAssignmentEditStore} from "@/pages/CourseDetailPage/store/useAssignmentEditStore";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
-interface AssignmentEditProps {
-  assignment: AssignmentThumbnail;
-}
-
-export const AssignmentEdit: React.FC<AssignmentEditProps> = ({assignment}) => {
+export const AssignmentEdit: React.FC = () => {
   const {t} = useTranslation("course");
   
   const {mode, setMode} = useCourseDetail();
-  const {currentAssignment, updateAssignment, saveAssignment} = useAssignmentEdit(assignment);
   
+  const {assignment} = useAssignmentEditStore();
+  
+  const [title, setTitle] = useState("");
+  const [dueTime, setDueTime] = useState("");
+  const [assignmentType, setAssignmentType] = useState("Homework");
+  const [description, setDescription] = useState("");
   const [isGroup, setIsGroup] = useState(false);
+  
+  useEffect(() => {
+    setTitle(assignment.title);
+    setDueTime(assignment.dueTime);
+    setAssignmentType(assignment.type);
+    setDescription(assignment.description);
+  }, [assignment]);
   
   if (mode !== "singleEdit") return null;
   
@@ -29,9 +36,9 @@ export const AssignmentEdit: React.FC<AssignmentEditProps> = ({assignment}) => {
         <div className={styles.titleContainer}>
           <input
             type="text"
-            value={currentAssignment.title}
+            value={title}
             onChange={(e) => {
-              updateAssignment({title: e.target.value});
+              setTitle(e.target.value);
             }}
             placeholder={t("assignmentModal.titlePlaceholder")}
             className={styles.titleInput}
@@ -47,9 +54,9 @@ export const AssignmentEdit: React.FC<AssignmentEditProps> = ({assignment}) => {
             <div>
               <input
                 type="datetime-local"
-                value={currentAssignment.dueTime || new Date().toISOString().slice(0, 10) + "T23:59"}
+                value={dueTime}
                 onChange={(e) => {
-                  updateAssignment({dueTime: e.target.value});
+                  setDueTime(e.target.value);
                 }}
                 className={styles.datetimeInput}
               />
@@ -62,9 +69,9 @@ export const AssignmentEdit: React.FC<AssignmentEditProps> = ({assignment}) => {
               <span>{t("assignmentModal.typeLabel")}</span>
             </div>
             <select
-              value={currentAssignment.type}
+              value={assignmentType}
               onChange={(e) => {
-                updateAssignment({type: e.target.value});
+                setAssignmentType(e.target.value);
               }}
               className={styles.typeSelect}
             >
@@ -81,9 +88,11 @@ export const AssignmentEdit: React.FC<AssignmentEditProps> = ({assignment}) => {
           <div className={styles.editorWrapper}>
             <div className={styles.editorContainer}>
               <RichTextEditor
-                content={""}
+                content={description}
                 placeholder={t("blockEditor.placeholder")}
-                onChange={(content: string) => console.log(content)}
+                onChange={(content: string) => {
+                  // setDescription(content)
+                }}
               />
               
               <FileSection/>
@@ -110,9 +119,7 @@ export const AssignmentEdit: React.FC<AssignmentEditProps> = ({assignment}) => {
         <button className={styles.cancelButton} onClick={() => setMode("edit")}>
           {t("assignmentModal.cancelButton")}
         </button>
-        <button className={styles.saveButton} onClick={() => {
-          saveAssignment();
-        }}>
+        <button className={styles.saveButton}>
           {t("assignmentModal.saveButton")}
         </button>
       </div>

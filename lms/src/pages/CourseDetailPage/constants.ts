@@ -1,4 +1,4 @@
-﻿import {CourseInfo, CourseUnit, AssignmentThumbnail} from "./types";
+﻿import {CourseInfo, CourseUnit, AssignmentThumbnail, AssignmentBase} from "./types";
 
 export const DEFAULT_COURSE_INFO: CourseInfo = {
   courseCode: "COURSE",
@@ -22,4 +22,16 @@ export const DEFAULT_ASSIGNMENT_THUMBNAIL: Omit<AssignmentThumbnail, 'id' | 'ind
   title: "New assignment",
   type: "Homework",
   dueTime: "2026-01-01T00:00:00Z",
+}
+
+export const DEFAULT_ASSIGNMENT_BASE: Omit<AssignmentBase, 'id' | 'updatedAt'> = {
+  title: "New assignment",
+  type: "Homework",
+  description: "Assignment description.",
+  dueTime: "2026-01-01T00:00:00Z",
+  attachments: [],
+  settings: {
+    allowLateSubmission: false,
+    allowedResubmissionCount: 0
+  },
 }
