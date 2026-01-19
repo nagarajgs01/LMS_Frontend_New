@@ -1,4 +1,4 @@
-﻿import React, {useMemo} from "react";
+﻿import React, {useMemo, useState} from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./Editor.module.scss";
 import AssignmentsList from "../AssignmentsList";
@@ -13,19 +13,35 @@ export const Editor: React.FC = () => {
     updateCourseUnit
   } = useCourseEditStore();
   
+  const [title, setTitle] = useState<string>("");
+  const [description, setDescription] = useState<string>("");
+  
   const unit = useMemo(() => {
-    return courseInfo.courseUnits[activeUnitIndex];
-  }, [courseInfo.courseUnits, activeUnitIndex]);
+    const u = courseInfo.courseUnits[activeUnitIndex];
+    setTitle(u.title);
+    setDescription(u.description);
+    return u;
+  }, [courseInfo.courseUnits, activeUnitIndex, setTitle, setDescription]);
+  
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      updateCourseUnit(unit.index, {title, description});
+    } else if (e.key === 'Escape') {
+      setTitle(unit.title);
+      setDescription(unit.description);
+    }
+  };
   
   return (
     <div className={styles.unitEditor}>
       <div className={styles.unitHeader}>
         <input
           type="text"
-          value={unit.title}
+          value={title}
           onChange={(e) => {
-            updateCourseUnit(unit.index, {title: e.target.value});
+            setTitle(e.target.value);
           }}
+          onKeyDown={handleKeyDown}
           className={styles.unitTitleInput}
           placeholder={t('detail.unitPlaceholder')}
         />
@@ -33,10 +49,11 @@ export const Editor: React.FC = () => {
       
       <div className={styles.unitDescription}>
         <textarea
-          value={unit.description}
+          value={description}
           onChange={(e) => {
-            updateCourseUnit(unit.index, {description: e.target.value});
+            setDescription(e.target.value);
           }}
+          onKeyDown={handleKeyDown}
           className={styles.textarea}
           placeholder={t('form.descriptionLabel')}
           rows={3}
