@@ -1,36 +1,48 @@
-﻿import React, {useEffect} from "react";
+﻿import React, {useEffect, useMemo} from "react";
 import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
-import {MockServiceFactory} from "../../api/mocks";
 import {useSuspenseQuery} from "@tanstack/react-query";
-import {AssignmentBase} from "../../types";
-import {useAssignmentEditStore} from "../../store/useAssignmentEditStore";
-import {AssignmentReview} from "./AssignmentReview";
+import {DetailWorkspaceConfig, DetailWorkspaceType, StudentAssignmentProps} from "../../config";
 
-interface SingleEditPanelProps {
-  assignmentId?: string;
-}
+type DetailWorkspaceConfigMap = {
+  [K in DetailWorkspaceType]: DetailWorkspaceConfig<any, any, any>;
+};
 
-const serviceFactory = new MockServiceFactory();
+const detailWorkspaceConfigs: Partial<DetailWorkspaceConfigMap> = {
+  'student-assignment': StudentAssignmentProps,
+};
 
-const assignmentService = serviceFactory.getAssignmentService();
-
-export const DetailWorkspace: React.FC<SingleEditPanelProps> = () => {
+export const DetailWorkspace: React.FC<{
+  type: DetailWorkspaceType;
+  query: any;
+}> = ({type, query}) => {
+  const context = useCourseWorkspace();
+  const workspaceStore = context.useCourseWorkspaceStore();
   
-  const {useCourseWorkspaceStore} = useCourseWorkspace();
-  const {courseInfo, activeUnitIndex} = useCourseWorkspaceStore();
+  const config = useMemo(() => {
+    return detailWorkspaceConfigs[type];
+  }, [type]);
+  if (!config) {
+    throw new Error(`No configuration found for workspace type: ${type}`);
+  }
   
-  const {loadAssignment} = useAssignmentEditStore();
+  const store = config.store();
   
-  const {data} = useSuspenseQuery<AssignmentBase>({
-    queryKey: ['assignment-base', assignmentId],
-    queryFn: async () => {
-      if (assignmentId === undefined) return null;
-      return await assignmentService.getAssignmentForEdit({
-        courseCode: courseInfo.courseCode,
-        courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
-        assignmentId,
-      })
-    },
+  const getQueryKey = useMemo(() =>
+      config.queryKey(query),
+    [config, query]);
+  
+  const getQueryFn = useMemo(() =>
+      config.queryFn(query),
+    [config, query]);
+  
+  const queryKey = useMemo(() =>
+      getQueryKey(context, workspaceStore),
+    [getQueryKey, context]
+  );
+  
+  const {data} = useSuspenseQuery({
+    queryKey,
+    queryFn: () => getQueryFn(context, workspaceStore),
     staleTime: 5 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,
@@ -38,10 +50,10 @@ export const DetailWorkspace: React.FC<SingleEditPanelProps> = () => {
   });
   
   useEffect(() => {
-    if (data !== null && data !== undefined) loadAssignment(data);
-  }, [data, loadAssignment]);
+    if (data !== null && data !== undefined) {
+      store.load(data);
+    }
+  }, [data]);
   
-  return (
-    <AssignmentReview/>
-  );
-}
+  return <config.component/>;
+};

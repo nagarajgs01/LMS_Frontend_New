@@ -7,7 +7,6 @@ import {CourseInfoPanel} from "./CourseInfoPanel";
 import {CourseUnitPanel} from "./CourseUnitPanel";
 import {useCourseWorkspace} from "../contexts/useCourseWorkspace";
 import {DetailWorkspace} from "./DetailWorkspace";
-import {AssignmentReview} from "@/pages/CourseWorkspacePage/components/DetailWorkspace/AssignmentReview";
 
 export const PageBody: React.FC = () => {
   const {mode, setMode, useCourseWorkspaceStore} = useCourseWorkspace();
@@ -41,7 +40,12 @@ export const PageBody: React.FC = () => {
                 />
               </div>
               <Suspense fallback={<LoadingOverlay/>}>
-                <AssignmentReview/>
+                {
+                  mode === "singleEdit" && <DetailWorkspace
+                    type={"student-assignment"}
+                    query={{assignmentId: null}}
+                  />
+                }
               </Suspense>
             </div>
           </div>
