@@ -47,7 +47,7 @@ export const PageHeader: React.FC = () => {
   }, [mode, t, navigate, setMode]);
   
   return (
-    <div className={styles.header}>
+    <div className={styles.workspaceHeader}>
       <button
         className={styles.backButton}
         onClick={() => navigate(-1)}
