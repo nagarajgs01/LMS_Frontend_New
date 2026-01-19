@@ -18,10 +18,12 @@ export class MockCourseService implements ICourseService {
     }
     
     // Get course units for this course
-    const unitsForCourse = mockCourseUnits.map(unit => ({
-      ...unit,
-      assignments: this.getAssignmentsForUnit(unit.id),
-    }));
+    const unitsForCourse = mockCourseUnits
+      .filter(u => u.parentCourseCode === query.courseCode)
+      .map(unit => ({
+        ...unit,
+        assignments: this.getAssignmentsForUnit(unit.id),
+      }));
     
     return {
       ...course,
