@@ -40,12 +40,15 @@ export const PageBody: React.FC = () => {
                 />
               </div>
               <Suspense fallback={<LoadingOverlay/>}>
-                {
-                  mode === "singleEdit" && <DetailWorkspace
-                    type={"student-assignment"}
-                    query={{assignmentId: null}}
-                  />
-                }
+                <div className={styles.workspaceContent}>
+                  {
+                    mode === "singleEdit" &&
+                    <DetailWorkspace
+                      type={"student-assignment"}
+                      query={{assignmentId: null}}
+                    />
+                  }
+                </div>
               </Suspense>
             </div>
           </div>
