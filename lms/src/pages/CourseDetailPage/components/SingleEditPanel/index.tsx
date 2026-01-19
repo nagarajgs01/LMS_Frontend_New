@@ -48,7 +48,6 @@ const Container: React.FC<SingleEditPanelProps> = ({
   const {data} = useSuspenseQuery<AssignmentBase>({
     queryKey: ['assignment-base', assignmentId],
     queryFn: async () => {
-      assignmentId = "assignment-1";
       if (assignmentId === undefined) return null;
       return await assignmentService.getAssignmentForEdit({
         courseCode: courseInfo.courseCode,

@@ -16,7 +16,7 @@
 }
 
 .titleContainer {
-    margin-bottom: 1.5rem;
+    margin-bottom: 2rem;
 }
 
 .titleInput {
@@ -34,11 +34,6 @@
     
     &::placeholder {
         color: #a0aec0;
-    }
-    
-    &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
     }
 }
 
@@ -61,23 +56,105 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    min-width: 90px;
+    min-width: 120px;
     color: #718096;
     font-size: 0.875rem;
+    font-weight: 500;
 }
 
 .labelIcon {
     width: 1rem;
     height: 1rem;
+    opacity: 0.7;
 }
 
 .datetimeInput {
     @include mixins.datetime-input;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid #e2e8f0;
+    background-color: white;
+    
+    &:focus {
+        border-color: #566fe8;
+        box-shadow: 0 0 0 3px rgba(86, 111, 232, 0.1);
+    }
 }
 
 .typeSelect {
     @include mixins.form-input-base;
-    max-width: 125px;
+    max-width: 150px;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background-color: white;
+}
+
+.settingsSection {
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    background-color: #f8fafc;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+}
+
+.settingsTitle {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #2d3748;
+    margin-bottom: 1rem;
+}
+
+.settingRow {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+}
+
+.settingLabel {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #4a5568;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.settingCheckbox {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 0.25rem;
+    border: 1px solid #cbd5e0;
+    cursor: pointer;
+    
+    &:checked {
+        background-color: #566fe8;
+        border-color: #566fe8;
+    }
+}
+
+.settingInputGroup {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.settingText {
+    color: #4a5568;
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.resubmissionInput {
+    width: 80px;
+    padding: 0.375rem 0.5rem;
+    border-radius: 0.375rem;
+    border: 1px solid #e2e8f0;
+    text-align: center;
+    
+    &:focus {
+        outline: none;
+        border-color: #566fe8;
+    }
 }
 
 .editorContainer {
@@ -89,53 +166,9 @@
     width: 100%;
     min-height: 20rem;
     border: 1px solid #e2e8f0;
-    border-radius: 0.375rem;
+    border-radius: 0.75rem;
     overflow: hidden;
-}
-
-.editorContainer {
-    padding: 1rem;
-    width: 100%;
     background-color: white;
-    border-radius: 0.375rem;
-}
-
-.checkboxContainer {
-    margin-top: 1.5rem;
-}
-
-.checkboxLabel {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: #718096;
-    font-size: 0.875rem;
-    cursor: pointer;
-}
-
-.checkboxInput {
-    width: 1rem;
-    height: 1rem;
-    border-radius: 0.25rem;
-    border: 1px solid #cbd5e0;
-    cursor: pointer;
-    
-    &:checked {
-        background-color: #566fe8;
-        border-color: #566fe8;
-    }
-    
-    &:focus {
-        outline: 2px solid #566fe8;
-        outline-offset: 2px;
-    }
-}
-
-.errorMessage {
-    color: #e53e3e;
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
-    margin-bottom: 0;
 }
 
 .footerContainer {
@@ -145,7 +178,6 @@
     padding-top: 1.5rem;
     margin-top: 1.5rem;
     border-top: 1px solid #e2e8f0;
-    flex-shrink: 0;
 }
 
 .cancelButton {
@@ -153,19 +185,15 @@
     background-color: #f7fafc;
     color: #718096;
     font-size: 0.875rem;
-    padding: 0.5rem 1rem;
+    font-weight: 500;
+    padding: 0.625rem 1.25rem;
     border-radius: 0.75rem;
     border: 1px solid #e2e8f0;
     transition: all 0.2s;
     
-    &:hover:not(:disabled) {
+    &:hover {
         background-color: #e2e8f0;
         color: #4a5568;
-    }
-    
-    &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
     }
 }
 
@@ -174,17 +202,13 @@
     cursor: pointer;
     color: white;
     font-size: 0.875rem;
-    padding: 0.5rem 1rem;
+    font-weight: 500;
+    padding: 0.625rem 1.25rem;
     border-radius: 0.75rem;
     border: none;
     transition: all 0.2s;
     
-    &:hover:not(:disabled) {
+    &:hover {
         background-color: #4a5fd6;
-    }
-    
-    &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
     }
 }

@@ -37,6 +37,7 @@
 
 .rightColumn {
     flex: 1;
+    position: relative;
     height: 100%;
     background: white;
     border-radius: 1rem;
@@ -44,33 +45,40 @@
     overflow-x: hidden;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     transition: all 0.3s ease;
+    box-sizing: border-box;
 }
 
 .panelContainer {
-    display: flex;
-    width: 200%;
+    position: relative;
+    width: 100%;
     height: 100%;
-    overflow-y: hidden;
-    transition: transform 0.3s ease;
+    overflow: hidden;
 }
 
-.panelContainer.withHiddenSidebar {
-    transform: translateX(-50%);
+.panelContainer .panel:nth-child(2) {
+    left: 100%;
+}
+
+.panelContainer.withHiddenSidebar .panel:nth-child(1) {
+    transform: translateX(-100%);
+}
+
+.panelContainer.withHiddenSidebar .panel:nth-child(2) {
+    transform: translateX(-100%);
 }
 
 .panel {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
-    overflow-y: hidden;
-    transition: opacity 0.3s ease, visibility 0.3s ease;
-}
-
-.panel.visible {
-    opacity: 1;
-    visibility: visible;
+    overflow: hidden;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    box-sizing: border-box;
 }
 
 .panel.hidden {
+    transform: translateX(100%);
     opacity: 0;
-    visibility: hidden;
 }

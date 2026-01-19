@@ -1,4 +1,6 @@
-﻿$bg-hover: #f9fafb;
+﻿@use "sass:color";
+
+$bg-hover: #f9fafb;
 $border-color: #e5e7eb;
 $text-primary: #111827;
 $text-secondary: #6b7280;
@@ -78,7 +80,7 @@ $spacing-xl: 1.25rem;
     transition: all 0.2s ease-in-out;
     
     &:hover {
-        background-color: darken($blue-light, 5%);
+        background-color: color.adjust($blue-light, $lightness: -5%);
     }
 }
 
@@ -92,7 +94,7 @@ $spacing-xl: 1.25rem;
     transition: all 0.2s ease-in-out;
     
     &:hover {
-        color: darken($red-medium, 10%);
+        color: color.adjust($red-medium, $lightness: -10%);
         background-color: $red-light;
     }
     

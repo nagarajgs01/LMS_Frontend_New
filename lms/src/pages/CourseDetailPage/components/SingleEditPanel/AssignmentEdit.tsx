@@ -1,9 +1,9 @@
-﻿import React, {useEffect, useState} from "react";
+﻿import React, {useState, useEffect} from "react";
 import {useTranslation} from "react-i18next";
-import styles from "./AssignmentEdit.module.scss";
 import RichTextEditor from "@/components/RichTextEditor";
 import FileSection from "./components/FileSection";
-import {useCourseDetail} from "../../contexts/useCourseDetail";
+import styles from "./AssignmentEdit.module.scss";
+import {FileInfo} from "@/types";
 import {useAssignmentEditStore} from "@/pages/CourseDetailPage/store/useAssignmentEditStore";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
@@ -11,24 +11,31 @@ const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 export const AssignmentEdit: React.FC = () => {
   const {t} = useTranslation("course");
   
-  const {mode, setMode} = useCourseDetail();
-  
   const {assignment} = useAssignmentEditStore();
   
   const [title, setTitle] = useState("");
   const [dueTime, setDueTime] = useState("");
   const [assignmentType, setAssignmentType] = useState("Homework");
   const [description, setDescription] = useState("");
-  const [isGroup, setIsGroup] = useState(false);
+  const [, setAttachments] = useState<FileInfo[]>([]);
+  
+  const [allowLateSubmission, setAllowLateSubmission] = useState(false);
+  const [allowedResubmissionCount, setAllowedResubmissionCount] = useState(0);
   
   useEffect(() => {
-    setTitle(assignment.title);
-    setDueTime(assignment.dueTime);
-    setAssignmentType(assignment.type);
-    setDescription(assignment.description);
+    if (assignment) {
+      setTitle(assignment.title);
+      setDueTime(assignment.dueTime);
+      setAssignmentType(assignment.type);
+      setDescription(assignment.description);
+      setAttachments(assignment.attachments || []);
+      
+      if (assignment.settings) {
+        setAllowLateSubmission(assignment.settings.allowLateSubmission);
+        setAllowedResubmissionCount(assignment.settings.allowedResubmissionCount);
+      }
+    }
   }, [assignment]);
-  
-  if (mode !== "singleEdit") return null;
   
   return (
     <div className={styles.container}>
@@ -37,9 +44,7 @@ export const AssignmentEdit: React.FC = () => {
           <input
             type="text"
             value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-            }}
+            onChange={(e) => setTitle(e.target.value)}
             placeholder={t("assignmentModal.titlePlaceholder")}
             className={styles.titleInput}
           />
@@ -55,9 +60,7 @@ export const AssignmentEdit: React.FC = () => {
               <input
                 type="datetime-local"
                 value={dueTime}
-                onChange={(e) => {
-                  setDueTime(e.target.value);
-                }}
+                onChange={(e) => setDueTime(e.target.value)}
                 className={styles.datetimeInput}
               />
             </div>
@@ -70,9 +73,7 @@ export const AssignmentEdit: React.FC = () => {
             </div>
             <select
               value={assignmentType}
-              onChange={(e) => {
-                setAssignmentType(e.target.value);
-              }}
+              onChange={(e) => setAssignmentType(e.target.value)}
               className={styles.typeSelect}
             >
               {DOCUMENT_CATEGORIES.map((type) => (
@@ -84,45 +85,59 @@ export const AssignmentEdit: React.FC = () => {
           </div>
         </div>
         
-        <div className={styles.editorContainer}>
-          <div className={styles.editorWrapper}>
-            <div className={styles.editorContainer}>
-              <RichTextEditor
-                content={description}
-                placeholder={t("blockEditor.placeholder")}
-                onChange={(content: string) => {
-                  // setDescription(content)
-                }}
+        <div className={styles.settingsSection}>
+          <h3 className={styles.settingsTitle}>{t("assignmentModal.settings")}</h3>
+          
+          <div className={styles.settingRow}>
+            <label className={styles.settingLabel}>
+              <input
+                type="checkbox"
+                checked={allowLateSubmission}
+                onChange={(e) => setAllowLateSubmission(e.target.checked)}
+                className={styles.settingCheckbox}
               />
-              
-              <FileSection/>
+              <span>{t("assignmentModal.allowLateSubmission")}</span>
+            </label>
+            
+            <div className={styles.settingInputGroup}>
+              <span className={styles.settingText}>
+                {t("assignmentModal.allowedResubmissionCount")}
+              </span>
+              <input
+                type="number"
+                min="0"
+                max="10"
+                value={allowedResubmissionCount}
+                onChange={(e) => setAllowedResubmissionCount(parseInt(e.target.value) || 0)}
+                className={styles.resubmissionInput}
+              />
             </div>
           </div>
         </div>
         
-        <div className={styles.checkboxContainer}>
-          <label className={styles.checkboxLabel}>
-            <input
-              type="checkbox"
-              checked={isGroup}
-              onChange={(e) => {
-                setIsGroup(e.target.checked);
-              }}
-              className={styles.checkboxInput}
+        <div className={styles.editorContainer}>
+          <div className={styles.editorWrapper}>
+            <RichTextEditor
+              content={description}
+              placeholder={t("blockEditor.placeholder")}
+              onChange={setDescription}
             />
-            {t("assignmentModal.groupAssignment")}
-          </label>
+            
+            <FileSection/>
+          </div>
         </div>
       </div>
       
       <div className={styles.footerContainer}>
-        <button className={styles.cancelButton} onClick={() => setMode("edit")}>
+        <button className={styles.cancelButton} onClick={() => {
+        }}>
           {t("assignmentModal.cancelButton")}
         </button>
-        <button className={styles.saveButton}>
+        <button className={styles.saveButton} onClick={() => {
+        }}>
           {t("assignmentModal.saveButton")}
         </button>
       </div>
     </div>
-  )
-}
+  );
+};
