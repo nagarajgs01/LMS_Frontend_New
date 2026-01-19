@@ -1,12 +1,10 @@
 ﻿import {useParams} from 'react-router-dom';
-import {useTranslation} from 'react-i18next';
 import {useAuth} from "@/contexts/AuthContext";
-import {useLoadingState} from './useLoadingState';
-import {useSuspenseQuery} from "@tanstack/react-query";
+import {useQueryClient, useSuspenseQuery} from "@tanstack/react-query";
 import {useCourseDetail} from "../contexts/useCourseDetail";
 import {MockServiceFactory} from "@/pages/CourseDetailPage/api/mocks";
 import {CourseInfo} from "@/pages/CourseDetailPage/types";
-import {useEffect} from "react";
+import {useEffect, useState} from "react";
 
 const serviceFactory = new MockServiceFactory();
 
@@ -17,22 +15,30 @@ export const useCourseEdit = () => {
   const {courseId} = useParams();
   
   const {useCourseEditStore} = useCourseDetail();
-  const {loadCourseInfo} = useCourseEditStore();
+  const {courseInfo, loadCourseInfo} = useCourseEditStore();
   
-  useLoadingState(false);
-  
+  const queryClient = useQueryClient();
   const {data} = useSuspenseQuery<CourseInfo>({
-    queryKey: ['courses', courseId, user.id],
+    queryKey: ['course-detail', courseId, user.id],
     queryFn: async () => await courseService.getCourseDetail({courseCode: courseId}),
     staleTime: 5 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-  });
+  }, queryClient);
+  
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  useEffect(() => {
+    if (data) {
+      loadCourseInfo(data);
+      setIsInitialLoad(false);
+    }
+  }, [data]);
   
   useEffect(() => {
-    if (data) loadCourseInfo(data);
-  }, [data]);
+    if (isInitialLoad) return;
+    queryClient.setQueryData(['course-detail', courseId, user.id], courseInfo);
+  }, [isInitialLoad, courseInfo, courseId, user.id, queryClient]);
   
   return {};
 };
