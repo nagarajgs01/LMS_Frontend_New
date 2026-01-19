@@ -6,9 +6,8 @@ import AuthLayout from "./layouts/AuthLayout";
 
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LmsHomePage"));
-const CoursesPage = lazy(() => import("./pages/CoursesPage"));
-const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
-const CourseEditPage = lazy(() => import("./pages/CourseDetailPage"));
+const CourseCataloguePage = lazy(() => import("./pages/CourseCataloguePage"));
+const CourseWorkspacePage = lazy(() => import("./pages/CourseWorkspacePage"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
 const PostDetail = lazy(() => import("./sections/posts/post-detail"));
@@ -98,9 +97,8 @@ const App = () => {
             
             <Route path="/" element={<PrivateRoute><Layout/></PrivateRoute>}>
               <Route index element={<LMSHome/>}/>
-              <Route path="course" element={<CoursesPage/>}/>
-              <Route path="course/:courseId" element={<CourseEditPage/>}/>
-              <Route path="course/:courseId/file-management" element={<CourseFileManagement/>}/>
+              <Route path="course" element={<CourseCataloguePage/>}/>
+              <Route path="course/:courseId" element={<CourseWorkspacePage/>}/>
               <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail/>}/>
               <Route path="post" element={<Post/>}/>
               <Route path="post/:postId" element={<PostDetail/>}/>
@@ -108,7 +106,7 @@ const App = () => {
               <Route path="roster/:courseId" element={<Roster/>}/>
               <Route path="grading" element={<Grading/>}/>
               <Route path="profile" element={<Profile/>}/>
-              <Route path="course/add-content/:courseId?" element={<CourseEditPage/>}/>
+              <Route path="course/add-content/:courseId?" element={<CourseWorkspacePage/>}/>
               <Route path="create/:contentType" element={<CreateContent/>}/>
               <Route path="roster/create" element={<CreateGroup/>}/>
               <Route path="chat" element={<Chat/>}/>
