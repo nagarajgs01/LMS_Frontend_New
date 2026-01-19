@@ -8,6 +8,7 @@ import {useSuspenseQuery} from "@tanstack/react-query";
 import {AssignmentBase} from "../../types";
 import {useAssignmentEditStore} from "@/pages/CourseDetailPage/store/useAssignmentEditStore";
 import {AssignmentEdit} from "@/pages/CourseDetailPage/components/SingleEditPanel/AssignmentEdit";
+import {AssignmentSubmit} from "@/pages/CourseDetailPage/components/SingleEditPanel/AssignmentSubmit";
 
 interface SingleEditPanelProps {
   assignmentId?: string;
@@ -67,7 +68,7 @@ const Container: React.FC<SingleEditPanelProps> = ({
   
   return (
     <div className={styles.content}>
-      <AssignmentEdit/>
+      <AssignmentSubmit/>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-﻿import {CourseInfo, CourseUnit, AssignmentThumbnail, AssignmentBase} from "./types";
+﻿import {CourseInfo, CourseUnit, AssignmentThumbnail, AssignmentBase, AssignmentForStudent} from "./types";
 
 export const DEFAULT_COURSE_INFO: CourseInfo = {
   courseCode: "COURSE",
@@ -34,4 +34,8 @@ export const DEFAULT_ASSIGNMENT_BASE: Omit<AssignmentBase, 'id' | 'updatedAt'> =
     allowLateSubmission: false,
     allowedResubmissionCount: 0
   },
+}
+
+export const DEFAULT_ASSIGNMENT_FOR_STUDENT: Omit<AssignmentForStudent, 'id' | 'updatedAt'> = {
+  ...DEFAULT_ASSIGNMENT_BASE,
 }
