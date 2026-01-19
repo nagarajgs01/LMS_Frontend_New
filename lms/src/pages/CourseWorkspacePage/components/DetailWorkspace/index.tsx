@@ -1,14 +1,21 @@
 ﻿import React, {useEffect, useMemo} from "react";
 import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
 import {useSuspenseQuery} from "@tanstack/react-query";
-import {DetailWorkspaceConfig, DetailWorkspaceType, StudentAssignmentProps} from "../../config";
+import {DetailWorkspaceConfig, DetailWorkspaceType} from "../../config";
+import {
+  StudentAssignmentConfig
+} from "./components/AssignmentSubmit";
+import {
+  AssignmentEditConfig
+} from "./components/AssignmentEdit";
 
 type DetailWorkspaceConfigMap = {
   [K in DetailWorkspaceType]: DetailWorkspaceConfig<any, any, any>;
 };
 
 const detailWorkspaceConfigs: Partial<DetailWorkspaceConfigMap> = {
-  'student-assignment': StudentAssignmentProps,
+  'student-assignment': StudentAssignmentConfig,
+  'teacher-assignment-edit':  AssignmentEditConfig,
 };
 
 export const DetailWorkspace: React.FC<{

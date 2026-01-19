@@ -18,7 +18,7 @@ $spacing-lg: 1rem;
 $shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 $shadow-focus: 0 0 0 3px rgba(86, 111, 232, 0.1);
 
-.detailWorkspace {
+.container {
     position: relative;
     width: 100%;
     min-height: 200px;
@@ -308,7 +308,7 @@ $shadow-focus: 0 0 0 3px rgba(86, 111, 232, 0.1);
 }
 
 @media (max-width: 768px) {
-    .detailWorkspace {
+    .container {
         border-radius: 0.75rem;
     }
     

@@ -90,7 +90,7 @@ export let mockAssignments = [
     parentUnitId: 'unit-1',
     title: 'Hello World Program',
     description: 'Write your first program that prints "Hello, World!"',
-    type: 'programming',
+    type: 'homework',
     dueTime: generateDate(14), // Due in 2 weeks
     attachments: [mockFiles[0]],
     updatedAt: generateDate(-10),
@@ -101,7 +101,7 @@ export let mockAssignments = [
     parentUnitId: 'unit-1',
     title: 'Linked List Implementation',
     description: 'Implement a singly linked list with basic operations',
-    type: 'programming',
+    type: 'homework',
     dueTime: generateDate(21),
     attachments: mockFiles,
     updatedAt: generateDate(-7),

@@ -7,7 +7,7 @@ import {
   TeacherAssignmentPreview
 } from "../types";
 import {MockServiceFactory} from "../api/mocks"
-import {DEFAULT_ASSIGNMENT_THUMBNAIL, DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
+import {DEFAULT_ASSIGNMENT_PREVIEW, DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
 import {v4} from "uuid";
 import {UserRole} from "../contexts/useCourseWorkspace";
 
@@ -140,7 +140,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
       if (activeUnitIndex === null) return;
       
       const newAssignment: Omit<AssignmentPreview, 'roleSpecificInfo'> = {
-        ...DEFAULT_ASSIGNMENT_THUMBNAIL,
+        ...DEFAULT_ASSIGNMENT_PREVIEW,
         id: v4(),
         index: courseInfo.courseUnits[activeUnitIndex].assignments.length,
       };

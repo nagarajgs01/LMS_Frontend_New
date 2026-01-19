@@ -1,7 +1,7 @@
 ﻿import {LoadableStore} from "@/types/stores";
-import {AssignmentForStudent} from "../types";
+import {AssignmentForStudent} from "../../../types";
 import {create} from "zustand";
-import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../constants";
+import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../../../constants";
 import {v4} from "uuid";
 
 export interface StudentAssignmentStore extends LoadableStore<AssignmentForStudent> {

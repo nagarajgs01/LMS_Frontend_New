@@ -25,17 +25,15 @@ export const DEFAULT_COURSE_UNIT: Omit<CourseUnit, 'id' | 'index'> = {
   assignments: [],
 };
 
-export const DEFAULT_ASSIGNMENT_THUMBNAIL: Omit<AssignmentPreview, 'id' | 'index' | 'roleSpecificInfo'> = {
+export const DEFAULT_ASSIGNMENT_PREVIEW: Omit<AssignmentPreview, 'id' | 'index' | 'roleSpecificInfo'> = {
   title: "New assignment",
   type: "Homework",
   dueTime: "2026-01-01T00:00:00Z",
 }
 
 export const DEFAULT_ASSIGNMENT_BASE: Omit<AssignmentBase, 'id' | 'updatedAt'> = {
-  title: "New assignment",
-  type: "Homework",
+  ...DEFAULT_ASSIGNMENT_PREVIEW,
   description: "Assignment description.",
-  dueTime: "2026-01-01T00:00:00Z",
   attachments: [],
   settings: {
     allowLateSubmission: false,

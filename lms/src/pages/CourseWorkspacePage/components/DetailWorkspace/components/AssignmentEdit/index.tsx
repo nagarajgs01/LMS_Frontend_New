@@ -1,10 +1,10 @@
 ﻿import React, {useState, useEffect} from "react";
 import {useTranslation} from "react-i18next";
 import RichTextEditor from "@/components/RichTextEditor";
-import FileSection from "./components/FileSection";
-import styles from "./AssignmentEdit.module.scss";
+import FileSection from "../../components/FileSection";
+import styles from "./index.module.scss";
 import {FileInfo} from "@/types";
-import {useAssignmentEditStore} from "../../store/useAssignmentEditStore";
+import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
@@ -141,3 +141,5 @@ export const AssignmentEdit: React.FC = () => {
     </div>
   );
 };
+
+export * from "./config";

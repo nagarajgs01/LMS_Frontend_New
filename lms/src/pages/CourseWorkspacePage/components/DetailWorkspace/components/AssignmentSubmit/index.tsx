@@ -1,11 +1,11 @@
 ﻿import React, {useState} from "react";
 import {useTranslation} from "react-i18next";
 import RichTextEditor from "@/components/RichTextEditor";
-import FileSection from "./components/FileSection";
-import styles from "./AssignmentSubmit.module.scss";
-import {SubmissionState} from "../../types/assignment";
+import FileSection from "../FileSection";
+import styles from "./index.module.scss";
+import {SubmissionState} from "../../../../types/assignment";
 import {FileInfo} from "@/types";
-import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../../constants";
+import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../../../../constants";
 import {formatFileSize} from "@/utils/formats/fileSize";
 
 export const AssignmentSubmit: React.FC = () => {
@@ -147,3 +147,5 @@ export const AssignmentSubmit: React.FC = () => {
     </div>
   );
 };
+
+export * from "./config";

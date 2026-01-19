@@ -2,9 +2,9 @@
 import {
   CourseWorkspaceHook,
   createCourseWorkspaceStore
-} from "../store/useCourseWorkspaceStore";
+} from "../stores/useCourseWorkspaceStore";
 import {IServiceFactory} from "../api/endpoints";
-import {MockServiceFactory} from "@/pages/CourseWorkspacePage/api/mocks";
+import {MockServiceFactory} from "../api/mocks";
 
 export type UserRole = "teacher" | "student";
 export type PageMode = "create" | "edit" | "view" | "singleEdit";
