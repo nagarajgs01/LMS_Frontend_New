@@ -9,8 +9,6 @@ const LMSHome = lazy(() => import("./pages/LmsHomePage"));
 const CoursesPage = lazy(() => import("./pages/CoursesPage"));
 const CourseFileManagement = lazy(() => import("./sections/course/course-weeks/file-management/file-management"));
 const CourseEditPage = lazy(() => import("./pages/CourseDetailPage"));
-const AssignmentSubmissionDetail = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetail"));
-const AssignmentSubmissionDetailTeacher = lazy(() => import("./sections/course/course-details/assignment/AssignmentSubmissionDetailTeacher"));
 const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
 const PostDetail = lazy(() => import("./sections/posts/post-detail"));
@@ -102,10 +100,6 @@ const App = () => {
               <Route index element={<LMSHome/>}/>
               <Route path="course" element={<CoursesPage/>}/>
               <Route path="course/:courseId" element={<CourseEditPage/>}/>
-              <Route path="course/:courseId/assignment/:assignmentId/submission"
-                     element={<AssignmentSubmissionDetail/>}/>
-              <Route path="/course/:courseId/assignment/:assignmentId/submission/teacher"
-                     element={<AssignmentSubmissionDetailTeacher/>}/>
               <Route path="course/:courseId/file-management" element={<CourseFileManagement/>}/>
               <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail/>}/>
               <Route path="post" element={<Post/>}/>
