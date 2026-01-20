@@ -33,6 +33,4 @@ export const useCourseEdit = () => {
     if (isInitialLoad) return;
     queryClient.setQueryData(['course-detail', courseId, user.id], courseInfo);
   }, [isInitialLoad, courseInfo, courseId, user.id, queryClient]);
-  
-  return {};
 };

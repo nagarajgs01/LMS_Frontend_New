@@ -1,6 +1,5 @@
 ﻿import {LoadableStore} from "@/types/stores";
 import React from "react";
-import {CourseWorkspaceContextValue} from "./contexts/useCourseWorkspace";
 
 import {CourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
