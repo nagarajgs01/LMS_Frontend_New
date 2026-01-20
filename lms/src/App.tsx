@@ -12,7 +12,6 @@ const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail
 const Post = lazy(() => import("./pages/post"));
 const PostDetail = lazy(() => import("./sections/posts/post-detail"));
 const Roster = lazy(() => import("./pages/roster"));
-const Grading = lazy(() => import("./pages/Grading"));
 const Profile = lazy(() => import("./pages/profile"));
 const CreateContent = lazy(() => import("./sections/dashboard/new-content/create-content"));
 const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
@@ -104,7 +103,6 @@ const App = () => {
               <Route path="post/:postId" element={<PostDetail/>}/>
               <Route path="roster" element={<Roster/>}/>
               <Route path="roster/:courseId" element={<Roster/>}/>
-              <Route path="grading" element={<Grading/>}/>
               <Route path="profile" element={<Profile/>}/>
               <Route path="course/add-content/:courseId?" element={<CourseWorkspacePage/>}/>
               <Route path="create/:contentType" element={<CreateContent/>}/>
