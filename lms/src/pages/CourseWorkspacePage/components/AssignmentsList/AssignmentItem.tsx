@@ -11,7 +11,7 @@ interface AssignmentItemProps {
 
 export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
   const {t} = useTranslation("course");
-  const {mode, openDetailWorkspace, useCourseWorkspaceStore} = useCourseWorkspace();
+  const {mode, role, openDetailWorkspace, useCourseWorkspaceStore} = useCourseWorkspace();
   const {
     activeUnitIndex,
     deleteAssignment,
@@ -63,9 +63,15 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
             type={"view"}
             onClick={(e) => {
               e.stopPropagation();
-              openDetailWorkspace("teacher-assignment-review", {
-                assignmentId: assignment.id
-              });
+              if (role === "teacher") {
+                openDetailWorkspace("teacher-assignment-review", {
+                  assignmentId: assignment.id
+                });
+              } else {
+                openDetailWorkspace("student-assignment", {
+                  assignmentId: assignment.id
+                })
+              }
             }}
             title={t('assignment.viewDetails')}
           />

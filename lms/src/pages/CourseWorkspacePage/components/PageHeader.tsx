@@ -8,12 +8,12 @@ import {useCourseWorkspace} from "../contexts/useCourseWorkspace";
 export const PageHeader: React.FC = () => {
   const navigate = useNavigate();
   const {t} = useTranslation("course");
-  const {mode, setMode, useCourseWorkspaceStore} = useCourseWorkspace();
+  const {mode, setMode, role, useCourseWorkspaceStore} = useCourseWorkspace();
   const {courseInfo} = useCourseWorkspaceStore();
   
   const renderActionButtons = useMemo(() => {
     if (mode === "view") {
-      return (
+      return role === "teacher" ? (
         <React.Fragment>
           <button className={styles.publishButton}>
             {t("detail.manageGroup")}
@@ -25,7 +25,7 @@ export const PageHeader: React.FC = () => {
             {t("detail.editCourse")}
           </button>
         </React.Fragment>
-      );
+      ) : null;
     }
     
     return (
