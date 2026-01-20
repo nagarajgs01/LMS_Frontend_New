@@ -48,6 +48,7 @@ export const CourseWorkspaceProvider: React.FC<CourseWorkspaceProviderProps> = (
                                                                                   initialMode = 'view'
                                                                                 }) => {
   const [mode, setMode] = React.useState<PageMode>(initialMode);
+  const [previousMode, setPreviousMode] = React.useState<PageMode>(initialMode);
   const store = useMemo(() => {
     return createCourseWorkspaceStore(role);
   }, [role]);
@@ -70,14 +71,15 @@ export const CourseWorkspaceProvider: React.FC<CourseWorkspaceProviderProps> = (
       detailWorkspaceProps,
       openDetailWorkspace: (type, props) => {
         setDetailWorkspaceProps({type, props});
+        setPreviousMode(mode);
         setMode("singleEdit");
       },
       closeDetailWorkspace: () => {
-        setMode("edit");
-        setDetailWorkspaceProps({type: null, props: null})
+        setMode(previousMode);
+        setDetailWorkspaceProps({type: null, props: null});
       }
     }
-  }, [role, mode, store]);
+  }, [role, mode, setMode, store, previousMode, setPreviousMode]);
   
   return (
     <CourseWorkspaceContext.Provider value={value}>

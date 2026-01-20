@@ -1,6 +1,6 @@
 import React, {Suspense} from 'react';
 import styles from './index.module.scss';
-import {CourseWorkspaceProvider} from "./contexts/useCourseWorkspace";
+import {CourseWorkspaceProvider, useCourseWorkspace} from "./contexts/useCourseWorkspace";
 import {PageHeader} from "./components/PageHeader";
 import {PageBody} from "./components/PageBody";
 import {LoadingOverlay} from "@/components/LoadingOverlay";
@@ -18,9 +18,10 @@ const CourseWorkspacePage: React.FC = () => {
 
 const Container: React.FC = () => {
   useCourseEdit();
+  const {mode} = useCourseWorkspace();
   return (
     <div className={styles.container}>
-      <PageHeader/>
+      {mode !== "singleEdit" && <PageHeader/>}
       <PageBody/>
     </div>
   );
