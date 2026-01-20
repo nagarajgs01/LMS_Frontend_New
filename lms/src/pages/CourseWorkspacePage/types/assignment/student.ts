@@ -5,6 +5,6 @@ import {
 } from "./state";
 
 export interface AssignmentForStudent extends AssignmentBase {
-  submission?: SubmissionState;
-  review?: ReviewState;
+  submission: SubmissionState | null;
+  review: ReviewState | null;
 }

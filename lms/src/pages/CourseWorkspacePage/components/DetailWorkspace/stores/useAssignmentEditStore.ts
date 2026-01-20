@@ -4,6 +4,7 @@ import {DEFAULT_ASSIGNMENT_BASE} from "../../../constants";
 import {LoadableStore} from "@/types/stores";
 import {v4} from "uuid";
 import {FileInfo} from "@/types";
+import {useCourseWorkspaceStore} from "../../../stores/useCourseWorkspaceStore";
 
 export interface AssignmentEditStore extends LoadableStore<AssignmentBase> {
   assignment: AssignmentBase;
@@ -61,8 +62,13 @@ export const useAssignmentEditStore = create<AssignmentEditStore>((set, get) => 
   
   saveAssignment: async () => {
     const store = get();
+    const workspaceStore = useCourseWorkspaceStore();
     
-    // 验证必填字段
+    if (workspaceStore.activeUnitIndex === null) {
+      set({error: "No active unit found"});
+      return;
+    }
+    
     if (!store.assignment.title.trim()) {
       set({error: "Title is required"});
       return;
@@ -75,10 +81,11 @@ export const useAssignmentEditStore = create<AssignmentEditStore>((set, get) => 
     
     try {
       set({isSaving: true, error: null});
-      
-      // TODO: API call implementation
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
+      await workspaceStore.serviceFactory.getAssignmentService().updateAssignment({
+        courseCode: workspaceStore.courseInfo.courseCode,
+        courseUnitId: workspaceStore.courseInfo.courseUnits[workspaceStore.activeUnitIndex].id,
+        assignmentId: store.assignment.id,
+      }, {...store.assignment});
       set({isSaving: false, isDirty: false});
     } catch (error) {
       set({

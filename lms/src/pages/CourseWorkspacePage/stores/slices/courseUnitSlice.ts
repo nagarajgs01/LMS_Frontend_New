@@ -21,7 +21,9 @@ export const createCourseUnitSlice: StateCreator<
   [],
   CourseUnitSlice
 > = (set, get) => ({
-  activeUnitIndex: null, setActiveUnitIndex: (activeUnitIndex) => {
+  activeUnitIndex: null,
+  
+  setActiveUnitIndex: (activeUnitIndex) => {
     const {courseInfo} = get();
     if (activeUnitIndex !== null && (activeUnitIndex < 0 || activeUnitIndex > courseInfo.courseUnits.length)) {
       set({activeUnitIndex: null});

@@ -4,6 +4,7 @@ import {create} from "zustand";
 import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../../../constants";
 import {v4} from "uuid";
 import {FileInfo} from "@/types";
+import {useCourseWorkspaceStore} from "../../../stores/useCourseWorkspaceStore";
 
 export interface AssignmentSubmitData {
   submissionContent: string;
@@ -25,7 +26,7 @@ export interface StudentAssignmentStore extends LoadableStore<AssignmentForStude
   startEditing: () => void;
   cancelEditing: () => void;
   validateSubmission: () => boolean;
-  submitAssignment: (context: any) => Promise<void>;
+  submitAssignment: () => Promise<void>;
   resetSubmission: () => void;
 }
 
@@ -43,9 +44,9 @@ export const useStudentAssignmentStore = create<StudentAssignmentStore>((set, ge
     submissionFiles: data.submission?.submissionFiles || []
   }),
   
-  setSubmissionContent: (content) => set({ submissionContent: content }),
+  setSubmissionContent: (content) => set({submissionContent: content}),
   
-  setSubmissionFiles: (files) => set({ submissionFiles: files }),
+  setSubmissionFiles: (files) => set({submissionFiles: files}),
   
   addSubmissionFile: (file) => set((state) => ({
     submissionFiles: [...state.submissionFiles, file]
@@ -61,7 +62,7 @@ export const useStudentAssignmentStore = create<StudentAssignmentStore>((set, ge
       state.assignment.submission.submissionCount >= state.assignment.settings.allowedResubmissionCount) {
       return;
     }
-    set({ isEditing: true });
+    set({isEditing: true});
   },
   
   cancelEditing: () => {
@@ -91,40 +92,45 @@ export const useStudentAssignmentStore = create<StudentAssignmentStore>((set, ge
       }
     }
     
-    set({ errors });
+    set({errors});
     return Object.keys(errors).length === 0;
   },
   
-  submitAssignment: async (context) => {
-    const state = get();
+  submitAssignment: async () => {
+    const store = get();
+    const workspaceStore = useCourseWorkspaceStore();
     
-    if (!state.validateSubmission()) {
+    if (workspaceStore.activeUnitIndex === null || !store.validateSubmission()) {
       return;
     }
     
-    if (state.isSubmitting) return;
+    if (store.isSubmitting) return;
     
-    set({ isSubmitting: true });
+    set({isSubmitting: true});
     
     try {
-      const submissionData: AssignmentSubmitData = {
-        submissionContent: state.submissionContent,
-        submissionFiles: state.submissionFiles
-      };
-      
-      // TODO: Implement API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const s = store.assignment.submission;
+      await workspaceStore.serviceFactory.getAssignmentService().submitAssignment({
+        courseCode: workspaceStore.courseInfo.courseCode,
+        courseUnitId: workspaceStore.courseInfo.courseUnits[workspaceStore.activeUnitIndex].id,
+        assignmentId: store.assignment.id,
+      }, {
+        submissionContent: store.submissionContent,
+        submissionFiles: store.submissionFiles,
+        submittedAt: new Date().toISOString(),
+        submissionCount: s ? s.submissionCount + 1 : 1,
+      })
       
       const newSubmission: SubmissionState = {
-        submissionCount: (state.assignment.submission?.submissionCount || 0) + 1,
+        submissionCount: (store.assignment.submission?.submissionCount || 0) + 1,
         submittedAt: new Date().toISOString(),
-        submissionContent: state.submissionContent,
-        submissionFiles: state.submissionFiles
+        submissionContent: store.submissionContent,
+        submissionFiles: store.submissionFiles
       };
       
       set({
         assignment: {
-          ...state.assignment,
+          ...store.assignment,
           submission: newSubmission
         },
         isEditing: false,
@@ -136,7 +142,7 @@ export const useStudentAssignmentStore = create<StudentAssignmentStore>((set, ge
       console.error('Submission failed:', error);
       set({
         isSubmitting: false,
-        errors: { submit: 'Submission failed. Please try again.' }
+        errors: {submit: 'Submission failed. Please try again.'}
       });
     }
   },

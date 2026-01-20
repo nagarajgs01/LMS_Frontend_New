@@ -5,6 +5,7 @@ import {
 } from "../../../constants";
 import {LoadableStore} from "@/types/stores";
 import {v4} from "uuid";
+import {useCourseWorkspaceStore} from "../../../stores/useCourseWorkspaceStore";
 
 export interface AssignmentReviewStore extends LoadableStore<AssignmentForReview> {
   assignment: AssignmentForReview;
@@ -90,7 +91,11 @@ export const useAssignmentReviewStore = create<AssignmentReviewStore>((set, get)
   },
   
   updateStudentReview: async (studentId, review) => {
-    const {assignment} = get();
+    const store = get();
+    const workspaceStore = useCourseWorkspaceStore();
+    if (workspaceStore.activeUnitIndex === null) {
+      return;
+    }
     
     set(state => ({
       draftReview: {
@@ -100,8 +105,18 @@ export const useAssignmentReviewStore = create<AssignmentReviewStore>((set, get)
     }));
     
     try {
-      // TODO: Api call
-      const updatedStudentStates = assignment.studentStates.map(student => {
+      await workspaceStore.serviceFactory.getAssignmentService().reviewSubmission({
+        courseCode: workspaceStore.courseInfo.courseCode,
+        courseUnitId: workspaceStore.courseInfo.courseUnits[workspaceStore.activeUnitIndex].id,
+        assignmentId: store.assignment.id,
+        studentId,
+      }, {
+        grade: Number(store.draftReview.grade),
+        gradedAt: new Date().toISOString(),
+        teacherComment: store.draftReview.teacherComment,
+      });
+      
+      const updatedStudentStates = store.assignment.studentStates.map(student => {
         if (student.studentId === studentId) {
           return {
             ...student,

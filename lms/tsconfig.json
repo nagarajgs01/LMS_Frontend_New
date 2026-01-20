@@ -12,6 +12,7 @@
         "allowSyntheticDefaultImports": true,
         "strict": false,
         "noImplicitAny": false,
+        "strictNullChecks": true,
         "forceConsistentCasingInFileNames": true,
         "module": "ESNext",
         "moduleResolution": "bundler",

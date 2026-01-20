@@ -3,7 +3,7 @@ import {MockServiceFactory} from "../../api/mocks"
 import {IServiceFactory} from "../../api/endpoints";
 import {CourseWorkspaceStore} from "../useCourseWorkspaceStore";
 import {UserRole, WorkspaceMode} from "../../types";
-import {DetailWorkspaceProps} from "@/pages/CourseWorkspacePage/components/DetailWorkspace/types";
+import {DetailWorkspaceProps} from "../../components/DetailWorkspace/types";
 
 export interface ContextSlice {
   serviceFactory: IServiceFactory;
