@@ -10,14 +10,11 @@ import {MockServiceFactory} from "../api/mocks"
 import {DEFAULT_ASSIGNMENT_PREVIEW, DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
 import {v4} from "uuid";
 import {UserRole} from "../contexts/useCourseWorkspace";
-
-const serviceFactory = new MockServiceFactory();
-
-const courseUnitService = serviceFactory.getCourseUnitService();
-const assignmentService = serviceFactory.getAssignmentService();
+import {IServiceFactory} from "../api/endpoints";
 
 interface ContextStore {
   role: UserRole;
+  serviceFactory: IServiceFactory;
 }
 
 interface CourseInfoStore {
@@ -43,7 +40,12 @@ interface CourseDataStore {
   loadCourseInfo: (courseInfo: CourseInfo) => void;
 }
 
-export type CourseWorkspaceStore = ContextStore & CourseInfoStore & CourseUnitsStore & AssignmentsStore & CourseDataStore;
+export type CourseWorkspaceStore =
+  ContextStore
+  & CourseInfoStore
+  & CourseUnitsStore
+  & AssignmentsStore
+  & CourseDataStore;
 
 export const createCourseWorkspaceStore = (initialRole: UserRole) => {
   return create<CourseWorkspaceStore>((set, get) => ({
@@ -51,6 +53,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
     courseInfo: {...DEFAULT_COURSE_INFO},
     activeUnitIndex: null,
     assignmentFiles: [],
+    serviceFactory: new MockServiceFactory(),
     
     updateCourseInfo: (updates) => {
       const {courseInfo} = get();
@@ -67,7 +70,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
     },
     
     createCourseUnit: async () => {
-      const {courseInfo} = get();
+      const {courseInfo, serviceFactory} = get();
       
       const nextIndex = courseInfo.courseUnits.length;
       const newUnit: CourseUnit = {
@@ -76,7 +79,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
         id: v4()
       };
       
-      await courseUnitService.createCourseUnit({
+      await serviceFactory.getCourseUnitService().createCourseUnit({
         courseCode: courseInfo.courseCode
       }, newUnit);
       
@@ -89,7 +92,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
     },
     
     updateCourseUnit: async (unitIndex, updates) => {
-      const {courseInfo} = get();
+      const {courseInfo, serviceFactory} = get();
       if (unitIndex < 0 || unitIndex >= courseInfo.courseUnits.length) return;
       
       const newUnit: CourseUnit = {
@@ -97,7 +100,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
         ...updates
       };
       
-      await courseUnitService.updateCourseUnit({
+      await serviceFactory.getCourseUnitService().updateCourseUnit({
         courseCode: courseInfo.courseCode,
         courseUnitId: newUnit.id
       }, newUnit);
@@ -108,10 +111,12 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
     },
     
     deleteCourseUnit: async (unitIndex) => {
-      const {courseInfo} = get();
+      const {courseInfo, serviceFactory} = get();
       if (unitIndex < 0 || unitIndex >= courseInfo.courseUnits.length) return;
       
       const idForRemoval = courseInfo.courseUnits[unitIndex].id;
+      
+      const courseUnitService = serviceFactory.getCourseUnitService();
       
       await courseUnitService.deleteCourseUnit({
         courseCode: courseInfo.courseCode,
@@ -136,7 +141,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
     },
     
     createAssignment: async () => {
-      const {courseInfo, activeUnitIndex, role} = get();
+      const {courseInfo, activeUnitIndex, role, serviceFactory} = get();
       if (activeUnitIndex === null) return;
       
       const newAssignment: Omit<AssignmentPreview, 'roleSpecificInfo'> = {
@@ -145,7 +150,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
         index: courseInfo.courseUnits[activeUnitIndex].assignments.length,
       };
       
-      await assignmentService.createAssignment({
+      await serviceFactory.getAssignmentService().createAssignment({
         courseCode: courseInfo.courseCode,
         courseUnitId: courseInfo.courseUnits[activeUnitIndex].id
       }, newAssignment);
@@ -167,7 +172,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
     },
     
     updateAssignment: async (assignmentIndex, updates) => {
-      const {courseInfo, activeUnitIndex} = get();
+      const {courseInfo, activeUnitIndex, serviceFactory} = get();
       if (activeUnitIndex === null) return;
       
       const newAssignment: AssignmentPreview = {
@@ -175,7 +180,7 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
         ...updates,
       }
       
-      await assignmentService.updateAssignmentThumbnail({
+      await serviceFactory.getAssignmentService().updateAssignmentThumbnail({
         courseCode: courseInfo.courseCode,
         courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
         assignmentId: newAssignment.id,
@@ -188,8 +193,10 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
     },
     
     deleteAssignment: async (assignmentIndex) => {
-      const {courseInfo, activeUnitIndex} = get();
+      const {courseInfo, activeUnitIndex, serviceFactory} = get();
       if (activeUnitIndex === null || assignmentIndex < 0 || assignmentIndex > courseInfo.courseUnits[assignmentIndex].assignments.length) return;
+      
+      const assignmentService = serviceFactory.getAssignmentService();
       
       await assignmentService.deleteAssignment({
         courseCode: courseInfo.courseCode,

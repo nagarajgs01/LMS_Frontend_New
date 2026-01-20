@@ -3,21 +3,16 @@ import {
   CourseWorkspaceHook,
   createCourseWorkspaceStore
 } from "../stores/useCourseWorkspaceStore";
-import {IServiceFactory} from "../api/endpoints";
-import {MockServiceFactory} from "../api/mocks";
 import {DetailWorkspaceType} from "../config";
 
 export type UserRole = "teacher" | "student";
 export type PageMode = "create" | "edit" | "view" | "singleEdit";
-
-const serviceFactory = new MockServiceFactory();
 
 export interface CourseWorkspaceContextValue {
   role: UserRole;
   mode: PageMode;
   setMode: (mode: PageMode) => void;
   useCourseWorkspaceStore: CourseWorkspaceHook;
-  serviceFactory: IServiceFactory;
   detailWorkspaceProps: {
     type: DetailWorkspaceType;
     props: any;
@@ -67,7 +62,6 @@ export const CourseWorkspaceProvider: React.FC<CourseWorkspaceProviderProps> = (
       mode,
       setMode,
       useCourseWorkspaceStore: store,
-      serviceFactory,
       detailWorkspaceProps,
       openDetailWorkspace: (type, props) => {
         setDetailWorkspaceProps({type, props});

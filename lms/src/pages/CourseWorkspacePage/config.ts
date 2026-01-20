@@ -14,6 +14,6 @@ export interface DetailWorkspaceConfig<
   type: DetailWorkspaceType;
   component: React.ComponentType;
   store: () => TStore;
-  queryFn: (query: TQuery) => (context: CourseWorkspaceContextValue, store: CourseWorkspaceStore) => Promise<TData>;
-  queryKey: (query: TQuery) => (context: CourseWorkspaceContextValue, store: CourseWorkspaceStore) => string[];
+  queryFn: (query: TQuery) => (store: CourseWorkspaceStore) => Promise<TData>;
+  queryKey: (query: TQuery) => (store: CourseWorkspaceStore) => string[];
 }

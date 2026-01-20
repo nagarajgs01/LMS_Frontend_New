@@ -74,16 +74,16 @@ export const StudentAssignmentConfig: DetailWorkspaceConfig<AssignmentForStudent
   component: AssignmentSubmit,
   store: useStudentAssignmentStore,
   
-  queryFn: (query) => async (context, store) => {
+  queryFn: (query) => async (store) => {
     const {courseInfo, activeUnitIndex} = store;
-    return await context.serviceFactory.getAssignmentService().getAssignmentForStudent({
+    return await store.serviceFactory.getAssignmentService().getAssignmentForStudent({
       courseCode: courseInfo.courseCode,
       courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
       assignmentId: query.assignmentId,
     });
   },
   
-  queryKey: (query) => (_context, store) => {
+  queryKey: (query) => (store) => {
     const {courseInfo, activeUnitIndex} = store;
     return ['assignment-submission', query.assignmentId, courseInfo.courseCode, courseInfo.courseUnits[activeUnitIndex].id];
   }

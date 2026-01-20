@@ -128,11 +128,11 @@ export const AssignmentEditConfig: DetailWorkspaceConfig<AssignmentBase, Assignm
   component: AssignmentEdit,
   store: useAssignmentEditStore,
   
-  queryFn: (query) => async (context, store) => {
-    const {courseInfo, activeUnitIndex} = store;
+  queryFn: (query) => async (store) => {
+    const {courseInfo, activeUnitIndex, serviceFactory} = store;
     if (query.isNew) {
       const newId = v4();
-      await context.serviceFactory.getAssignmentService().createAssignment({
+      await serviceFactory.getAssignmentService().createAssignment({
         courseCode: courseInfo.courseCode,
         courseUnitId: courseInfo[activeUnitIndex].id,
       }, {
@@ -147,14 +147,14 @@ export const AssignmentEditConfig: DetailWorkspaceConfig<AssignmentBase, Assignm
       }
       return newAssignment;
     }
-    return await context.serviceFactory.getAssignmentService().getAssignmentForEdit({
+    return await serviceFactory.getAssignmentService().getAssignmentForEdit({
       courseCode: courseInfo.courseCode,
       courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
       assignmentId: query.assignmentId,
     });
   },
   
-  queryKey: (query) => (_context, store) => {
+  queryKey: (query) => (store) => {
     const {courseInfo, activeUnitIndex} = store;
     return ['assignment-edit', query.assignmentId, courseInfo.courseCode, courseInfo.courseUnits[activeUnitIndex].id];
   }

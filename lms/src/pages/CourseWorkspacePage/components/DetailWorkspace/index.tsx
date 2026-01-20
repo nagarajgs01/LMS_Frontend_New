@@ -23,8 +23,8 @@ const detailWorkspaceConfigs: Partial<DetailWorkspaceConfigMap> = {
 };
 
 export const DetailWorkspace: React.FC = () => {
-  const context = useCourseWorkspace();
-  const workspaceStore = context.useCourseWorkspaceStore();
+  const {useCourseWorkspaceStore} = useCourseWorkspace();
+  const workspaceStore = useCourseWorkspaceStore();
   
   const {type, props: query} = useCourseWorkspace().detailWorkspaceProps;
   
@@ -46,13 +46,13 @@ export const DetailWorkspace: React.FC = () => {
     [config, query]);
   
   const queryKey = useMemo(() =>
-      getQueryKey(context, workspaceStore),
-    [getQueryKey, context]
+      getQueryKey(workspaceStore),
+    [getQueryKey]
   );
   
   const {data} = useSuspenseQuery({
     queryKey,
-    queryFn: () => getQueryFn(context, workspaceStore),
+    queryFn: () => getQueryFn(workspaceStore),
     staleTime: 5 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,

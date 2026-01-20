@@ -24,16 +24,16 @@ export const AssignmentReviewConfig: DetailWorkspaceConfig<AssignmentForReview, 
   component: AssignmentReview,
   store: useAssignmentReviewStore,
   
-  queryFn: (query) => async (context, store) => {
-    const {courseInfo, activeUnitIndex} = store;
-    return await context.serviceFactory.getAssignmentService().getAssignmentForReview({
+  queryFn: (query) => async (store) => {
+    const {courseInfo, activeUnitIndex, serviceFactory} = store;
+    return await serviceFactory.getAssignmentService().getAssignmentForReview({
       courseCode: courseInfo.courseCode,
       courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
       assignmentId: query.assignmentId,
     });
   },
   
-  queryKey: (query) => (_context, store) => {
+  queryKey: (query) => (store) => {
     const {courseInfo, activeUnitIndex} = store;
     return ['assignment-review', query.assignmentId, courseInfo.courseCode, courseInfo.courseUnits[activeUnitIndex].id];
   }
