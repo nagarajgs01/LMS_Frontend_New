@@ -13,12 +13,12 @@ export interface StudentAssignmentPreview {
   // The number of submissions made by the student
   submissionsCount: number;
   // The grade the student received for submission, null if not graded
-  grade?: number;
+  grade: number | null;
 }
 
 export interface TeacherAssignmentPreview {
   totalStudentsCount: number;
   submittedCount: number;
   gradedCount: number;
-  averageGrade?: number;
+  averageGrade: number | null;
 }

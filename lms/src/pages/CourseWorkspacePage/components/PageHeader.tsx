@@ -3,48 +3,47 @@ import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import styles from "./PageHeader.module.scss";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import {useCourseWorkspace} from "../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 
 export const PageHeader: React.FC = () => {
   const navigate = useNavigate();
   const {t} = useTranslation("course");
-  const {mode, setMode, useCourseWorkspaceStore} = useCourseWorkspace();
-  const {courseInfo} = useCourseWorkspaceStore();
+  const {workspaceMode, setWorkspaceMode, role, courseInfo} = useCourseWorkspaceStore();
   
   const renderActionButtons = useMemo(() => {
-    if (mode === "view") {
-      return (
+    if (workspaceMode === "view") {
+      return role === "teacher" ? (
         <React.Fragment>
           <button className={styles.publishButton}>
             {t("detail.manageGroup")}
           </button>
           <button
             className={styles.publishButton}
-            onClick={() => setMode("edit")}
+            onClick={() => setWorkspaceMode("edit")}
           >
             {t("detail.editCourse")}
           </button>
         </React.Fragment>
-      );
+      ) : null;
     }
     
     return (
       <React.Fragment>
         <button
           className={styles.cancelButton}
-          onClick={() => setMode("view")}
+          onClick={() => setWorkspaceMode("view")}
         >
           {t("addContent.cancelButton")}
         </button>
         <button className={styles.publishButton}>
-          {mode === "edit"
+          {workspaceMode === "edit"
             ? t("addContent.saveButton")
             : t("addContent.publishButton")
           }
         </button>
       </React.Fragment>
     );
-  }, [mode, t, navigate, setMode]);
+  }, [workspaceMode, t, navigate, setWorkspaceMode]);
   
   return (
     <div className={styles.workspaceHeader}>

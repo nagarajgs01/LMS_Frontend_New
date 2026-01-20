@@ -2,11 +2,10 @@
 import {useTranslation} from "react-i18next";
 import styles from "./Editor.module.scss";
 import AssignmentsList from "../AssignmentsList";
-import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
 export const Editor: React.FC = () => {
   const {t} = useTranslation("course");
-  const {useCourseWorkspaceStore} = useCourseWorkspace();
   const {
     courseInfo,
     activeUnitIndex,

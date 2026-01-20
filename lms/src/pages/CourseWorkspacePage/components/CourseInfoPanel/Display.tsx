@@ -2,11 +2,10 @@
 import ReactMarkdown from 'react-markdown';
 import {useTranslation} from 'react-i18next';
 import styles from './Display.module.scss';
-import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
 export const Display: React.FC = () => {
   const {t} = useTranslation("course");
-  const {useCourseWorkspaceStore} = useCourseWorkspace();
   const {courseInfo} = useCourseWorkspaceStore();
   
   const formatCourseName = (code: string, name: string) => {

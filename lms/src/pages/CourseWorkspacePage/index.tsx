@@ -1,27 +1,25 @@
 import React, {Suspense} from 'react';
 import styles from './index.module.scss';
-import {CourseWorkspaceProvider, useCourseWorkspace} from "./contexts/useCourseWorkspace";
 import {PageHeader} from "./components/PageHeader";
 import {PageBody} from "./components/PageBody";
 import {LoadingOverlay} from "@/components/LoadingOverlay";
 import {useCourseEdit} from "./hooks/useCourseEdit";
+import {useCourseWorkspaceStore} from "./stores/useCourseWorkspaceStore";
 
 const CourseWorkspacePage: React.FC = () => {
   return (
-    <CourseWorkspaceProvider>
-      <Suspense fallback={<LoadingOverlay/>}>
-        <Container/>
-      </Suspense>
-    </CourseWorkspaceProvider>
+    <Suspense fallback={<LoadingOverlay/>}>
+      <Container/>
+    </Suspense>
   );
 };
 
 const Container: React.FC = () => {
   useCourseEdit();
-  const {mode} = useCourseWorkspace();
+  const {workspaceMode} = useCourseWorkspaceStore();
   return (
     <div className={styles.container}>
-      {mode !== "singleEdit" && <PageHeader/>}
+      {workspaceMode !== "detailWorkspace" && <PageHeader/>}
       <PageBody/>
     </div>
   );

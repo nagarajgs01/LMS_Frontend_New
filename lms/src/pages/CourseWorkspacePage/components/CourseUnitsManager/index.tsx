@@ -2,11 +2,10 @@
 import {useTranslation} from 'react-i18next';
 import styles from './index.module.scss';
 import {CourseUnitItem} from "./CourseUnitItem";
-import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
 export const CourseUnitsManager: React.FC = () => {
   const {t} = useTranslation("course");
-  const {useCourseWorkspaceStore} = useCourseWorkspace();
   const {
     activeUnitIndex,
     setActiveUnitIndex,

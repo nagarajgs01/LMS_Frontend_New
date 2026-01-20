@@ -1,38 +1,29 @@
 ﻿import React, {useEffect, useMemo} from "react";
-import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {useSuspenseQuery} from "@tanstack/react-query";
-import {DetailWorkspaceConfig, DetailWorkspaceType} from "../../config";
-import {
-  StudentAssignmentConfig
-} from "./components/AssignmentSubmit";
-import {
-  AssignmentEditConfig
-} from "./components/AssignmentEdit";
-import {
-  AssignmentReviewConfig
-} from "./components/AssignmentReview";
+import {StudentAssignmentConfig} from "./components/AssignmentSubmit";
+import {AssignmentReviewConfig} from "./components/AssignmentReview";
+import {AssignmentEditConfig} from "./components/AssignmentEdit";
+import {DetailWorkspaceConfig, DetailWorkspaceConfigMap} from "./types";
 
-type DetailWorkspaceConfigMap = {
-  [K in DetailWorkspaceType]: DetailWorkspaceConfig<any, any, any>;
-};
-
-const detailWorkspaceConfigs: Partial<DetailWorkspaceConfigMap> = {
+const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'student-assignment': StudentAssignmentConfig,
   'teacher-assignment-edit': AssignmentEditConfig,
   'teacher-assignment-review': AssignmentReviewConfig,
 };
 
 export const DetailWorkspace: React.FC = () => {
-  const context = useCourseWorkspace();
-  const workspaceStore = context.useCourseWorkspaceStore();
+  const workspaceStore = useCourseWorkspaceStore();
   
-  const {type, props: query} = useCourseWorkspace().detailWorkspaceProps;
+  if (workspaceStore.detailWorkspaceProps === null) throw new Error("No detail workspace found");
+  const {type, query} = workspaceStore.detailWorkspaceProps;
   
   const config = useMemo(() => {
     return detailWorkspaceConfigs[type];
-  }, [type]);
+  }, [type, query]) as DetailWorkspaceConfig<typeof type>;
+  
   if (!config) {
-    throw new Error(`No configuration found for workspace type: ${type}`);
+    throw new Error(`No configuration found for workspace type`);
   }
   
   const store = config.store();
@@ -46,13 +37,13 @@ export const DetailWorkspace: React.FC = () => {
     [config, query]);
   
   const queryKey = useMemo(() =>
-      getQueryKey(context, workspaceStore),
-    [getQueryKey, context]
+      getQueryKey(workspaceStore),
+    [getQueryKey]
   );
   
   const {data} = useSuspenseQuery({
     queryKey,
-    queryFn: () => getQueryFn(context, workspaceStore),
+    queryFn: () => getQueryFn(workspaceStore),
     staleTime: 5 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,

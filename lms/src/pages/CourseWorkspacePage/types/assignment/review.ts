@@ -11,6 +11,6 @@ export interface AssignmentForReview extends AssignmentBase {
 export interface StudentState {
   studentId: string;
   studentName: string;
-  submission?: SubmissionState;
-  review?: ReviewState;
+  submission: SubmissionState | null;
+  review: ReviewState | null;
 }

@@ -43,6 +43,8 @@ export const DEFAULT_ASSIGNMENT_BASE: Omit<AssignmentBase, 'id' | 'updatedAt'> =
 
 export const DEFAULT_ASSIGNMENT_FOR_STUDENT: Omit<AssignmentForStudent, 'id' | 'updatedAt'> = {
   ...DEFAULT_ASSIGNMENT_BASE,
+  submission: null,
+  review: null,
 }
 
 export const DEFAULT_ASSIGNMENT_FOR_REVIEW: Omit<AssignmentForReview, 'id' | 'updatedAt'> = {
