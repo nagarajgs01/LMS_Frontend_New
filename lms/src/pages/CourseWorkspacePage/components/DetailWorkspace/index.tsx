@@ -1,5 +1,5 @@
 ﻿import React, {useEffect, useMemo} from "react";
-import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {useSuspenseQuery} from "@tanstack/react-query";
 import {DetailWorkspaceConfig, DetailWorkspaceType} from "../../config";
 import {
@@ -23,10 +23,9 @@ const detailWorkspaceConfigs: Partial<DetailWorkspaceConfigMap> = {
 };
 
 export const DetailWorkspace: React.FC = () => {
-  const {useCourseWorkspaceStore} = useCourseWorkspace();
   const workspaceStore = useCourseWorkspaceStore();
   
-  const {type, props: query} = useCourseWorkspace().detailWorkspaceProps;
+  const {type, props: query} = workspaceStore.detailWorkspaceProps;
   
   const config = useMemo(() => {
     return detailWorkspaceConfigs[type];

@@ -5,15 +5,14 @@ import {LoadingOverlay} from "@/components/LoadingOverlay";
 import {CourseUnitsManager} from "./CourseUnitsManager";
 import {CourseInfoPanel} from "./CourseInfoPanel";
 import {CourseUnitPanel} from "./CourseUnitPanel";
-import {useCourseWorkspace} from "../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 import {DetailWorkspace} from "./DetailWorkspace";
 
 export const PageBody: React.FC = () => {
-  const {mode, closeDetailWorkspace, useCourseWorkspaceStore} = useCourseWorkspace();
-  const {activeUnitIndex} = useCourseWorkspaceStore();
+  const {workspaceMode, closeDetailWorkspace, activeUnitIndex} = useCourseWorkspaceStore();
   
-  const hideSidebar = useMemo(() => mode === "singleEdit", [mode]);
-
+  const hideSidebar = useMemo(() => workspaceMode === "detailWorkspace", [workspaceMode]);
+  
   return (
     <div className={`${styles.contentArea} ${hideSidebar ? styles.withHiddenSidebar : ''}`}>
       <div className={`${styles.sidebar} ${hideSidebar ? styles.hidden : ''}`}>
@@ -41,7 +40,7 @@ export const PageBody: React.FC = () => {
               </div>
               <Suspense fallback={<LoadingOverlay/>}>
                 <div className={styles.workspaceContent}>
-                  {mode === "singleEdit" && <DetailWorkspace/>}
+                  {workspaceMode === "detailWorkspace" && <DetailWorkspace/>}
                 </div>
               </Suspense>
             </div>

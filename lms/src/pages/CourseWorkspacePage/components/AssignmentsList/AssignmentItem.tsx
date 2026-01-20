@@ -3,7 +3,7 @@ import styles from "./AssignmentItem.module.scss";
 import {IconButton} from "@/components/IconButton";
 import {AssignmentPreview} from "../../types";
 import {useTranslation} from "react-i18next";
-import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
 interface AssignmentItemProps {
   assignment: AssignmentPreview;
@@ -11,8 +11,10 @@ interface AssignmentItemProps {
 
 export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
   const {t} = useTranslation("course");
-  const {mode, role, openDetailWorkspace, useCourseWorkspaceStore} = useCourseWorkspace();
   const {
+    workspaceMode,
+    role,
+    openDetailWorkspace,
     activeUnitIndex,
     deleteAssignment,
   } = useCourseWorkspaceStore();
@@ -56,7 +58,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
   };
   
   const ActionButtonsList = useMemo(() => {
-    if (mode === "view") {
+    if (workspaceMode === "view") {
       return (
         <React.Fragment>
           <IconButton
@@ -103,10 +105,10 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
         />
       </React.Fragment>
     );
-  }, [mode, openDetailWorkspace, activeUnitIndex, deleteAssignment, assignment.id, t]);
+  }, [workspaceMode, openDetailWorkspace, activeUnitIndex, deleteAssignment, assignment.id, t]);
   
   const handleItemClick = (e: React.MouseEvent) => {
-    if (mode !== 'view' && !e.defaultPrevented) {
+    if (workspaceMode !== 'view' && !e.defaultPrevented) {
       const target = e.target as HTMLElement;
       const isButton = target.closest(`.${styles.actionButtonsList}`) ||
         target.closest('button') ||
@@ -122,7 +124,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
   return (
     <div
       key={assignment.id}
-      className={`${styles.assignmentItem} ${mode === 'view' ? styles.viewMode : styles.editMode}`}
+      className={`${styles.assignmentItem} ${workspaceMode === 'view' ? styles.viewMode : styles.editMode}`}
       onClick={handleItemClick}
     >
       <div className={styles.assignmentInfo}>
@@ -133,7 +135,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
         </div>
         
         <div className={styles.titleContainer}>
-          {mode === 'view' ? (
+          {workspaceMode === 'view' ? (
             <React.Fragment>
               <span className={styles.assignmentTitle}>
                 {assignment.title}

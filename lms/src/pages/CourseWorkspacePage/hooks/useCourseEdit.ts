@@ -1,7 +1,7 @@
 ﻿import {useParams} from 'react-router-dom';
 import {useAuth} from "@/contexts/AuthContext";
 import {useQueryClient, useSuspenseQuery} from "@tanstack/react-query";
-import {useCourseWorkspace} from "../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 import {CourseInfo} from "../types";
 import {useEffect, useState} from "react";
 
@@ -9,7 +9,6 @@ export const useCourseEdit = () => {
   const {user} = useAuth();
   const {courseId} = useParams();
   
-  const {useCourseWorkspaceStore} = useCourseWorkspace();
   const {courseInfo, loadCourseInfo, serviceFactory} = useCourseWorkspaceStore();
   
   const queryClient = useQueryClient();

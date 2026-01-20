@@ -2,16 +2,16 @@
 import {useTranslation} from "react-i18next";
 import styles from './index.module.scss';
 import {AssignmentItem} from "../AssignmentsList/AssignmentItem";
-import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {AssignmentPreview} from "../../types";
 
 const AssignmentsList: React.FC = () => {
   const {t} = useTranslation("course");
   
-  const {setMode, useCourseWorkspaceStore} = useCourseWorkspace();
   const {
     courseInfo,
-    activeUnitIndex
+    activeUnitIndex,
+    setWorkspaceMode
   } = useCourseWorkspaceStore();
   
   const assignments: AssignmentPreview[] = useMemo(() => {
@@ -32,7 +32,7 @@ const AssignmentsList: React.FC = () => {
           type="button"
           className={styles.lightActionBtn}
           onClick={() => {
-            setMode("singleEdit")
+            setWorkspaceMode("detailWorkspace")
           }}
           title={t("assignmentsList.addAssignmentTitle")}
         >
@@ -44,7 +44,7 @@ const AssignmentsList: React.FC = () => {
         <div
           className={styles.dashedPlaceholder}
           onClick={() => {
-            setMode("singleEdit")
+            setWorkspaceMode("detailWorkspace")
           }}
         >
           <div className={styles.placeholderInner}>

@@ -1,10 +1,10 @@
 ﻿import React from "react";
 import {Editor} from "./Editor";
 import {Display} from "./Display";
-import {useCourseWorkspace} from "../../contexts/useCourseWorkspace";
+import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
 export const CourseInfoPanel: React.FC = () => {
-  const {mode} = useCourseWorkspace();
+  const {workspaceMode} = useCourseWorkspaceStore();
   
-  return (mode === "edit" ? <Editor/> : <Display/>)
+  return (workspaceMode === "edit" ? <Editor/> : <Display/>)
 }

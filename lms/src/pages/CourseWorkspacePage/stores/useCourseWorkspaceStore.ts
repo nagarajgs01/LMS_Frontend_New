@@ -9,12 +9,22 @@ import {
 import {MockServiceFactory} from "../api/mocks"
 import {DEFAULT_ASSIGNMENT_PREVIEW, DEFAULT_COURSE_INFO, DEFAULT_COURSE_UNIT} from "../constants";
 import {v4} from "uuid";
-import {UserRole} from "../contexts/useCourseWorkspace";
+import {WorkspaceMode, UserRole} from "../contexts/useCourseWorkspace";
 import {IServiceFactory} from "../api/endpoints";
+import {DetailWorkspaceType} from "@/pages/CourseWorkspacePage/config";
 
 interface ContextStore {
-  role: UserRole;
   serviceFactory: IServiceFactory;
+  role: UserRole;
+  setRole: (role: UserRole) => void;
+  workspaceMode: WorkspaceMode;
+  setWorkspaceMode: (mode: WorkspaceMode) => void;
+  detailWorkspaceProps: {
+    type: DetailWorkspaceType | null;
+    props: any;
+  }
+  openDetailWorkspace: (type: DetailWorkspaceType, props: any) => void;
+  closeDetailWorkspace: () => void;
 }
 
 interface CourseInfoStore {
@@ -47,13 +57,42 @@ export type CourseWorkspaceStore =
   & AssignmentsStore
   & CourseDataStore;
 
-export const createCourseWorkspaceStore = (initialRole: UserRole) => {
+export const createCourseWorkspaceStore = () => {
+  let previousWorkspaceMode: WorkspaceMode = "view";
   return create<CourseWorkspaceStore>((set, get) => ({
-    role: initialRole,
+    serviceFactory: new MockServiceFactory(),
+    
+    role: "student",
+    setRole: (role) => set({role}),
+    workspaceMode: "view",
+    setWorkspaceMode: (mode) => set({workspaceMode: mode}),
+    detailWorkspaceProps: {
+      type: null,
+      props: {},
+    },
+    openDetailWorkspace: (type, props) => {
+      const {workspaceMode} = get();
+      previousWorkspaceMode = workspaceMode;
+      set({
+        workspaceMode: "detailWorkspace",
+        detailWorkspaceProps: {
+          type,
+          props,
+        }
+      });
+    },
+    closeDetailWorkspace: () => {
+      set({
+        workspaceMode: previousWorkspaceMode,
+        detailWorkspaceProps: {
+          type: null,
+          props: {},
+        }
+      })
+    },
     courseInfo: {...DEFAULT_COURSE_INFO},
     activeUnitIndex: null,
     assignmentFiles: [],
-    serviceFactory: new MockServiceFactory(),
     
     updateCourseInfo: (updates) => {
       const {courseInfo} = get();
@@ -226,4 +265,4 @@ export const createCourseWorkspaceStore = (initialRole: UserRole) => {
   }));
 };
 
-export type CourseWorkspaceHook = ReturnType<typeof createCourseWorkspaceStore>;
+export const useCourseWorkspaceStore = createCourseWorkspaceStore();
