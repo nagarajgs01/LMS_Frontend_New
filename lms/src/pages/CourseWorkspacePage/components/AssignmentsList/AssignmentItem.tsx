@@ -63,7 +63,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
             type={"view"}
             onClick={(e) => {
               e.stopPropagation();
-              openDetailWorkspace("student-assignment", {
+              openDetailWorkspace("teacher-assignment-review", {
                 assignmentId: assignment.id
               });
             }}

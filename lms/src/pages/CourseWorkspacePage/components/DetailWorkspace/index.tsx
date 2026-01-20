@@ -8,6 +8,9 @@ import {
 import {
   AssignmentEditConfig
 } from "./components/AssignmentEdit";
+import {
+  AssignmentReviewConfig
+} from "./components/AssignmentReview";
 
 type DetailWorkspaceConfigMap = {
   [K in DetailWorkspaceType]: DetailWorkspaceConfig<any, any, any>;
@@ -16,6 +19,7 @@ type DetailWorkspaceConfigMap = {
 const detailWorkspaceConfigs: Partial<DetailWorkspaceConfigMap> = {
   'student-assignment': StudentAssignmentConfig,
   'teacher-assignment-edit': AssignmentEditConfig,
+  'teacher-assignment-review': AssignmentReviewConfig,
 };
 
 export const DetailWorkspace: React.FC = () => {

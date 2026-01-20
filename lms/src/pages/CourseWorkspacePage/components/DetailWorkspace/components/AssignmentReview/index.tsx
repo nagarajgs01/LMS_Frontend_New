@@ -1,10 +1,13 @@
 ﻿import React, {useState} from "react";
 import {useTranslation} from "react-i18next";
 import RichTextEditor from "@/components/RichTextEditor";
-import styles from "./AssignmentReview.module.scss";
-import {StudentState, ReviewState} from "../../types/assignment";
+import styles from "./index.module.scss";
+import {StudentState, ReviewState} from "../../../../types/assignment";
 import {formatFileSize} from "@/utils/formats/fileSize";
-import {DEFAULT_ASSIGNMENT_FOR_REVIEW} from "../../constants";
+import {DEFAULT_ASSIGNMENT_FOR_REVIEW} from "../../../../constants";
+import {AssignmentForReview} from "../../../../types";
+import {AssignmentReviewStore,useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
+import {DetailWorkspaceConfig} from "../../../../config";
 
 export const AssignmentReview: React.FC = () => {
   const {t} = useTranslation("course");
@@ -246,3 +249,27 @@ export const AssignmentReview: React.FC = () => {
     </div>
   );
 };
+
+export interface AssignmentReviewQuery {
+  assignmentId: string;
+}
+
+export const AssignmentReviewConfig: DetailWorkspaceConfig<AssignmentForReview, AssignmentReviewQuery, AssignmentReviewStore> = {
+  type: "teacher-assignment-review",
+  component: AssignmentReview,
+  store: useAssignmentReviewStore,
+  
+  queryFn: (query) => async (context, store) => {
+    const {courseInfo, activeUnitIndex} = store;
+    return await context.serviceFactory.getAssignmentService().getAssignmentForReview({
+      courseCode: courseInfo.courseCode,
+      courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
+      assignmentId: query.assignmentId,
+    });
+  },
+  
+  queryKey: (query) => (_context, store) => {
+    const {courseInfo, activeUnitIndex} = store;
+    return ['assignment-submission', query.assignmentId, courseInfo.courseCode, courseInfo.courseUnits[activeUnitIndex].id];
+  }
+}
