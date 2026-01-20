@@ -1,12 +1,11 @@
 ﻿import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./index.module.scss";
-import {AssignmentForStudent} from "../../../../types";
+import {AssignmentForStudent, DetailWorkspaceConfig} from "../../../../types";
 import {
   StudentAssignmentStore,
   useStudentAssignmentStore
 } from "../../stores/useStudentAssignmentStore";
-import {DetailWorkspaceConfig} from "../../../../config";
 import {AssignmentHeader} from "./AssignmentHeader";
 import {AssignmentDescription} from "./AssignmentDescription";
 import {AttachmentsSection} from "./AttachmentsSection";

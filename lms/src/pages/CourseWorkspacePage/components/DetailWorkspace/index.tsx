@@ -1,7 +1,7 @@
 ﻿import React, {useEffect, useMemo} from "react";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {useSuspenseQuery} from "@tanstack/react-query";
-import {DetailWorkspaceConfig, DetailWorkspaceType} from "../../config";
+import {DetailWorkspaceConfig, DetailWorkspaceType} from "../../types";
 import {
   StudentAssignmentConfig
 } from "./components/AssignmentSubmit";

@@ -2,10 +2,9 @@
 import {useTranslation} from "react-i18next";
 import FileSection from "../../components/FileSection";
 import styles from "./index.module.scss";
-import {AssignmentBase} from "../../../../types";
+import {AssignmentBase, DetailWorkspaceConfig} from "../../../../types";
 import {AssignmentEditStore, useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {v4} from "uuid";
-import {DetailWorkspaceConfig} from "../../../../config";
 import {DEFAULT_ASSIGNMENT_BASE, DEFAULT_ASSIGNMENT_PREVIEW} from "../../../../constants";
 import {ActionButtons} from "./ActionButtons";
 import {AssignmentEditor} from "./AssignmentEditor";

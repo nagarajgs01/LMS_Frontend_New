@@ -1,8 +1,7 @@
 ﻿import React from "react";
 import styles from "./index.module.scss";
-import {AssignmentForReview} from "../../../../types";
+import {AssignmentForReview, DetailWorkspaceConfig} from "../../../../types";
 import {AssignmentReviewStore, useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
-import {DetailWorkspaceConfig} from "../../../../config";
 import {AssignmentReviewSidebar} from "./AssignmentReviewSidebar";
 import {AssignmentReviewMain} from "./AssignmentReviewMain";
 

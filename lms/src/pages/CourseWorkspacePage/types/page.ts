@@ -1,9 +1,13 @@
 ﻿import {LoadableStore} from "@/types/stores";
 import React from "react";
+import {CourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 
-import {CourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
-
-export type DetailWorkspaceType = "student-assignment" | "teacher-assignment-review" | "teacher-assignment-edit";
+export type UserRole = "teacher" | "student";
+export type WorkspaceMode = "create" | "edit" | "view" | "detailWorkspace";
+export type DetailWorkspaceType =
+  "student-assignment"
+  | "teacher-assignment-review"
+  | "teacher-assignment-edit";
 
 export interface DetailWorkspaceConfig<
   TData,

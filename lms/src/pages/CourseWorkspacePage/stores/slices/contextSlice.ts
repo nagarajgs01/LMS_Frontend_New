@@ -1,9 +1,8 @@
 ﻿import {StateCreator} from 'zustand';
 import {MockServiceFactory} from "../../api/mocks"
-import {WorkspaceMode, UserRole} from "../../contexts/useCourseWorkspace";
 import {IServiceFactory} from "../../api/endpoints";
-import {DetailWorkspaceType} from "../../config";
 import {CourseWorkspaceStore} from "../useCourseWorkspaceStore";
+import {DetailWorkspaceType, UserRole, WorkspaceMode} from "../../types";
 
 export interface ContextSlice {
   serviceFactory: IServiceFactory;
