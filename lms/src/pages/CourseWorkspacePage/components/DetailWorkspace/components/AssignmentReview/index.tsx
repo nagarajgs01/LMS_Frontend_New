@@ -1,9 +1,9 @@
 ﻿import React from "react";
 import styles from "./index.module.scss";
-import {AssignmentForReview, DetailWorkspaceConfig} from "../../../../types";
-import {AssignmentReviewStore, useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
+import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 import {AssignmentReviewSidebar} from "./AssignmentReviewSidebar";
 import {AssignmentReviewMain} from "./AssignmentReviewMain";
+import {DetailWorkspaceConfig} from "../../types";
 
 export const AssignmentReview: React.FC = () => {
   return (
@@ -18,7 +18,7 @@ export interface AssignmentReviewQuery {
   assignmentId: string;
 }
 
-export const AssignmentReviewConfig: DetailWorkspaceConfig<AssignmentForReview, AssignmentReviewQuery, AssignmentReviewStore> = {
+export const AssignmentReviewConfig: DetailWorkspaceConfig<"teacher-assignment-review"> = {
   type: "teacher-assignment-review",
   component: AssignmentReview,
   store: useAssignmentReviewStore,

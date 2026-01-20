@@ -1,7 +1,7 @@
 ﻿import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./index.module.scss";
-import {AssignmentForStudent, DetailWorkspaceConfig} from "../../../../types";
+import {AssignmentForStudent} from "../../../../types";
 import {
   StudentAssignmentStore,
   useStudentAssignmentStore
@@ -10,6 +10,7 @@ import {AssignmentHeader} from "./AssignmentHeader";
 import {AssignmentDescription} from "./AssignmentDescription";
 import {AttachmentsSection} from "./AttachmentsSection";
 import {SubmissionForm} from "./SubmissionForm";
+import {DetailWorkspaceConfig} from "../../types";
 
 export const AssignmentSubmit: React.FC = () => {
   const {t} = useTranslation("course");
@@ -68,7 +69,7 @@ export interface StudentAssignmentQuery {
   assignmentId: string;
 }
 
-export const StudentAssignmentConfig: DetailWorkspaceConfig<AssignmentForStudent, StudentAssignmentQuery, StudentAssignmentStore> = {
+export const StudentAssignmentConfig: DetailWorkspaceConfig<"student-assignment"> = {
   type: "student-assignment",
   component: AssignmentSubmit,
   store: useStudentAssignmentStore,

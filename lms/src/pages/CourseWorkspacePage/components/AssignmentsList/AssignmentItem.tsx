@@ -66,12 +66,18 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
             onClick={(e) => {
               e.stopPropagation();
               if (role === "teacher") {
-                openDetailWorkspace("teacher-assignment-review", {
-                  assignmentId: assignment.id
+                openDetailWorkspace({
+                  type: "teacher-assignment-review",
+                  query: {
+                    assignmentId: assignment.id
+                  }
                 });
               } else {
-                openDetailWorkspace("student-assignment", {
-                  assignmentId: assignment.id
+                openDetailWorkspace({
+                  type: "student-assignment",
+                  query: {
+                    assignmentId: assignment.id
+                  }
                 })
               }
             }}
@@ -87,9 +93,12 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
           onClick={(e) => {
             e.stopPropagation();
             if (activeUnitIndex === null) return;
-            openDetailWorkspace("teacher-assignment-edit", {
-              assignmentId: assignment.id,
-              isNew: false
+            openDetailWorkspace({
+              type: "teacher-assignment-edit",
+              query: {
+                assignmentId: assignment.id,
+                isNew: false
+              }
             });
           }}
           title={t('assignment.editDetails')}

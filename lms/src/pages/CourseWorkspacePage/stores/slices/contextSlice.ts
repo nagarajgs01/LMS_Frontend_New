@@ -2,7 +2,8 @@
 import {MockServiceFactory} from "../../api/mocks"
 import {IServiceFactory} from "../../api/endpoints";
 import {CourseWorkspaceStore} from "../useCourseWorkspaceStore";
-import {DetailWorkspaceType, UserRole, WorkspaceMode} from "../../types";
+import {UserRole, WorkspaceMode} from "../../types";
+import {DetailWorkspaceProps} from "@/pages/CourseWorkspacePage/components/DetailWorkspace/types";
 
 export interface ContextSlice {
   serviceFactory: IServiceFactory;
@@ -10,11 +11,8 @@ export interface ContextSlice {
   setRole: (role: UserRole) => void;
   workspaceMode: WorkspaceMode;
   setWorkspaceMode: (mode: WorkspaceMode) => void;
-  detailWorkspaceProps: {
-    type: DetailWorkspaceType | null;
-    props: any;
-  }
-  openDetailWorkspace: (type: DetailWorkspaceType, props: any) => void;
+  detailWorkspaceProps: DetailWorkspaceProps | null;
+  openDetailWorkspace: (props: DetailWorkspaceProps) => void;
   closeDetailWorkspace: () => void;
 }
 
@@ -28,32 +26,23 @@ export const createContextSlice: StateCreator<
   
   return {
     serviceFactory: new MockServiceFactory(),
-    role: "student",
+    role: "teacher",
     setRole: (role) => set({role}),
     workspaceMode: "view",
     setWorkspaceMode: (mode) => set({workspaceMode: mode}),
-    detailWorkspaceProps: {
-      type: null,
-      props: {},
-    },
-    openDetailWorkspace: (type, props) => {
+    detailWorkspaceProps: null,
+    openDetailWorkspace: (props) => {
       const {workspaceMode} = get();
       previousWorkspaceMode = workspaceMode;
       set({
         workspaceMode: "detailWorkspace",
-        detailWorkspaceProps: {
-          type,
-          props,
-        }
+        detailWorkspaceProps: props
       });
     },
     closeDetailWorkspace: () => {
       set({
         workspaceMode: previousWorkspaceMode,
-        detailWorkspaceProps: {
-          type: null,
-          props: {},
-        }
+        detailWorkspaceProps: null
       })
     },
   };
