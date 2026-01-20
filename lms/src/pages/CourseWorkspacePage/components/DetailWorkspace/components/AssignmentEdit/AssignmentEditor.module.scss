@@ -1,0 +1,33 @@
+﻿.editorContainer {
+    width: 100%;
+}
+
+.editorHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.editorLabel {
+    color: #2d3748;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.editorHint {
+    color: #718096;
+    font-size: 0.75rem;
+}
+
+.editorWrapper {
+    width: 100%;
+    overflow: hidden;
+    background-color: white;
+}
+
+@media (max-width: 768px) {
+    .editorWrapper {
+        padding: 1rem;
+    }
+}
