@@ -1,4 +1,6 @@
-﻿$primary-color: #566FE8;
+﻿@use "sass:color";
+
+$primary-color: #566FE8;
 $primary-light: #EDF2FF;
 $border-color: #E2E8F0;
 $border-hover: #CBD5E0;
@@ -147,7 +149,6 @@ $shadow-focus: 0 0 0 3px rgba(86, 111, 232, 0.1);
     min-height: 150px;
     max-height: calc(100vh - 300px);
     
-    // 段落
     p {
         margin: 0 0 1em 0;
         line-height: 1.7;
@@ -187,7 +188,7 @@ $shadow-focus: 0 0 0 3px rgba(86, 111, 232, 0.1);
     
     strong {
         font-weight: 600;
-        color: darken($text-primary, 10%);
+        color: color.adjust($text-primary, $lightness: 10%);
     }
     
     em {

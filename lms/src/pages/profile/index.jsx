@@ -7,7 +7,6 @@ import { useAuth } from "../../contexts/AuthContext.js";
 import Cropper from 'react-easy-crop';
 import Slider from '@mui/material/Slider';
 import getCroppedImg from '../../utils/cropImage';
-import getProfileImageUrl from '../../utils/getImage';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import EditProfileModal from './editProfileModal';
