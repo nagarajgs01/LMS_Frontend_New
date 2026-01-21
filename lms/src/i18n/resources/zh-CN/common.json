@@ -18,5 +18,9 @@
     "cancel": "取消",
     "continue": "继续",
     "loading": "加载中..."
+  },
+  "common": {
+    "yes": "是",
+    "no": "否"
   }
 }
