@@ -18,31 +18,44 @@ export const FileSection: React.FC<FileSectionProps> = ({
   const [fileInfo, setFileInfo] = React.useState<FileInfo[]>([...files]);
   
   const onUploadStart = (file: FileInfo): void => {
-    setFileInfo(prev => [...prev, file]);
+    setFileInfo(prev => [...prev, {
+      ...file,
+      uploadStatus: 'uploading',
+      uploadProgress: 0
+    }]);
   }
   
   const onUploadSucceed = (tempId: string, uploadedFileId: string): void => {
+    setFileInfo(prev => {
+      return prev.map(file => {
+        if (file.id === tempId) {
+          const updatedFile: FileInfo = {
+            ...file,
+            id: uploadedFileId,
+            uploadStatus: 'success',
+            uploadProgress: 100
+          };
+          
+          onUploaded(updatedFile);
+          
+          return updatedFile;
+        }
+        return file;
+      });
+    });
+  }
+  
+  const onUploadError = (tempId: string, error: Error): void => {
     setFileInfo(prev => prev.map(file => {
       if (file.id === tempId) {
         return {
           ...file,
-          id: uploadedFileId
+          uploadStatus: 'error',
+          errorMessage: error.message
         };
       }
       return file;
     }));
-    
-    const uploadedFile = fileInfo.find(f => f.id === tempId);
-    if (uploadedFile) {
-      onUploaded({
-        ...uploadedFile,
-        id: uploadedFileId
-      });
-    }
-  }
-  
-  const onUploadError = (tempId: string): void => {
-    setFileInfo(prev => prev.filter(file => file.id !== tempId));
   }
   
   return (
@@ -58,7 +71,7 @@ export const FileSection: React.FC<FileSectionProps> = ({
       
       <div className={styles.fileList}>
         {fileInfo.map((fileBlock) => (
-          <FileBlock block={fileBlock}/>
+          <FileBlock key={fileBlock.id} block={fileBlock}/>
         ))}
       </div>
     </React.Fragment>

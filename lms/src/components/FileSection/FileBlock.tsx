@@ -15,14 +15,26 @@ export const FileBlock: React.FC<FileBlockProps> = ({
   
   const ext = block.name?.split('.').pop()?.toUpperCase() || '';
   const fileSize = `${(block.size / 1024).toFixed(1)} MB`;
+  const isUploading = block.uploadStatus === 'uploading';
+  const isError = block.uploadStatus === 'error';
   
   const handleFileOpen = () => {
+    if (!isUploading && !isError) {
+      
+    }
+  };
   
+  const handleRetry = () => {
+    
+  };
+  
+  const handleDelete = () => {
+    
   };
   
   return (
     <div
-      className={styles.fileBlock}
+      className={`${styles.fileBlock} ${isUploading ? styles.uploading : ''} ${isError ? styles.error : ''}`}
       onClick={handleFileOpen}
     >
       <img
@@ -39,14 +51,53 @@ export const FileBlock: React.FC<FileBlockProps> = ({
         <span className={styles.fileSize}>
           {fileSize}
         </span>
+        {isUploading && (
+          <div className={styles.uploadProgress}>
+            <div className={styles.progressBar}>
+              <div 
+                className={styles.progressFill} 
+                style={{ width: `${block.uploadProgress || 0}%` }}
+              />
+            </div>
+            <span className={styles.progressText}>
+              {block.uploadProgress || 0}%
+            </span>
+          </div>
+        )}
+        {isError && block.errorMessage && (
+          <span className={styles.errorMessage}>
+            {block.errorMessage}
+          </span>
+        )}
       </div>
       <div className={styles.fileActions}>
+        {isError && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleRetry();
+            }}
+            className={styles.retryButton}
+            title={t("blockEditor.retryUploadTitle") || "Retry"}
+          >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+          </button>
+        )}
         <button
-          onClick={() => {
+          onClick={(e) => {
+            e.stopPropagation();
+            handleDelete();
           }}
           className={styles.deleteButton}
           title={t("blockEditor.deleteFileTitle")}
-          disabled={true}
+          disabled={isUploading}
         >
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path

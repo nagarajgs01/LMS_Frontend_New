@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './FileUploadBox.module.scss';
 import {v4} from "uuid";
@@ -17,14 +17,15 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
                                                        onUploadError,
                                                        uploadFunction
                                                      }) => {
-  const abortController = new AbortController();
+  const abortControllerRef = React.useRef<AbortController | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = React.useState(false);
   const {t} = useTranslation("course");
   
   React.useEffect(() => {
+    abortControllerRef.current = new AbortController();
     return () => {
-      abortController.abort();
+      abortControllerRef.current?.abort();
     };
   }, []);
   
@@ -66,7 +67,8 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
     
     if (onUploadStart) onUploadStart(fileInfo);
     
-    uploadFunction(file, abortController.signal)
+    const signal = abortControllerRef.current?.signal ?? new AbortSignal();
+    uploadFunction(file, signal)
       .then((uploadedFileId) => {
         if (onUploadSucceed) onUploadSucceed(id, uploadedFileId);
       })
