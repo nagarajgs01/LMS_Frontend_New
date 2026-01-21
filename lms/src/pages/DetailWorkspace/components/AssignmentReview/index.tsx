@@ -4,7 +4,7 @@ import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 import {AssignmentReviewSidebar} from "./AssignmentReviewSidebar";
 import {AssignmentReviewMain} from "./AssignmentReviewMain";
 import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api/endpoints";
+import {MockServiceFactory} from "../../api";
 
 export const AssignmentReview: React.FC = () => {
   return (

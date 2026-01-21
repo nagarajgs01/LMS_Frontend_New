@@ -8,7 +8,7 @@ import {AssignmentDescription} from "./AssignmentDescription";
 import {AttachmentsSection} from "./AttachmentsSection";
 import {SubmissionForm} from "./SubmissionForm";
 import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api/endpoints";
+import {MockServiceFactory} from "../../api";
 
 export const AssignmentSubmit: React.FC = () => {
   return (

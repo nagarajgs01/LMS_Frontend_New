@@ -1,0 +1,116 @@
+﻿import {IAssignmentService, IServiceFactory} from "../";
+
+export class MockAssignmentService implements IAssignmentService {
+  async getAssignmentForStudent() {
+    return {
+      id: "1",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      version: 0,
+      title: "Mock Assignment",
+      description: "This is a mock assignment",
+      type: "Homework",
+      dueTime: new Date(),
+      attachments: [],
+      settings: {
+        allowLateSubmission: false,
+        allowedResubmissionCount: 3,
+      },
+      submission: {
+        submissionCount: 2,
+        submittedAt: new Date(),
+        submissionContent: "I finished",
+        submissionFiles: [],
+      },
+      review: {
+        grade: 50,
+        gradedAt: new Date(),
+        teacherComment: "Hahaha",
+      },
+    };
+  }
+  
+  async submitAssignment() {
+    // Mock implementation
+  }
+  
+  async getAssignmentForEdit() {
+    return {
+      id: "1",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      version: 0,
+      title: "Mock Assignment",
+      description: "This is a mock assignment",
+      type: "Homework",
+      dueTime: new Date(),
+      attachments: [],
+      settings: {
+        allowLateSubmission: false,
+        allowedResubmissionCount: 3,
+      },
+    };
+  }
+  
+  async updateAssignment() {
+    // Mock implementation
+  }
+  
+  async getAssignmentForReview() {
+    return {
+      id: "1",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      version: 0,
+      title: "Mock Assignment",
+      description: "This is a mock assignment",
+      type: "Homework",
+      dueTime: new Date(),
+      attachments: [],
+      settings: {
+        allowLateSubmission: false,
+        allowedResubmissionCount: 3,
+      },
+      studentStates: [{
+        studentId: "1",
+        studentName: "John Smith",
+        submission: {
+          submissionCount: 2,
+          submittedAt: new Date(),
+          submissionContent: "I finished",
+          submissionFiles: [],
+        },
+        review: {
+          grade: 50,
+          gradedAt: new Date(),
+          teacherComment: "Hahaha",
+        },
+      }, {
+        studentId: "2",
+        studentName: "Alex",
+        submission: {
+          submissionCount: 1,
+          submittedAt: new Date(),
+          submissionContent: "I finished",
+          submissionFiles: [],
+        },
+        review: null,
+      }, {
+        studentId: "3",
+        studentName: "River",
+        submission: null,
+        review: null,
+      }],
+    };
+  }
+  
+  async reviewSubmission(): Promise<void> {
+    // Mock implementation
+  }
+}
+
+export class MockServiceFactory implements IServiceFactory {
+  getAssignmentService(): IAssignmentService {
+    return new MockAssignmentService();
+  }
+}

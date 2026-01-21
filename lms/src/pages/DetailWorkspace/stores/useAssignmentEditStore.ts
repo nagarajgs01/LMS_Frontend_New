@@ -5,7 +5,7 @@ import {DEFAULT_ASSIGNMENT_BASE} from "../constants";
 import {LoadableStore} from "@/types/stores";
 import {v4} from "uuid";
 import {FileInfo} from "@/types";
-import {MockServiceFactory} from "../api/endpoints";
+import {MockServiceFactory} from "../api";
 
 const serviceFactory = new MockServiceFactory();
 

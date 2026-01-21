@@ -13,49 +13,39 @@ export const AssignmentReviewMain: React.FC = () => {
     selectedStudent
   } = useAssignmentReviewStore();
   
-  const [headerCollapsed, setHeaderCollapsed] = React.useState(false);
-  
   return (
     <div className={styles.mainContent}>
       <div className={styles.mainHeader}>
         <div className={styles.headerContent}>
           <div className={styles.assignmentHeader}>
-            <div className={styles.headerToggle} onClick={() => setHeaderCollapsed(!headerCollapsed)}>
-              {headerCollapsed ? '展开作业信息' : '折叠作业信息'}
-            </div>
-            
-            {!headerCollapsed && (
-              <>
-                <div className={styles.headerMain}>
-                  <h1 className={styles.assignmentTitle}>
-                    {assignment.title}
-                  </h1>
-                  <div className={styles.assignmentMeta}>
-                    <span className={styles.typeBadge}>{assignment.type}</span>
-                    <span className={styles.dueTime}>
+            <div className={styles.headerMain}>
+              <h1 className={styles.assignmentTitle}>
+                {assignment.title}
+              </h1>
+              <div className={styles.assignmentMeta}>
+                <span className={styles.typeBadge}>{assignment.type}</span>
+                <span className={styles.dueTime}>
                       {t('assignment.dueTime')}: {new Date(assignment.dueTime).toLocaleString()}
                     </span>
-                  </div>
-                </div>
-                
-                {selectedStudent && (
-                  <div className={styles.studentHeader}>
-                    <h2 className={styles.studentName}>
-                      {selectedStudent.studentName}
-                    </h2>
-                    {selectedStudent.submission && (
-                      <div className={styles.submissionInfo}>
+              </div>
+            </div>
+            
+            {selectedStudent && (
+              <div className={styles.studentHeader}>
+                <h2 className={styles.studentName}>
+                  {selectedStudent.studentName}
+                </h2>
+                {selectedStudent.submission && (
+                  <div className={styles.submissionInfo}>
                         <span className={styles.submissionCount}>
                           {t('assignment.submissionCount')}: {selectedStudent.submission.submissionCount}
                         </span>
-                        <span className={styles.submissionDate}>
+                    <span className={styles.submissionDate}>
                           {new Date(selectedStudent.submission.submittedAt).toLocaleString()}
                         </span>
-                      </div>
-                    )}
                   </div>
                 )}
-              </>
+              </div>
             )}
           </div>
         </div>

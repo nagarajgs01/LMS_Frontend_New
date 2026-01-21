@@ -4,7 +4,7 @@ import {immer} from "zustand/middleware/immer";
 import {DEFAULT_ASSIGNMENT_FOR_REVIEW} from "../constants";
 import {LoadableStore} from "@/types/stores";
 import {v4} from "uuid";
-import {MockServiceFactory} from "../api/endpoints";
+import {MockServiceFactory} from "../api";
 
 const serviceFactory = new MockServiceFactory();
 

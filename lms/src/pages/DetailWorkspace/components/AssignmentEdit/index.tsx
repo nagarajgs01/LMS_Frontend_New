@@ -9,7 +9,7 @@ import {AssignmentHeader} from "./AssignmentHeader";
 import {AssignmentInfoRow} from "./AssignmentInfoRow";
 import {AssignmentSettingsSection} from "./AssignmentSettingsSection";
 import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api/endpoints";
+import {MockServiceFactory} from "../../api";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 

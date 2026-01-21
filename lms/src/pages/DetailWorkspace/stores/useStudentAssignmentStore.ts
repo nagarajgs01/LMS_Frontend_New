@@ -5,7 +5,7 @@ import {immer} from "zustand/middleware/immer";
 import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../constants";
 import {v4} from "uuid";
 import {FileInfo} from "@/types";
-import {MockServiceFactory} from "../api/endpoints";
+import {MockServiceFactory} from "../api";
 
 const serviceFactory = new MockServiceFactory();
 
