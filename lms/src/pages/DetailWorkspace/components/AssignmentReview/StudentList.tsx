@@ -1,7 +1,7 @@
 ﻿import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./StudentList.module.scss";
-import {StudentState} from "../../../../types/assignment";
+import {StudentState} from "../../types/assignment";
 
 interface StudentListProps {
   students: StudentState[];

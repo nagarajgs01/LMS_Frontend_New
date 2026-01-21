@@ -3,13 +3,13 @@ import {
   AssignmentBase,
   AssignmentForReview,
   AssignmentForStudent,
-} from "../../types";
-import {StudentAssignmentQuery} from "./components/AssignmentSubmit";
-import {AssignmentReviewQuery} from "./components/AssignmentReview";
-import {AssignmentEditQuery} from "./components/AssignmentEdit";
-import {StudentAssignmentStore} from "./stores/useStudentAssignmentStore";
-import {AssignmentReviewStore} from "./stores/useAssignmentReviewStore";
-import {AssignmentEditStore} from "./stores/useAssignmentEditStore";
+} from "./assignment";
+import {StudentAssignmentQuery} from "../components/AssignmentSubmit";
+import {AssignmentReviewQuery} from "../components/AssignmentReview";
+import {AssignmentEditQuery} from "../components/AssignmentEdit";
+import {StudentAssignmentStore} from "../stores/useStudentAssignmentStore";
+import {AssignmentReviewStore} from "../stores/useAssignmentReviewStore";
+import {AssignmentEditStore} from "../stores/useAssignmentEditStore";
 import {CourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
 export type DetailWorkspaceType =

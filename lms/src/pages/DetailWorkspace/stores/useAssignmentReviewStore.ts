@@ -1,11 +1,11 @@
-﻿import {AssignmentForReview, ReviewState, StudentState} from "../../../types";
+﻿import {AssignmentForReview, ReviewState, StudentState} from "../types";
 import {create} from "zustand";
 import {
   DEFAULT_ASSIGNMENT_FOR_REVIEW
-} from "../../../constants";
+} from "../constants";
 import {LoadableStore} from "@/types/stores";
 import {v4} from "uuid";
-import {useCourseWorkspaceStore} from "../../../stores/useCourseWorkspaceStore";
+import {useCourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
 export interface AssignmentReviewStore extends LoadableStore<AssignmentForReview> {
   assignment: AssignmentForReview;

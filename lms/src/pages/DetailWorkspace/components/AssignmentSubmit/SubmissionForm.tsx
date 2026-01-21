@@ -3,7 +3,7 @@ import RichTextEditor from "@/components/RichTextEditor";
 import styles from "./SubmissionForm.module.scss";
 import {FileInfo} from "@/types";
 import {formatFileSize} from "@/utils/formats/fileSize";
-import {AssignmentForStudent} from "../../../../types";
+import {AssignmentForStudent} from "../../types";
 
 export const SubmissionForm: React.FC<{
   assignment: AssignmentForStudent;

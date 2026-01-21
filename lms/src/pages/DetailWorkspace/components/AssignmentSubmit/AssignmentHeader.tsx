@@ -1,6 +1,6 @@
 ﻿import React from "react";
 import styles from "./AssignmentHeader.module.scss";
-import {AssignmentForStudent} from "../../../../types";
+import {AssignmentForStudent} from "../../types";
 
 export const AssignmentHeader: React.FC<{
   assignment: AssignmentForStudent;

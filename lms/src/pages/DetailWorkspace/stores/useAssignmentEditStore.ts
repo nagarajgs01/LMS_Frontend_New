@@ -1,10 +1,10 @@
-﻿import {AssignmentBase, AssignmentSettings} from "../../../types";
+﻿import {AssignmentBase, AssignmentSettings} from "../types";
 import {create} from "zustand";
-import {DEFAULT_ASSIGNMENT_BASE} from "../../../constants";
+import {DEFAULT_ASSIGNMENT_BASE} from "../constants";
 import {LoadableStore} from "@/types/stores";
 import {v4} from "uuid";
 import {FileInfo} from "@/types";
-import {useCourseWorkspaceStore} from "../../../stores/useCourseWorkspaceStore";
+import {useCourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
 export interface AssignmentEditStore extends LoadableStore<AssignmentBase> {
   assignment: AssignmentBase;

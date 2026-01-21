@@ -2,7 +2,7 @@
 import {useTranslation} from "react-i18next";
 import RichTextEditor from "@/components/RichTextEditor";
 import styles from "./ReviewSection.module.scss";
-import {StudentState} from "../../../../types/assignment";
+import {StudentState} from "../../types/assignment";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 
 interface ReviewSectionProps {

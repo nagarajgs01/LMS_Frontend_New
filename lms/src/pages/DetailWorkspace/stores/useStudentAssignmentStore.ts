@@ -1,10 +1,10 @@
 ﻿import {LoadableStore} from "@/types/stores";
-import {AssignmentForStudent, SubmissionState} from "../../../types";
+import {AssignmentForStudent, SubmissionState} from "../types";
 import {create} from "zustand";
-import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../../../constants";
+import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../constants";
 import {v4} from "uuid";
 import {FileInfo} from "@/types";
-import {useCourseWorkspaceStore} from "../../../stores/useCourseWorkspaceStore";
+import {useCourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
 export interface AssignmentSubmitData {
   submissionContent: string;

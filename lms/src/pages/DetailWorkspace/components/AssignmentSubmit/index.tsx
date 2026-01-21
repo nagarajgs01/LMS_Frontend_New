@@ -1,9 +1,7 @@
 ﻿import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./index.module.scss";
-import {AssignmentForStudent} from "../../../../types";
 import {
-  StudentAssignmentStore,
   useStudentAssignmentStore
 } from "../../stores/useStudentAssignmentStore";
 import {AssignmentHeader} from "./AssignmentHeader";
@@ -32,7 +30,7 @@ export const AssignmentSubmit: React.FC = () => {
   
   const handleSubmit = () => {
     // TODO: Pass actual context from props or higher component
-    submitAssignment({ /* context */});
+    submitAssignment(/* context */);
   };
   
   return (

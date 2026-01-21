@@ -6,7 +6,7 @@ import {CourseUnitsManager} from "./CourseUnitsManager";
 import {CourseInfoPanel} from "./CourseInfoPanel";
 import {CourseUnitPanel} from "./CourseUnitPanel";
 import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
-import {DetailWorkspace} from "./DetailWorkspace";
+import {DetailWorkspace} from "@/pages/DetailWorkspace";
 
 export const PageBody: React.FC = () => {
   const {workspaceMode, closeDetailWorkspace, activeUnitIndex} = useCourseWorkspaceStore();

@@ -2,10 +2,10 @@
 import {useTranslation} from "react-i18next";
 import FileSection from "../../components/FileSection";
 import styles from "./index.module.scss";
-import {AssignmentBase} from "../../../../types";
+import {AssignmentBase} from "../../types";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {v4} from "uuid";
-import {DEFAULT_ASSIGNMENT_BASE, DEFAULT_ASSIGNMENT_PREVIEW} from "../../../../constants";
+import {DEFAULT_ASSIGNMENT_BASE} from "../../constants";
 import {ActionButtons} from "./ActionButtons";
 import {AssignmentEditor} from "./AssignmentEditor";
 import {AssignmentHeader} from "./AssignmentHeader";
@@ -136,7 +136,7 @@ export const AssignmentEditConfig: DetailWorkspaceConfig<"teacher-assignment-edi
         courseCode: courseInfo.courseCode,
         courseUnitId: courseInfo[activeUnitIndex].id,
       }, {
-        ...DEFAULT_ASSIGNMENT_PREVIEW,
+        ...DEFAULT_ASSIGNMENT_BASE,
         id: newId,
         index: courseInfo.courseUnits[activeUnitIndex].assignments.length
       });

@@ -1,10 +1,10 @@
 ﻿import React, {useEffect, useMemo} from "react";
-import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {useSuspenseQuery} from "@tanstack/react-query";
 import {StudentAssignmentConfig} from "./components/AssignmentSubmit";
 import {AssignmentReviewConfig} from "./components/AssignmentReview";
 import {AssignmentEditConfig} from "./components/AssignmentEdit";
 import {DetailWorkspaceConfig, DetailWorkspaceConfigMap} from "./types";
+import {useCourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
 const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'student-assignment': StudentAssignmentConfig,
