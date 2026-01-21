@@ -4,6 +4,14 @@ import styles from './FileUploadBox.module.scss';
 import {v4} from "uuid";
 import {FileInfo} from "@/types";
 
+/**
+ * FileUploadBox Component
+ * Provides a drag-and-drop area for file uploads
+ * @param {(fileInfo: FileInfo) => void} [onUploadStart] - Callback when upload starts
+ * @param {(taskId: string, uploadedFileId: string) => void} [onUploadSucceed] - Callback when upload succeeds
+ * @param {(taskId: string, error: Error) => void} [onUploadError] - Callback when upload fails
+ * @param {(file: File, abortSignal: AbortSignal) => Promise<string>} uploadFunction - Function to handle file uploads, returns file ID
+ */
 interface FileUploadBoxProps {
   onUploadStart?: (fileInfo: FileInfo) => void;
   onUploadSucceed?: (taskId: string, uploadedFileId: string) => void;
