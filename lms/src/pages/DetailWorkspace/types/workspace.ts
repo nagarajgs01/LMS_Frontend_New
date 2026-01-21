@@ -7,31 +7,29 @@ import {
 import {StudentAssignmentQuery} from "../components/AssignmentSubmit";
 import {AssignmentReviewQuery} from "../components/AssignmentReview";
 import {AssignmentEditQuery} from "../components/AssignmentEdit";
-import {StudentAssignmentStore} from "../stores/useStudentAssignmentStore";
-import {AssignmentReviewStore} from "../stores/useAssignmentReviewStore";
-import {AssignmentEditStore} from "../stores/useAssignmentEditStore";
+import {LoadableStore} from "@/types/stores";
 
 export type DetailWorkspaceType =
   "student-assignment"
   | "teacher-assignment-review"
   | "teacher-assignment-edit";
 
-type DetailWorkspaceDataMap = {
+export type DetailWorkspaceDataMap = {
   "student-assignment": AssignmentForStudent;
   "teacher-assignment-review": AssignmentForReview;
   "teacher-assignment-edit": AssignmentBase;
 }
 
-type DetailWorkspaceQueryMap = {
+export type DetailWorkspaceQueryMap = {
   "student-assignment": StudentAssignmentQuery;
   "teacher-assignment-review": AssignmentReviewQuery;
   "teacher-assignment-edit": AssignmentEditQuery;
 };
 
-type DetailWorkspaceStoreMap = {
-  "student-assignment": StudentAssignmentStore;
-  "teacher-assignment-review": AssignmentReviewStore;
-  "teacher-assignment-edit": AssignmentEditStore;
+export type DetailWorkspaceStoreMap = {
+  "student-assignment": LoadableStore<AssignmentForStudent>;
+  "teacher-assignment-review": LoadableStore<AssignmentForReview>;
+  "teacher-assignment-edit": LoadableStore<AssignmentBase>;
 };
 
 export interface DetailWorkspaceConfig<

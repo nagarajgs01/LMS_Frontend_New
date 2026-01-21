@@ -3,7 +3,17 @@ import {useSuspenseQuery} from "@tanstack/react-query";
 import {StudentAssignmentConfig} from "./components/AssignmentSubmit";
 import {AssignmentReviewConfig} from "./components/AssignmentReview";
 import {AssignmentEditConfig} from "./components/AssignmentEdit";
-import {DetailWorkspaceConfigMap, DetailWorkspaceProps, DetailWorkspaceType} from "./types";
+import {
+  AssignmentBase,
+  AssignmentForReview,
+  AssignmentForStudent,
+  DetailWorkspaceConfigMap,
+  DetailWorkspaceProps,
+  DetailWorkspaceType
+} from "./types";
+import {StudentAssignmentStore} from "./stores/useStudentAssignmentStore";
+import {AssignmentReviewStore} from "./stores/useAssignmentReviewStore";
+import {AssignmentEditStore} from "@/pages/DetailWorkspace/stores/useAssignmentEditStore";
 
 const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'student-assignment': StudentAssignmentConfig,
@@ -41,7 +51,17 @@ export const DetailWorkspace: React.FC<DetailWorkspaceProps> = ({type, query}) =
   
   useEffect(() => {
     if (data !== null && data !== undefined) {
-      store.load(data);
+      switch (config.type) {
+        case 'student-assignment':
+          (store as StudentAssignmentStore).load(data as AssignmentForStudent);
+          break;
+        case 'teacher-assignment-review':
+          (store as AssignmentReviewStore).load(data as AssignmentForReview);
+          break;
+        case 'teacher-assignment-edit':
+          (store as AssignmentEditStore).load(data as AssignmentBase);
+          break;
+      }
     }
   }, [data]);
   
