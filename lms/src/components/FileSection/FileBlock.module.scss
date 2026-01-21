@@ -69,21 +69,6 @@ $spacing-xl: 1.25rem;
     gap: $spacing-sm;
 }
 
-.typeSelector {
-    font-size: 0.875rem;
-    color: $blue-medium;
-    background-color: $blue-light;
-    padding: 0.375rem 0.75rem;
-    border-radius: $rounded;
-    cursor: pointer;
-    border: 1px solid rgba($blue-medium, 0.2);
-    transition: all 0.2s ease-in-out;
-    
-    &:hover {
-        background-color: color.adjust($blue-light, $lightness: -5%);
-    }
-}
-
 .deleteButton {
     cursor: pointer;
     color: $red-medium;

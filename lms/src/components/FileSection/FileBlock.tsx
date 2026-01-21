@@ -1,101 +1,32 @@
-import React, {useState} from 'react';
-import axios from 'axios';
+import React from 'react';
 import {useTranslation} from 'react-i18next';
-import {useAuth} from '@/contexts/AuthContext';
-import {ASSIGNMENT_TYPES} from '@/sections/course/add-content/assignment/assignment_CRUD_utils';
 import styles from './FileBlock.module.scss';
+import {FileInfo} from "@/types";
+import {getFileIcon} from "@/utils/file-utils";
 
 interface FileBlockProps {
-  block: any;
-  index: number;
-  disabled?: boolean;
+  block: FileInfo;
 }
 
-const VITE_COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
-const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NAME;
-
-const FileBlock: React.FC<FileBlockProps> = ({
-                                               block
-                                             }) => {
+export const FileBlock: React.FC<FileBlockProps> = ({
+                                                      block
+                                                    }) => {
   const {t} = useTranslation("course");
-  const {user} = useAuth();
-  const [isDeleting, setIsDeleting] = useState(false);
-  
-  const getIcon = (type: string) => {
-    const lowerType = type.toLowerCase();
-    switch (lowerType) {
-      case "pdf":
-        return "/icons/add-content/pdf.png";
-      case "doc":
-      case "docx":
-        return "/icons/add-content/doc.png";
-      case "ppt":
-      case "pptx":
-        return "/icons/add-content/ppt.png";
-      default:
-        return "/icons/add-content/directbox-send.png";
-    }
-  };
   
   const ext = block.name?.split('.').pop()?.toUpperCase() || '';
-  const fileSize = typeof block.size === "string" && block.size.endsWith("MB")
-    ? block.size
-    : `${(Number(block.size) / 1024).toFixed(1)} MB`;
-  
-  const handleDelete = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const confirmDelete = window.confirm(
-      t("blockEditor.confirmDeleteFile", {name: block.name})
-    );
-    
-    if (!confirmDelete) return;
-    
-    setIsDeleting(true);
-    try {
-      if (block.id && block.fileId) {
-        await axios.delete(
-          `${VITE_ASSIGNMENT_API_DOMAIN}/assignmentContentItem/delete/${block.id}`,
-          {headers: {token: user.accessToken}}
-        );
-        
-        if (block.fileId) {
-          await axios.delete(
-            `${VITE_COURSE_API_DOMAIN}/diskFiles/delete/${block.fileId}`,
-            {headers: {token: user.accessToken}}
-          );
-        }
-      }
-    } catch (error) {
-      console.error("Error deleting file:", error);
-      alert(t("blockEditor.deleteFileFailed"));
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  const fileSize = `${(block.size / 1024).toFixed(1)} MB`;
   
   const handleFileOpen = () => {
-    if (block.content instanceof Blob) {
-      const url = URL.createObjectURL(block.content);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = block.name || "download";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-  };
   
-  const handleTypeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    e.stopPropagation();
   };
   
   return (
     <div
       className={styles.fileBlock}
       onClick={handleFileOpen}
-      data-testid="file-block"
     >
       <img
-        src={getIcon(ext)}
+        src={getFileIcon(ext)}
         alt={ext}
         className={styles.fileIcon}
       />
@@ -110,23 +41,12 @@ const FileBlock: React.FC<FileBlockProps> = ({
         </span>
       </div>
       <div className={styles.fileActions}>
-        <select
-          className={styles.typeSelector}
-          value={block.type}
-          onClick={(e) => e.stopPropagation()}
-          onChange={handleTypeChange}
-        >
-          {ASSIGNMENT_TYPES.map((type: string) => (
-            <option key={type} value={type}>
-              {type}
-            </option>
-          ))}
-        </select>
         <button
-          onClick={handleDelete}
+          onClick={() => {
+          }}
           className={styles.deleteButton}
           title={t("blockEditor.deleteFileTitle")}
-          disabled={isDeleting}
+          disabled={true}
         >
           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -141,5 +61,3 @@ const FileBlock: React.FC<FileBlockProps> = ({
     </div>
   );
 };
-
-export default FileBlock;

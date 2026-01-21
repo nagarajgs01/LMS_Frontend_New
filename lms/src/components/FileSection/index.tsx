@@ -1,7 +1,7 @@
 import React from 'react';
 import FileUploadBox from "./FileUploadBox";
-import styles from './styles.module.scss';
-import FileBlock from "./FileBlock";
+import styles from './index.module.scss';
+import {FileBlock} from "./FileBlock";
 import {FileInfo} from "@/types";
 
 interface FileSectionProps {
@@ -57,11 +57,8 @@ export const FileSection: React.FC<FileSectionProps> = ({
       </div>
       
       <div className={styles.fileList}>
-        {fileInfo.map((fileBlock, index) => (
-          <FileBlock
-            block={fileBlock}
-            index={index}
-          />
+        {fileInfo.map((fileBlock) => (
+          <FileBlock block={fileBlock}/>
         ))}
       </div>
     </React.Fragment>

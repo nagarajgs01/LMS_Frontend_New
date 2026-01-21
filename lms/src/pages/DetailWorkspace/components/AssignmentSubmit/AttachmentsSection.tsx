@@ -1,6 +1,6 @@
 import React from "react";
 import styles from "./AttachmentsSection.module.scss";
-import {formatFileSize} from "@/utils/formats/fileSize";
+import {formatFileSize} from "@/utils/file-utils";
 import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore";
 import {useTranslation} from "react-i18next";
 

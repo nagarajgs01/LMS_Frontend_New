@@ -2,7 +2,7 @@ import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./SubmissionSection.module.scss";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
-import {formatFileSize} from "@/utils/formats/fileSize";
+import {formatFileSize} from "@/utils/file-utils";
 import ReactMarkdown from "react-markdown";
 
 export const SubmissionSection: React.FC = () => {
