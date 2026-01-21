@@ -1,4 +1,4 @@
-import {ReviewState, StudentState, AssignmentForReview} from "@/types";
+import {AssignmentForReview, ReviewState, StudentState} from "@/types";
 import {create} from "zustand";
 import {immer} from "zustand/middleware/immer";
 import {DEFAULT_ASSIGNMENT_FOR_REVIEW} from "../constants";

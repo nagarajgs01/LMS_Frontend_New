@@ -6,7 +6,7 @@ import {CourseUnitsManager} from "./CourseUnitsManager";
 import {CourseInfoPanel} from "./CourseInfoPanel";
 import {CourseUnitPanel} from "./CourseUnitPanel";
 import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
-import {DetailWorkspace} from "@/pages/DetailWorkspace";
+import {DetailWorkspacePage} from "@/pages/DetailWorkspacePage";
 
 export const PageBody: React.FC = () => {
   const {workspaceMode, closeDetailWorkspace, activeUnitIndex, detailWorkspaceProps} = useCourseWorkspaceStore();
@@ -41,7 +41,7 @@ export const PageBody: React.FC = () => {
               <Suspense fallback={<LoadingOverlay/>}>
                 <div className={styles.workspaceContent}>
                   {workspaceMode === "detailWorkspace" && detailWorkspaceProps !== null &&
-                    <DetailWorkspace {...detailWorkspaceProps}/>
+                    <DetailWorkspacePage {...detailWorkspaceProps}/>
                   }
                 </div>
               </Suspense>

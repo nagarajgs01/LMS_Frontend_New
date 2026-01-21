@@ -4,16 +4,18 @@ import {StudentAssignmentConfig} from "./components/AssignmentSubmit";
 import {AssignmentReviewConfig} from "./components/AssignmentReview";
 import {AssignmentEditConfig} from "./components/AssignmentEdit";
 import {
-  AssignmentBase,
-  AssignmentForReview,
-  AssignmentForStudent,
   DetailWorkspaceConfigMap,
   DetailWorkspaceProps,
   DetailWorkspaceType
 } from "./types";
+import {
+  AssignmentBase,
+  AssignmentForReview,
+  AssignmentForStudent,
+} from "@/types";
 import {StudentAssignmentStore} from "./stores/useStudentAssignmentStore";
 import {AssignmentReviewStore} from "./stores/useAssignmentReviewStore";
-import {AssignmentEditStore} from "@/pages/DetailWorkspace/stores/useAssignmentEditStore";
+import {AssignmentEditStore} from "./stores/useAssignmentEditStore";
 
 const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'student-assignment': StudentAssignmentConfig,
@@ -21,7 +23,7 @@ const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'teacher-assignment-edit': AssignmentEditConfig,
 };
 
-export const DetailWorkspace: React.FC<DetailWorkspaceProps> = ({type, query}) => {
+export const DetailWorkspacePage: React.FC<DetailWorkspaceProps> = ({type, query}) => {
   const config = useMemo(() => {
     return detailWorkspaceConfigs[type as DetailWorkspaceType];
   }, [type, query]);

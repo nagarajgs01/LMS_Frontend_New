@@ -1,10 +1,4 @@
-import {
-  AssignmentBase,
-  AssignmentForStudent,
-  AssignmentForReview,
-  SubmissionState,
-  ReviewState,
-} from "@/types";
+import {AssignmentBase, AssignmentForReview, AssignmentForStudent, ReviewState, SubmissionState,} from "@/types";
 import {BaseEntity} from "@/types/core/base";
 
 export interface AssignmentQuery {

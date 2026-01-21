@@ -1,8 +1,6 @@
 import React from "react";
 import styles from "./index.module.scss";
-import {
-  useStudentAssignmentStore
-} from "../../stores/useStudentAssignmentStore";
+import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore";
 import {AssignmentHeader} from "./AssignmentHeader";
 import {AssignmentDescription} from "./AssignmentDescription";
 import {AttachmentsSection} from "./AttachmentsSection";

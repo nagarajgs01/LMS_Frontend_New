@@ -1,10 +1,9 @@
-import {AssignmentBase, AssignmentSettings} from "@/types";
+import {AssignmentBase, AssignmentSettings, FileInfo} from "@/types";
 import {create} from "zustand";
 import {immer} from "zustand/middleware/immer";
 import {DEFAULT_ASSIGNMENT_BASE} from "../constants";
 import {LoadableStore} from "@/types/stores";
 import {v4} from "uuid";
-import {FileInfo} from "@/types";
 import {MockServiceFactory} from "../api";
 
 const serviceFactory = new MockServiceFactory();

@@ -18,7 +18,8 @@ export const ActionButtons: React.FC = () => {
         <button
           type="button"
           className={styles.cancelButton}
-          onClick={() => {}}
+          onClick={() => {
+          }}
           disabled={isSaving}
         >
           {t("assignmentModal.cancelButton")}

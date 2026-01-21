@@ -1,9 +1,9 @@
 import {
-  AssignmentQuery,
-  AssignmentForStudentResponse,
-  AssignmentSubmissionRequest,
   AssignmentForEditResponse,
   AssignmentForReviewResponse,
+  AssignmentForStudentResponse,
+  AssignmentQuery,
+  AssignmentSubmissionRequest,
   ReviewSubmissionRequest,
   UpdateAssignmentRequest,
 } from './types/assignment';
