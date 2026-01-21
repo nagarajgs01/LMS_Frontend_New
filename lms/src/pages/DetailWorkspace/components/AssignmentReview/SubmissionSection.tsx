@@ -3,6 +3,7 @@ import {useTranslation} from "react-i18next";
 import styles from "./SubmissionSection.module.scss";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 import {formatFileSize} from "@/utils/formats/fileSize";
+import ReactMarkdown from "react-markdown";
 
 export const SubmissionSection: React.FC = () => {
   const {t} = useTranslation('course');
@@ -13,13 +14,10 @@ export const SubmissionSection: React.FC = () => {
   
   return (
     <React.Fragment>
-      {selectedStudent?.submission ? (
+      {selectedStudent !== null && selectedStudent.submission !== null ? (
         <>
           <div className={styles.submissionContent}>
-            <div
-              className={styles.contentPreview}
-              dangerouslySetInnerHTML={{__html: selectedStudent.submission.submissionContent}}
-            />
+            <ReactMarkdown>{selectedStudent.submission.submissionContent}</ReactMarkdown>
           </div>
           
           {selectedStudent.submission.submissionFiles.length > 0 && (

@@ -19,7 +19,7 @@ export class MockAssignmentService implements IAssignmentService {
       submission: {
         submissionCount: 2,
         submittedAt: new Date(),
-        submissionContent: "I finished",
+        submissionContent: "I finished\n\n## Grading\n\n `typescript`.",
         submissionFiles: [],
       },
       review: {
@@ -77,7 +77,7 @@ export class MockAssignmentService implements IAssignmentService {
         submission: {
           submissionCount: 2,
           submittedAt: new Date(),
-          submissionContent: "I finished",
+          submissionContent: "I finished\n\n **Grading**\n---\n `typescript`.",
           submissionFiles: [],
         },
         review: {

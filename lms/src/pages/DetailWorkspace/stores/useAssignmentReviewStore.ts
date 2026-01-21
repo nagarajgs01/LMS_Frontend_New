@@ -36,6 +36,7 @@ export const useAssignmentReviewStore = create<AssignmentReviewStore>()(
       teacherComment: '',
       isSaving: false,
     },
+    selectedStudent: null,
     
     load: (assignment) => set((state) => {
       state.assignment = {
@@ -51,13 +52,14 @@ export const useAssignmentReviewStore = create<AssignmentReviewStore>()(
         : {grade: '', teacherComment: '', isSaving: false};
       
       state.selectedStudentId = firstStudent?.studentId || null;
+      state.selectedStudent = firstStudent ?? null;
       state.draftReview = initialDraft;
     }),
     
     setSelectedStudentId: (studentId) => set((state) => {
       const student = state.assignment.studentStates.find(s => s.studentId === studentId);
       
-      if (student) {
+      if (student !== undefined) {
         const newDraft = student.review
           ? {
             grade: student.review.grade.toString(),
@@ -67,6 +69,7 @@ export const useAssignmentReviewStore = create<AssignmentReviewStore>()(
           : {grade: '', teacherComment: '', isSaving: false};
         
         state.selectedStudentId = studentId;
+        state.selectedStudent = student;
         state.draftReview = newDraft;
       }
     }),
@@ -131,14 +134,6 @@ export const useAssignmentReviewStore = create<AssignmentReviewStore>()(
         isSaving: false,
       };
     }),
-    
-    get selectedStudent(): StudentState | null {
-      const {assignment, selectedStudentId} = get();
-      if (!selectedStudentId) {
-        return assignment.studentStates[0] || null;
-      }
-      return assignment.studentStates.find(s => s.studentId === selectedStudentId) || null;
-    },
     
     getStudentSubmissionStatus: (student) => {
       if (!student.submission) return 'not-submitted';
