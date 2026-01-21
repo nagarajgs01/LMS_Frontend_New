@@ -1,6 +1,6 @@
 ﻿import React from "react";
 import styles from "./AssignmentSettingsSection.module.scss";
-import {AssignmentSettings} from "../../types";
+import {AssignmentSettings} from "@/types";
 
 interface AssignmentSettingsSectionProps {
   settings: AssignmentSettings;

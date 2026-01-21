@@ -1,2 +1,1 @@
-﻿export * from "./workspace";
-export * from "./assignment";
+export * from "./workspace";

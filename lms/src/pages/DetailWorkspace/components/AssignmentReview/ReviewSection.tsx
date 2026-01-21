@@ -2,7 +2,7 @@
 import {useTranslation} from "react-i18next";
 import RichTextEditor from "@/components/RichTextEditor";
 import styles from "./ReviewSection.module.scss";
-import {StudentState} from "../../types/assignment";
+import {StudentState} from "@/types";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 
 interface ReviewSectionProps {
@@ -11,10 +11,13 @@ interface ReviewSectionProps {
 
 export const ReviewSection: React.FC<ReviewSectionProps> = ({student}) => {
   const {t} = useTranslation('course');
-  const draftReview = useAssignmentReviewStore((state) => state.draftReview);
-  const setDraftGrade = useAssignmentReviewStore((state) => state.setDraftGrade);
-  const setDraftTeacherComment = useAssignmentReviewStore((state) => state.setDraftTeacherComment);
-  const updateStudentReview = useAssignmentReviewStore((state) => state.updateStudentReview);
+  
+  const {
+    draftReview,
+    updateStudentReview,
+    setDraftGrade,
+    setDraftTeacherComment
+  } = useAssignmentReviewStore();
   
   const handleSave = React.useCallback(async () => {
     if (!student || !student.submission) return;
@@ -22,7 +25,7 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({student}) => {
     const review = {
       grade: parseFloat(draftReview.grade) || 0,
       teacherComment: draftReview.teacherComment,
-      gradedAt: new Date().toISOString(),
+      gradedAt: new Date(),
     };
     
     await updateStudentReview(student.studentId, review);

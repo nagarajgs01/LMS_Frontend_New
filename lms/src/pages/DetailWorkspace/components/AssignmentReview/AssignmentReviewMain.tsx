@@ -8,8 +8,11 @@ import {ReviewSection} from "./ReviewSection";
 export const AssignmentReviewMain: React.FC = () => {
   const {t} = useTranslation('course');
   
-  const assignment = useAssignmentReviewStore((state) => state.assignment);
-  const selectedStudent = useAssignmentReviewStore((state) => state.selectedStudent);
+  const {
+    assignment,
+    selectedStudent
+  } = useAssignmentReviewStore();
+  
   const [headerCollapsed, setHeaderCollapsed] = React.useState(false);
   
   return (

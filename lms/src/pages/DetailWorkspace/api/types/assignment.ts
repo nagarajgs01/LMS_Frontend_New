@@ -3,8 +3,9 @@ import {
   AssignmentForStudent,
   AssignmentForReview,
   SubmissionState,
-  ReviewState
-} from "../../types";
+  ReviewState,
+} from "@/types";
+import {BaseEntity} from "@/types/core/base";
 
 export interface AssignmentQuery {
   courseCode: string,
@@ -18,7 +19,7 @@ export type AssignmentSubmissionRequest = SubmissionState;
 
 export type AssignmentForEditResponse = AssignmentBase;
 
-export type UpdateAssignmentRequest = Omit<AssignmentBase, 'id' | 'updatedAt'>;
+export type UpdateAssignmentRequest = Omit<AssignmentBase, keyof BaseEntity>;
 
 export type AssignmentForReviewResponse = AssignmentForReview;
 

@@ -25,3 +25,10 @@ export interface IAssignmentService {
 export interface IServiceFactory {
   getAssignmentService(): IAssignmentService;
 }
+
+export class MockServiceFactory implements IServiceFactory {
+    getAssignmentService(): IAssignmentService {
+        throw new Error("Method not implemented.");
+    }
+  
+}

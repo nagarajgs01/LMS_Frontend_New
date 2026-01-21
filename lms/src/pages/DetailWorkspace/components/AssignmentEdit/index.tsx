@@ -9,7 +9,7 @@ import {AssignmentHeader} from "./AssignmentHeader";
 import {AssignmentInfoRow} from "./AssignmentInfoRow";
 import {AssignmentSettingsSection} from "./AssignmentSettingsSection";
 import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api/mocks/MockServiceFactory";
+import {MockServiceFactory} from "../../api/endpoints";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
@@ -31,7 +31,7 @@ export const AssignmentEdit: React.FC = () => {
       className={styles.container}
       onSubmit={(e) => {
         e.preventDefault();
-        saveAssignment();
+        saveAssignment().then();
       }}
     >
       <div className={styles.bodyContainer}>
@@ -56,8 +56,8 @@ export const AssignmentEdit: React.FC = () => {
           >
             <input
               type="datetime-local"
-              value={assignment.dueTime}
-              onChange={(e) => updateField('dueTime', e.target.value)}
+              value={assignment.dueTime.toISOString().slice(0, 16)}
+              onChange={(e) => updateField('dueTime', new Date(e.target.value))}
               className={styles.datetimeInput}
               min={new Date().toISOString().slice(0, 16)}
               required

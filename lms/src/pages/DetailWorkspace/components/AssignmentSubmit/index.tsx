@@ -9,7 +9,7 @@ import {AssignmentDescription} from "./AssignmentDescription";
 import {AttachmentsSection} from "./AttachmentsSection";
 import {SubmissionForm} from "./SubmissionForm";
 import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api/mocks/MockServiceFactory";
+import {MockServiceFactory} from "../../api/endpoints";
 
 export const AssignmentSubmit: React.FC = () => {
   const {t} = useTranslation("course");
@@ -30,8 +30,7 @@ export const AssignmentSubmit: React.FC = () => {
   } = store;
   
   const handleSubmit = () => {
-    // TODO: Pass actual context from props or higher component
-    submitAssignment(/* context */);
+    submitAssignment().then();
   };
   
   return (

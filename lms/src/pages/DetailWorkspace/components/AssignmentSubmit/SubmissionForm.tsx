@@ -3,7 +3,7 @@ import RichTextEditor from "@/components/RichTextEditor";
 import styles from "./SubmissionForm.module.scss";
 import {FileInfo} from "@/types";
 import {formatFileSize} from "@/utils/formats/fileSize";
-import {AssignmentForStudent} from "../../types";
+import {AssignmentForStudent} from "@/types";
 
 export const SubmissionForm: React.FC<{
   assignment: AssignmentForStudent;
@@ -79,7 +79,7 @@ export const SubmissionForm: React.FC<{
         <div className={styles.existingSubmission}>
           <div className={styles.submissionContent}>
             <h4 className={styles.subsectionTitle}>{t("assignment.submissionContent")}</h4>
-            <div dangerouslySetInnerHTML={{__html: assignment.submission.submissionContent}} />
+            <div dangerouslySetInnerHTML={{__html: assignment.submission.submissionContent}}/>
           </div>
           
           {assignment.submission.submissionFiles.length > 0 && (

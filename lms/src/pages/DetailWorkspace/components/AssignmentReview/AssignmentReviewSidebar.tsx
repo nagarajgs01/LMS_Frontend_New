@@ -6,10 +6,13 @@ import {StudentList} from "./StudentList"
 
 export const AssignmentReviewSidebar: React.FC = () => {
   const {t} = useTranslation('course');
-  const assignment = useAssignmentReviewStore((state) => state.assignment);
-  const selectedStudentId = useAssignmentReviewStore((state) => state.selectedStudentId);
-  const setSelectedStudentId = useAssignmentReviewStore((state) => state.setSelectedStudentId);
-  const getStudentSubmissionStatus = useAssignmentReviewStore((state) => state.getStudentSubmissionStatus);
+  
+  const {
+    assignment,
+    selectedStudentId,
+    setSelectedStudentId,
+    getStudentSubmissionStatus
+  } = useAssignmentReviewStore();
   
   const [collapsed, setCollapsed] = React.useState(false);
   

@@ -1,7 +1,7 @@
 ﻿import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./SubmissionSection.module.scss";
-import {StudentState} from "../../types/assignment";
+import {StudentState} from "@/types";
 import {formatFileSize} from "@/utils/formats/fileSize";
 
 interface SubmissionSectionProps {
