@@ -2,10 +2,7 @@
 import {useTranslation} from "react-i18next";
 import FileSection from "../../components/FileSection";
 import styles from "./index.module.scss";
-import {AssignmentBase} from "../../types";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
-import {v4} from "uuid";
-import {DEFAULT_ASSIGNMENT_BASE} from "../../constants";
 import {ActionButtons} from "./ActionButtons";
 import {AssignmentEditor} from "./AssignmentEditor";
 import {AssignmentHeader} from "./AssignmentHeader";
@@ -120,7 +117,6 @@ export const AssignmentEdit: React.FC = () => {
 
 export interface AssignmentEditQuery {
   assignmentId: string;
-  isNew: boolean;
 }
 
 export const AssignmentEditConfig: DetailWorkspaceConfig<"teacher-assignment-edit"> = {
@@ -130,23 +126,6 @@ export const AssignmentEditConfig: DetailWorkspaceConfig<"teacher-assignment-edi
   
   queryFn: (query) => async (store) => {
     const {courseInfo, activeUnitIndex, serviceFactory} = store;
-    if (query.isNew) {
-      const newId = v4();
-      await serviceFactory.getAssignmentService().createAssignment({
-        courseCode: courseInfo.courseCode,
-        courseUnitId: courseInfo[activeUnitIndex].id,
-      }, {
-        ...DEFAULT_ASSIGNMENT_BASE,
-        id: newId,
-        index: courseInfo.courseUnits[activeUnitIndex].assignments.length
-      });
-      const newAssignment: AssignmentBase = {
-        ...DEFAULT_ASSIGNMENT_BASE,
-        id: newId,
-        updatedAt: new Date().toISOString(),
-      }
-      return newAssignment;
-    }
     return await serviceFactory.getAssignmentService().getAssignmentForEdit({
       courseCode: courseInfo.courseCode,
       courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,

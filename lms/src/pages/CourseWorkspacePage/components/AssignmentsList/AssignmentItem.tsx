@@ -97,7 +97,6 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
               type: "teacher-assignment-edit",
               query: {
                 assignmentId: assignment.id,
-                isNew: false
               }
             });
           }}
