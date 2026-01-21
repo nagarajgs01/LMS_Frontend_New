@@ -6,10 +6,12 @@ import LanguageDetector from "i18next-browser-languagedetector";
 import enCommon from "./resources/en/common.json";
 import enAuth from "./resources/en/auth.json";
 import enCourse from "./resources/en/course.json";
+import enDetailWorkspace from "./resources/en/detailWorkspace.json";
 
 import zhCommon from "./resources/zh-CN/common.json";
 import zhAuth from "./resources/zh-CN/auth.json";
 import zhCourse from "./resources/zh-CN/course.json";
+import zhDetailWorkspace from "./resources/zh-CN/detailWorkspace.json";
 
 // Supported languages
 export const SUPPORTED_LOCALES = ["en", "zh-CN"];
@@ -29,19 +31,21 @@ i18n
       en: { 
         common: enCommon,
         auth: enAuth,
-        course: enCourse 
+        course: enCourse,
+        detailWorkspace: enDetailWorkspace
       },
       "zh-CN": {
          common: zhCommon,
          auth: zhAuth,
-         course: zhCourse
+         course: zhCourse,
+         detailWorkspace: zhDetailWorkspace
         },
     },
     supportedLngs: SUPPORTED_LOCALES,
     fallbackLng: "en", // Fallback to English if translation missing
 
     defaultNS: "common", // Default namespace
-    ns: ["common", "auth", "course"], // Available namespaces
+    ns: ["common", "auth", "course", "detailWorkspace"], // Available namespaces
 
     detection: {
       // Detection order: localStorage first, then browser language

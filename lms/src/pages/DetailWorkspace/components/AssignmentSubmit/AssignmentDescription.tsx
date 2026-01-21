@@ -4,7 +4,7 @@ import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore"
 import {useTranslation} from "react-i18next";
 
 export const AssignmentDescription: React.FC = () => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation("detailWorkspace");
   const {assignment} = useStudentAssignmentStore();
   
   return (

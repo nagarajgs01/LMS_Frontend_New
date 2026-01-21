@@ -10,7 +10,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export const StudentList: React.FC = () => {
-  const {t} = useTranslation('course');
+  const {t} = useTranslation('detailWorkspace');
   
   const {
     assignment,
@@ -46,7 +46,7 @@ export const StudentList: React.FC = () => {
                 style={{backgroundColor: STATUS_COLORS[status] || '#94a3b8'}}
               />
               <span className={styles.statusText}>
-                {t(`assignment.status.${status}`)}
+                {t(`assignmentReview.status.${status}`)}
               </span>
             </div>
           </button>

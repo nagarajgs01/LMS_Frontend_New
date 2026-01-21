@@ -1,8 +1,10 @@
 import React from "react";
+import {useTranslation} from "react-i18next";
 import styles from "./AssignmentSettingsSection.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 
 export const AssignmentSettingsSection: React.FC = () => {
+  const {t} = useTranslation("detailWorkspace");
   const {
     assignment,
     updateSettings,
@@ -10,7 +12,7 @@ export const AssignmentSettingsSection: React.FC = () => {
   
   return (
     <div className={styles.settingsSection}>
-      <h3 className={styles.settingsTitle}>作业设置</h3>
+      <h3 className={styles.settingsTitle}>{t('assignmentEdit.settings')}</h3>
       
       <div className={styles.settingsGrid}>
         <label className={styles.settingItem}>
@@ -21,15 +23,15 @@ export const AssignmentSettingsSection: React.FC = () => {
             className={styles.settingCheckbox}
           />
           <div className={styles.settingContent}>
-            <span className={styles.settingText}>允许迟交</span>
-            <span className={styles.settingHint}>学生可以在截止时间后提交作业</span>
+            <span className={styles.settingText}>{t('assignmentEdit.allowLateSubmission')}</span>
+            <span className={styles.settingHint}>{t('assignmentEdit.allowLateSubmissionHint')}</span>
           </div>
         </label>
         
         <div className={styles.settingItem}>
           <div className={styles.settingContent}>
-            <span className={styles.settingText}>允许重新提交次数</span>
-            <span className={styles.settingHint}>学生可以重新提交作业的最大次数</span>
+            <span className={styles.settingText}>{t('assignmentEdit.allowedResubmissionCount')}</span>
+            <span className={styles.settingHint}>{t('assignmentEdit.allowedResubmissionCountHint')}</span>
           </div>
           <div className={styles.resubmissionControl}>
             <button

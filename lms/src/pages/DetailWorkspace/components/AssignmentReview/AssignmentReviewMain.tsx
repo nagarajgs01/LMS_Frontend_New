@@ -6,7 +6,7 @@ import {SubmissionSection} from "./SubmissionSection";
 import {ReviewSection} from "./ReviewSection";
 
 export const AssignmentReviewMain: React.FC = () => {
-  const {t} = useTranslation('course');
+  const {t} = useTranslation('detailWorkspace');
   
   const {
     assignment,
@@ -56,7 +56,7 @@ export const AssignmentReviewMain: React.FC = () => {
           <div className={styles.submissionSection}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>
-                {t('assignment.submission')}
+                {t('assignmentReview.submission')}
               </h3>
             </div>
             <div className={styles.sectionContent}>
@@ -67,7 +67,7 @@ export const AssignmentReviewMain: React.FC = () => {
           <div className={styles.reviewSection}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>
-                {t('assignment.grading')}
+                {t('assignmentReview.grading')}
               </h3>
             </div>
             <div className={styles.sectionContent}>

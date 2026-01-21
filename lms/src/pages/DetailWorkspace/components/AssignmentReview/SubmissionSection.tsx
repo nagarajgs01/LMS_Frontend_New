@@ -6,7 +6,7 @@ import {formatFileSize} from "@/utils/formats/fileSize";
 import ReactMarkdown from "react-markdown";
 
 export const SubmissionSection: React.FC = () => {
-  const {t} = useTranslation('course');
+  const {t} = useTranslation('detailWorkspace');
   
   const {
     selectedStudent
@@ -22,7 +22,7 @@ export const SubmissionSection: React.FC = () => {
           
           {selectedStudent.submission.submissionFiles.length > 0 && (
             <div className={styles.submissionFiles}>
-              <h4 className={styles.filesTitle}>{t('assignment.submissionFiles')}</h4>
+              <h4 className={styles.filesTitle}>{t('assignmentReview.submissionFiles')}</h4>
               <div className={styles.fileList}>
                 {selectedStudent.submission.submissionFiles.map((file) => (
                   <a
@@ -42,7 +42,7 @@ export const SubmissionSection: React.FC = () => {
         </>
       ) : (
         <div className={styles.noSubmission}>
-          {t('assignment.noSubmission')}
+          {t('assignmentReview.noSubmission')}
         </div>
       )}
     </React.Fragment>

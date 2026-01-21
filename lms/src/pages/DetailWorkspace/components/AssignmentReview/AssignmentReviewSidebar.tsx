@@ -5,7 +5,7 @@ import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 import {StudentList} from "./StudentList"
 
 export const AssignmentReviewSidebar: React.FC = () => {
-  const {t} = useTranslation('course');
+  const {t} = useTranslation('detailWorkspace');
   
   const {
     assignment,
@@ -18,7 +18,7 @@ export const AssignmentReviewSidebar: React.FC = () => {
       <button
         className={styles.collapseToggle}
         onClick={() => setCollapsed(!collapsed)}
-        title={collapsed ? '展开侧边栏' : '折叠侧边栏'}
+        title={collapsed ? t('sidebar.expand') : t('sidebar.collapse')}
       >
         {collapsed ? '›' : '‹'}
       </button>
@@ -28,7 +28,7 @@ export const AssignmentReviewSidebar: React.FC = () => {
           <div className={styles.sidebarHeader}>
             <div className={styles.sidebarTitle}>
               <span className={styles.sidebarTitleText}>
-                {t('assignment.students')}
+                {t('assignmentReview.students')}
               </span>
               <span className={styles.studentCount}>
                 {assignment.studentStates.length}

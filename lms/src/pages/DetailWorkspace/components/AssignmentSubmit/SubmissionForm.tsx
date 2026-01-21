@@ -6,7 +6,7 @@ import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore"
 import {useTranslation} from "react-i18next";
 
 export const SubmissionForm: React.FC = () => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation("detailWorkspace");
   const store = useStudentAssignmentStore();
   
   const {
@@ -40,8 +40,8 @@ export const SubmissionForm: React.FC = () => {
       <div className={styles.submissionHeader}>
         <h3 className={styles.sectionTitle}>
           {hasExistingSubmission
-            ? t("assignment.yourSubmission")
-            : t("assignment.submit")}
+            ? t("assignmentSubmit.yourSubmission")
+            : t("assignmentSubmit.submit")}
         </h3>
         
         {hasExistingSubmission && !isEditing && canResubmit && (
@@ -50,7 +50,7 @@ export const SubmissionForm: React.FC = () => {
             onClick={startEditing}
             disabled={isSubmitting}
           >
-            {t("assignment.resubmit")}
+            {t("assignmentSubmit.resubmit")}
           </button>
         )}
       </div>
@@ -68,13 +68,13 @@ export const SubmissionForm: React.FC = () => {
       {hasExistingSubmission && assignment.submission && !isEditing ? (
         <div className={styles.existingSubmission}>
           <div className={styles.submissionContent}>
-            <h4 className={styles.subsectionTitle}>{t("assignment.submissionContent")}</h4>
+            <h4 className={styles.subsectionTitle}>{t("assignmentSubmit.submissionContent")}</h4>
             <div dangerouslySetInnerHTML={{__html: assignment.submission.submissionContent}}/>
           </div>
           
           {assignment.submission.submissionFiles.length > 0 && (
             <div className={styles.submissionFiles}>
-              <h4 className={styles.subsectionTitle}>{t("assignment.submittedFiles")}</h4>
+              <h4 className={styles.subsectionTitle}>{t("assignmentSubmit.submittedFiles")}</h4>
               <div className={styles.fileList}>
                 {assignment.submission.submissionFiles.map(file => (
                   <div key={file.id} className={styles.fileItem}>
@@ -88,10 +88,10 @@ export const SubmissionForm: React.FC = () => {
           
           <div className={styles.submissionMeta}>
             <span className={styles.metaItem}>
-              {t("assignment.submittedAt")}: {new Date(assignment.submission.submittedAt).toLocaleString()}
+              {t("assignmentSubmit.submittedAt")}: {new Date(assignment.submission.submittedAt).toLocaleString()}
             </span>
             <span className={styles.metaItem}>
-              {t("assignment.attempt")}: {assignment.submission.submissionCount}
+              {t("assignmentSubmit.attempt")}: {assignment.submission.submissionCount}
             </span>
           </div>
         </div>
@@ -108,7 +108,7 @@ export const SubmissionForm: React.FC = () => {
           
           <div className={styles.fileSubmission}>
             <div className={styles.fileUploadSection}>
-              <h4 className={styles.subsectionTitle}>{t("assignment.uploadFiles")}</h4>
+              <h4 className={styles.subsectionTitle}>{t("assignmentSubmit.uploadFiles")}</h4>
               <div className={styles.uploadArea}>
                 <input
                   type="file"
@@ -118,7 +118,7 @@ export const SubmissionForm: React.FC = () => {
                   className={styles.fileInput}
                 />
                 <span className={styles.uploadHint}>
-                  {t("assignment.uploadHint")}
+                  {t("assignmentSubmit.uploadHint")}
                 </span>
               </div>
               
@@ -187,10 +187,10 @@ export const SubmissionForm: React.FC = () => {
               {isSubmitting ? (
                 <>
                   <span className={styles.spinner}></span>
-                  {t("assignment.submitting")}
+                  {t("assignmentSubmit.submitting")}
                 </>
               ) : (
-                hasExistingSubmission ? t("assignment.resubmitButton") : t("assignment.submitButton")
+                hasExistingSubmission ? t("assignmentSubmit.resubmitButton") : t("assignmentSubmit.submitButton")
               )}
             </button>
             

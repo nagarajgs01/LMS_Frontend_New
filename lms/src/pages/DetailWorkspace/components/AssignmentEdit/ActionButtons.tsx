@@ -4,7 +4,7 @@ import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {useTranslation} from "react-i18next";
 
 export const ActionButtons: React.FC = () => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation("detailWorkspace");
   const {
     isSaving,
     isDirty,
@@ -32,7 +32,7 @@ export const ActionButtons: React.FC = () => {
           {isSaving ? (
             <>
               <span className={styles.spinner}></span>
-              保存中...
+              {t('assignmentEdit.saving')}
             </>
           ) : (
             t("assignmentModal.saveButton")

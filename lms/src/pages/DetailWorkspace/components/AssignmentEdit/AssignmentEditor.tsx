@@ -5,7 +5,7 @@ import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {useTranslation} from "react-i18next";
 
 export const AssignmentEditor: React.FC = () => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation("detailWorkspace");
   const {
     assignment,
     updateField,
@@ -14,8 +14,8 @@ export const AssignmentEditor: React.FC = () => {
   return (
     <div className={styles.editorContainer}>
       <div className={styles.editorHeader}>
-        <span className={styles.editorLabel}>作业描述</span>
-        <span className={styles.editorHint}>详细描述作业要求和提交规范</span>
+        <span className={styles.editorLabel}>{t('assignmentEdit.description')}</span>
+        <span className={styles.editorHint}>{t('assignmentEdit.descriptionHint')}</span>
       </div>
       <div className={styles.editorWrapper}>
         <RichTextEditor

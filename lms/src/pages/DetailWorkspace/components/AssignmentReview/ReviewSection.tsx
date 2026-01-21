@@ -5,7 +5,7 @@ import styles from "./ReviewSection.module.scss";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 
 export const ReviewSection: React.FC = () => {
-  const {t} = useTranslation('course');
+  const {t} = useTranslation('detailWorkspace');
   
   const {
     selectedStudent,
@@ -31,7 +31,7 @@ export const ReviewSection: React.FC = () => {
     <React.Fragment>
       <div className={styles.gradeInputGroup}>
         <label className={styles.gradeLabel}>
-          {t('assignment.grade')}
+          {t('assignmentReview.grade')}
         </label>
         <div className={styles.gradeInputWrapper}>
           <input
@@ -42,7 +42,7 @@ export const ReviewSection: React.FC = () => {
             value={draftReview.grade}
             onChange={(e) => setDraftGrade(e.target.value)}
             className={styles.gradeInput}
-            placeholder="0-100"
+            placeholder={t('assignmentReview.gradePlaceholder')}
             disabled={!selectedStudent?.submission || draftReview.isSaving}
           />
           <span className={styles.gradeSuffix}>/100</span>
@@ -51,12 +51,12 @@ export const ReviewSection: React.FC = () => {
       
       <div className={styles.commentSection}>
         <label className={styles.commentLabel}>
-          {t('assignment.comment')}
+          {t('assignmentReview.comment')}
         </label>
         <div className={styles.commentEditor}>
           <RichTextEditor
             content={draftReview.teacherComment}
-            placeholder={t('assignment.commentPlaceholder')}
+            placeholder={t('assignmentReview.commentPlaceholder')}
             onChange={setDraftTeacherComment}
             disabled={!selectedStudent?.submission || draftReview.isSaving}
           />
@@ -70,14 +70,14 @@ export const ReviewSection: React.FC = () => {
           disabled={!selectedStudent?.submission || draftReview.isSaving}
         >
           {draftReview.isSaving
-            ? t('assignment.saving')
-            : t('assignment.saveGrade')}
+            ? t('assignmentReview.saving')
+            : t('assignmentReview.saveGrade')}
         </button>
       </div>
       
       {selectedStudent?.review && !draftReview.isSaving && (
         <div className={styles.previousReview}>
-          <h4 className={styles.previousTitle}>{t('assignment.previousGrade')}</h4>
+          <h4 className={styles.previousTitle}>{t('assignmentReview.previousGrade')}</h4>
           <div className={styles.previousContent}>
             <div className={styles.previousGrade}>
               <span>{selectedStudent.review.grade}</span>

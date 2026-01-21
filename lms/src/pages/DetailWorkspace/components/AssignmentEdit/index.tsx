@@ -14,7 +14,7 @@ import {MockServiceFactory} from "../../api";
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
 export const AssignmentEdit: React.FC = () => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation("detailWorkspace");
   
   const {
     assignment,
@@ -82,8 +82,8 @@ export const AssignmentEdit: React.FC = () => {
         
         <div className={styles.attachmentsSection}>
           <div className={styles.attachmentsHeader}>
-            <span className={styles.attachmentsLabel}>附件</span>
-            <span className={styles.attachmentsHint}>支持图片、文档、压缩包等文件</span>
+            <span className={styles.attachmentsLabel}>{t('assignmentEdit.attachments')}</span>
+            <span className={styles.attachmentsHint}>{t('assignmentEdit.attachmentsHint')}</span>
           </div>
           <FileSection/>
         </div>
