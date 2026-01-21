@@ -1,51 +1,44 @@
-﻿import React from "react";
+import React from "react";
 import styles from "./ActionButtons.module.scss";
+import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
+import {useTranslation} from "react-i18next";
 
-interface ActionButtonsProps {
-  onCancel: () => void;
-  onSave: () => void;
-  isSaving: boolean;
-  isDirty: boolean;
-  disabled?: boolean;
-  cancelText: string;
-  saveText: string;
-}
-
-export const ActionButtons: React.FC<ActionButtonsProps> = ({
-                                                              onCancel,
-                                                              onSave,
-                                                              isSaving,
-                                                              isDirty,
-                                                              disabled = false,
-                                                              cancelText,
-                                                              saveText,
-                                                            }) => (
-  <div className={styles.footerContainer}>
-    <div className={styles.errorMessage} id="assignment-error"></div>
-    <div className={styles.buttonGroup}>
-      <button
-        type="button"
-        className={styles.cancelButton}
-        onClick={onCancel}
-        disabled={isSaving}
-      >
-        {cancelText}
-      </button>
-      <button
-        type="button"
-        className={styles.saveButton}
-        onClick={onSave}
-        disabled={disabled || isSaving || !isDirty}
-      >
-        {isSaving ? (
-          <>
-            <span className={styles.spinner}></span>
-            保存中...
-          </>
-        ) : (
-          saveText
-        )}
-      </button>
+export const ActionButtons: React.FC = () => {
+  const {t} = useTranslation("course");
+  const {
+    isSaving,
+    isDirty,
+    saveAssignment,
+  } = useAssignmentEditStore();
+  
+  return (
+    <div className={styles.footerContainer}>
+      <div className={styles.errorMessage} id="assignment-error"></div>
+      <div className={styles.buttonGroup}>
+        <button
+          type="button"
+          className={styles.cancelButton}
+          onClick={() => {}}
+          disabled={isSaving}
+        >
+          {t("assignmentModal.cancelButton")}
+        </button>
+        <button
+          type="button"
+          className={styles.saveButton}
+          onClick={saveAssignment}
+          disabled={isSaving || !isDirty}
+        >
+          {isSaving ? (
+            <>
+              <span className={styles.spinner}></span>
+              保存中...
+            </>
+          ) : (
+            t("assignmentModal.saveButton")
+          )}
+        </button>
+      </div>
     </div>
-  </div>
-);
+  );
+};

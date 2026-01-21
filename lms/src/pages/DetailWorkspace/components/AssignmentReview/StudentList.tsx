@@ -1,14 +1,7 @@
-﻿import React from "react";
+import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./StudentList.module.scss";
-import {StudentState} from "@/types";
-
-interface StudentListProps {
-  students: StudentState[];
-  selectedStudentId: string | null;
-  onSelectStudent: (studentId: string) => void;
-  getStatus: (student: StudentState) => string;
-}
+import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 
 const STATUS_COLORS: Record<string, string> = {
   'not-submitted': '#e53e3e',
@@ -16,25 +9,27 @@ const STATUS_COLORS: Record<string, string> = {
   'graded': '#38a169',
 };
 
-export const StudentList: React.FC<StudentListProps> = ({
-                                                          students,
-                                                          selectedStudentId,
-                                                          onSelectStudent,
-                                                          getStatus,
-                                                        }) => {
+export const StudentList: React.FC = () => {
   const {t} = useTranslation('course');
+  
+  const {
+    assignment,
+    selectedStudentId,
+    setSelectedStudentId,
+    getStudentSubmissionStatus
+  } = useAssignmentReviewStore();
   
   return (
     <div className={styles.studentList}>
-      {students.map((student) => {
-        const status = getStatus(student);
+      {assignment.studentStates.map((student) => {
+        const status = getStudentSubmissionStatus(student);
         const isSelected = selectedStudentId === student.studentId;
         
         return (
           <button
             key={student.studentId}
             className={`${styles.studentItem} ${isSelected ? styles.selected : ''}`}
-            onClick={() => onSelectStudent(student.studentId)}
+            onClick={() => setSelectedStudentId(student.studentId)}
           >
             <div className={styles.studentInfo}>
               <span className={styles.studentName}>{student.studentName}</span>

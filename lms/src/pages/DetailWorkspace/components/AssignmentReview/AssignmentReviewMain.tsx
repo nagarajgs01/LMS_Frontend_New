@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./AssignmentReviewMain.module.scss";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
@@ -70,7 +70,7 @@ export const AssignmentReviewMain: React.FC = () => {
               </h3>
             </div>
             <div className={styles.sectionContent}>
-              <SubmissionSection student={selectedStudent}/>
+              <SubmissionSection/>
             </div>
           </div>
           
@@ -81,7 +81,7 @@ export const AssignmentReviewMain: React.FC = () => {
               </h3>
             </div>
             <div className={styles.sectionContent}>
-              <ReviewSection student={selectedStudent}/>
+              <ReviewSection/>
             </div>
           </div>
         </div>

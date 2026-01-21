@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./AssignmentReviewSidebar.module.scss";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
@@ -9,9 +9,6 @@ export const AssignmentReviewSidebar: React.FC = () => {
   
   const {
     assignment,
-    selectedStudentId,
-    setSelectedStudentId,
-    getStudentSubmissionStatus
   } = useAssignmentReviewStore();
   
   const [collapsed, setCollapsed] = React.useState(false);
@@ -39,12 +36,7 @@ export const AssignmentReviewSidebar: React.FC = () => {
             </div>
           </div>
           
-          <StudentList
-            students={assignment.studentStates}
-            selectedStudentId={selectedStudentId}
-            onSelectStudent={setSelectedStudentId}
-            getStatus={getStudentSubmissionStatus}
-          />
+          <StudentList/>
         </>
       )}
     </div>

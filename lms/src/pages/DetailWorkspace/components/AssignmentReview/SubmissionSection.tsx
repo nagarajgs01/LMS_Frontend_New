@@ -1,32 +1,32 @@
-﻿import React from "react";
+import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./SubmissionSection.module.scss";
-import {StudentState} from "@/types";
+import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 import {formatFileSize} from "@/utils/formats/fileSize";
 
-interface SubmissionSectionProps {
-  student: StudentState | null;
-}
-
-export const SubmissionSection: React.FC<SubmissionSectionProps> = ({student}) => {
+export const SubmissionSection: React.FC = () => {
   const {t} = useTranslation('course');
+  
+  const {
+    selectedStudent
+  } = useAssignmentReviewStore();
   
   return (
     <React.Fragment>
-      {student?.submission ? (
+      {selectedStudent?.submission ? (
         <>
           <div className={styles.submissionContent}>
             <div
               className={styles.contentPreview}
-              dangerouslySetInnerHTML={{__html: student.submission.submissionContent}}
+              dangerouslySetInnerHTML={{__html: selectedStudent.submission.submissionContent}}
             />
           </div>
           
-          {student.submission.submissionFiles.length > 0 && (
+          {selectedStudent.submission.submissionFiles.length > 0 && (
             <div className={styles.submissionFiles}>
               <h4 className={styles.filesTitle}>{t('assignment.submissionFiles')}</h4>
               <div className={styles.fileList}>
-                {student.submission.submissionFiles.map((file) => (
+                {selectedStudent.submission.submissionFiles.map((file) => (
                   <a
                     key={file.id}
                     href={''}

@@ -1,38 +1,28 @@
-﻿import React from "react";
+import React from "react";
 import RichTextEditor from "@/components/RichTextEditor";
 import styles from "./SubmissionForm.module.scss";
-import {FileInfo} from "@/types";
 import {formatFileSize} from "@/utils/formats/fileSize";
-import {AssignmentForStudent} from "@/types";
+import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore";
+import {useTranslation} from "react-i18next";
 
-export const SubmissionForm: React.FC<{
-  assignment: AssignmentForStudent;
-  submissionContent: string;
-  submissionFiles: FileInfo[];
-  isEditing: boolean;
-  isSubmitting: boolean;
-  errors: Record<string, string>;
-  onContentChange: (content: string) => void;
-  onFileUpload: (files: File[]) => void;
-  onFileRemove: (fileId: string) => void;
-  onSubmit: () => void;
-  onStartEdit: () => void;
-  onCancelEdit: () => void;
-  t: (key: string) => string;
-}> = ({
-        assignment,
-        submissionContent,
-        submissionFiles,
-        isEditing,
-        isSubmitting,
-        errors,
-        onContentChange,
-        onFileRemove,
-        onSubmit,
-        onStartEdit,
-        onCancelEdit,
-        t
-      }) => {
+export const SubmissionForm: React.FC = () => {
+  const {t} = useTranslation("course");
+  const store = useStudentAssignmentStore();
+  
+  const {
+    assignment,
+    submissionContent,
+    submissionFiles,
+    isEditing,
+    isSubmitting,
+    errors,
+    setSubmissionContent,
+    removeSubmissionFile,
+    submitAssignment,
+    startEditing,
+    cancelEditing
+  } = store;
+  
   const hasExistingSubmission = !!assignment.submission;
   const canResubmit = assignment.submission &&
     assignment.submission.submissionCount < assignment.settings.allowedResubmissionCount;
@@ -57,7 +47,7 @@ export const SubmissionForm: React.FC<{
         {hasExistingSubmission && !isEditing && canResubmit && (
           <button
             className={styles.editButton}
-            onClick={onStartEdit}
+            onClick={startEditing}
             disabled={isSubmitting}
           >
             {t("assignment.resubmit")}
@@ -111,7 +101,7 @@ export const SubmissionForm: React.FC<{
             <RichTextEditor
               content={submissionContent}
               placeholder={t("assignment.submissionPlaceholder")}
-              onChange={onContentChange}
+              onChange={setSubmissionContent}
               disabled={!isEditing && hasExistingSubmission}
             />
           </div>
@@ -139,7 +129,7 @@ export const SubmissionForm: React.FC<{
                       <span className={styles.fileName}>{file.name}</span>
                       <button
                         type="button"
-                        onClick={() => onFileRemove(file.id)}
+                        onClick={() => removeSubmissionFile(file.id)}
                         className={styles.removeFileButton}
                         disabled={!isEditing && hasExistingSubmission}
                       >
@@ -191,7 +181,7 @@ export const SubmissionForm: React.FC<{
           <>
             <button
               className={`${styles.submitButton} ${isSubmitting ? styles.loading : ''}`}
-              onClick={onSubmit}
+              onClick={submitAssignment}
               disabled={isSubmitting}
             >
               {isSubmitting ? (
@@ -207,7 +197,7 @@ export const SubmissionForm: React.FC<{
             {hasExistingSubmission && isEditing && (
               <button
                 className={styles.cancelButton}
-                onClick={onCancelEdit}
+                onClick={cancelEditing}
                 disabled={isSubmitting}
               >
                 {t("common.cancel")}

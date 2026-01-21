@@ -1,5 +1,4 @@
 import React from "react";
-import {useTranslation} from "react-i18next";
 import styles from "./index.module.scss";
 import {
   useStudentAssignmentStore
@@ -12,53 +11,15 @@ import {DetailWorkspaceConfig} from "../../types";
 import {MockServiceFactory} from "../../api/endpoints";
 
 export const AssignmentSubmit: React.FC = () => {
-  const {t} = useTranslation("course");
-  const store = useStudentAssignmentStore();
-  
-  const {
-    assignment,
-    submissionContent,
-    submissionFiles,
-    isSubmitting,
-    isEditing,
-    errors,
-    setSubmissionContent,
-    removeSubmissionFile,
-    startEditing,
-    cancelEditing,
-    submitAssignment
-  } = store;
-  
-  const handleSubmit = () => {
-    submitAssignment().then();
-  };
-  
   return (
     <div className={styles.container}>
-      <AssignmentHeader assignment={assignment} t={t}/>
+      <AssignmentHeader/>
       
-      <AssignmentDescription description={assignment.description} t={t}/>
+      <AssignmentDescription/>
       
-      {assignment.attachments && assignment.attachments.length > 0 && (
-        <AttachmentsSection attachments={assignment.attachments} t={t}/>
-      )}
+      <AttachmentsSection/>
       
-      <SubmissionForm
-        assignment={assignment}
-        submissionContent={submissionContent}
-        submissionFiles={submissionFiles}
-        isEditing={isEditing}
-        isSubmitting={isSubmitting}
-        errors={errors}
-        onContentChange={setSubmissionContent}
-        onFileUpload={() => {
-        }} // TODO: Implement
-        onFileRemove={removeSubmissionFile}
-        onSubmit={handleSubmit}
-        onStartEdit={startEditing}
-        onCancelEdit={cancelEditing}
-        t={t}
-      />
+      <SubmissionForm/>
     </div>
   );
 };

@@ -18,11 +18,8 @@ export const AssignmentEdit: React.FC = () => {
   
   const {
     assignment,
-    isDirty,
-    isSaving,
     error,
     updateField,
-    updateSettings,
     saveAssignment,
   } = useAssignmentEditStore();
   
@@ -42,11 +39,7 @@ export const AssignmentEdit: React.FC = () => {
           </div>
         )}
         
-        <AssignmentHeader
-          title={assignment.title}
-          onTitleChange={(value) => updateField('title', value)}
-          placeholder={t("assignmentModal.titlePlaceholder")}
-        />
+        <AssignmentHeader/>
         
         <div className={styles.formSection}>
           <AssignmentInfoRow
@@ -83,16 +76,9 @@ export const AssignmentEdit: React.FC = () => {
           </AssignmentInfoRow>
         </div>
         
-        <AssignmentSettingsSection
-          settings={assignment.settings}
-          onSettingsChange={updateSettings}
-        />
+        <AssignmentSettingsSection/>
         
-        <AssignmentEditor
-          description={assignment.description}
-          onDescriptionChange={(value) => updateField('description', value)}
-          placeholder={t("blockEditor.placeholder")}
-        />
+        <AssignmentEditor/>
         
         <div className={styles.attachmentsSection}>
           <div className={styles.attachmentsHeader}>
@@ -103,15 +89,7 @@ export const AssignmentEdit: React.FC = () => {
         </div>
       </div>
       
-      <ActionButtons
-        onCancel={() => {
-        }}
-        onSave={saveAssignment}
-        isSaving={isSaving}
-        isDirty={isDirty}
-        cancelText={t("assignmentModal.cancelButton")}
-        saveText={t("assignmentModal.saveButton")}
-      />
+      <ActionButtons/>
     </form>
   );
 };
