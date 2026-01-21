@@ -1,11 +1,13 @@
-﻿import {AssignmentForReview, ReviewState, StudentState} from "../types";
+import {AssignmentForReview, ReviewState, StudentState} from "../types";
 import {create} from "zustand";
 import {
   DEFAULT_ASSIGNMENT_FOR_REVIEW
 } from "../constants";
 import {LoadableStore} from "@/types/stores";
 import {v4} from "uuid";
-import {useCourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
+import {MockServiceFactory} from "../api/mocks/MockServiceFactory";
+
+const serviceFactory = new MockServiceFactory();
 
 export interface AssignmentReviewStore extends LoadableStore<AssignmentForReview> {
   assignment: AssignmentForReview;
@@ -92,10 +94,6 @@ export const useAssignmentReviewStore = create<AssignmentReviewStore>((set, get)
   
   updateStudentReview: async (studentId, review) => {
     const store = get();
-    const workspaceStore = useCourseWorkspaceStore();
-    if (workspaceStore.activeUnitIndex === null) {
-      return;
-    }
     
     set(state => ({
       draftReview: {
@@ -105,9 +103,9 @@ export const useAssignmentReviewStore = create<AssignmentReviewStore>((set, get)
     }));
     
     try {
-      await workspaceStore.serviceFactory.getAssignmentService().reviewSubmission({
-        courseCode: workspaceStore.courseInfo.courseCode,
-        courseUnitId: workspaceStore.courseInfo.courseUnits[workspaceStore.activeUnitIndex].id,
+      await serviceFactory.getAssignmentService().reviewSubmission({
+        courseCode: 'dummy-course-code',
+        courseUnitId: 'dummy-course-unit-id',
         assignmentId: store.assignment.id,
         studentId,
       }, {

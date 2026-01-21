@@ -1,10 +1,12 @@
-﻿import {LoadableStore} from "@/types/stores";
+import {LoadableStore} from "@/types/stores";
 import {AssignmentForStudent, SubmissionState} from "../types";
 import {create} from "zustand";
 import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../constants";
 import {v4} from "uuid";
 import {FileInfo} from "@/types";
-import {useCourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
+import {MockServiceFactory} from "../api/mocks/MockServiceFactory";
+
+const serviceFactory = new MockServiceFactory();
 
 export interface AssignmentSubmitData {
   submissionContent: string;
@@ -98,9 +100,8 @@ export const useStudentAssignmentStore = create<StudentAssignmentStore>((set, ge
   
   submitAssignment: async () => {
     const store = get();
-    const workspaceStore = useCourseWorkspaceStore();
     
-    if (workspaceStore.activeUnitIndex === null || !store.validateSubmission()) {
+    if (!store.validateSubmission()) {
       return;
     }
     
@@ -110,9 +111,9 @@ export const useStudentAssignmentStore = create<StudentAssignmentStore>((set, ge
     
     try {
       const s = store.assignment.submission;
-      await workspaceStore.serviceFactory.getAssignmentService().submitAssignment({
-        courseCode: workspaceStore.courseInfo.courseCode,
-        courseUnitId: workspaceStore.courseInfo.courseUnits[workspaceStore.activeUnitIndex].id,
+      await serviceFactory.getAssignmentService().submitAssignment({
+        courseCode: 'dummy-course-code',
+        courseUnitId: 'dummy-course-unit-id',
         assignmentId: store.assignment.id,
       }, {
         submissionContent: store.submissionContent,

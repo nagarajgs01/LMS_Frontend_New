@@ -1,10 +1,12 @@
-﻿import {AssignmentBase, AssignmentSettings} from "../types";
+import {AssignmentBase, AssignmentSettings} from "../types";
 import {create} from "zustand";
 import {DEFAULT_ASSIGNMENT_BASE} from "../constants";
 import {LoadableStore} from "@/types/stores";
 import {v4} from "uuid";
 import {FileInfo} from "@/types";
-import {useCourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
+import {MockServiceFactory} from "../api/mocks/MockServiceFactory";
+
+const serviceFactory = new MockServiceFactory();
 
 export interface AssignmentEditStore extends LoadableStore<AssignmentBase> {
   assignment: AssignmentBase;
@@ -62,12 +64,6 @@ export const useAssignmentEditStore = create<AssignmentEditStore>((set, get) => 
   
   saveAssignment: async () => {
     const store = get();
-    const workspaceStore = useCourseWorkspaceStore();
-    
-    if (workspaceStore.activeUnitIndex === null) {
-      set({error: "No active unit found"});
-      return;
-    }
     
     if (!store.assignment.title.trim()) {
       set({error: "Title is required"});
@@ -81,9 +77,9 @@ export const useAssignmentEditStore = create<AssignmentEditStore>((set, get) => 
     
     try {
       set({isSaving: true, error: null});
-      await workspaceStore.serviceFactory.getAssignmentService().updateAssignment({
-        courseCode: workspaceStore.courseInfo.courseCode,
-        courseUnitId: workspaceStore.courseInfo.courseUnits[workspaceStore.activeUnitIndex].id,
+      await serviceFactory.getAssignmentService().updateAssignment({
+        courseCode: 'dummy-course-code',
+        courseUnitId: 'dummy-course-unit-id',
         assignmentId: store.assignment.id,
       }, {...store.assignment});
       set({isSaving: false, isDirty: false});
