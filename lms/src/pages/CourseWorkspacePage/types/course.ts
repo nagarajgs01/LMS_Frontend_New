@@ -1,4 +1,4 @@
-﻿import {AssignmentPreview} from "./assignment";
+import {AssignmentPreview} from "./assignment";
 
 export interface CourseInfo {
   courseCode: string;

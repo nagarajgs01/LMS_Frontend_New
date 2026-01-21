@@ -40,6 +40,7 @@ export interface ICourseUnitService {
 }
 
 export interface IAssignmentService {
+  
   createAssignment(query: Omit<AssignmentQuery, 'assignmentId'>, assignment: CreateAssignmentRequest): Promise<void>;
   
   deleteAssignment(query: AssignmentQuery): Promise<void>;
