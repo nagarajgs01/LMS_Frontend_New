@@ -1,13 +1,14 @@
 ﻿import React, {useEffect, useRef, useState} from 'react';
 import {useTranslation} from "react-i18next";
-import styles from './index.module.scss';
+import styles from './FileUploadBox.module.scss';
 import {v4} from "uuid";
+import {FileInfo} from "@/types";
 
 interface FileUploadBoxProps {
-  onUploadStart?: (taskId: string) => void;
-  onUploadSucceed?: (taskId: string) => void;
+  onUploadStart?: (fileInfo: FileInfo) => void;
+  onUploadSucceed?: (taskId: string, uploadedFileId: string) => void;
   onUploadError?: (taskId: string, error: Error) => void;
-  uploadFunction: (file: File, abortSignal: AbortSignal) => Promise<void>;
+  uploadFunction: (file: File, abortSignal: AbortSignal) => Promise<string>;
 }
 
 const FileUploadBox: React.FC<FileUploadBoxProps> = ({
@@ -53,15 +54,25 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
   const handleFiles = (files: FileList) => {
     if (files.length === 0) return;
     const file = files[0];
-    const id = v4();
+    const id = `tmp-${v4()}`;
+    
+    const fileInfo: FileInfo = {
+      id,
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      uploadedAt: new Date().toISOString()
+    };
+    
+    if (onUploadStart) onUploadStart(fileInfo);
+    
     uploadFunction(file, abortController.signal)
-      .then(() => {
-        onUploadSucceed(id)
+      .then((uploadedFileId) => {
+        if (onUploadSucceed) onUploadSucceed(id, uploadedFileId);
       })
       .catch((reason) => {
-        onUploadError(id, reason)
+        if (onUploadError) onUploadError(id, reason);
       });
-    onUploadStart(id);
   };
   
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {

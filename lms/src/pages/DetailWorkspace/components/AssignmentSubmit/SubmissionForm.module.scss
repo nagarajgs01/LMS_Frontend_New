@@ -117,17 +117,9 @@
 }
 
 .editorWrapper {
-    border: 1px solid #e2e8f0;
-    border-radius: 0.75rem;
     overflow: hidden;
     margin-bottom: 1.5rem;
-    background-color: white;
-    transition: border-color 0.2s;
-    
-    &:focus-within {
-        border-color: #566fe8;
-        box-shadow: 0 0 0 3px rgba(86, 111, 232, 0.1);
-    }
+    background-color: transparent;
 }
 
 .fileSubmission {

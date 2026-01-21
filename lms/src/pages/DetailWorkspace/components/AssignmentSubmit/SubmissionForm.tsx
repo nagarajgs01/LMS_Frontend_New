@@ -4,6 +4,7 @@ import styles from "./SubmissionForm.module.scss";
 import {formatFileSize} from "@/utils/formats/fileSize";
 import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore";
 import {useTranslation} from "react-i18next";
+import {FileSection} from "@/components/FileSection";
 
 export const SubmissionForm: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
@@ -12,12 +13,10 @@ export const SubmissionForm: React.FC = () => {
   const {
     assignment,
     submissionContent,
-    submissionFiles,
     isEditing,
     isSubmitting,
     errors,
     setSubmissionContent,
-    removeSubmissionFile,
     submitAssignment,
     startEditing,
     cancelEditing
@@ -26,14 +25,6 @@ export const SubmissionForm: React.FC = () => {
   const hasExistingSubmission = !!assignment.submission;
   const canResubmit = assignment.submission &&
     assignment.submission.submissionCount < assignment.settings.allowedResubmissionCount;
-  
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (files) {
-      // TODO: Convert File objects to FileInfo and call onFileUpload
-      console.log('Files to upload:', files);
-    }
-  };
   
   return (
     <div className={styles.submissionSection}>
@@ -107,39 +98,12 @@ export const SubmissionForm: React.FC = () => {
           </div>
           
           <div className={styles.fileSubmission}>
-            <div className={styles.fileUploadSection}>
-              <h4 className={styles.subsectionTitle}>{t("assignmentSubmit.uploadFiles")}</h4>
-              <div className={styles.uploadArea}>
-                <input
-                  type="file"
-                  multiple
-                  onChange={handleFileUpload}
-                  disabled={!isEditing && hasExistingSubmission}
-                  className={styles.fileInput}
-                />
-                <span className={styles.uploadHint}>
-                  {t("assignmentSubmit.uploadHint")}
-                </span>
-              </div>
-              
-              {submissionFiles.length > 0 && (
-                <div className={styles.uploadedFiles}>
-                  {submissionFiles.map(file => (
-                    <div key={file.id} className={styles.uploadedFile}>
-                      <span className={styles.fileName}>{file.name}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeSubmissionFile(file.id)}
-                        className={styles.removeFileButton}
-                        disabled={!isEditing && hasExistingSubmission}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <FileSection
+              files={[]}
+              uploadFunction={async () => ""}
+              onUploaded={() => {
+              }}
+            />
           </div>
         </>
       )}
@@ -175,7 +139,6 @@ export const SubmissionForm: React.FC = () => {
         )}
       </div>
       
-      {/* Action buttons */}
       <div className={styles.actionButtons}>
         {(isEditing || !hasExistingSubmission) && (
           <>

@@ -1,6 +1,6 @@
 import React from "react";
 import {useTranslation} from "react-i18next";
-import FileSection from "../../components/FileSection";
+import {FileSection} from "@/components/FileSection";
 import styles from "./index.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {ActionButtons} from "./ActionButtons";
@@ -85,7 +85,12 @@ export const AssignmentEdit: React.FC = () => {
             <span className={styles.attachmentsLabel}>{t('assignmentEdit.attachments')}</span>
             <span className={styles.attachmentsHint}>{t('assignmentEdit.attachmentsHint')}</span>
           </div>
-          <FileSection/>
+          <FileSection
+            files={[]}
+            uploadFunction={async () => ""}
+            onUploaded={() => {
+            }}
+          />
         </div>
       </div>
       

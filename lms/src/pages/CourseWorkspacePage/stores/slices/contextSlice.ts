@@ -26,7 +26,7 @@ export const createContextSlice: StateCreator<
   
   return {
     serviceFactory: new MockServiceFactory(),
-    role: "teacher",
+    role: "student",
     setRole: (role) => set({role}),
     workspaceMode: "view",
     setWorkspaceMode: (mode) => set({workspaceMode: mode}),

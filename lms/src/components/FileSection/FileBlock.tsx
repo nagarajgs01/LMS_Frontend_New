@@ -3,7 +3,7 @@ import axios from 'axios';
 import {useTranslation} from 'react-i18next';
 import {useAuth} from '@/contexts/AuthContext';
 import {ASSIGNMENT_TYPES} from '@/sections/course/add-content/assignment/assignment_CRUD_utils';
-import styles from './styles.module.scss';
+import styles from './FileBlock.module.scss';
 
 interface FileBlockProps {
   block: any;
