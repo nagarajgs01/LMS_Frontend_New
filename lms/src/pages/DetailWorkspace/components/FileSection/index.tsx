@@ -37,7 +37,7 @@ const FileSection: React.FC = () => {
         {fileBlocks.map((fileBlock) => (
           <FileBlock
             block={fileBlock}
-            index={fileBlock.blockIndex!}
+            index={0}
           />
         ))}
       </div>

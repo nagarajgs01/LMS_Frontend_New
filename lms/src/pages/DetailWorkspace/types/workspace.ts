@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import {
   AssignmentBase,
   AssignmentForReview,
@@ -10,7 +10,6 @@ import {AssignmentEditQuery} from "../components/AssignmentEdit";
 import {StudentAssignmentStore} from "../stores/useStudentAssignmentStore";
 import {AssignmentReviewStore} from "../stores/useAssignmentReviewStore";
 import {AssignmentEditStore} from "../stores/useAssignmentEditStore";
-import {CourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
 export type DetailWorkspaceType =
   "student-assignment"
@@ -43,10 +42,10 @@ export interface DetailWorkspaceConfig<
   store: () => DetailWorkspaceStoreMap[TType];
   queryFn: (
     query: DetailWorkspaceQueryMap[TType]
-  ) => (store: CourseWorkspaceStore) => Promise<DetailWorkspaceDataMap[TType]>;
+  ) => () => Promise<DetailWorkspaceDataMap[TType]>;
   queryKey: (
     query: DetailWorkspaceQueryMap[TType]
-  ) => (store: CourseWorkspaceStore) => string[];
+  ) => string[];
 }
 
 export type DetailWorkspaceProps = {

@@ -9,7 +9,7 @@ import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 import {DetailWorkspace} from "@/pages/DetailWorkspace";
 
 export const PageBody: React.FC = () => {
-  const {workspaceMode, closeDetailWorkspace, activeUnitIndex} = useCourseWorkspaceStore();
+  const {workspaceMode, closeDetailWorkspace, activeUnitIndex, detailWorkspaceProps} = useCourseWorkspaceStore();
   
   const hideSidebar = useMemo(() => workspaceMode === "detailWorkspace", [workspaceMode]);
   
@@ -40,7 +40,9 @@ export const PageBody: React.FC = () => {
               </div>
               <Suspense fallback={<LoadingOverlay/>}>
                 <div className={styles.workspaceContent}>
-                  {workspaceMode === "detailWorkspace" && <DetailWorkspace/>}
+                  {workspaceMode === "detailWorkspace" && detailWorkspaceProps !== null &&
+                    <DetailWorkspace {...detailWorkspaceProps}/>
+                  }
                 </div>
               </Suspense>
             </div>

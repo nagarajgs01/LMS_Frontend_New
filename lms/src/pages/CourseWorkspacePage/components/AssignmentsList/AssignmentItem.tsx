@@ -15,9 +15,12 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
     workspaceMode,
     role,
     openDetailWorkspace,
+    courseInfo,
     activeUnitIndex,
     deleteAssignment,
   } = useCourseWorkspaceStore();
+  
+  if (activeUnitIndex === null) throw new Error("Unknown unit");
   
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState(assignment.title);
@@ -27,7 +30,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
   }, [assignment.title]);
   
   const saveTitle = useCallback(() => {
-    if (activeUnitIndex !== null && editedTitle.trim() !== assignment.title && editedTitle.trim()) {
+    if (editedTitle.trim() !== assignment.title && editedTitle.trim()) {
       // setAssignmentDetail({title: editedTitle.trim()});
     }
     setIsEditingTitle(false);
@@ -69,6 +72,8 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
                 openDetailWorkspace({
                   type: "teacher-assignment-review",
                   query: {
+                    courseCode: courseInfo.courseCode,
+                    courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
                     assignmentId: assignment.id
                   }
                 });
@@ -76,6 +81,8 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
                 openDetailWorkspace({
                   type: "student-assignment",
                   query: {
+                    courseCode: courseInfo.courseCode,
+                    courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
                     assignmentId: assignment.id
                   }
                 })
@@ -96,6 +103,8 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
             openDetailWorkspace({
               type: "teacher-assignment-edit",
               query: {
+                courseCode: courseInfo.courseCode,
+                courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
                 assignmentId: assignment.id,
               }
             });

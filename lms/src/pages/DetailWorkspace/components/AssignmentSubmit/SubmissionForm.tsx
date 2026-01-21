@@ -179,7 +179,7 @@ export const SubmissionForm: React.FC<{
               {t("assignment.remainingResubmissions")}
             </span>
             <span className={styles.settingValue}>
-              {Math.max(0, assignment.settings.allowedResubmissionCount - assignment.submission.submissionCount)}
+              {Math.max(0, assignment.settings.allowedResubmissionCount - (assignment.submission?.submissionCount ?? 0))}
             </span>
           </div>
         )}

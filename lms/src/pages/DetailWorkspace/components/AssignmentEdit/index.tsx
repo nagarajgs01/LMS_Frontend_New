@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import {useTranslation} from "react-i18next";
 import FileSection from "../../components/FileSection";
 import styles from "./index.module.scss";
@@ -9,6 +9,7 @@ import {AssignmentHeader} from "./AssignmentHeader";
 import {AssignmentInfoRow} from "./AssignmentInfoRow";
 import {AssignmentSettingsSection} from "./AssignmentSettingsSection";
 import {DetailWorkspaceConfig} from "../../types";
+import {MockServiceFactory} from "@/pages/CourseWorkspacePage/api/mocks";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
@@ -117,24 +118,26 @@ export const AssignmentEdit: React.FC = () => {
 
 export interface AssignmentEditQuery {
   assignmentId: string;
+  courseCode: string;
+  courseUnitId: string;
 }
+
+const serviceFactory = new MockServiceFactory();
 
 export const AssignmentEditConfig: DetailWorkspaceConfig<"teacher-assignment-edit"> = {
   type: "teacher-assignment-edit",
   component: AssignmentEdit,
   store: useAssignmentEditStore,
   
-  queryFn: (query) => async (store) => {
-    const {courseInfo, activeUnitIndex, serviceFactory} = store;
+  queryFn: (query) => async () => {
     return await serviceFactory.getAssignmentService().getAssignmentForEdit({
-      courseCode: courseInfo.courseCode,
-      courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
+      courseCode: query.courseCode,
+      courseUnitId: query.courseUnitId,
       assignmentId: query.assignmentId,
     });
   },
   
-  queryKey: (query) => (store) => {
-    const {courseInfo, activeUnitIndex} = store;
-    return ['assignment-edit', query.assignmentId, courseInfo.courseCode, courseInfo.courseUnits[activeUnitIndex].id];
+  queryKey: (query) => {
+    return ['assignment-edit', query.assignmentId, query.courseCode, query.courseUnitId];
   }
 }

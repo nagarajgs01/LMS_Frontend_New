@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./index.module.scss";
 import {
@@ -9,6 +9,7 @@ import {AssignmentDescription} from "./AssignmentDescription";
 import {AttachmentsSection} from "./AttachmentsSection";
 import {SubmissionForm} from "./SubmissionForm";
 import {DetailWorkspaceConfig} from "../../types";
+import {MockServiceFactory} from "@/pages/CourseWorkspacePage/api/mocks";
 
 export const AssignmentSubmit: React.FC = () => {
   const {t} = useTranslation("course");
@@ -65,24 +66,26 @@ export const AssignmentSubmit: React.FC = () => {
 
 export interface StudentAssignmentQuery {
   assignmentId: string;
+  courseCode: string;
+  courseUnitId: string;
 }
+
+const serviceFactory = new MockServiceFactory();
 
 export const StudentAssignmentConfig: DetailWorkspaceConfig<"student-assignment"> = {
   type: "student-assignment",
   component: AssignmentSubmit,
   store: useStudentAssignmentStore,
   
-  queryFn: (query) => async (store) => {
-    const {courseInfo, activeUnitIndex} = store;
-    return await store.serviceFactory.getAssignmentService().getAssignmentForStudent({
-      courseCode: courseInfo.courseCode,
-      courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
+  queryFn: (query) => async () => {
+    return await serviceFactory.getAssignmentService().getAssignmentForStudent({
+      courseCode: query.courseCode,
+      courseUnitId: query.courseUnitId,
       assignmentId: query.assignmentId,
     });
   },
   
-  queryKey: (query) => (store) => {
-    const {courseInfo, activeUnitIndex} = store;
-    return ['assignment-submission', query.assignmentId, courseInfo.courseCode, courseInfo.courseUnits[activeUnitIndex].id];
+  queryKey: (query) => {
+    return ['assignment-submission', query.assignmentId, query.courseCode, query.courseUnitId];
   }
 }
