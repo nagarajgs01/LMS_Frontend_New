@@ -1,7 +1,6 @@
 ﻿import {StateCreator} from 'zustand';
 import {
   AssignmentPreview,
-  CourseInfo,
   StudentAssignmentPreview,
   TeacherAssignmentPreview
 } from "../../types";
@@ -17,7 +16,7 @@ export interface AssignmentSlice {
 
 export const createAssignmentSlice: StateCreator<
   CourseWorkspaceStore,
-  [],
+  [["zustand/immer", never]],
   [],
   AssignmentSlice
 > = (set, get) => ({
@@ -36,7 +35,6 @@ export const createAssignmentSlice: StateCreator<
       courseUnitId: courseInfo.courseUnits[activeUnitIndex].id
     }, newAssignment);
     
-    const newCourseInfo: CourseInfo = {...courseInfo};
     const roleSpecific: EitherOr<TeacherAssignmentPreview, StudentAssignmentPreview> =
       role === "teacher" ? {
         totalStudentsCount: 0,
@@ -47,9 +45,13 @@ export const createAssignmentSlice: StateCreator<
         submissionsCount: 0,
         grade: null,
       };
-    newCourseInfo.courseUnits[activeUnitIndex].assignments.push({...newAssignment, roleSpecificInfo: roleSpecific});
     
-    set({courseInfo: newCourseInfo});
+    set((state) => {
+      state.courseInfo.courseUnits[activeUnitIndex!].assignments.push({
+        ...newAssignment,
+        roleSpecificInfo: roleSpecific
+      });
+    });
   },
   
   updateAssignment: async (assignmentIndex, updates) => {
@@ -67,15 +69,14 @@ export const createAssignmentSlice: StateCreator<
       assignmentId: newAssignment.id,
     }, newAssignment);
     
-    const newCourseInfo: CourseInfo = {...courseInfo};
-    newCourseInfo.courseUnits[activeUnitIndex].assignments[assignmentIndex] = newAssignment;
-    
-    set({courseInfo: newCourseInfo});
+    set((state) => {
+      state.courseInfo.courseUnits[activeUnitIndex!].assignments[assignmentIndex] = newAssignment;
+    });
   },
   
   deleteAssignment: async (assignmentIndex) => {
     const {courseInfo, activeUnitIndex, serviceFactory} = get();
-    if (activeUnitIndex === null || assignmentIndex < 0 || assignmentIndex > courseInfo.courseUnits[assignmentIndex].assignments.length) return;
+    if (activeUnitIndex === null || assignmentIndex < 0 || assignmentIndex >= courseInfo.courseUnits[activeUnitIndex].assignments.length) return;
     
     const assignmentService = serviceFactory.getAssignmentService();
     
@@ -85,19 +86,24 @@ export const createAssignmentSlice: StateCreator<
       assignmentId: courseInfo.courseUnits[activeUnitIndex].assignments[assignmentIndex].id,
     });
     
-    const newAssignments = courseInfo.courseUnits[activeUnitIndex].assignments.splice(assignmentIndex, 1);
-    for (let i = assignmentIndex; i < newAssignments.length; i++) {
-      const a = newAssignments[i];
-      a.index--;
+    set((state) => {
+      const assignments = state.courseInfo.courseUnits[activeUnitIndex!].assignments;
+      assignments.splice(assignmentIndex, 1);
+      
+      for (let i = assignmentIndex; i < assignments.length; i++) {
+        assignments[i].index = i;
+      }
+    });
+    
+    const {courseInfo: updatedCourseInfo} = get();
+    const assignmentsAfterDeletion = updatedCourseInfo.courseUnits[activeUnitIndex].assignments;
+    for (let i = assignmentIndex; i < assignmentsAfterDeletion.length; i++) {
+      const a = assignmentsAfterDeletion[i];
       await assignmentService.updateAssignmentThumbnail({
         courseCode: courseInfo.courseCode,
         courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
         assignmentId: a.id,
       }, a);
     }
-    const newCourseInfo: CourseInfo = {...courseInfo};
-    newCourseInfo.courseUnits[activeUnitIndex].assignments = newAssignments;
-    
-    set({courseInfo: newCourseInfo});
   },
 });

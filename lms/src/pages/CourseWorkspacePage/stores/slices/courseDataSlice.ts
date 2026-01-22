@@ -10,11 +10,13 @@ export interface CourseDataSlice {
 
 export const createCourseDataSlice: StateCreator<
   CourseWorkspaceStore,
-  [],
+  [["zustand/immer", never]],
   [],
   CourseDataSlice
 > = (set) => ({
   loadCourseInfo: (courseInfo) => {
-    set({courseInfo});
+    set((state) => {
+      state.courseInfo = courseInfo;
+    });
   },
 });

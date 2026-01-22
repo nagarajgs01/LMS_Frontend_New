@@ -12,14 +12,15 @@ export interface CourseInfoSlice {
 
 export const createCourseInfoSlice: StateCreator<
   CourseWorkspaceStore,
-  [],
+  [["zustand/immer", never]],
   [],
   CourseInfoSlice
-> = (set, get) => ({
+> = (set) => ({
   courseInfo: {...DEFAULT_COURSE_INFO},
   
   updateCourseInfo: (updates) => {
-    const {courseInfo} = get();
-    set({courseInfo: {...courseInfo, ...updates}})
+    set((state) => {
+      Object.assign(state.courseInfo, updates);
+    })
   },
 });

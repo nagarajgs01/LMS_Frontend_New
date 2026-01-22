@@ -1,6 +1,5 @@
 ﻿import {StateCreator} from "zustand";
 import {
-  CourseInfo,
   CourseUnit
 } from "../../types";
 import {DEFAULT_COURSE_UNIT} from "../../constants";
@@ -17,7 +16,7 @@ export interface CourseUnitSlice {
 
 export const createCourseUnitSlice: StateCreator<
   CourseWorkspaceStore,
-  [],
+  [["zustand/immer", never]],
   [],
   CourseUnitSlice
 > = (set, get) => ({
@@ -25,11 +24,15 @@ export const createCourseUnitSlice: StateCreator<
   
   setActiveUnitIndex: (activeUnitIndex) => {
     const {courseInfo} = get();
-    if (activeUnitIndex !== null && (activeUnitIndex < 0 || activeUnitIndex > courseInfo.courseUnits.length)) {
-      set({activeUnitIndex: null});
+    if (activeUnitIndex !== null && (activeUnitIndex < 0 || activeUnitIndex >= courseInfo.courseUnits.length)) {
+      set((state) => {
+        state.activeUnitIndex = null;
+      });
       return;
     }
-    set({activeUnitIndex});
+    set((state) => {
+      state.activeUnitIndex = activeUnitIndex;
+    });
   },
   
   createCourseUnit: async () => {
@@ -46,11 +49,9 @@ export const createCourseUnitSlice: StateCreator<
       courseCode: courseInfo.courseCode
     }, newUnit);
     
-    const newCourseInfo: CourseInfo = {...courseInfo};
-    newCourseInfo.courseUnits = [...courseInfo.courseUnits, newUnit];
-    set({
-      courseInfo: newCourseInfo,
-      activeUnitIndex: nextIndex
+    set((state) => {
+      state.courseInfo.courseUnits.push(newUnit);
+      state.activeUnitIndex = nextIndex;
     });
   },
   
@@ -68,9 +69,9 @@ export const createCourseUnitSlice: StateCreator<
       courseUnitId: newUnit.id
     }, newUnit);
     
-    const newCourseInfo: CourseInfo = {...courseInfo};
-    newCourseInfo.courseUnits[unitIndex] = newUnit;
-    set({courseInfo: newCourseInfo});
+    set((state) => {
+      state.courseInfo.courseUnits[unitIndex] = newUnit;
+    });
   },
   
   deleteCourseUnit: async (unitIndex) => {
@@ -86,20 +87,31 @@ export const createCourseUnitSlice: StateCreator<
       courseUnitId: idForRemoval
     });
     
-    const newUnits = courseInfo.courseUnits.splice(unitIndex, 1);
-    for (let i = unitIndex; i < newUnits.length; i++) {
-      const u = newUnits[i];
-      u.index--;
+    set((state) => {
+      state.courseInfo.courseUnits.splice(unitIndex, 1);
+      
+      for (let i = unitIndex; i < state.courseInfo.courseUnits.length; i++) {
+        state.courseInfo.courseUnits[i].index = i;
+      }
+      
+      if (state.activeUnitIndex !== null && state.activeUnitIndex >= unitIndex) {
+        if (state.activeUnitIndex >= state.courseInfo.courseUnits.length) {
+          state.activeUnitIndex = state.courseInfo.courseUnits.length > 0 ? state.courseInfo.courseUnits.length - 1 : null;
+        } else if (state.activeUnitIndex === unitIndex) {
+          state.activeUnitIndex = null;
+        } else {
+          state.activeUnitIndex--;
+        }
+      }
+    });
+    
+    const {courseInfo: updatedCourseInfo} = get();
+    for (let i = unitIndex; i < updatedCourseInfo.courseUnits.length; i++) {
+      const u = updatedCourseInfo.courseUnits[i];
       await courseUnitService.updateCourseUnit({
         courseCode: courseInfo.courseCode,
         courseUnitId: u.id
       }, u);
     }
-    const newCourseInfo: CourseInfo = {...courseInfo, courseUnits: newUnits};
-    
-    set({
-      courseInfo: newCourseInfo,
-      activeUnitIndex: null
-    });
   },
 });
