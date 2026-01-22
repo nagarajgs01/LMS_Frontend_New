@@ -1,5 +1,5 @@
 import {LoadableStore} from "@/types/stores";
-import {AssignmentForStudent, FileInfo, SubmissionState} from "@/types";
+import {AssignmentForStudent, FileView, SubmissionState} from "@/types";
 import {create} from "zustand";
 import {immer} from "zustand/middleware/immer";
 import {DEFAULT_ASSIGNMENT_FOR_STUDENT} from "../constants";
@@ -10,20 +10,20 @@ const serviceFactory = new MockServiceFactory();
 
 export interface AssignmentSubmitData {
   submissionContent: string;
-  submissionFiles: FileInfo[];
+  submissionFiles: FileView[];
 }
 
 export interface StudentAssignmentStore extends LoadableStore<AssignmentForStudent> {
   assignment: AssignmentForStudent;
   submissionContent: string;
-  submissionFiles: FileInfo[];
+  submissionFiles: FileView[];
   isSubmitting: boolean;
   isEditing: boolean;
   errors: Record<string, string>;
   
   setSubmissionContent: (content: string) => void;
-  setSubmissionFiles: (files: FileInfo[]) => void;
-  addSubmissionFile: (file: FileInfo) => void;
+  setSubmissionFiles: (files: FileView[]) => void;
+  addSubmissionFile: (file: FileView) => void;
   removeSubmissionFile: (fileId: string) => void;
   startEditing: () => void;
   cancelEditing: () => void;

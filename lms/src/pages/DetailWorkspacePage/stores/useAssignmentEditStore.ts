@@ -1,4 +1,4 @@
-import {AssignmentBase, AssignmentSettings, FileInfo} from "@/types";
+import {AssignmentBase, AssignmentSettings, FileDto} from "@/types";
 import {create} from "zustand";
 import {immer} from "zustand/middleware/immer";
 import {DEFAULT_ASSIGNMENT_BASE} from "../constants";
@@ -17,7 +17,7 @@ export interface AssignmentEditStore extends LoadableStore<AssignmentBase> {
   
   updateField: <K extends keyof AssignmentBase>(field: K, value: AssignmentBase[K]) => void;
   updateSettings: <K extends keyof AssignmentSettings>(field: K, value: AssignmentSettings[K]) => void;
-  updateAttachments: (attachments: FileInfo[]) => void;
+  updateAttachments: (attachments: FileDto[]) => void;
   
   saveAssignment: () => Promise<void>;
   reset: () => void;

@@ -2,18 +2,18 @@ import React from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './FileUploadBox.module.scss';
 import {v4} from "uuid";
-import {FileInfo} from "@/types";
+import {FileView} from "@/types";
 
 /**
  * FileUploadBox Component
  * Provides a drag-and-drop area for file uploads
- * @param {(fileInfo: FileInfo) => void} [onUploadStart] - Callback when upload starts
+ * @param {(fileInfo: FileView) => void} [onUploadStart] - Callback when upload starts
  * @param {(taskId: string, uploadedFileId: string) => void} [onUploadSucceed] - Callback when upload succeeds
  * @param {(taskId: string, error: Error) => void} [onUploadError] - Callback when upload fails
  * @param {(file: File, abortSignal: AbortSignal) => Promise<string>} uploadFunction - Function to handle file uploads, returns file ID
  */
 interface FileUploadBoxProps {
-  onUploadStart?: (fileInfo: FileInfo) => void;
+  onUploadStart?: (fileInfo: FileView) => void;
   onUploadSucceed?: (taskId: string, uploadedFileId: string) => void;
   onUploadError?: (taskId: string, error: Error) => void;
   uploadFunction: (file: File, abortSignal: AbortSignal) => Promise<string>;
@@ -65,12 +65,13 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
     const file = files[0];
     const id = `tmp-${v4()}`;
     
-    const fileInfo: FileInfo = {
+    const fileInfo: FileView = {
       id,
       name: file.name,
       type: file.type,
       size: file.size,
-      uploadedAt: new Date().toISOString()
+      uploadedAt: new Date().toISOString(),
+      uploadStatus: 'uploading'
     };
     
     if (onUploadStart) onUploadStart(fileInfo);

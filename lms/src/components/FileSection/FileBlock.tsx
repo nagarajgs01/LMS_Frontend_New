@@ -1,16 +1,16 @@
 import React from 'react';
 import {useTranslation} from 'react-i18next';
 import styles from './FileBlock.module.scss';
-import {FileInfo} from "@/types";
+import {FileView} from "@/types";
 import {getFileIcon} from "@/utils/file-utils";
 
 /**
  * FileBlock Component
  * Displays a single file with its status, progress, and actions
- * @param {FileInfo} block - The file information to display
+ * @param {FileView} block - The file information to display
  */
 interface FileBlockProps {
-  block: FileInfo;
+  block: FileView;
 }
 
 export const FileBlock: React.FC<FileBlockProps> = ({

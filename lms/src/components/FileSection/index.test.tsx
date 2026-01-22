@@ -5,7 +5,7 @@ import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 import {act} from 'react-dom/test-utils';
 import '@testing-library/jest-dom';
 import {FileSection} from './index';
-import {FileInfo} from '@/types';
+import {FileView} from '@/types';
 import {
   createMockUploadFunction,
   createMockOnUploaded,
@@ -31,7 +31,7 @@ vi.mock('react-i18next', () => ({
 describe('FileSection', () => {
   let mockUploadFunction: ReturnType<typeof createMockUploadFunction>;
   let mockOnUploaded: ReturnType<typeof createMockOnUploaded>;
-  let initialFiles: FileInfo[];
+  let initialFiles: FileView[];
   
   beforeEach(() => {
     mockUploadFunction = createMockUploadFunction();
@@ -82,7 +82,7 @@ describe('FileSection', () => {
     });
     
     it('displays multiple files correctly', () => {
-      const multipleFiles: FileInfo[] = [
+      const multipleFiles: FileView[] = [
         {
           id: '1',
           name: 'file1.pdf',
