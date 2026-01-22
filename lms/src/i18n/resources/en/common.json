@@ -18,5 +18,9 @@
     "cancel": "Cancel",
     "continue": "Continue",
     "loading": "Loading..."
+  },
+  "common": {
+    "yes": "Yes",
+    "no": "No"
   }
 }

@@ -29,7 +29,6 @@ $shadow-focus: 0 0 0 3px rgba(86, 111, 232, 0.1);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: $shadow;
     
     &:focus-within {
         border-color: $primary-color;

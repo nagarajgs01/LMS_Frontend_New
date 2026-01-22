@@ -294,5 +294,15 @@
         "alertPublished": "已发布。",
         "alertPublishFailed": "发布失败。",
         "alertFeedbackSaved": "反馈已保存。"
+    },
+    "assignment": {
+        "dueTime": "截止时间",
+        "submissionCount": "提交次数",
+        "grade": "成绩",
+        "description": "描述",
+        "attachments": "附件",
+        "allowLateSubmission": "允许迟交",
+        "allowedResubmissionCount": "允许重新提交次数",
+        "remainingResubmissions": "剩余提交次数"
     }
 }

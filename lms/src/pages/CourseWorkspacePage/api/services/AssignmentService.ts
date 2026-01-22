@@ -83,7 +83,7 @@ export class AssignmentService implements IAssignmentService {
             status: "submit",
             grade: 0,
             comment: "",
-            studentComment: submission?.studentComment ?? "",  //need to define this yet
+            studentComment: submission.submissionContent ?? "",  //need to define this yet
         };
 
         const response = await axios.post(`${API_DOMAIN}/assignmentSubmission/add`,

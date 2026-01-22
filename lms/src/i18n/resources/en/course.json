@@ -294,5 +294,15 @@
         "alertPublished": "Published.",
         "alertPublishFailed": "Publish failed.",
         "alertFeedbackSaved": "Feedback saved."
+    },
+    "assignment": {
+        "dueTime": "Due Time",
+        "submissionCount": "Submission Count",
+        "grade": "Grade",
+        "description": "Description",
+        "attachments": "Attachments",
+        "allowLateSubmission": "Allow Late Submission",
+        "allowedResubmissionCount": "Allowed Resubmissions",
+        "remainingResubmissions": "Remaining Resubmissions"
     }
 }
