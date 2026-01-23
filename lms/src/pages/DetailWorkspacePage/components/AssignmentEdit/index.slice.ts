@@ -14,7 +14,7 @@ export const createAssignmentEditSlice: StateCreator<
   [],
   AssignmentEditSlice
 > = (set, get) => ({
-  load: (data) => set(state => {
+  load: (data) => {
     const {create, addRelations} = get();
     const a = create("assignments", {...data});
     
@@ -25,8 +25,10 @@ export const createAssignmentEditSlice: StateCreator<
     }
     addRelations("assignmentFiles", a.id, fileIds);
     
-    state.assignment = {...a};
-  }),
+    set(state => {
+      state.assignment = {...a};
+    });
+  },
   
   assignment: {
     title: "",

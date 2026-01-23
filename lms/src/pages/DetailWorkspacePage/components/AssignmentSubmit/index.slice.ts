@@ -14,7 +14,7 @@ export const createAssignmentSubmitSlice: StateCreator<
   [],
   AssignmentSubmitSlice
 > = (set, get) => ({
-  load: (data) => set(state => {
+  load: (data) => {
     const {create, addRelations} = get();
     const a = create("assignments", {...data});
     
@@ -40,8 +40,10 @@ export const createAssignmentSubmitSlice: StateCreator<
       }
     }
     
-    state.assignment = {...a};
-  }),
+    set(state => {
+      state.assignment = {...a};
+    });
+  },
   
   assignment: {
     title: "",
