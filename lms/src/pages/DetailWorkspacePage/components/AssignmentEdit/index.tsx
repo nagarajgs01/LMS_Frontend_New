@@ -16,14 +16,13 @@ const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 export const AssignmentEdit: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   
-  const {__meta, update, getAssignment} = useAssignmentEditStore();
+  const {__meta, update, assignment} = useAssignmentEditStore();
   
   const error = React.useMemo(() => {
     const key = Object.keys(__meta.errors)[0];
     if (!key) return null;
     return __meta.errors[key];
   }, [__meta.errors]);
-  const assignment = React.useMemo(() => getAssignment(), [getAssignment]);
   
   return (
     <form

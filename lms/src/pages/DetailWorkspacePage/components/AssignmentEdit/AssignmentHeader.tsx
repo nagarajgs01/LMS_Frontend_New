@@ -6,10 +6,9 @@ import {useTranslation} from "react-i18next";
 export const AssignmentHeader: React.FC = () => {
   const {t} = useTranslation("course");
   const {
-    getAssignment,
+    assignment,
     update,
   } = useAssignmentEditStore();
-  const assignment = React.useMemo(() => getAssignment(), [getAssignment]);
   
   return (
     <div className={styles.titleContainer}>

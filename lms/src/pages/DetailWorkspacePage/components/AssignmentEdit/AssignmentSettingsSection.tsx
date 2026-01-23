@@ -5,9 +5,7 @@ import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 
 export const AssignmentSettingsSection: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
-  const {getAssignment, update} = useAssignmentEditStore();
-  
-  const assignment = React.useMemo(() => getAssignment(), [getAssignment]);
+  const {assignment, update} = useAssignmentEditStore();
   
   return (
     <div className={styles.settingsSection}>

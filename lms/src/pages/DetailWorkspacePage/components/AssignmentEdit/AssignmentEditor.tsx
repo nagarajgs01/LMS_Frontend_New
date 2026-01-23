@@ -7,10 +7,9 @@ import {useTranslation} from "react-i18next";
 export const AssignmentEditor: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   const {
-    getAssignment,
+    assignment,
     update,
   } = useAssignmentEditStore();
-  const assignment = React.useMemo(() => getAssignment(), [getAssignment]);
   
   return (
     <div className={styles.editorContainer}>

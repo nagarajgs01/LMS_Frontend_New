@@ -4,7 +4,7 @@ import {AssignmentEntity, createSlice, DetailWorkspaceAggregateRootSlice} from "
 import {LoadableStore} from "@/types/stores";
 
 interface DataSlice extends LoadableStore<AssignmentEntity> {
-  getAssignment: () => AssignmentEntity,
+  assignment: AssignmentEntity,
 }
 
 export type AssignmentEditStore = DetailWorkspaceAggregateRootSlice & DataSlice;
@@ -14,21 +14,28 @@ export const createCourseDataSlice: StateCreator<
   [["zustand/immer", never]],
   [],
   DataSlice
-> = (_set, get) => {
-  return ({
-    load: (data) => {
-      const {create} = get();
-      console.log(create("assignments", {...data,}));
+> = (set, get) => ({
+  load: (data) => set(state => {
+    const {create} = get();
+    const a = create("assignments", {...data,});
+    state.assignment = {...a};
+  }),
+  
+  assignment: {
+    title: "",
+    description: "",
+    type: "",
+    dueTime: new Date(),
+    settings: {
+      allowLateSubmission: false,
+      allowedResubmissionCount: 0
     },
-    
-    getAssignment: () => {
-      const {getAll} = get();
-      const a = getAll("assignments")[0];
-      if (!a) throw new Error("No assignment");
-      return a;
-    }
-  })
-};
+    id: "",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    version: 0
+  }
+});
 
 export const useAssignmentEditStore = create<AssignmentEditStore>()(
   immer(
