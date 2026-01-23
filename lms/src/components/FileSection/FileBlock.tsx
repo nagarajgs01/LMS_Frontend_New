@@ -11,10 +11,12 @@ import {getFileIcon} from "@/utils/file-utils";
  */
 interface FileBlockProps {
   block: FileView;
+  disabled?: boolean;
 }
 
 export const FileBlock: React.FC<FileBlockProps> = ({
-                                                      block
+                                                      block,
+                                                      disabled = false,
                                                     }) => {
   const {t} = useTranslation("course");
   
@@ -59,9 +61,9 @@ export const FileBlock: React.FC<FileBlockProps> = ({
         {isUploading && (
           <div className={styles.uploadProgress}>
             <div className={styles.progressBar}>
-              <div 
-                className={styles.progressFill} 
-                style={{ width: `${block.uploadProgress || 0}%` }}
+              <div
+                className={styles.progressFill}
+                style={{width: `${block.uploadProgress || 0}%`}}
               />
             </div>
             <span className={styles.progressText}>
@@ -95,24 +97,26 @@ export const FileBlock: React.FC<FileBlockProps> = ({
             </svg>
           </button>
         )}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            handleDelete();
-          }}
-          className={styles.deleteButton}
-          title={t("blockEditor.deleteFileTitle")}
-          disabled={isUploading}
-        >
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-            />
-          </svg>
-        </button>
+        {!disabled &&
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDelete();
+            }}
+            className={styles.deleteButton}
+            title={t("blockEditor.deleteFileTitle")}
+            disabled={isUploading}
+          >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+              />
+            </svg>
+          </button>
+        }
       </div>
     </div>
   );

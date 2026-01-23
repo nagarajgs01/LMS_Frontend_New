@@ -2,7 +2,6 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    margin-bottom: 2rem;
     padding-bottom: 1.5rem;
     border-bottom: 2px solid #e2e8f0;
     gap: 2rem;
@@ -15,7 +14,7 @@
 
 .assignmentInfo {
     flex: 1;
-    min-width: 0; // Prevent flex item from overflowing
+    min-width: 0;
 }
 
 .assignmentTitle {
@@ -97,7 +96,6 @@
     max-height: 60px;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: -webkit-box;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;

@@ -2,20 +2,51 @@ import React from "react";
 import styles from "./index.module.scss";
 import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {Header} from "./Header";
-import {Description} from "./Description";
-import {AttachmentsSection} from "./AttachmentsSection";
 import {SubmissionForm} from "./SubmissionForm";
 import {DetailWorkspaceConfig} from "../../types";
 import {MockServiceFactory} from "../../api";
+import {useTranslation} from "react-i18next";
+import {PropertyForm} from "@/components/PropertyForm";
+import ReactMarkdown from "react-markdown";
+import {FileEntity} from "@/pages/DetailWorkspacePage/config";
+import {FileSection} from "@/components/FileSection";
 
 export const AssignmentSubmit: React.FC = () => {
+  const {t} = useTranslation("detailWorkspace");
+  const {assignment, getRelated} = useAssignmentSubmitStore();
+  console.log(JSON.stringify(useAssignmentSubmitStore(), null, 2));
+  
+  const attachments = React.useMemo(() => {
+    const a: FileEntity[] = getRelated("assignments", assignment.id, "assignmentFiles");
+    return a;
+  }, [assignment.id, getRelated]);
+  
+  const files = React.useMemo(() => {
+    return attachments.map(a => {
+      return {
+        ...a,
+        uploadedAt: a.createdAt.toISOString().substring(0, 10),
+      };
+    });
+  }, [attachments]);
+  
   return (
     <div className={styles.container}>
       <Header/>
       
-      <Description/>
+      <PropertyForm title={t("assignment.description")}>
+        <ReactMarkdown>{assignment.description}</ReactMarkdown>
+      </PropertyForm>
       
-      <AttachmentsSection/>
+      {attachments.length > 0 && (
+        <PropertyForm title={t("assignment.attachments")}>
+          <FileSection files={files}
+                       disabled={true}
+                       uploadFunction={async () => ""}
+                       onUploaded={() => {
+                       }}/>
+        </PropertyForm>
+      )}
       
       <SubmissionForm/>
     </div>

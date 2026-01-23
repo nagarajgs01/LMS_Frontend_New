@@ -2,7 +2,7 @@
 import {useSuspenseQuery} from "@tanstack/react-query";
 import {StudentAssignmentConfig} from "./components/AssignmentSubmit";
 import {AssignmentReviewConfig} from "./components/AssignmentReview";
-import {AssignmentEditConfig} from "./components/AssignmentEdit";
+import {AssignmentEditConfig} from "./components/AssignmentEdit/index.config";
 import {
   DetailWorkspaceConfigMap,
   DetailWorkspaceProps,
@@ -14,6 +14,7 @@ import {
   AssignmentForStudent,
 } from "@/types";
 import {LoadableStore} from "@/types/stores";
+import styles from "./index.module.scss";
 
 const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'student-assignment': StudentAssignmentConfig,
@@ -65,5 +66,7 @@ export const DetailWorkspacePage: React.FC<DetailWorkspaceProps> = ({type, query
     }
   }, [data]);
   
-  return <config.component/>;
+  return <div className={styles.container}>
+    <config.component/>
+  </div>;
 };

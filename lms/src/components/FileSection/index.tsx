@@ -15,12 +15,14 @@ interface FileSectionProps {
   files: FileView[];
   uploadFunction: (file: File, abortSignal: AbortSignal) => Promise<string>;
   onUploaded: (file: FileView) => void;
+  disabled?: boolean;
 }
 
 export const FileSection: React.FC<FileSectionProps> = ({
                                                           files,
                                                           uploadFunction,
                                                           onUploaded,
+                                                          disabled = false,
                                                         }) => {
   const [fileInfo, setFileInfo] = React.useState<FileView[]>([...files]);
   
@@ -79,14 +81,16 @@ export const FileSection: React.FC<FileSectionProps> = ({
   
   return (
     <React.Fragment>
-      <div className={styles.uploadArea}>
-        <FileUploadBox
-          uploadFunction={uploadFunction}
-          onUploadStart={onUploadStart}
-          onUploadSucceed={onUploadSucceed}
-          onUploadError={onUploadError}
-        />
-      </div>
+      {!disabled &&
+        <div className={styles.uploadArea}>
+          <FileUploadBox
+            uploadFunction={uploadFunction}
+            onUploadStart={onUploadStart}
+            onUploadSucceed={onUploadSucceed}
+            onUploadError={onUploadError}
+          />
+        </div>
+      }
       
       <div className={styles.fileList}>
         {fileInfo.map((fileBlock) => (
