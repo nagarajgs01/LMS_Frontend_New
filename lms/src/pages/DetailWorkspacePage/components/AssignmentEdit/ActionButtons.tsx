@@ -23,7 +23,7 @@ export const ActionButtons: React.FC = () => {
           onClick={() => {
           }}
         >
-          t("assignmentModal.saveButton")
+          {t("assignmentModal.saveButton")}
         </button>
       </div>
     </div>

@@ -9,11 +9,11 @@ import {
   DetailWorkspaceType
 } from "./types";
 import {
+  AssignmentBase,
   AssignmentForReview,
   AssignmentForStudent,
 } from "@/types";
 import {LoadableStore} from "@/types/stores";
-import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
 
 const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'student-assignment': StudentAssignmentConfig,
@@ -59,7 +59,7 @@ export const DetailWorkspacePage: React.FC<DetailWorkspaceProps> = ({type, query
           (store as LoadableStore<AssignmentForReview>).load(data as AssignmentForReview);
           break;
         case 'teacher-assignment-edit':
-          (store as LoadableStore<AssignmentEntity>).load(data as AssignmentEntity);
+          (store as LoadableStore<AssignmentBase>).load(data as AssignmentBase);
           break;
       }
     }

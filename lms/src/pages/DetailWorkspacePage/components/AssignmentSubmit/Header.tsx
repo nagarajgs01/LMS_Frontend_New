@@ -1,10 +1,10 @@
 import React from "react";
-import styles from "./AssignmentHeader.module.scss";
+import styles from "./Header.module.scss";
 import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {useTranslation} from "react-i18next";
 import {ReviewEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
 
-export const AssignmentHeader: React.FC = () => {
+export const Header: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   const {assignment, getRelated} = useAssignmentSubmitStore();
   

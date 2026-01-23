@@ -1,10 +1,10 @@
 import React from "react";
 import RichTextEditor from "@/components/RichTextEditor";
-import styles from "./AssignmentEditor.module.scss";
+import styles from "./Editor.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {useTranslation} from "react-i18next";
 
-export const AssignmentEditor: React.FC = () => {
+export const Editor: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   const {
     assignment,

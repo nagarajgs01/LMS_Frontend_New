@@ -1,8 +1,8 @@
 import React from "react";
 import styles from "./index.module.scss";
 import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
-import {AssignmentHeader} from "./AssignmentHeader";
-import {AssignmentDescription} from "./AssignmentDescription";
+import {Header} from "./Header";
+import {Description} from "./Description";
 import {AttachmentsSection} from "./AttachmentsSection";
 import {SubmissionForm} from "./SubmissionForm";
 import {DetailWorkspaceConfig} from "../../types";
@@ -11,9 +11,9 @@ import {MockServiceFactory} from "../../api";
 export const AssignmentSubmit: React.FC = () => {
   return (
     <div className={styles.container}>
-      <AssignmentHeader/>
+      <Header/>
       
-      <AssignmentDescription/>
+      <Description/>
       
       <AttachmentsSection/>
       

@@ -10,7 +10,7 @@ export const AssignmentReviewMain: React.FC = () => {
   
   const {
     assignment,
-    selectedStudent
+    selectedSubmission,
   } = useAssignmentReviewStore();
   
   return (
@@ -30,23 +30,21 @@ export const AssignmentReviewMain: React.FC = () => {
               </div>
             </div>
             
-            {selectedStudent && (
-              <div className={styles.studentHeader}>
-                <h2 className={styles.studentName}>
-                  {selectedStudent.studentName}
-                </h2>
-                {selectedStudent.submission && (
-                  <div className={styles.submissionInfo}>
-                        <span className={styles.submissionCount}>
-                          {t('assignment.submissionCount')}: {selectedStudent.submission.submissionCount}
-                        </span>
-                    <span className={styles.submissionDate}>
-                          {new Date(selectedStudent.submission.submittedAt).toLocaleString()}
-                        </span>
-                  </div>
-                )}
-              </div>
-            )}
+            <div className={styles.studentHeader}>
+              <h2 className={styles.studentName}>
+                {selectedSubmission.studentName}
+              </h2>
+              {selectedStudent.submission && (
+                <div className={styles.submissionInfo}>
+                  <span className={styles.submissionCount}>
+                    {t('assignment.submissionCount')}: {selectedStudent.submission.submissionCount}
+                  </span>
+                  <span className={styles.submissionDate}>
+                    {new Date(selectedStudent.submission.submittedAt).toLocaleString()}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

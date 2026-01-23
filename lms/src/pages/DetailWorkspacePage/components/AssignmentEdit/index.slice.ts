@@ -2,8 +2,9 @@
 import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
 import {StateCreator} from "zustand";
 import {AssignmentEditStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentEditStore";
+import {AssignmentBase} from "@/types";
 
-export interface AssignmentEditSlice extends LoadableStore<AssignmentEntity> {
+export interface AssignmentEditSlice extends LoadableStore<AssignmentBase> {
   assignment: AssignmentEntity,
 }
 
@@ -14,8 +15,16 @@ export const createAssignmentEditSlice: StateCreator<
   AssignmentEditSlice
 > = (set, get) => ({
   load: (data) => set(state => {
-    const {create} = get();
-    const a = create("assignments", {...data,});
+    const {create, addRelations} = get();
+    const a = create("assignments", {...data});
+    
+    const fileIds: string[] = [];
+    for (const file of data.attachments) {
+      const f = create("files", {...file});
+      fileIds.push(f.id);
+    }
+    addRelations("assignmentFiles", a.id, fileIds);
+    
     state.assignment = {...a};
   }),
   

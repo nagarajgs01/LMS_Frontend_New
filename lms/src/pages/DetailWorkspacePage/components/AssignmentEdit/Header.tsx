@@ -1,9 +1,9 @@
-﻿import React from "react";
-import styles from "./AssignmentHeader.module.scss";
+import React from "react";
+import styles from "./Header.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {useTranslation} from "react-i18next";
 
-export const AssignmentHeader: React.FC = () => {
+export const Header: React.FC = () => {
   const {t} = useTranslation("course");
   const {
     assignment,

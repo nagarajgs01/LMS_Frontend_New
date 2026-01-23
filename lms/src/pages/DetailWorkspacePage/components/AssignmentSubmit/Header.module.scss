@@ -1,4 +1,4 @@
-﻿.headerSection {
+.headerSection {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -97,6 +97,7 @@
     max-height: 60px;
     overflow: hidden;
     text-overflow: ellipsis;
+    display: -webkit-box;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;

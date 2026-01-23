@@ -1,9 +1,9 @@
 import React from "react";
 import {useTranslation} from "react-i18next";
-import styles from "./AssignmentSettingsSection.module.scss";
+import styles from "./SettingsSection.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 
-export const AssignmentSettingsSection: React.FC = () => {
+export const SettingsSection: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   const {assignment, update} = useAssignmentEditStore();
   

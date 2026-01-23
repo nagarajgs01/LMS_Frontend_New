@@ -4,10 +4,10 @@ import {FileSection} from "@/components/FileSection";
 import styles from "./index.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {ActionButtons} from "./ActionButtons";
-import {AssignmentEditor} from "./AssignmentEditor";
-import {AssignmentHeader} from "./AssignmentHeader";
-import {AssignmentInfoRow} from "./AssignmentInfoRow";
-import {AssignmentSettingsSection} from "./AssignmentSettingsSection";
+import {Editor} from "./Editor";
+import {Header} from "./Header";
+import {InfoRow} from "./InfoRow";
+import {SettingsSection} from "./SettingsSection";
 import {DetailWorkspaceConfig} from "../../types";
 import {MockServiceFactory} from "../../api";
 
@@ -39,10 +39,10 @@ export const AssignmentEdit: React.FC = () => {
           </div>
         )}
         
-        <AssignmentHeader/>
+        <Header/>
         
         <div className={styles.formSection}>
-          <AssignmentInfoRow
+          <InfoRow
             icon="/icons/assignments/clock.png"
             label={t("assignmentModal.dueTimeLabel")}
             alt="clock"
@@ -57,9 +57,9 @@ export const AssignmentEdit: React.FC = () => {
               min={new Date().toISOString().slice(0, 16)}
               required
             />
-          </AssignmentInfoRow>
+          </InfoRow>
           
-          <AssignmentInfoRow
+          <InfoRow
             icon="/icons/assignments/document-text.png"
             label={t("assignmentModal.typeLabel")}
             alt="document"
@@ -77,12 +77,12 @@ export const AssignmentEdit: React.FC = () => {
                 </option>
               ))}
             </select>
-          </AssignmentInfoRow>
+          </InfoRow>
         </div>
         
-        <AssignmentSettingsSection/>
+        <SettingsSection/>
         
-        <AssignmentEditor/>
+        <Editor/>
         
         <div className={styles.attachmentsSection}>
           <div className={styles.attachmentsHeader}>

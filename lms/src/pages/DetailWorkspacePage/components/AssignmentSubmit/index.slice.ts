@@ -15,8 +15,31 @@ export const createAssignmentSubmitSlice: StateCreator<
   AssignmentSubmitSlice
 > = (set, get) => ({
   load: (data) => set(state => {
-    const {create} = get();
-    const a = create("assignments", {...data,});
+    const {create, addRelations} = get();
+    const a = create("assignments", {...data});
+    
+    const fileIds: string[] = [];
+    for (const file of data.attachments) {
+      const f = create("files", {...file});
+      fileIds.push(f.id);
+    }
+    addRelations("assignmentFiles", a.id, fileIds);
+    
+    if (data.submission !== null) {
+      const s = create("submissions", {...data.submission});
+      const submissionFileIds: string[] = [];
+      for (const file of data.submission.submissionFiles) {
+        const f = create("files", {...file});
+        submissionFileIds.push(f.id);
+      }
+      addRelations("submissionFiles", s.id, submissionFileIds);
+      
+      if (data.review !== null) {
+        const r = create("reviews", {...data.review});
+        addRelations("submissionReviews", s.id, [r.id]);
+      }
+    }
+    
     state.assignment = {...a};
   }),
   

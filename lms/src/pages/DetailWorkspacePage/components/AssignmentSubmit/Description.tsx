@@ -1,9 +1,9 @@
 import React from "react";
-import styles from "./AssignmentDescription.module.scss";
+import styles from "./Description.module.scss";
 import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {useTranslation} from "react-i18next";
 
-export const AssignmentDescription: React.FC = () => {
+export const Description: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   const {assignment} = useAssignmentSubmitStore();
   
