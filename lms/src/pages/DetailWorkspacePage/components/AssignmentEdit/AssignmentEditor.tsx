@@ -7,9 +7,10 @@ import {useTranslation} from "react-i18next";
 export const AssignmentEditor: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   const {
-    assignment,
-    updateField,
+    getAssignment,
+    update,
   } = useAssignmentEditStore();
+  const assignment = React.useMemo(() => getAssignment(), [getAssignment]);
   
   return (
     <div className={styles.editorContainer}>
@@ -21,7 +22,11 @@ export const AssignmentEditor: React.FC = () => {
         <RichTextEditor
           content={assignment.description}
           placeholder={t("blockEditor.placeholder")}
-          onChange={(value) => updateField('description', value)}
+          onChange={(value) => {
+            update("assignments", assignment.id, {
+              description: value,
+            })
+          }}
         />
       </div>
     </div>

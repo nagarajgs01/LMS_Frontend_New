@@ -6,16 +6,21 @@ import {useTranslation} from "react-i18next";
 export const AssignmentHeader: React.FC = () => {
   const {t} = useTranslation("course");
   const {
-    assignment,
-    updateField,
+    getAssignment,
+    update,
   } = useAssignmentEditStore();
+  const assignment = React.useMemo(() => getAssignment(), [getAssignment]);
   
   return (
     <div className={styles.titleContainer}>
       <input
         type="text"
         value={assignment.title}
-        onChange={(e) => updateField('title', e.target.value)}
+        onChange={(e) => {
+          update("assignments", assignment.id, {
+            title: e.target.value,
+          })
+        }}
         placeholder={t("assignmentModal.titlePlaceholder")}
         className={styles.titleInput}
         maxLength={200}

@@ -31,7 +31,7 @@ export interface NormalizedState<TEntity extends BaseEntity<TId>, TId extends st
 /**
  * Configuration options for defining entity behavior
  */
-export interface EntityConfig<TEntity extends BaseEntity, TId extends EntityId<TEntity>> {
+export interface EntityConfig<TEntity extends BaseEntity, TId extends EntityId<TEntity> = EntityId<TEntity>> {
   /** Default values to apply when creating new entities */
   defaultValues?: Partial<Omit<TEntity, keyof BaseEntity<TId>>>;
   /** Validation function that returns error messages keyed by field name */

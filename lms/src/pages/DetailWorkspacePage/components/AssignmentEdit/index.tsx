@@ -16,23 +16,24 @@ const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 export const AssignmentEdit: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   
-  const {
-    assignment,
-    error,
-    updateField,
-    saveAssignment,
-  } = useAssignmentEditStore();
+  const {__meta, update, getAssignment} = useAssignmentEditStore();
+  
+  const error = React.useMemo(() => {
+    const key = Object.keys(__meta.errors)[0];
+    if (!key) return null;
+    return __meta.errors[key];
+  }, [__meta.errors]);
+  const assignment = React.useMemo(() => getAssignment(), [getAssignment]);
   
   return (
     <form
       className={styles.container}
       onSubmit={(e) => {
         e.preventDefault();
-        saveAssignment().then();
       }}
     >
       <div className={styles.bodyContainer}>
-        {error && (
+        {error !== null && (
           <div className={styles.errorAlert} role="alert">
             <span className={styles.errorIcon}>!</span>
             <span>{error}</span>
@@ -50,7 +51,9 @@ export const AssignmentEdit: React.FC = () => {
             <input
               type="datetime-local"
               value={assignment.dueTime.toISOString().slice(0, 16)}
-              onChange={(e) => updateField('dueTime', new Date(e.target.value))}
+              onChange={(e) => {
+                update("assignments", assignment.id, {dueTime: new Date(e.target.value)});
+              }}
               className={styles.datetimeInput}
               min={new Date().toISOString().slice(0, 16)}
               required
@@ -64,7 +67,9 @@ export const AssignmentEdit: React.FC = () => {
           >
             <select
               value={assignment.type}
-              onChange={(e) => updateField('type', e.target.value)}
+              onChange={(e) => {
+                update("assignments", assignment.id, {type: e.target.value});
+              }}
               className={styles.typeSelect}
             >
               {DOCUMENT_CATEGORIES.map((type) => (

@@ -5,10 +5,9 @@ import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 
 export const AssignmentSettingsSection: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
-  const {
-    assignment,
-    updateSettings,
-  } = useAssignmentEditStore();
+  const {getAssignment, update} = useAssignmentEditStore();
+  
+  const assignment = React.useMemo(() => getAssignment(), [getAssignment]);
   
   return (
     <div className={styles.settingsSection}>
@@ -19,7 +18,14 @@ export const AssignmentSettingsSection: React.FC = () => {
           <input
             type="checkbox"
             checked={assignment.settings.allowLateSubmission}
-            onChange={(e) => updateSettings('allowLateSubmission', e.target.checked)}
+            onChange={(e) => {
+              update("assignments", assignment.id, {
+                settings: {
+                  allowedResubmissionCount: assignment.settings.allowedResubmissionCount,
+                  allowLateSubmission: e.target.checked,
+                }
+              });
+            }}
             className={styles.settingCheckbox}
           />
           <div className={styles.settingContent}>
@@ -36,7 +42,14 @@ export const AssignmentSettingsSection: React.FC = () => {
           <div className={styles.resubmissionControl}>
             <button
               type="button"
-              onClick={() => updateSettings('allowedResubmissionCount', Math.max(0, assignment.settings.allowedResubmissionCount - 1))}
+              onClick={() => {
+                update("assignments", assignment.id, {
+                  settings: {
+                    allowedResubmissionCount: Math.max(0, assignment.settings.allowedResubmissionCount - 1),
+                    allowLateSubmission: assignment.settings.allowLateSubmission,
+                  }
+                });
+              }}
               className={styles.resubmissionButton}
               disabled={assignment.settings.allowedResubmissionCount === 0}
             >
@@ -47,12 +60,26 @@ export const AssignmentSettingsSection: React.FC = () => {
               min="0"
               max="10"
               value={assignment.settings.allowedResubmissionCount}
-              onChange={(e) => updateSettings('allowedResubmissionCount', parseInt(e.target.value) || 0)}
+              onChange={(e) => {
+                update("assignments", assignment.id, {
+                  settings: {
+                    allowedResubmissionCount: parseInt(e.target.value) || 0,
+                    allowLateSubmission: assignment.settings.allowLateSubmission,
+                  }
+                });
+              }}
               className={styles.resubmissionInput}
             />
             <button
               type="button"
-              onClick={() => updateSettings('allowedResubmissionCount', Math.min(10, assignment.settings.allowedResubmissionCount + 1))}
+              onClick={() => {
+                update("assignments", assignment.id, {
+                  settings: {
+                    allowedResubmissionCount: Math.min(10, assignment.settings.allowedResubmissionCount + 1),
+                    allowLateSubmission: assignment.settings.allowLateSubmission,
+                  }
+                });
+              }}
               className={styles.resubmissionButton}
               disabled={assignment.settings.allowedResubmissionCount === 10}
             >

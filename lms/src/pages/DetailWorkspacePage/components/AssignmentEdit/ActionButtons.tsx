@@ -1,15 +1,9 @@
 import React from "react";
 import styles from "./ActionButtons.module.scss";
-import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {useTranslation} from "react-i18next";
 
 export const ActionButtons: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
-  const {
-    isSaving,
-    isDirty,
-    saveAssignment,
-  } = useAssignmentEditStore();
   
   return (
     <div className={styles.footerContainer}>
@@ -20,24 +14,16 @@ export const ActionButtons: React.FC = () => {
           className={styles.cancelButton}
           onClick={() => {
           }}
-          disabled={isSaving}
         >
           {t("assignmentModal.cancelButton")}
         </button>
         <button
           type="button"
           className={styles.saveButton}
-          onClick={saveAssignment}
-          disabled={isSaving || !isDirty}
+          onClick={() => {
+          }}
         >
-          {isSaving ? (
-            <>
-              <span className={styles.spinner}></span>
-              {t('assignmentEdit.saving')}
-            </>
-          ) : (
-            t("assignmentModal.saveButton")
-          )}
+          t("assignmentModal.saveButton")
         </button>
       </div>
     </div>

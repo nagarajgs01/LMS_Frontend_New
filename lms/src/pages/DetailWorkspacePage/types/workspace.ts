@@ -1,9 +1,10 @@
 import React from "react";
-import {AssignmentBase, AssignmentForReview, AssignmentForStudent} from "@/types/shared/assignment";
+import {AssignmentForReview, AssignmentForStudent} from "@/types/shared/assignment";
 import {StudentAssignmentQuery} from "../components/AssignmentSubmit";
 import {AssignmentReviewQuery} from "../components/AssignmentReview";
 import {AssignmentEditQuery} from "../components/AssignmentEdit";
 import {LoadableStore} from "@/types/stores";
+import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
 
 export type DetailWorkspaceType =
   "student-assignment"
@@ -13,7 +14,7 @@ export type DetailWorkspaceType =
 export type DetailWorkspaceDataMap = {
   "student-assignment": AssignmentForStudent;
   "teacher-assignment-review": AssignmentForReview;
-  "teacher-assignment-edit": AssignmentBase;
+  "teacher-assignment-edit": AssignmentEntity;
 }
 
 export type DetailWorkspaceQueryMap = {
@@ -25,7 +26,7 @@ export type DetailWorkspaceQueryMap = {
 export type DetailWorkspaceStoreMap = {
   "student-assignment": LoadableStore<AssignmentForStudent>;
   "teacher-assignment-review": LoadableStore<AssignmentForReview>;
-  "teacher-assignment-edit": LoadableStore<AssignmentBase>;
+  "teacher-assignment-edit": LoadableStore<AssignmentEntity>;
 };
 
 export interface DetailWorkspaceConfig<
