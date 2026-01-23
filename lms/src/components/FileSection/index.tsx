@@ -24,7 +24,7 @@ export const FileSection: React.FC<FileSectionProps> = ({
                                                           onUploaded,
                                                           disabled = false,
                                                         }) => {
-  const [fileInfo, setFileInfo] = React.useState<FileView[]>([...files]);
+  const [, setFileInfo] = React.useState<FileView[]>([...files]);
   
   /**
    * Called when a file upload starts
@@ -93,7 +93,7 @@ export const FileSection: React.FC<FileSectionProps> = ({
       }
       
       <div className={styles.fileList}>
-        {fileInfo.map((fileBlock) => (
+        {files.map((fileBlock) => (
           <FileBlock key={fileBlock.id} block={fileBlock} disabled={disabled}/>
         ))}
       </div>

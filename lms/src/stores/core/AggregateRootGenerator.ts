@@ -297,6 +297,23 @@ export class AggregateRootGenerator {
           key.startsWith(`${String(entityType)}:`)
         );
       },
+      
+      clearAll: () => {
+        const initialState = AggregateRootGenerator.createInitialState(config);
+        
+        set((state) => {
+          // Reset entities to initial state
+          Object.keys(initialState.entities).forEach(entityName => {
+            state.entities[entityName] = initialState.entities[entityName as keyof TEntities];
+          });
+          
+          // Reset relations to initial state
+          state.__relations = initialState.__relations;
+          
+          // Reset metadata to initial state
+          state.__meta = initialState.__meta;
+        });
+      },
     });
   }
   

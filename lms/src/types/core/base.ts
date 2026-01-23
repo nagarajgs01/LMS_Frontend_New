@@ -218,4 +218,9 @@ export interface AggregateRootSlice<TEntities extends Record<string, BaseEntity>
    * @returns True if the entity/ies are dirty, false otherwise
    */
   isDirty: <K extends keyof TEntities>(entityType: K, id?: TEntities[K]['id']) => boolean;
+  
+  /**
+   * Clears all entities and resets the state to initial state
+   */
+  clearAll: () => void;
 }

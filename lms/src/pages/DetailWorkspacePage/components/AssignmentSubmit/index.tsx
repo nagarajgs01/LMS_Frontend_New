@@ -16,25 +16,38 @@ export const AssignmentSubmit: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   const {assignment, getRelated} = useAssignmentSubmitStore();
   
-  const attachments = React.useMemo(() => {
-    const a: FileEntity[] = getRelated("assignments", assignment.id, "assignmentFiles");
-    return a;
-  }, [assignment.id, getRelated]);
-  
   const submission = React.useMemo(() => {
     const s: SubmissionEntity = getRelated("assignments", assignment.id, "assignmentSubmissions")[0];
     if (!s) return null;
     return s;
   }, [assignment, getRelated]);
   
-  const files = React.useMemo(() => {
-    return attachments.map(a => {
+  const attachments = React.useMemo(() => {
+    const att: FileEntity[] = getRelated("assignments", assignment.id, "assignmentFiles");
+    return att.map(a => {
       return {
         ...a,
         uploadedAt: a.createdAt.toISOString().substring(0, 10),
       };
     });
-  }, [attachments]);
+  }, [assignment.id]);
+  
+  const submissionFiles = React.useMemo(() => {
+    if (submission === null) return Array<{
+      id: string;
+      name: string;
+      type: string;
+      size: number;
+      uploadedAt: string;
+    }>();
+    const su: FileEntity[] = getRelated("submissions", submission.id, "submissionFiles");
+    return su.map(s => {
+      return {
+        ...s,
+        uploadedAt: s.createdAt.toISOString().substring(0, 10),
+      };
+    });
+  }, [submission]);
   
   const settings = React.useMemo(() => {
     const result: Record<string, string> = {};
@@ -44,19 +57,21 @@ export const AssignmentSubmit: React.FC = () => {
       result[t("assignment.remainingResubmissions")] = Math.max(0, assignment.settings.allowedResubmissionCount - (submission.submissionCount)).toFixed();
     }
     return result;
-  }, [assignment]);
+  }, [assignment, submission]);
   
   return (
     <div className={styles.container}>
       <Header/>
       
+      <div className={styles.horizontalDivider}/>
+      
       <PropertyForm title={t("assignment.description")}>
         <ReactMarkdown>{assignment.description}</ReactMarkdown>
       </PropertyForm>
       
-      {files.length > 0 && (
+      {attachments.length > 0 && (
         <PropertyForm title={t("assignment.attachments")}>
-          <FileSection files={files}
+          <FileSection files={attachments}
                        disabled={true}
                        uploadFunction={async () => ""}
                        onUploaded={() => {
@@ -64,14 +79,15 @@ export const AssignmentSubmit: React.FC = () => {
         </PropertyForm>
       )}
       
+      <div className={styles.horizontalDivider}/>
+      
       <PropertyForm title={t("assignmentSubmit.submit")}
                     transparent={true}>
         <RichTextEditor/>
       </PropertyForm>
       
-      <PropertyForm title={t("assignment.uploadFile")}
-                    transparent={true}>
-        <FileSection files={[]}
+      <PropertyForm title={t("assignment.uploadFile")}>
+        <FileSection files={submissionFiles}
                      uploadFunction={async () => ""}
                      onUploaded={() => {
                      }}/>

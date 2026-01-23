@@ -605,5 +605,86 @@ describe('AggregateRootGenerator', () => {
       // Verify the name was transformed by beforeSave
       expect(newUser.name).toBe('LOWERCASE NAME');
     });
+    
+    it('should clear all entities and reset to initial state', () => {
+      const config: DataSliceConfig<{ users: TestUser; posts: TestPost }, TestRelationConfig> = {
+        entities: {
+          users: userEntityConfig,
+          posts: postEntityConfig
+        },
+        relations: relationsConfig,
+        options: {
+          generateId: () => 'test-id'
+        }
+      };
+      
+      const mockSet = vi.fn();
+      const mockGet = vi.fn();
+      const createStore = AggregateRootGenerator.createAggregateRoot(config);
+      const store = createStore(mockSet, mockGet, {} as any);
+      
+      // Setup initial state with some data
+      const mockState = {
+        entities: {
+          users: {
+            byId: {
+              'user-1': {
+                id: 'user-1',
+                name: 'Test User',
+                email: 'test@example.com',
+                age: 30,
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                version: 1
+              }
+            },
+            allIds: ['user-1']
+          },
+          posts: {
+            byId: {
+              'post-1': {
+                id: 'post-1',
+                title: 'Test Post',
+                content: 'Test Content',
+                authorId: 'user-1',
+                createdAt: new Date(),
+                updatedAt: new Date(),
+                version: 1
+              }
+            },
+            allIds: ['post-1']
+          }
+        },
+        __relations: {
+          'users.userPosts': {
+            'user-1': ['post-1']
+          }
+        },
+        __meta: {
+          dirty: new Set<string>(['users:user-1', 'posts:post-1']),
+          loading: {'users:fetch': true},
+          errors: {'users:create': 'Some error'}
+        }
+      };
+      
+      mockGet.mockReturnValue(mockState);
+      mockSet.mockImplementation((callback) => {
+        callback(mockState);
+      });
+      
+      // Call clearAll method
+      store.clearAll();
+      
+      // Verify the state was reset to initial state
+      expect(mockState.entities.users.byId).toEqual({});
+      expect(mockState.entities.users.allIds).toEqual([]);
+      expect(mockState.entities.posts.byId).toEqual({});
+      expect(mockState.entities.posts.allIds).toEqual([]);
+      // Relations should be reset to initial state (with relation keys but empty mappings)
+      expect(mockState.__relations).toEqual({'users.userPosts': {}});
+      expect(mockState.__meta.dirty).toEqual(new Set());
+      expect(mockState.__meta.loading).toEqual({});
+      expect(mockState.__meta.errors).toEqual({});
+    });
   });
 });

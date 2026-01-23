@@ -15,7 +15,8 @@ export const createAssignmentEditSlice: StateCreator<
   AssignmentEditSlice
 > = (set, get) => ({
   load: (data) => {
-    const {create, addRelations} = get();
+    const {create, addRelations, clearAll} = get();
+    clearAll();
     const a = create("assignments", {...data});
     
     const fileIds: string[] = [];

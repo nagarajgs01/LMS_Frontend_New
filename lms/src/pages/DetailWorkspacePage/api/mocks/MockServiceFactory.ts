@@ -13,7 +13,7 @@ export class MockAssignmentService implements IAssignmentService {
       dueTime: new Date(),
       attachments: [{
         id: "test",
-        name: "mock_file",
+        name: "mock_pdf",
         type: "pdf",
         size: 1024,
         uploadedAt: new Date().toISOString().substring(0, 10),
@@ -26,7 +26,19 @@ export class MockAssignmentService implements IAssignmentService {
         submissionCount: 2,
         submittedAt: new Date(),
         submissionContent: "I finished\n\n## Grading\n\n `typescript`.",
-        submissionFiles: [],
+        submissionFiles: [{
+          id: "test-1",
+          name: "mock_word",
+          type: "docx",
+          size: 512,
+          uploadedAt: new Date().toISOString().substring(0, 10),
+        }, {
+          id: "test-2",
+          name: "mock_img",
+          type: "jpeg",
+          size: 256,
+          uploadedAt: new Date().toISOString().substring(0, 10),
+        }],
       },
       review: {
         grade: 50,
@@ -96,7 +108,19 @@ export class MockAssignmentService implements IAssignmentService {
           submissionCount: 2,
           submittedAt: new Date(),
           submissionContent: "I finished\n\n **Grading**\n---\n `typescript`.",
-          submissionFiles: [],
+          submissionFiles: [{
+            id: "test-1",
+            name: "mock_word",
+            type: "docx",
+            size: 512,
+            uploadedAt: new Date().toISOString().substring(0, 10),
+          }, {
+            id: "test-2",
+            name: "mock_img",
+            type: "jpeg",
+            size: 256,
+            uploadedAt: new Date().toISOString().substring(0, 10),
+          }],
         },
         review: {
           grade: 50,

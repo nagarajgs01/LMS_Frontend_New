@@ -15,7 +15,8 @@ export const createAssignmentSubmitSlice: StateCreator<
   AssignmentSubmitSlice
 > = (set, get) => ({
   load: (data) => {
-    const {create, addRelations} = get();
+    const {create, addRelations, clearAll} = get();
+    clearAll();
     const a = create("assignments", {...data});
     
     const fileIds: string[] = [];
@@ -27,6 +28,8 @@ export const createAssignmentSubmitSlice: StateCreator<
     
     if (data.submission !== null) {
       const s = create("submissions", {...data.submission});
+      addRelations("assignmentSubmissions", a.id, [s.id]);
+      
       const submissionFileIds: string[] = [];
       for (const file of data.submission.submissionFiles) {
         const f = create("files", {...file});
