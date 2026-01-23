@@ -1,5 +1,4 @@
-﻿import {AggregateRootSlice, BaseEntity, DataSliceConfig, EntityConfig, RelationConfig} from "@/types/core/base";
-import {AggregateRootGenerator} from "@/stores/core/AggregateRootGenerator";
+﻿import {BaseEntity, EntityConfig, RelationConfig} from "@/types/core/base";
 
 export interface AssignmentEntity extends BaseEntity {
   title: string;
@@ -12,25 +11,7 @@ export interface AssignmentEntity extends BaseEntity {
   };
 }
 
-export interface FileEntity extends BaseEntity {
-  name: string;
-  type: string;
-  size: number;
-}
-
-export interface SubmissionEntity extends BaseEntity {
-  submissionCount: number;
-  submittedAt: Date;
-  submissionContent: string;
-}
-
-export interface ReviewEntity extends BaseEntity {
-  grade: number;
-  gradedAt: Date;
-  teacherComment: string;
-}
-
-const assignmentEntityConfig: EntityConfig<AssignmentEntity> = {
+export const assignmentEntityConfig: EntityConfig<AssignmentEntity> = {
   defaultValues: {
     title: "New assignment",
     description: "No description...",
@@ -48,7 +29,13 @@ const assignmentEntityConfig: EntityConfig<AssignmentEntity> = {
   },
 };
 
-const fileEntityConfig: EntityConfig<FileEntity> = {
+export interface FileEntity extends BaseEntity {
+  name: string;
+  type: string;
+  size: number;
+}
+
+export const fileEntityConfig: EntityConfig<FileEntity> = {
   validate: (data) => {
     const errors: Record<string, string> = {};
     if (!data.name) errors.name = 'Filename is required';
@@ -56,7 +43,19 @@ const fileEntityConfig: EntityConfig<FileEntity> = {
   }
 };
 
-const relationsConfig: RelationConfig[] = [{
+export interface SubmissionEntity extends BaseEntity {
+  submissionCount: number;
+  submittedAt: Date;
+  submissionContent: string;
+}
+
+export interface ReviewEntity extends BaseEntity {
+  grade: number;
+  gradedAt: Date;
+  teacherComment: string;
+}
+
+export const relationsConfig: RelationConfig[] = [{
   sourceEntity: 'assignments',
   targetEntity: 'files',
   relationName: 'assignmentFiles',
@@ -77,24 +76,3 @@ const relationsConfig: RelationConfig[] = [{
   relationName: "submissionReviews",
   type: "oneToMany"
 }];
-
-type AggregateRoot = {
-  assignments: AssignmentEntity;
-  files: FileEntity;
-  submissions: SubmissionEntity;
-  reviews: ReviewEntity;
-};
-
-const config: DataSliceConfig<AggregateRoot> = {
-  entities: {
-    assignments: assignmentEntityConfig,
-    files: fileEntityConfig,
-    submissions: {},
-    reviews: {},
-  },
-  relations: relationsConfig
-};
-
-export type DetailWorkspaceAggregateRootSlice = AggregateRootSlice<AggregateRoot>;
-
-export const createSlice = AggregateRootGenerator.createAggregateRoot(config);

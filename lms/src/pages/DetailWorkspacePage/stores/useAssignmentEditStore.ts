@@ -1,47 +1,43 @@
-import {create, StateCreator} from "zustand";
+import {create} from "zustand";
 import {immer} from "zustand/middleware/immer";
-import {AssignmentEntity, createSlice, DetailWorkspaceAggregateRootSlice} from "@/pages/DetailWorkspacePage/config";
-import {LoadableStore} from "@/types/stores";
+import {AggregateRootSlice, DataSliceConfig, RelationConfig} from "@/types/core/base";
+import {
+  AssignmentEntity,
+  assignmentEntityConfig,
+  FileEntity,
+  fileEntityConfig
+} from "@/pages/DetailWorkspacePage/config";
+import {AggregateRootGenerator} from "@/stores/core/AggregateRootGenerator";
+import {
+  AssignmentEditSlice,
+  createAssignmentEditSlice
+} from "@/pages/DetailWorkspacePage/components/AssignmentEdit/index.slice";
 
-interface DataSlice extends LoadableStore<AssignmentEntity> {
-  assignment: AssignmentEntity,
-}
+const relationsConfig: RelationConfig[] = [{
+  sourceEntity: 'assignments',
+  targetEntity: 'files',
+  relationName: 'assignmentFiles',
+  type: 'oneToMany'
+}];
 
-export type AssignmentEditStore = DetailWorkspaceAggregateRootSlice & DataSlice;
+type AggregateRoot = {
+  assignments: AssignmentEntity;
+  files: FileEntity;
+};
 
-export const createCourseDataSlice: StateCreator<
-  AssignmentEditStore,
-  [["zustand/immer", never]],
-  [],
-  DataSlice
-> = (set, get) => ({
-  load: (data) => set(state => {
-    const {create} = get();
-    const a = create("assignments", {...data,});
-    state.assignment = {...a};
-  }),
-  
-  assignment: {
-    title: "",
-    description: "",
-    type: "",
-    dueTime: new Date(),
-    settings: {
-      allowLateSubmission: false,
-      allowedResubmissionCount: 0
-    },
-    id: "",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    version: 0
-  }
-});
+const config: DataSliceConfig<AggregateRoot> = {
+  entities: {
+    assignments: assignmentEntityConfig,
+    files: fileEntityConfig,
+  },
+  relations: relationsConfig
+};
+
+export type AssignmentEditStore = AggregateRootSlice<AggregateRoot> & AssignmentEditSlice;
 
 export const useAssignmentEditStore = create<AssignmentEditStore>()(
-  immer(
-    (...args) => ({
-      ...createSlice(...args),
-      ...createCourseDataSlice(...args),
-    })
-  )
+  immer((...args) => ({
+    ...AggregateRootGenerator.createAggregateRoot(config)(...args),
+    ...createAssignmentEditSlice(...args),
+  }))
 );
