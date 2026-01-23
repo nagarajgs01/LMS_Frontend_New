@@ -1,4 +1,4 @@
-﻿import {BaseEntity, EntityConfig, RelationConfig} from "@/types/core/base";
+﻿import {BaseEntity, EntityConfig} from "@/types/core/base";
 
 export interface AssignmentEntity extends BaseEntity {
   title: string;
@@ -54,25 +54,3 @@ export interface ReviewEntity extends BaseEntity {
   gradedAt: Date;
   teacherComment: string;
 }
-
-export const relationsConfig: RelationConfig[] = [{
-  sourceEntity: 'assignments',
-  targetEntity: 'files',
-  relationName: 'assignmentFiles',
-  type: 'oneToMany'
-}, {
-  sourceEntity: "assignments",
-  targetEntity: "submissions",
-  relationName: "assignmentSubmissions",
-  type: "oneToMany"
-}, {
-  sourceEntity: "submissions",
-  targetEntity: "files",
-  relationName: "submissionFiles",
-  type: "oneToMany"
-}, {
-  sourceEntity: "submissions",
-  targetEntity: "reviews",
-  relationName: "submissionReviews",
-  type: "oneToMany"
-}];

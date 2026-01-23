@@ -1,11 +1,11 @@
 import React from "react";
 import styles from "./AssignmentDescription.module.scss";
-import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore";
+import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {useTranslation} from "react-i18next";
 
 export const AssignmentDescription: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
-  const {assignment} = useStudentAssignmentStore();
+  const {assignment} = useAssignmentSubmitStore();
   
   return (
     <div className={styles.descriptionSection}>

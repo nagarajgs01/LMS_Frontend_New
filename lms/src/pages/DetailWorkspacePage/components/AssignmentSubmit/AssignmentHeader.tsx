@@ -1,11 +1,24 @@
 import React from "react";
 import styles from "./AssignmentHeader.module.scss";
-import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore";
+import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {useTranslation} from "react-i18next";
+import {ReviewEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
 
 export const AssignmentHeader: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
-  const {assignment} = useStudentAssignmentStore();
+  const {assignment, getRelated} = useAssignmentSubmitStore();
+  
+  const submission = React.useMemo(() => {
+    const s: SubmissionEntity = getRelated("assignments", assignment.id, "assignmentSubmissions")[0];
+    if (!s) return null;
+    return s;
+  }, [assignment, getRelated]);
+  
+  const review = React.useMemo(() => {
+    const r: ReviewEntity = getRelated("assignments", assignment.id, "assignmentReviews")[0];
+    if (!r) return null;
+    return r;
+  }, [assignment, getRelated]);
   
   return (
     <div className={styles.headerSection}>
@@ -16,23 +29,23 @@ export const AssignmentHeader: React.FC = () => {
           <span className={styles.dueTime}>
             {t("assignment.dueTime")}: {new Date(assignment.dueTime).toLocaleString()}
           </span>
-          {assignment.submission && (
+          {submission && (
             <span className={styles.submissionCount}>
-              {t("assignment.submissionCount")}: {assignment.submission.submissionCount}
+              {t("assignment.submissionCount")}: {submission.submissionCount}
             </span>
           )}
         </div>
       </div>
       
-      {assignment.review && (
+      {review && (
         <div className={styles.reviewSummary}>
           <div className={styles.gradeDisplay}>
             <span className={styles.gradeLabel}>{t("assignment.grade")}</span>
-            <span className={styles.gradeValue}>{assignment.review.grade}</span>
+            <span className={styles.gradeValue}>{review.grade}</span>
           </div>
-          {assignment.review.teacherComment && (
+          {review.teacherComment && (
             <div className={styles.commentPreview}>
-              {assignment.review.teacherComment}
+              {review.teacherComment}
             </div>
           )}
         </div>

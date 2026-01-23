@@ -1,6 +1,6 @@
 import React from "react";
 import styles from "./index.module.scss";
-import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore";
+import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {AssignmentHeader} from "./AssignmentHeader";
 import {AssignmentDescription} from "./AssignmentDescription";
 import {AttachmentsSection} from "./AttachmentsSection";
@@ -33,7 +33,7 @@ const serviceFactory = new MockServiceFactory();
 export const StudentAssignmentConfig: DetailWorkspaceConfig<"student-assignment"> = {
   type: "student-assignment",
   component: AssignmentSubmit,
-  store: useStudentAssignmentStore,
+  store: useAssignmentSubmitStore,
   
   queryFn: (query) => async () => {
     return await serviceFactory.getAssignmentService().getAssignmentForStudent({
