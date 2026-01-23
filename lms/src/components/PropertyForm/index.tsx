@@ -2,7 +2,7 @@
 import styles from "./index.module.scss";
 
 interface PropertySectionProps {
-  title: string;
+  title?: string;
   columns?: number;
   children: React.ReactNode;
   transparent?: boolean;
@@ -24,7 +24,7 @@ export const PropertyForm: React.FC<PropertySectionProps> = ({
   
   return (
     <div className={`${styles.settingsSection} ${transparent ? "" : styles.noTransparent}`}>
-      <h3 className={styles.settingsTitle}>{title}</h3>
+      {title !== null && <h3 className={styles.settingsTitle}>{title}</h3>}
       <div className={styles.settingsGrid} style={{gridTemplateColumns: columnTemplate}}>
         {children}
       </div>

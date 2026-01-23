@@ -94,7 +94,7 @@ export const FileSection: React.FC<FileSectionProps> = ({
       
       <div className={styles.fileList}>
         {fileInfo.map((fileBlock) => (
-          <FileBlock key={fileBlock.id} block={fileBlock}/>
+          <FileBlock key={fileBlock.id} block={fileBlock} disabled={disabled}/>
         ))}
       </div>
     </React.Fragment>

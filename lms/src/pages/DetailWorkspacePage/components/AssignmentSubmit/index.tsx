@@ -2,24 +2,30 @@ import React from "react";
 import styles from "./index.module.scss";
 import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {Header} from "./Header";
-import {SubmissionForm} from "./SubmissionForm";
 import {DetailWorkspaceConfig} from "../../types";
 import {MockServiceFactory} from "../../api";
 import {useTranslation} from "react-i18next";
 import {PropertyForm} from "@/components/PropertyForm";
 import ReactMarkdown from "react-markdown";
-import {FileEntity} from "@/pages/DetailWorkspacePage/config";
+import {FileEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
 import {FileSection} from "@/components/FileSection";
+import {DictionaryArea} from "@/components/DictionaryArea";
+import {RichTextEditor} from "@/components/RichTextEditor";
 
 export const AssignmentSubmit: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   const {assignment, getRelated} = useAssignmentSubmitStore();
-  console.log(JSON.stringify(useAssignmentSubmitStore(), null, 2));
   
   const attachments = React.useMemo(() => {
     const a: FileEntity[] = getRelated("assignments", assignment.id, "assignmentFiles");
     return a;
   }, [assignment.id, getRelated]);
+  
+  const submission = React.useMemo(() => {
+    const s: SubmissionEntity = getRelated("assignments", assignment.id, "assignmentSubmissions")[0];
+    if (!s) return null;
+    return s;
+  }, [assignment, getRelated]);
   
   const files = React.useMemo(() => {
     return attachments.map(a => {
@@ -30,6 +36,16 @@ export const AssignmentSubmit: React.FC = () => {
     });
   }, [attachments]);
   
+  const settings = React.useMemo(() => {
+    const result: Record<string, string> = {};
+    result[t("assignment.allowLateSubmission")] = assignment.settings.allowLateSubmission ? t("common.yes") : t("common.no");
+    result[t("assignment.allowedResubmissionCount")] = assignment.settings.allowedResubmissionCount.toFixed();
+    if (submission !== null) {
+      result[t("assignment.remainingResubmissions")] = Math.max(0, assignment.settings.allowedResubmissionCount - (submission.submissionCount)).toFixed();
+    }
+    return result;
+  }, [assignment]);
+  
   return (
     <div className={styles.container}>
       <Header/>
@@ -38,7 +54,7 @@ export const AssignmentSubmit: React.FC = () => {
         <ReactMarkdown>{assignment.description}</ReactMarkdown>
       </PropertyForm>
       
-      {attachments.length > 0 && (
+      {files.length > 0 && (
         <PropertyForm title={t("assignment.attachments")}>
           <FileSection files={files}
                        disabled={true}
@@ -48,7 +64,20 @@ export const AssignmentSubmit: React.FC = () => {
         </PropertyForm>
       )}
       
-      <SubmissionForm/>
+      <PropertyForm title={t("assignmentSubmit.submit")}
+                    transparent={true}>
+        <RichTextEditor/>
+      </PropertyForm>
+      
+      <PropertyForm title={t("assignment.uploadFile")}
+                    transparent={true}>
+        <FileSection files={[]}
+                     uploadFunction={async () => ""}
+                     onUploaded={() => {
+                     }}/>
+      </PropertyForm>
+      
+      <DictionaryArea dictionary={settings}/>
     </div>
   );
 };
