@@ -6,10 +6,11 @@ import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {ActionButtons} from "./ActionButtons";
 import {Editor} from "./Editor";
 import {Header} from "./Header";
-import {InfoRow} from "./InfoRow";
 import {SettingsSection} from "./SettingsSection";
 import {DetailWorkspaceConfig} from "../../types";
 import {MockServiceFactory} from "../../api";
+import {PropertyRow} from "@/components/PropertyRow";
+import {PropertyForm} from "@/components/PropertyForm";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
@@ -41,12 +42,8 @@ export const AssignmentEdit: React.FC = () => {
         
         <Header/>
         
-        <div className={styles.formSection}>
-          <InfoRow
-            icon="/icons/assignments/clock.png"
-            label={t("assignmentModal.dueTimeLabel")}
-            alt="clock"
-          >
+        <PropertyForm title={t("assignment.basics")}>
+          <PropertyRow title={t("assignmentModal.dueTimeLabel")}>
             <input
               type="datetime-local"
               value={assignment.dueTime.toISOString().slice(0, 16)}
@@ -57,13 +54,9 @@ export const AssignmentEdit: React.FC = () => {
               min={new Date().toISOString().slice(0, 16)}
               required
             />
-          </InfoRow>
+          </PropertyRow>
           
-          <InfoRow
-            icon="/icons/assignments/document-text.png"
-            label={t("assignmentModal.typeLabel")}
-            alt="document"
-          >
+          <PropertyRow title={t("assignmentModal.typeLabel")}>
             <select
               value={assignment.type}
               onChange={(e) => {
@@ -77,8 +70,8 @@ export const AssignmentEdit: React.FC = () => {
                 </option>
               ))}
             </select>
-          </InfoRow>
-        </div>
+          </PropertyRow>
+        </PropertyForm>
         
         <SettingsSection/>
         
