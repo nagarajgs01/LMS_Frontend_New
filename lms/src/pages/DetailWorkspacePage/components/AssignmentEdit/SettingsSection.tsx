@@ -4,6 +4,7 @@ import styles from "./SettingsSection.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {PropertyRow} from "@/components/PropertyRow";
 import {PropertyForm} from "@/components/PropertyForm";
+import {IntegerInput} from "@/components/IntegerInput";
 
 export const SettingsSection: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
@@ -29,53 +30,16 @@ export const SettingsSection: React.FC = () => {
       </PropertyRow>
       <PropertyRow title={t('assignmentEdit.allowedResubmissionCount')}
                    description={t('assignmentEdit.allowedResubmissionCountHint')}>
-        <div className={styles.resubmissionControl}>
-          <button
-            type="button"
-            onClick={() => {
-              update("assignments", assignment.id, {
-                settings: {
-                  allowedResubmissionCount: Math.max(0, assignment.settings.allowedResubmissionCount - 1),
-                  allowLateSubmission: assignment.settings.allowLateSubmission,
-                }
-              });
-            }}
-            className={styles.resubmissionButton}
-            disabled={assignment.settings.allowedResubmissionCount === 0}
-          >
-            -
-          </button>
-          <input
-            type="number"
-            min="0"
-            max="10"
-            value={assignment.settings.allowedResubmissionCount}
-            onChange={(e) => {
-              update("assignments", assignment.id, {
-                settings: {
-                  allowedResubmissionCount: parseInt(e.target.value) || 0,
-                  allowLateSubmission: assignment.settings.allowLateSubmission,
-                }
-              });
-            }}
-            className={styles.resubmissionInput}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              update("assignments", assignment.id, {
-                settings: {
-                  allowedResubmissionCount: Math.min(10, assignment.settings.allowedResubmissionCount + 1),
-                  allowLateSubmission: assignment.settings.allowLateSubmission,
-                }
-              });
-            }}
-            className={styles.resubmissionButton}
-            disabled={assignment.settings.allowedResubmissionCount === 10}
-          >
-            +
-          </button>
-        </div>
+        <IntegerInput
+          value={assignment.settings.allowedResubmissionCount}
+          onUpdate={(value) => {
+            update("assignments", assignment.id, {
+              settings: {
+                allowedResubmissionCount: value,
+                allowLateSubmission: assignment.settings.allowLateSubmission,
+              }
+            });
+          }}/>
       </PropertyRow>
     </PropertyForm>
   );

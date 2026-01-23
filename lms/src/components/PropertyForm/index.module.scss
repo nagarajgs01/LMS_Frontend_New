@@ -1,4 +1,9 @@
 ﻿.settingsSection {
+    padding: 1.5rem 0.5rem;
+    background-color: transparent;
+}
+
+.settingsSection.noTransparent {
     padding: 1.5rem;
     background-color: #f8fafc;
     border-radius: 0.75rem;

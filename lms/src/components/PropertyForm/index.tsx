@@ -5,13 +5,15 @@ interface PropertySectionProps {
   title: string;
   columns?: number;
   children: React.ReactNode;
+  transparent?: boolean;
 }
 
 export const PropertyForm: React.FC<PropertySectionProps> = ({
-                                                                  title,
-                                                                  columns = 1,
-                                                                  children
-                                                                }) => {
+                                                               title,
+                                                               columns = 1,
+                                                               children,
+                                                               transparent = false,
+                                                             }) => {
   const columnTemplate = React.useMemo(() => {
     let c = "1fr";
     for (let i = 1; i < columns; i++) {
@@ -21,7 +23,7 @@ export const PropertyForm: React.FC<PropertySectionProps> = ({
   }, [columns]);
   
   return (
-    <div className={styles.settingsSection}>
+    <div className={`${styles.settingsSection} ${transparent ? "" : styles.noTransparent}`}>
       <h3 className={styles.settingsTitle}>{title}</h3>
       <div className={styles.settingsGrid} style={{gridTemplateColumns: columnTemplate}}>
         {children}

@@ -4,26 +4,19 @@ import {FileSection} from "@/components/FileSection";
 import styles from "./index.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {ActionButtons} from "./ActionButtons";
-import {Editor} from "./Editor";
-import {Header} from "./Header";
 import {SettingsSection} from "./SettingsSection";
 import {DetailWorkspaceConfig} from "../../types";
 import {MockServiceFactory} from "../../api";
 import {PropertyRow} from "@/components/PropertyRow";
 import {PropertyForm} from "@/components/PropertyForm";
+import {RichTextEditor} from "@/components/RichTextEditor";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
 export const AssignmentEdit: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   
-  const {__meta, update, assignment} = useAssignmentEditStore();
-  
-  const error = React.useMemo(() => {
-    const key = Object.keys(__meta.errors)[0];
-    if (!key) return null;
-    return __meta.errors[key];
-  }, [__meta.errors]);
+  const {update, assignment} = useAssignmentEditStore();
   
   return (
     <form
@@ -32,64 +25,74 @@ export const AssignmentEdit: React.FC = () => {
         e.preventDefault();
       }}
     >
-      <div className={styles.bodyContainer}>
-        {error !== null && (
-          <div className={styles.errorAlert} role="alert">
-            <span className={styles.errorIcon}>!</span>
-            <span>{error}</span>
-          </div>
-        )}
-        
-        <Header/>
-        
-        <PropertyForm title={t("assignment.basics")}>
-          <PropertyRow title={t("assignmentModal.dueTimeLabel")}>
-            <input
-              type="datetime-local"
-              value={assignment.dueTime.toISOString().slice(0, 16)}
-              onChange={(e) => {
-                update("assignments", assignment.id, {dueTime: new Date(e.target.value)});
-              }}
-              className={styles.datetimeInput}
-              min={new Date().toISOString().slice(0, 16)}
-              required
-            />
-          </PropertyRow>
-          
-          <PropertyRow title={t("assignmentModal.typeLabel")}>
-            <select
-              value={assignment.type}
-              onChange={(e) => {
-                update("assignments", assignment.id, {type: e.target.value});
-              }}
-              className={styles.typeSelect}
-            >
-              {DOCUMENT_CATEGORIES.map((type) => (
-                <option key={type} value={type}>
-                  {t(`assignmentModal.categories.${type.toLowerCase()}`)}
-                </option>
-              ))}
-            </select>
-          </PropertyRow>
-        </PropertyForm>
-        
-        <SettingsSection/>
-        
-        <Editor/>
-        
-        <div className={styles.attachmentsSection}>
-          <div className={styles.attachmentsHeader}>
-            <span className={styles.attachmentsLabel}>{t('assignmentEdit.attachments')}</span>
-            <span className={styles.attachmentsHint}>{t('assignmentEdit.attachmentsHint')}</span>
-          </div>
-          <FileSection
-            files={[]}
-            uploadFunction={async () => ""}
-            onUploaded={() => {
-            }}
-          />
-        </div>
+      <div className={styles.titleContainer}>
+        <input
+          type="text"
+          value={assignment.title}
+          onChange={(e) => {
+            update("assignments", assignment.id, {
+              title: e.target.value,
+            })
+          }}
+          placeholder={t("assignmentModal.titlePlaceholder")}
+          className={styles.titleInput}
+          maxLength={50}
+        />
       </div>
+      
+      <PropertyForm title={t("assignment.basics")}>
+        <PropertyRow title={t("assignmentModal.dueTimeLabel")}>
+          <input
+            type="datetime-local"
+            value={assignment.dueTime.toISOString().slice(0, 16)}
+            onChange={(e) => {
+              update("assignments", assignment.id, {dueTime: new Date(e.target.value)});
+            }}
+            className={styles.datetimeInput}
+            min={new Date().toISOString().slice(0, 16)}
+            required
+          />
+        </PropertyRow>
+        
+        <PropertyRow title={t("assignmentModal.typeLabel")}>
+          <select
+            value={assignment.type}
+            onChange={(e) => {
+              update("assignments", assignment.id, {type: e.target.value});
+            }}
+            className={styles.typeSelect}
+          >
+            {DOCUMENT_CATEGORIES.map((type) => (
+              <option key={type} value={type}>
+                {t(`assignmentModal.categories.${type.toLowerCase()}`)}
+              </option>
+            ))}
+          </select>
+        </PropertyRow>
+      </PropertyForm>
+      
+      <SettingsSection/>
+      
+      <PropertyForm title={t('assignmentEdit.description')} transparent={true}>
+        <RichTextEditor
+          content={assignment.description}
+          placeholder={t("blockEditor.placeholder")}
+          onChange={(value) => {
+            update("assignments", assignment.id, {
+              description: value,
+            })
+          }}
+        />
+      </PropertyForm>
+      
+      <PropertyForm title={t('assignmentEdit.attachments')} transparent={true}>
+        <FileSection
+          files={[]}
+          uploadFunction={async () => ""}
+          onUploaded={() => {
+          }}
+        />
+      </PropertyForm>
       
       <ActionButtons/>
     </form>

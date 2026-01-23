@@ -98,7 +98,7 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
   };
   
   return (
-    <div className={styles.container}>
+    <div>
       <div
         className={getUploadAreaClass()}
         onClick={handleChooseClick}

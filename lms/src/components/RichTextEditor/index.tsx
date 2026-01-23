@@ -31,7 +31,7 @@ interface TextBlockProps {
   showToolbar?: boolean;
 }
 
-const RichTextEditor: React.FC<TextBlockProps> = (props) => {
+export const RichTextEditor: React.FC<TextBlockProps> = (props) => {
   const [shouldRender, setShouldRender] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   
@@ -211,5 +211,3 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
     </div>
   );
 };
-
-export default RichTextEditor;

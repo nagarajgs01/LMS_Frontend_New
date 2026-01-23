@@ -1,6 +1,6 @@
 import React from "react";
 import {useTranslation} from "react-i18next";
-import RichTextEditor from "@/components/RichTextEditor";
+import {RichTextEditor} from "@/components/RichTextEditor";
 import styles from "./ReviewSection.module.scss";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 

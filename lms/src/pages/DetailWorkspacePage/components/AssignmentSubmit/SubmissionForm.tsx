@@ -1,5 +1,5 @@
 import React from "react";
-import RichTextEditor from "@/components/RichTextEditor";
+import {RichTextEditor} from "@/components/RichTextEditor";
 import styles from "./SubmissionForm.module.scss";
 import {formatFileSize} from "@/utils/file-utils";
 import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
