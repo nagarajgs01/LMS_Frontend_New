@@ -9,7 +9,7 @@ interface PropertySectionProps {
 }
 
 export const PropertyForm: React.FC<PropertySectionProps> = ({
-                                                               title,
+                                                               title = null,
                                                                columns = 1,
                                                                children,
                                                                transparent = false,

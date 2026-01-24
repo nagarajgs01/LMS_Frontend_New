@@ -1,9 +1,13 @@
 import React from "react";
 import styles from "./SubmissionForm.module.scss";
-import {formatFileSize} from "@/utils/file-utils";
 import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {useTranslation} from "react-i18next";
 import {FileEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
+import {PropertyForm} from "@/components/PropertyForm";
+import {RichTextEditor} from "@/components/RichTextEditor";
+import {FileSection} from "@/components/FileSection";
+import {DictionaryArea} from "@/components/DictionaryArea";
+import ReactMarkdown from "react-markdown";
 
 export const SubmissionForm: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
@@ -16,60 +20,68 @@ export const SubmissionForm: React.FC = () => {
   }, [assignment, getRelated]);
   
   const submissionFiles = React.useMemo(() => {
-    if (submission == null) return Array<FileEntity>();
-    const files: FileEntity[] = getRelated("submissions", submission.id, "submissionFiles");
-    return files;
+    if (submission === null) return Array<{
+      id: string;
+      name: string;
+      type: string;
+      size: number;
+      uploadedAt: string;
+    }>();
+    const su: FileEntity[] = getRelated("submissions", submission.id, "submissionFiles");
+    return su.map(s => {
+      return {
+        ...s,
+        uploadedAt: s.createdAt.toISOString().substring(0, 10),
+      };
+    });
   }, [submission]);
+  
+  const settings = React.useMemo(() => {
+    const result: Record<string, string> = {};
+    if (submission === null) {
+      result[t("assignment.allowLateSubmission")] = assignment.settings.allowLateSubmission ? t("common.yes") : t("common.no");
+      result[t("assignment.allowedResubmissionCount")] = assignment.settings.allowedResubmissionCount.toFixed();
+    } else {
+      result[t("assignmentSubmit.submittedAt")] = submission.submittedAt.toLocaleString();
+      result[t("assignment.remainingResubmissions")] = Math.max(0, assignment.settings.allowedResubmissionCount - (submission.submissionCount)).toFixed();
+    }
+    return result;
+  }, [assignment, submission]);
   
   return (
     <div className={styles.submissionSection}>
-      <div className={styles.submissionHeader}>
-        
-        {submission !== null && (
-          <button
-            className={styles.editButton}
-            onClick={() => {
-            }}
-          >
-            {t("assignmentSubmit.resubmit")}
-          </button>
-        )}
-      </div>
-      
       {submission !== null ? (
-        <div className={styles.existingSubmission}>
-          <div className={styles.submissionContent}>
-            <h4 className={styles.subsectionTitle}>{t("assignmentSubmit.submissionContent")}</h4>
-            <div dangerouslySetInnerHTML={{__html: submission.submissionContent}}/>
-          </div>
+        <React.Fragment>
+          <PropertyForm title={t("assignmentSubmit.submissionContent")}>
+            <ReactMarkdown>{submission.submissionContent}</ReactMarkdown>
+          </PropertyForm>
           
-          {submissionFiles.length > 0 && (
-            <div className={styles.submissionFiles}>
-              <h4 className={styles.subsectionTitle}>{t("assignmentSubmit.submittedFiles")}</h4>
-              <div className={styles.fileList}>
-                {submissionFiles.map(file => (
-                  <div key={file.id} className={styles.fileItem}>
-                    <span className={styles.fileName}>{file.name}</span>
-                    <span className={styles.fileSize}>{formatFileSize(file.size)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          
-          <div className={styles.submissionMeta}>
-            <span className={styles.metaItem}>
-              {t("assignmentSubmit.submittedAt")}: {new Date(submission.submittedAt).toLocaleString()}
-            </span>
-            <span className={styles.metaItem}>
-              {t("assignmentSubmit.attempt")}: {submission.submissionCount}
-            </span>
-          </div>
-        </div>
+          {submissionFiles.length > 0 &&
+            <PropertyForm>
+              <FileSection files={submissionFiles}
+                           uploadFunction={async () => ""}
+                           onUploaded={() => {
+                           }}
+                           disabled={true}/>
+            </PropertyForm>
+          }
+        </React.Fragment>
       ) : (
-        <>
-        </>
+        <React.Fragment>
+          <PropertyForm title={t("assignmentSubmit.submit")}
+                        transparent={true}>
+            <RichTextEditor/>
+          </PropertyForm>
+          
+          <PropertyForm title={t("assignment.uploadFile")}>
+            <FileSection files={submissionFiles}
+                         uploadFunction={async () => ""}
+                         onUploaded={() => {
+                         }}/>
+          </PropertyForm>
+        </React.Fragment>
       )}
+      <DictionaryArea dictionary={settings}/>
     </div>
   );
 };
