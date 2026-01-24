@@ -1,6 +1,6 @@
 import React, {useState} from "react";
 import styles from "./index.module.scss";
-import {AssignmentReviewMain} from "./AssignmentReviewMain";
+import {MainContent} from "./MainContent";
 import {useTranslation} from "react-i18next";
 import {StudentItem} from "@/pages/DetailWorkspacePage/components/AssignmentReview/StudentItem";
 import {useAssignmentReviewStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentReviewStore";
@@ -34,7 +34,7 @@ export const AssignmentReview: React.FC = () => {
         </PropertyForm>
       </div>
       {selectedStudentId !== "" ?
-        <AssignmentReviewMain/> :
+        <MainContent selectedStudentId={selectedStudentId}/> :
         <React.Fragment>
           <div className={styles.noStudent}>
             <span>No selected student</span>
