@@ -44,7 +44,7 @@ export const createAssignmentReviewSlice: StateCreator<
         
         if (student.review !== null) {
           const r = create("reviews", {...student.review});
-          addRelations("submissionReviews", stu.id, [r.id]);
+          addRelations("submissionReviews", sub.id, [r.id]);
         }
       }
     }
