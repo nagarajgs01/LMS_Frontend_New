@@ -36,66 +36,32 @@ export default function FileUploadBox({
   };
 
   const handleFiles = (files) => {
+    // ✅ Guard against null / empty
+    if (!files || files.length === 0) return;
+
     const file = files[0];
     if (!file) return;
-    if (blocks.length === 0) {
-      const fileBlock = {
-        id: uuidv4(),
-        type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
-        content: file,
-        name: file.name,
-        size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
-        mime: file.type,
-      }
-      setBlocks([fileBlock]);
-      return;
-    }
-    const lastBlock = blocks[blocks.length - 1].content.length > 0 ? blocks.length : blocks.length - 1;
+
     const fileBlock = {
       id: uuidv4(),
       type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
-      content: file,
+      content: file, // MUST be File
       name: file.name,
       size: (file.size / (1024 * 1024)).toFixed(1) + " MB",
       mime: file.type,
-      blockIndex: lastBlock,
-    };
-    const nextTextBlock = {
-      id: uuidv4(),
-      type: "text",
-      content: "",
     };
 
-    const updated = [...blocks];
-    updated.splice(lastBlock + 1, 0, fileBlock);         // replace current block
-    
-    // updated.splice(lastBlock + 2, 0, nextTextBlock); // insert new text block
-    // Don't create any new text blocks - user wants only one text box
-    setBlocks(updated);
-    const newUpload = {
-      file,
-      name: file.name,
-      size: `${(file.size / 1024 / 1024).toFixed(1)} MB`,
-      type: file.name.split(".").pop().toLowerCase(),
-      progress: 0,
-    };
-    setTimeout(() => {
-      const el = blockRefs.current[nextTextBlock.id];
-      if (el) {
-        el.focus();
-        adjustHeight(el);
-      }
-    }, 0);
-    // Removed all setTimeout and focus management related to creating new text blocks.
+    // ✅ ALWAYS append file blocks at the end
+    setBlocks(prev => [...prev, fileBlock]);
   };
+
 
   return (
     <div className="space-y-4">
       {/* Upload Box */}
       <div
-        className={`mt-25 border-[1.5px] border-dashed border-gray-300 rounded-xl h-30 flex flex-col items-center justify-center text-center ${
-          isDragging ? "bg-blue-50 border-blue-400" : ""
-        } transition cursor-pointer`}
+        className={`mt-25 border-[1.5px] border-dashed border-gray-300 rounded-xl h-30 flex flex-col items-center justify-center text-center ${isDragging ? "bg-blue-50 border-blue-400" : ""
+          } transition cursor-pointer`}
         onClick={handleChooseClick}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}

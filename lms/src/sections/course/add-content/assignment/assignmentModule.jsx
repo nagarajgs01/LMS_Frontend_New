@@ -13,12 +13,33 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
     );
     const [isGroup, setIsGroup] = useState(!!initialDetails?.isGroup);
 
+
+    const getDefaultDueTime = () => {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, "0");
+        const day = String(now.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}T23:59`;
+    };
+
+
     useEffect(() => {
-        if (isOpen) {
-            setDetails(initialDetails);
-            setSavedBlocks(initialDetails.contents.length > 0 ? initialDetails.contents : null);
-        }
+        if (!isOpen) return;
+
+        setDetails({
+            ...initialDetails,
+            dueTime: initialDetails.dueTime || getDefaultDueTime(),
+        });
+
+        setSavedBlocks(
+            initialDetails.contents.length > 0 ? initialDetails.contents : null
+        );
+
+        setSelectedType(initialDetails.type);
     }, [isOpen, initialDetails]);
+
+
 
     const DOCUMENT_CATEGORIES = [
         "Homework",
@@ -48,7 +69,6 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         setDetails(prev => ({ ...prev, [field]: value }));
     };
 
-
     const handleSave = () => {
         if (!details.title || details.title.trim() === '') {
             setTitleError("Title is required.");
@@ -63,21 +83,30 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         setTitleError("");
         setDueTimeError("");
 
-        const rawBlocks = (blockEditorRef.current?.getBlocks?.() || []);
+        const rawBlocks = blockEditorRef.current?.getBlocks?.() || [];
 
-        const blocks = rawBlocks.map((block) => {
-            if (block.type !== "file") return block;
+        const existingIds = new Set(
+            (initialDetails.contents || [])
+                .filter(b => b.id)
+                .map(b => b.id)
+        );
 
-            const inferredName =
-                block.name ||                    
-                block.originalName ||            
-                block.fileName ||                
-                (block.content && block.content.name); 
-            return {
-                ...block,
-                name: inferredName || "Untitled File", 
-            };
+        const blocks = rawBlocks.filter(block => {
+            // skip existing TEXT only
+            if (block.type === "text" && block.id && existingIds.has(block.id)) {
+                return false;
+            }
+
+            // skip empty text
+            if (block.type === "text" &&
+                (!block.content || block.content === "<div><br></div>")) {
+                return false;
+            }
+
+            // allow files
+            return true;
         });
+
 
         setSavedBlocks(blocks);
 
@@ -92,6 +121,7 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
         onSave(updatedDetails);
         onClose();
     };
+
 
     const handleClose = () => {
         onClose();
@@ -116,11 +146,10 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                     {/* Title Input */}
                     <input
                         type="text"
-                        value={details ? details.title : ""}
+                        value={details.title || ""}
                         onChange={(e) => {
                             handleChange('title', e.target.value);
                             if (titleError) setTitleError("");
-                            if (dueTimeError) setDueTimeError("");
                         }}
                         placeholder="Enter an assignment name"
                         className={styles.titleInput}
@@ -137,17 +166,19 @@ const AssignmentModal = ({ isOpen, onClose, initialDetails, onSave, isCourseInfo
                                 <span>Due time</span>
                             </div>
                             <div>
+
                                 <input
                                     type="datetime-local"
-                                    value={
-                                        details.dueTime ||
-                                        setDetails(prev => ({ ...prev, dueTime: new Date().toISOString().slice(0, 10) + "T23:59" }))
-                                        // new Date().toISOString().slice(0, 10) + "T23:59"
-                                    }
-                                    onChange={(e) => handleChange('dueTime', e.target.value)}
+                                    value={details.dueTime || ""}
+                                    onChange={(e) => {
+                                        handleChange('dueTime', e.target.value);
+                                        if (dueTimeError) setDueTimeError("");
+                                    }}
                                     className="text-sm border border-gray-300 rounded px-2 py-1 text-gray-800 outline-none"
                                     disabled={isCourseInfo}
                                 />
+
+
                             </div>
                         </div>
 

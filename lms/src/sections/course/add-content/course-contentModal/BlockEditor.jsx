@@ -14,17 +14,28 @@ const VITE_ASSIGNMENT_API_DOMAIN = import.meta.env.VITE_ASSIGNMENT_API_DOMAIN_NA
 
 const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignmentType }, ref) => {
   const { user } = useAuth();
-  const [commandMenu, setCommandMenu] = useState({ index: null, type: null }); 
+  const [commandMenu, setCommandMenu] = useState({ index: null, type: null });
   const [plusMenu, setPlusMenu] = useState({ index: null });
   const [selectionToolbar, setSelectionToolbar] = useState({ show: false, blockIndex: null });
   const [blocks, setBlocks] = useState(() => {
     return initialBlocks ?? [{ id: uuidv4(), type: 'text', content: '<div><br></div>' }]
   });
-  useEffect(() => {
-    if (initialBlocks) {
-      setBlocks(initialBlocks);
-    }
-  }, [initialBlocks]);
+ useEffect(() => {
+  if (!Array.isArray(initialBlocks)) return;
+
+  const normalized = initialBlocks.map(block => {
+    if (block.type !== "file") return block;
+
+    return {
+      ...block,
+      name: typeof block.name === "string" ? block.name : "Untitled file",
+      size: block.size ?? "—",
+    };
+  });
+
+  setBlocks(normalized);
+}, [initialBlocks]);
+
   const [files, setFiles] = useState([]);
 
   useEffect(() => {
@@ -36,13 +47,13 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
         return null;
       })
       .filter(Boolean); // discard null
-  
+
     setFiles(fileBlocks);
     if (blocks.filter(b => b.type === 'text').length === 0) {
       const firstBlock = blocks[0];
       if (firstBlock.type === 'image' || firstBlock.type === 'file' || ASSIGNMENT_TYPES.includes(firstBlock.type) || FILE_TYPES.includes(firstBlock.type)) {
         setTimeout(() => {
-          
+
           if (firstBlock.type === 'image' || firstBlock.type === 'file' || ASSIGNMENT_TYPES.includes(firstBlock.type) || FILE_TYPES.includes(firstBlock.type)) {
             const updated = [
               {
@@ -147,8 +158,18 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   };
 
   const renderFileBlock = (fileBlock, idx) => {
-    const ext = fileBlock.name.split('.').pop().toUpperCase();
-    
+    if (!fileBlock || typeof fileBlock !== "object") return null;
+
+    const safeName =
+      typeof fileBlock.name === "string" && fileBlock.name.trim()
+        ? fileBlock.name
+        : "Untitled file";
+
+    const ext = safeName.includes(".")
+      ? safeName.split(".").pop().toUpperCase()
+      : "";
+
+
     const handleDelete = async (e) => {
       e.stopPropagation(); // prevent file opening
       const confirmDelete = window.confirm(`Are you sure you want to delete "${fileBlock.name}"?`);
@@ -194,7 +215,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
         }
       }
     };
-    
+
     const handleFileOpen = () => {
 
       const blob = fileBlock.content;
@@ -205,10 +226,10 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       a.click();
       URL.revokeObjectURL(url);
       // const blob = fileBlock.content;
-      
+
       // // Create a new blob with proper MIME type based on file extension
       // let mimeType = 'application/octet-stream'; // default
-      
+
       // switch (ext.toLowerCase()) {
       //   case 'pdf':
       //     mimeType = 'application/pdf';
@@ -241,13 +262,13 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       //   default:
       //     mimeType = 'application/octet-stream';
       // }
-      
+
       // const blobWithType = new Blob([blob], { type: mimeType });
       // const url = URL.createObjectURL(blobWithType);
-  
+
       // // Open file in a new tab instead of downloading
       // window.open(url, '_blank');
-  
+
       // // Clean up the URL object after a delay to prevent memory leaks
       // setTimeout(() => {
       //   URL.revokeObjectURL(url);
@@ -255,39 +276,42 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     };
     return (
       <div key={fileBlock.id} className="w-full flex items-center gap-2 border border-[rgba(203,213,224,1)] rounded-lg px-4 py-2 mt-2 bg-white cursor-pointer"
-           onClick={handleFileOpen}
+        onClick={handleFileOpen}
       >
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
         <div className="flex flex-col">
-          <span className="font-medium text-sm truncate">{fileBlock.name.length > 30  ? fileBlock.name.slice(0, 30) + "..."  : fileBlock.name}</span>
-          {/* <span className="text-xs text-gray-500">{fileBlock.size}KB</span> */}
+          <span className="font-medium text-sm truncate">
+            {safeName.length > 30
+              ? safeName.slice(0, 30) + "..."
+              : safeName}
+          </span>
           <span className="text-xs text-gray-500">
-          {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
-            ? fileBlock.size
-            : (fileBlock.size / (1024)).toFixed(1) + " MB"}
+            {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
+              ? fileBlock.size
+              : (fileBlock.size / (1024)).toFixed(1) + " MB"}
           </span>
         </div>
         <div className="ml-auto flex items-center gap-2">
           {isAssignment ? (
             <select
-            className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
-            defaultValue={fileBlock.type}
-            onClick={(e) => e.stopPropagation()}  // ⛔ prevent file download
-            onChange={(e) => {
-              const selectedType = e.target.value;
-              setBlocks(prevBlocks =>
-                prevBlocks.map((block, i) =>
-                  i === fileBlock.blockIndex
-                    ? { ...block, type: selectedType }
-                    : block
-                )
-              );
-            }}
-          >
-            {ASSIGNMENT_TYPES.map(type => (
-              <option key={type} value={type}>{type}</option>
-            ))}
-          </select>
+              className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded cursor-pointer"
+              defaultValue={fileBlock.type}
+              onClick={(e) => e.stopPropagation()}  // ⛔ prevent file download
+              onChange={(e) => {
+                const selectedType = e.target.value;
+                setBlocks(prevBlocks =>
+                  prevBlocks.map((block, i) =>
+                    i === fileBlock.blockIndex
+                      ? { ...block, type: selectedType }
+                      : block
+                  )
+                );
+              }}
+            >
+              {ASSIGNMENT_TYPES.map(type => (
+                <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
             // <span className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
             //   {assignmentType}
             // </span>
@@ -330,7 +354,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
 
   const handleSelectToolbarAction = (action, index) => {
     const updated = [...blocks];
-  
+
     switch (action) {
       // Block-level formatting: just change block type
       case 'h1':
@@ -338,17 +362,17 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       case 'h3':
         updated[index].type = action;
         break;
-  
+
       // Inline formatting: just apply without toggle
       case 'bold':
       case 'italic':
       case 'underline': {
         const { range } = selectionToolbar;
         if (!range) return;
-  
+
         const el = blockRefs.current[updated[index].id];
         if (!el) return;
-  
+
         document.execCommand(action); // simply apply the format
         updated[index].content = el.innerHTML;
         break;
@@ -356,7 +380,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       default:
         return;
     }
-  
+
     setBlocks(updated);
     setSelectionToolbar({ show: false, blockIndex: null, range: null });
   };
@@ -397,9 +421,9 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
         setBlocks(updated);
         break;
       case 'file':
-          handleFileUpload(index);
-          setBlocks(updated);
-          break;
+        handleFileUpload(index);
+        setBlocks(updated);
+        break;
       case 'text':
         updated[index] = { ...base, type: 'text' };
         setBlocks(updated);
@@ -414,11 +438,11 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
-  
+
     input.onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-  
+
       const reader = new FileReader();
       reader.onload = () => {
         const imageBlock = {
@@ -436,7 +460,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       };
       reader.readAsDataURL(file);
     };
-  
+
     input.click();
   };
 
@@ -444,11 +468,11 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "*/*"; // allow all file types
-  
+
     input.onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-  
+
       const fileBlock = {
         id: uuidv4(),
         type: isAssignment ? ASSIGNMENT_TYPES[0] : FILE_TYPES[0],
@@ -458,28 +482,28 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
         mime: file.type,
         blockIndex: index
       };
-  
+
       const updated = [...blocks];
       updated.splice(index, 1, fileBlock);         // replace the existing block with the file block
       // Don't create any new text blocks - user wants only one text box
       setBlocks(updated);
       // Removed all setTimeout and focus management related to creating new text blocks.
     };
-  
+
     input.click();
   };
   const handleTextSelection = (e, index) => {
     const selection = window.getSelection();
     if (!selection || selection.rangeCount === 0) return;
-  
+
     const range = selection.getRangeAt(0);
     const selectedText = selection.toString();
-  
+
     if (selectedText.trim()) {
       setSelectionToolbar({
         show: true,
         blockIndex: index,
-        range: range.cloneRange(), 
+        range: range.cloneRange(),
       });
     } else {
       setSelectionToolbar({ show: false, blockIndex: null, range: null });
@@ -492,18 +516,18 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   //     setSelectionToolbar({ show: false, blockIndex: null, start: null, end: null });
   //     return;
   //   }
-  
+
   //   const selectedText = selection.toString();
   //   if (!selectedText.trim()) {
   //     setSelectionToolbar({ show: false, blockIndex: null, start: null, end: null });
   //     return;
   //   }
-  
+
   //   // block.content 내에서 선택 범위 찾기
   //   const content = blocks[index].content;
   //   const start = content.indexOf(selectedText);
   //   const end = start + selectedText.length;
-  
+
   //   if (start !== -1) {
   //     setSelectionToolbar({
   //       show: true,
@@ -519,11 +543,11 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   const handleChangeBlock = (index) => {
     const el = blockRefs.current[blocks[index].id];
     if (!el) return;
-  
+
     const updated = [...blocks];
     updated[index].content = el.innerHTML; // or el.innerText, depending on the purpose
     setBlocks(updated);
-  
+
     adjustHeight(blocks[index].id);
   };
 
@@ -532,13 +556,13 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
     const updated = [...blocks];
     updated.splice(index + 1, 0, newBlock);
     setBlocks(updated);
-  
+
     setTimeout(() => {
       const nextId = updated[index + 1].id;
       const nextEl = blockRefs.current[nextId];
       if (nextEl) {
         nextEl.focus();
-  
+
         const range = document.createRange();
         const sel = window.getSelection();
         range.selectNodeContents(nextEl);
@@ -546,7 +570,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
         sel.removeAllRanges();
         sel.addRange(range);
       }
-  
+
       adjustHeight(nextId);
     }, 0);
     // Disable creating new blocks on Enter key press
@@ -565,30 +589,30 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
   const handleKeyDown = (e, index) => {
     const block = blocks[index];
     const el = blockRefs.current[block.id];
-  
+
     // Show command menu when space is pressed in an empty block
     if (e.key === ' ' && el?.innerText.trim() === '') {
       setCommandMenu({ index, type: 'space' });
     }
-  
+
     // Show command menu when slash is typed in an empty block
     if (e.key === '/' && el?.innerText.trim() === '') {
       setCommandMenu({ index, type: 'slash' });
     }
-  
+
     // Close all menus when Escape is pressed
     if (e.key === 'Escape') {
       setCommandMenu({ index: null, type: null });
       setPlusMenu({ index: null });
       setSelectionToolbar({ show: false, blockIndex: null });
     }
-  
+
     // Allow soft newline with Shift+Enter
     if (e.key === 'Enter' && e.shiftKey) {
-      
+
       return;
     }
-  
+
     // Handle Backspace:
     // If the block is empty, either clear its content or remove it
     if (e.key === 'Backspace') {
@@ -596,56 +620,56 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       // block is empty
       if (isVisuallyEmpty) {
         setCommandMenu({ index: null, type: null });
-          // single block
-          if (blocks.filter(b => b.type === 'text').length === 0) {
-            setTimeout(() => {
-              const firstBlock = blocks[0];
-              if (firstBlock.type === 'image' || firstBlock.type === 'file' || ASSIGNMENT_TYPES.includes(firstBlock.type) || FILE_TYPES.includes(firstBlock.type)) {
-                const updated = [
-                  {
-                    id: uuidv4(),
-                    type: 'text',
-                    content: '',
-                  },
-                  ...blocks
-                ];
-                setBlocks(updated);
-              }
-            }, 0);
-            return;
-          }
+        // single block
+        if (blocks.filter(b => b.type === 'text').length === 0) {
+          setTimeout(() => {
+            const firstBlock = blocks[0];
+            if (firstBlock.type === 'image' || firstBlock.type === 'file' || ASSIGNMENT_TYPES.includes(firstBlock.type) || FILE_TYPES.includes(firstBlock.type)) {
+              const updated = [
+                {
+                  id: uuidv4(),
+                  type: 'text',
+                  content: '',
+                },
+                ...blocks
+              ];
+              setBlocks(updated);
+            }
+          }, 0);
+          return;
+        }
 
         // multiple blocks
         e.preventDefault();
         const updated = [...blocks];
         updated.splice(index, 1);
         setBlocks(updated);
-    
+
         setTimeout(() => {
           const prevId = updated[Math.max(index - 1, 0)]?.id;
           const prevEl = blockRefs.current[prevId];
           if (prevEl) {
-            placeCaretAtEnd(prevEl); 
+            placeCaretAtEnd(prevEl);
             adjustHeight(prevId);
           }
         }, 0);
       }
     }
-  
+
     // Move focus to the previous block when ArrowUp is pressed
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       const prevId = blocks[index - 1]?.id;
       blockRefs.current[prevId]?.focus();
     }
-  
+
     // Move focus to the next block when ArrowDown is pressed
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       const nextId = blocks[index + 1]?.id;
       blockRefs.current[nextId]?.focus();
     }
-  
+
     // Create a new block when Enter is pressed
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -654,7 +678,7 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       return;
     }
   };
-  
+
 
   return (
     <div className="p-4 w-full">
@@ -663,14 +687,14 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
           {/* Only show the "+" and "more" icons for non-file blocks */}
           {!(FILE_TYPES.includes(block.type) || block.type === 'file') && (
             <div className="flex items-center gap-1 ml-[-3.5rem] mb-[-1.7rem]">
-              <img className="cursor-pointer" src="/icons/course/add.png" alt="add" 
-                  onClick={() => {
+              <img className="cursor-pointer" src="/icons/course/add.png" alt="add"
+                onClick={() => {
                   if (plusMenu.index === index) {
                     setPlusMenu({ index: null });
                   } else {
                     setPlusMenu({ index });
                   }
-                }} 
+                }}
               />
               <img className="cursor-pointer mr-2" src="/icons/course/more2.png" alt="more" />
             </div>
@@ -690,8 +714,8 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
                 onClose={() => setSelectionToolbar({ show: false, blockIndex: null })}
               />
             )}
-            {commandMenu.index === index && 
-                <CommandMenu
+            {commandMenu.index === index &&
+              <CommandMenu
                 type={commandMenu.type}
                 onSelect={(action) => {
                   console.log(`Action selected: ${action}`);
@@ -703,12 +727,12 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
             }
             {plusMenu.index === index && (
               <div className="relative">
-                <PlusButtonMenu onSelect={(action) => { console.log(`Action selected: ${action}`); setPlusMenu({ index: null });} }
-                onClose={() => setPlusMenu({ index: null })}
+                <PlusButtonMenu onSelect={(action) => { console.log(`Action selected: ${action}`); setPlusMenu({ index: null }); }}
+                  onClose={() => setPlusMenu({ index: null })}
                 />
               </div>
             )}
-              {/* <EditableBlock
+            {/* <EditableBlock
                 key={block.id}
                 block={block}
                 index={index}
@@ -727,12 +751,12 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
           </div>
         </div>
       ))}
-      <FileUploadBox 
+      <FileUploadBox
         blocks={blocks}
         setBlocks={setBlocks}
         isAssignment={isAssignment}
         blockRefs={blockRefs}
-        adjustHeight={adjustHeight}/>  
+        adjustHeight={adjustHeight} />
       {/* bottom fixed file list */}
       {files.length > 0 && (
         <div className="mt-4 pt-4">
@@ -741,6 +765,6 @@ const BlockEditor = forwardRef(({ initialBlocks, disabled, isAssignment, assignm
       )}
     </div>
   );
-}); 
+});
 
 export default BlockEditor;

@@ -28,6 +28,7 @@ const CourseDetailsPage = () => {
     const [isCourseListOpen, setIsCourseListOpen] = useState(false);
     const [courseOptions, setCourseOptions] = useState([]);
     const dropdownRef = useRef(null);
+
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCourseContent, setIsCourseContent] = useState(true);
 
@@ -189,9 +190,11 @@ const CourseDetailsPage = () => {
                     name: bundle.course?.name ?? "",
                     title: bundle.course?.title ?? "",
                     units: bundle.course?.courseUnitCount ?? 0,
-                    contents: (bundle.courseInfoBlocks ?? []).map((block) =>
-                        typeof block === "string" ? { type: "text", content: block } : block
-                    ),
+                    contents: (bundle.courseInfoBlocks ?? []).slice()
+                        .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0))
+                        .map((block) =>
+                            typeof block === "string" ? { type: "text", content: block } : block
+                        ),
                 }));
 
                 const assignments = (bundle.assignmentList ?? []).map(a => ({
@@ -291,9 +294,17 @@ const CourseDetailsPage = () => {
 
                         const dayIdx = weekday - 1; // → 0..4
 
-                        // BACKEND FORMAT: "16:00:00"
-                        const startHour = parseInt(ev.startTime?.split(":")[0], 10);
-                        const endHour = parseInt(ev.endTime?.split(":")[0], 10);
+                        if (!ev.startTime || !ev.endTime) {
+                            console.warn("⚠️ Missing time data:", ev);
+                            return null;
+                        }
+
+                        const startParts = ev.startTime.split(":");
+                        const endParts = ev.endTime.split(":");
+
+                        const startHour = parseInt(startParts[0], 10);
+                        const endHour = parseInt(endParts[0], 10);
+
 
                         if (isNaN(startHour) || isNaN(endHour)) {
                             console.warn("⚠️ Invalid backend time:", ev.startTime, ev.endTime);
@@ -402,8 +413,6 @@ const CourseDetailsPage = () => {
     const courseNameRef = useRef(null); // for course name
     const courseUnitsRef = useRef(null); // for course untis
     const courseContentRef = useRef(null); // for course content (right column)
-    const courseContentModealRef = useRef(null); // for course content modal
-    const assignmentsListRef = useRef(null); // for assignments list
 
 
     const handleClickCourseTitle = () => {
@@ -815,7 +824,6 @@ const CourseDetailsPage = () => {
 
                     {/* Assignments List */}
                     <AssignmentsList
-                        ref={assignmentsListRef}
                         value={filteredAssignments}
                         onChange={(updatedAssignments) => {
                             if (!isCourseContent) {
@@ -874,7 +882,6 @@ const CourseDetailsPage = () => {
                 }
                 onSave={handleSaveModal}
                 isCourseInfo={isCourseContent}
-                ref={courseContentModealRef}
             />
 
         </div>

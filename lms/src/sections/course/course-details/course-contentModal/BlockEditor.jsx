@@ -213,69 +213,91 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
 
     }
   };
+  const handleFileOpen = async (fileBlock) => {
+    try {
+      const user = JSON.parse(localStorage.getItem("user"));
+      const token = user?.accessToken;
+      if (!token) {
+        console.error("No token found");
+        return;
+      }
 
-  const renderFileBlock = (fileBlock, idx) => {
-    const ext = fileBlock.name.split('.').pop().toUpperCase();
+      const cacheKey = `file_${fileBlock.fileId}`;
+      const cached = localStorage.getItem(cacheKey);
 
-    // const handleFileOpen = () => {
-    //   const blob = fileBlock.content;
-    //   const url = URL.createObjectURL(blob);
-    //   const a = document.createElement("a");
-    //   a.href = url;
-    //   a.download = fileBlock.name;
-    //   a.click();
-    //   URL.revokeObjectURL(url);
-    //   // const blob = fileBlock.content;
+      let blobUrl, fileName, contentType;
 
-    //   // // Create a new blob with proper MIME type based on file extension
-    //   // let mimeType = 'application/octet-stream'; // default
+      if (cached) {
+        const cachedData = JSON.parse(cached);
+        blobUrl = cachedData.blobUrl;
+        fileName = cachedData.fileName;
+        contentType = cachedData.contentType;
+        console.log("Using cached file:", fileName);
+      } else {
+        console.log("Fetching from server...");
+        const fileData = await fetchFileById(fileBlock.fileId, token);
+        if (!fileData) {
+          alert("Failed to fetch file");
+          return;
+        }
 
-    //   // switch (ext.toLowerCase()) {
-    //   //   case 'pdf':
-    //   //     mimeType = 'application/pdf';
-    //   //     break;
-    //   //   case 'jpg':
-    //   //   case 'jpeg':
-    //   //     mimeType = 'image/jpeg';
-    //   //     break;
-    //   //   case 'png':
-    //   //     mimeType = 'image/png';
-    //   //     break;
-    //   //   case 'gif':
-    //   //     mimeType = 'image/gif';
-    //   //     break;
-    //   //   case 'txt':
-    //   //     mimeType = 'text/plain';
-    //   //     break;
-    //   //   case 'doc':
-    //   //     mimeType = 'application/msword';
-    //   //     break;
-    //   //   case 'docx':
-    //   //     mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-    //   //     break;
-    //   //   case 'ppt':
-    //   //     mimeType = 'application/vnd.ms-powerpoint';
-    //   //     break;
-    //   //   case 'pptx':
-    //   //     mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-    //   //     break;
-    //   //   default:
-    //   //     mimeType = 'application/octet-stream';
-    //   // }
+        let { blob, fileName: fName, contentType: cType } = fileData;
+        fileName = fName;
+        contentType = cType;
 
-    //   // const blobWithType = new Blob([blob], { type: mimeType });
-    //   // const url = URL.createObjectURL(blobWithType);
+        //Force PDF MIME if filename suggests PDF
+        if (fileName.toLowerCase().endsWith(".pdf") && !cType.includes("pdf")) {
+          blob = new Blob([blob], { type: "application/pdf" });
+          contentType = "application/pdf";
+        }
 
-    //   // // Open file in a new tab instead of downloading
-    //   // window.open(url, '_blank');
+        blobUrl = URL.createObjectURL(blob);
 
-    //   // // Clean up the URL object after a delay to prevent memory leaks
-    //   // setTimeout(() => {
-    //   //   URL.revokeObjectURL(url);
-    //   // }, 1000);
-    // };
+        localStorage.setItem(
+          cacheKey,
+          JSON.stringify({ blobUrl, fileName, contentType })
+        );
+      }
 
-    
+      //Open PDFs directly
+      if (contentType.includes("pdf")) {
+        window.open(blobUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      //Open images / text inline
+      if (contentType.startsWith("image/") || contentType.startsWith("text/")) {
+        window.open(blobUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      //Other formats → download
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = fileName || "download";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+    } catch (err) {
+      console.error("Error opening file:", err);
+    }
+  };
+
+  const renderFileBlock = (fileBlock) => {
+    if (!fileBlock || typeof fileBlock !== "object") return null;
+
+    const path = typeof fileBlock.path === "string" ? fileBlock.path : "";
+    const name = typeof fileBlock.name === "string" ? fileBlock.name : "";
+    const safeName = name.trim() ? name : "Untitled file";
+
+    const ext =
+      path.includes(".")
+        ? path.split(".").pop()
+        : name.includes(".")
+          ? name.split(".").pop()
+          : "";
+
 
     if (!window.__cacheClearedOnce) {
       for (const key in localStorage) {
@@ -286,82 +308,9 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
       window.__cacheClearedOnce = true;
       console.log("Cleared old blob cache on page load");
     }
-    
-    const handleFileOpen = async (fileBlock) => {
-      try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        const token = user?.accessToken;
-        if (!token) {
-          console.error("No token found");
-          return;
-        }
-    
-        const cacheKey = `file_${fileBlock.fileId}`;
-        const cached = localStorage.getItem(cacheKey);
-    
-        let blobUrl, fileName, contentType;
-    
-        if (cached) {
-          const cachedData = JSON.parse(cached);
-          blobUrl = cachedData.blobUrl;
-          fileName = cachedData.fileName;
-          contentType = cachedData.contentType;
-          console.log("Using cached file:", fileName);
-        } else {
-          console.log("Fetching from server...");
-          const fileData = await fetchFileById(fileBlock.fileId, token);
-          if (!fileData) {
-            alert("Failed to fetch file");
-            return;
-          }
-    
-          let { blob, fileName: fName, contentType: cType } = fileData;
-          fileName = fName;
-          contentType = cType;
-    
-          //Force PDF MIME if filename suggests PDF
-          if (fileName.toLowerCase().endsWith(".pdf") && !cType.includes("pdf")) {
-            blob = new Blob([blob], { type: "application/pdf" });
-            contentType = "application/pdf";
-          }
-    
-          blobUrl = URL.createObjectURL(blob);
-    
-          localStorage.setItem(
-            cacheKey,
-            JSON.stringify({ blobUrl, fileName, contentType })
-          );
-        }
-    
-        //Open PDFs directly
-        if (contentType.includes("pdf")) {
-          window.open(blobUrl, "_blank", "noopener,noreferrer");
-          return;
-        }
-    
-        //Open images / text inline
-        if (contentType.startsWith("image/") || contentType.startsWith("text/")) {
-          window.open(blobUrl, "_blank", "noopener,noreferrer");
-          return;
-        }
-    
-        //Other formats → download
-        const a = document.createElement("a");
-        a.href = blobUrl;
-        a.download = fileName || "download";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-    
-      } catch (err) {
-        console.error("Error opening file:", err);
-      }
-    };
-    
-    
-    
 
-    
+
+
     return (
       <div
         key={fileBlock.id}
@@ -369,14 +318,12 @@ const BlockEditor = forwardRef(({ initialBlocks, readOnly, isAssignment, assignm
         onClick={() => handleFileOpen(fileBlock)}
       >
         <img src={getIcon(ext)} alt={ext} className="rounded-lg flex items-center justify-center font-bold uppercase text-xs" />
-        
+
         <div className="flex flex-col">
-          <span className="font-medium text-sm truncate">{fileBlock.name.length > 30 ? fileBlock.name.slice(0, 30) + "..." : fileBlock.name}</span>
-          {/* <span className="text-xs text-gray-500">{fileBlock.size}KB</span> */}
-          <span className="text-xs text-gray-500">
-            {typeof fileBlock.size === "string" && fileBlock.size.endsWith("MB")
-              ? fileBlock.size
-              : (fileBlock.size / (1024)).toFixed(1) + " MB"}
+          <span className="font-medium text-sm truncate">
+            {safeName.length > 30
+              ? safeName.slice(0, 30) + "..."
+              : safeName}
           </span>
         </div>
 

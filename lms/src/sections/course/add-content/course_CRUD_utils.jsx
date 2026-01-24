@@ -183,18 +183,18 @@ export async function fetchCoursePageBundle(courseId, userId, token, timezone) {
   try {
     //THIS IS JUST TILL WE HAVE THE API PORT FIXED IT SHOULD BE SAME FOR ALL API 8080, THEN REMOVE FILE_API
 
-      const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // Uses 8080
-      const FILE_API = "https://dev.xlearnedu.com:8080/api";   // uses 8084
-  
-      const headers = {
-        token,
-        "X-Timezone": timezone,
-      };
-  
-  
-      const courseLookup = await axios.get(`${API}/course/selectById/${courseId}`, { headers });
-      const teacherId = courseLookup?.data?.data?.teacherId;
-  
+    const API = import.meta.env.VITE_COURSE_API_DOMAIN_NAME; // Uses 8080
+    const FILE_API = "https://dev.xlearnedu.com:8080/api";   // uses 8084
+
+    const headers = {
+      token,
+      "X-Timezone": timezone,
+    };
+
+
+    const courseLookup = await axios.get(`${API}/course/selectById/${courseId}`, { headers });
+    const teacherId = courseLookup?.data?.data?.teacherId;
+
 
     const [
       courseRes,
@@ -609,6 +609,11 @@ export const handleContentAdd = async (courseId, description, name, title, order
 
 export const handleCourseContentUpload = async (courseId, contents, userId, token) => {
   contents.forEach(async (block, index) => {
+    
+    if (block.fileId && !block.content) {
+      return;
+    }
+
     if (["image", "video", "file"].includes(block.type) || FILE_TYPES.includes(block.type)) {
       // file upload 
       const formData = new FormData();

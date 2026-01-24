@@ -1063,7 +1063,6 @@ const AddContent = () => {
                     {/* Assignments List */}
                     {/* Filter and Search for assignments and also show more/less button */}
                     <AssignmentsList
-                        ref={assignmentsListRef}
                         value={displayedAssignments}     // still fine
                         onChange={(updatedAssignments) => {
                             if (!isCourseContent) {
@@ -1185,7 +1184,6 @@ const AddContent = () => {
                 }
                 onSave={handleSaveModal}
                 isCourseInfo={isCourseContent}
-                ref={courseContentModealRef}
             />
             {isLoading && (
                 <div className="fixed inset-0 z-50 bg-opacity-30 backdrop-blur-sm flex items-center justify-center pointer-events-auto">
