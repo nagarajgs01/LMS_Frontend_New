@@ -2,8 +2,6 @@ import React from "react";
 import styles from "./index.module.scss";
 import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {Header} from "./Header";
-import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api";
 import {useTranslation} from "react-i18next";
 import {PropertyForm} from "@/components/PropertyForm";
 import ReactMarkdown from "react-markdown";
@@ -97,29 +95,3 @@ export const AssignmentSubmit: React.FC = () => {
     </div>
   );
 };
-
-export interface StudentAssignmentQuery {
-  assignmentId: string;
-  courseCode: string;
-  courseUnitId: string;
-}
-
-const serviceFactory = new MockServiceFactory();
-
-export const StudentAssignmentConfig: DetailWorkspaceConfig<"student-assignment"> = {
-  type: "student-assignment",
-  component: AssignmentSubmit,
-  store: useAssignmentSubmitStore,
-  
-  queryFn: (query) => async () => {
-    return await serviceFactory.getAssignmentService().getAssignmentForStudent({
-      courseCode: query.courseCode,
-      courseUnitId: query.courseUnitId,
-      assignmentId: query.assignmentId,
-    });
-  },
-  
-  queryKey: (query) => {
-    return ['assignment-submission', query.assignmentId, query.courseCode, query.courseUnitId];
-  }
-}

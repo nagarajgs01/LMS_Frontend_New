@@ -1,6 +1,6 @@
 import React from "react";
 import {AssignmentBase, AssignmentForReview, AssignmentForStudent} from "@/types/shared/assignment";
-import {StudentAssignmentQuery} from "../components/AssignmentSubmit";
+import {StudentAssignmentQuery} from "../components/AssignmentSubmit/index.config";
 import {AssignmentReviewQuery} from "../components/AssignmentReview";
 import {AssignmentEditQuery} from "../components/AssignmentEdit/index.config";
 import {LoadableStore} from "@/types/stores";

@@ -1,6 +1,6 @@
 ﻿import React, {useEffect, useMemo} from "react";
 import {useSuspenseQuery} from "@tanstack/react-query";
-import {StudentAssignmentConfig} from "./components/AssignmentSubmit";
+import {StudentAssignmentConfig} from "./components/AssignmentSubmit/index.config";
 import {AssignmentReviewConfig} from "./components/AssignmentReview";
 import {AssignmentEditConfig} from "./components/AssignmentEdit/index.config";
 import {
