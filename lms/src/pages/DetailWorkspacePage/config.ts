@@ -54,3 +54,7 @@ export interface ReviewEntity extends BaseEntity {
   gradedAt: Date;
   teacherComment: string;
 }
+
+export interface StudentEntity extends BaseEntity {
+  studentName: string;
+}

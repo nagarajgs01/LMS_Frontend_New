@@ -1,13 +1,11 @@
 ﻿import {LoadableStore} from "@/types/stores";
-import {AssignmentEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
+import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
 import {StateCreator} from "zustand";
 import {AssignmentForReview} from "@/types";
 import {AssignmentReviewStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentReviewStore";
 
 export interface AssignmentReviewSlice extends LoadableStore<AssignmentForReview> {
   assignment: AssignmentEntity,
-  selectedSubmission: SubmissionEntity,
-  setSelectedSubmission: (submissionId: string) => void,
 }
 
 export const createAssignmentReviewSlice: StateCreator<
@@ -16,11 +14,47 @@ export const createAssignmentReviewSlice: StateCreator<
   [],
   AssignmentReviewSlice
 > = (set, get) => ({
-  load: (data) => set(state => {
-    const {create} = get();
-    const a = create("assignments", {...data,});
-    state.assignment = {...a};
-  }),
+  load: (data) => {
+    const {create, addRelations, clearAll} = get();
+    clearAll();
+    const a = create("assignments", {...data});
+    
+    const fileIds: string[] = [];
+    for (const file of data.attachments) {
+      const f = create("files", {...file});
+      fileIds.push(f.id);
+    }
+    addRelations("assignmentFiles", a.id, fileIds);
+    
+    const studentIds = Array<string>();
+    for (const student of data.studentStates) {
+      const stu = create("students", {studentName: student.studentName});
+      studentIds.push(stu.id);
+      
+      if (student.submission !== null) {
+        const sub = create("submissions", {...student.submission});
+        addRelations("studentSubmissions", stu.id, [sub.id]);
+        
+        const submissionFileIds: string[] = [];
+        for (const file of student.submission.submissionFiles) {
+          const f = create("files", {...file});
+          submissionFileIds.push(f.id);
+        }
+        addRelations("submissionFiles", sub.id, submissionFileIds);
+        
+        if (student.review !== null) {
+          const r = create("reviews", {...student.review});
+          addRelations("submissionReviews", stu.id, [r.id]);
+        }
+      }
+    }
+    
+    addRelations("assignmentStudents", a.id, studentIds);
+    
+    set(state => {
+      state.assignment = {...a};
+    });
+  },
   
   assignment: {
     title: "",
@@ -36,21 +70,4 @@ export const createAssignmentReviewSlice: StateCreator<
     updatedAt: new Date(),
     version: 0
   },
-  
-  selectedSubmission: {
-    submissionCount: 0,
-    submittedAt: new Date(),
-    submissionContent: "",
-    id: "",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    version: 0
-  },
-  
-  setSelectedSubmission: (submissionId) => set(state => {
-    const {get: entityGet} = get();
-    const submission = entityGet("submissions", submissionId);
-    if (submission === undefined) throw new Error("Submission not found.");
-    state.selectedSubmission = {...submission};
-  })
 });
