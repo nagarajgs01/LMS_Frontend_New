@@ -4,10 +4,10 @@ import {FileSection} from "@/components/FileSection";
 import styles from "./index.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {ActionButtons} from "./ActionButtons";
-import {SettingsSection} from "./SettingsSection";
 import {PropertyRow} from "@/components/PropertyRow";
 import {PropertyForm} from "@/components/PropertyForm";
 import {RichTextEditor} from "@/components/RichTextEditor";
+import {IntegerInput} from "@/components/IntegerInput";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
@@ -69,7 +69,38 @@ export const AssignmentEdit: React.FC = () => {
         </PropertyRow>
       </PropertyForm>
       
-      <SettingsSection/>
+      <PropertyForm title={t('assignmentEdit.settings')}>
+        <PropertyRow title={t('assignmentEdit.allowLateSubmission')}
+                     description={t('assignmentEdit.allowLateSubmissionHint')}
+        >
+          <input
+            type="checkbox"
+            checked={assignment.settings.allowLateSubmission}
+            onChange={(e) => {
+              update("assignments", assignment.id, {
+                settings: {
+                  allowedResubmissionCount: assignment.settings.allowedResubmissionCount,
+                  allowLateSubmission: e.target.checked,
+                }
+              });
+            }}
+            className={styles.settingCheckbox}
+          />
+        </PropertyRow>
+        <PropertyRow title={t('assignmentEdit.allowedResubmissionCount')}
+                     description={t('assignmentEdit.allowedResubmissionCountHint')}
+        >
+          <IntegerInput value={assignment.settings.allowedResubmissionCount}
+                        onUpdate={(value) => {
+                          update("assignments", assignment.id, {
+                            settings: {
+                              allowedResubmissionCount: value,
+                              allowLateSubmission: assignment.settings.allowLateSubmission,
+                            }
+                          });
+                        }}/>
+        </PropertyRow>
+      </PropertyForm>
       
       <PropertyForm title={t('assignmentEdit.description')} transparent={true}>
         <RichTextEditor

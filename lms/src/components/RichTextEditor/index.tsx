@@ -1,4 +1,4 @@
-﻿import React, {useEffect, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {useEditor, EditorContent} from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -18,6 +18,7 @@ import HorizontalRule from '@tiptap/extension-horizontal-rule';
 import Toolbar from './Toolbar';
 import styles from './index.module.scss';
 import {Markdown} from "tiptap-markdown";
+import {BlankNode} from './extensions/BlankNode';
 
 interface TextBlockProps {
   content?: string;
@@ -29,6 +30,7 @@ interface TextBlockProps {
   index?: number;
   adjustHeight?: (index: number) => void;
   showToolbar?: boolean;
+  defaultToolbarVisible?: boolean;
 }
 
 export const RichTextEditor: React.FC<TextBlockProps> = (props) => {
@@ -78,7 +80,10 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
                                                           index = 0,
                                                           adjustHeight,
                                                           showToolbar = true,
+                                                          defaultToolbarVisible = true,
                                                         }) => {
+  
+  const [toolbarVisible, setToolbarVisible] = React.useState(defaultToolbarVisible);
   
   const editor = useEditor({
     extensions: [
@@ -116,6 +121,9 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
         bulletListMarker: '-',
         linkify: true,
         breaks: true,
+      }),
+      BlankNode.configure({
+        mode: disabled ? 'student' : 'teacher',
       })
     ],
     content,
@@ -135,6 +143,7 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
         'data-testid': 'text-block-editor',
         spellcheck: 'true',
       },
+      mode: disabled ? 'student' : 'teacher',
     },
   });
   
@@ -206,7 +215,14 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
   
   return (
     <div className={`${styles.container} ${disabled ? styles.disabled : ''}`}>
-      {showToolbar && editor && <Toolbar editor={editor} disabled={disabled}/>}
+      {showToolbar && editor && (
+        <Toolbar 
+          editor={editor} 
+          disabled={disabled} 
+          toolbarVisible={toolbarVisible}
+          toggleToolbar={() => setToolbarVisible(!toolbarVisible)}
+        />
+      )}
       <EditorContent editor={editor}/>
     </div>
   );
