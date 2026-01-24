@@ -1,5 +1,21 @@
 ﻿import {BaseEntity, EntityConfig} from "@/types/core/base";
 
+export interface CourseEntity extends BaseEntity {
+  name: string;
+  description: string;
+  school: string;
+  semester: string;
+  teacherName: string;
+  teacherPhone: string;
+  teacherEmail: string;
+}
+
+export interface CourseUnitEntity extends BaseEntity {
+  index: number;
+  title: string;
+  description: string;
+}
+
 export interface AssignmentEntity extends BaseEntity {
   title: string;
   description: string;

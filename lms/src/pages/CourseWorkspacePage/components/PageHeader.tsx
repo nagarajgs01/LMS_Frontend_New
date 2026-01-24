@@ -8,7 +8,7 @@ import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 export const PageHeader: React.FC = () => {
   const navigate = useNavigate();
   const {t} = useTranslation("course");
-  const {workspaceMode, setWorkspaceMode, role, courseInfo} = useCourseWorkspaceStore();
+  const {workspaceMode, setWorkspaceMode, role, course} = useCourseWorkspaceStore();
   
   const renderActionButtons = useMemo(() => {
     if (workspaceMode === "view") {
@@ -57,8 +57,8 @@ export const PageHeader: React.FC = () => {
       </button>
       
       <div className={styles.titleContainer}>
-        <span className={`${styles.courseTitle} ${!courseInfo.name ? styles.placeholderTitle : ''}`}>
-          {courseInfo.name || t('addContent.untitledCourse')}
+        <span className={`${styles.courseTitle} ${!course.name ? styles.placeholderTitle : ''}`}>
+          {course.name || t('addContent.untitledCourse')}
         </span>
         <svg className={styles.titleArrow} width="16" height="16" viewBox="0 0 24 24" fill="none"
              stroke="currentColor">
