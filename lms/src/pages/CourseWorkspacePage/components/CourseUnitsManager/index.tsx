@@ -3,26 +3,31 @@ import {useTranslation} from 'react-i18next';
 import styles from './index.module.scss';
 import {CourseUnitItem} from "./CourseUnitItem";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
+import {CourseUnitEntity} from "@/pages/DetailWorkspacePage/config";
 
-export const CourseUnitsManager: React.FC = () => {
+interface CourseUnitsManagerProps {
+  activeUnitId: string | null;
+  setActiveUnitId: (id: string | null) => void;
+}
+
+export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
+                                                                        activeUnitId,
+                                                                        setActiveUnitId,
+                                                                      }) => {
   const {t} = useTranslation("course");
-  const {
-    activeUnitIndex,
-    setActiveUnitIndex,
-    courseInfo,
-    deleteCourseUnit,
-    createCourseUnit
-  } = useCourseWorkspaceStore();
+  const {course, getRelated} = useCourseWorkspaceStore();
   
-  const handleCourseSelect = () => {
-    setActiveUnitIndex(null);
-  };
+  const courseUnits: CourseUnitEntity[] = React.useMemo(() => {
+    return getRelated("courses", course.id, "courseCourseUnits");
+  }, [course]);
   
   return (
     <React.Fragment>
       <div
-        className={`${styles.courseHeader} ${activeUnitIndex === null ? styles.active : ''}`}
-        onClick={handleCourseSelect}
+        className={`${styles.courseHeader} ${activeUnitId === null ? styles.active : ''}`}
+        onClick={() => {
+          setActiveUnitId(null);
+        }}
       >
         <div className={styles.courseHeaderContent}>
           <div className={styles.courseIcon}>
@@ -33,19 +38,19 @@ export const CourseUnitsManager: React.FC = () => {
           </div>
           <div className={styles.courseInfo}>
             <h3 className={styles.courseName}>
-              {courseInfo.name || t('addContent.placeholderCourseName')}
+              {course.name || t('addContent.placeholderCourseName')}
             </h3>
             <div className={styles.courseMeta}>
               <span className={styles.unitCount}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path d="M3 3h18v18H3zM8 7v10M16 7v10"/>
                 </svg>
-                {courseInfo.courseUnits.length} {courseInfo.courseUnits.length === 1 ? t('card.weeksSingular') : t('card.weeksPlural')}
+                {courseUnits.length} {courseUnits.length === 1 ? t('card.weeksSingular') : t('card.weeksPlural')}
               </span>
-              {courseInfo.courseCode && (
+              {course.id && (
                 <>
                   <span>•</span>
-                  <span>{courseInfo.courseCode}</span>
+                  <span>{course.id}</span>
                 </>
               )}
             </div>
@@ -56,16 +61,16 @@ export const CourseUnitsManager: React.FC = () => {
       <div className={styles.divider}/>
       
       <div className={styles.unitsContainer}>
-        {courseInfo.courseUnits.length > 0 ? (
+        {courseUnits.length > 0 ? (
           <div className={styles.unitsList}>
-            {courseInfo.courseUnits.map((unit, index) => (
+            {courseUnits.map((unit, index) => (
               <CourseUnitItem
-                key={unit.id || index}
+                key={unit.id}
                 unit={unit}
                 index={index}
-                isActive={activeUnitIndex === index}
-                onSelect={() => setActiveUnitIndex(index)}
-                onDelete={() => deleteCourseUnit(index)}
+                isActive={activeUnitId === unit.id}
+                onSelect={() => setActiveUnitId(unit.id)}
+                onDelete={() => {}}
                 t={t}
               />
             ))}
@@ -88,7 +93,7 @@ export const CourseUnitsManager: React.FC = () => {
       <div className={styles.addUnitSection}>
         <button
           className={styles.addUnitButton}
-          onClick={() => createCourseUnit()}
+          onClick={() => {}}
         >
           <span className={styles.addIcon}>+</span>
           {t('schedule.addNew')}

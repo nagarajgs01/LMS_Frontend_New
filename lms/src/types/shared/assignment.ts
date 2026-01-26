@@ -1,12 +1,12 @@
 import {BaseEntity} from '@/types/core/base';
-import {FileInfo} from '@/types';
+import {FileDto} from '@/types';
 
 export interface AssignmentBase extends BaseEntity {
   title: string;
   description: string;
   type: string;
   dueTime: Date;
-  attachments: FileInfo[];
+  attachments: FileDto[];
   settings: AssignmentSettings;
 }
 
@@ -19,7 +19,7 @@ export interface SubmissionState {
   submissionCount: number;
   submittedAt: Date;
   submissionContent: string;
-  submissionFiles: FileInfo[];
+  submissionFiles: FileDto[];
 }
 
 export interface ReviewState {

@@ -1,5 +1,5 @@
 import {vi} from 'vitest';
-import {FileInfo} from '@/types';
+import {FileView} from '@/types';
 
 // Mock function factories
 export const createMockUploadFunction = () => vi.fn();
@@ -14,7 +14,7 @@ export const createTestFile = (name: string = 'test.pdf', content: string = 'con
 };
 
 // Common initial files
-export const createInitialFiles = (): FileInfo[] => [
+export const createInitialFiles = (): FileView[] => [
   {
     id: '1',
     name: 'test-file.pdf',

@@ -6,21 +6,23 @@ import {useTranslation} from "react-i18next";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
 interface AssignmentItemProps {
+  activeUnitId: string | null;
   assignment: AssignmentPreview;
 }
 
-export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
+export const AssignmentItem: React.FC<AssignmentItemProps> = ({
+                                                                activeUnitId,
+                                                                assignment
+                                                              }) => {
   const {t} = useTranslation("course");
   const {
+    course,
     workspaceMode,
     role,
     openDetailWorkspace,
-    courseInfo,
-    activeUnitIndex,
-    deleteAssignment,
   } = useCourseWorkspaceStore();
   
-  if (activeUnitIndex === null) throw new Error("Unknown unit");
+  if (activeUnitId === null) throw new Error("Unknown unit");
   
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState(assignment.title);
@@ -34,7 +36,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
       // setAssignmentDetail({title: editedTitle.trim()});
     }
     setIsEditingTitle(false);
-  }, [editedTitle, assignment.title, assignment.id, activeUnitIndex]);
+  }, [editedTitle, assignment.title]);
   
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
@@ -72,8 +74,8 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
                 openDetailWorkspace({
                   type: "teacher-assignment-review",
                   query: {
-                    courseCode: courseInfo.courseCode,
-                    courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
+                    courseCode: course.id,
+                    courseUnitId: activeUnitId,
                     assignmentId: assignment.id
                   }
                 });
@@ -81,8 +83,8 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
                 openDetailWorkspace({
                   type: "student-assignment",
                   query: {
-                    courseCode: courseInfo.courseCode,
-                    courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
+                    courseCode: course.id,
+                    courseUnitId: activeUnitId,
                     assignmentId: assignment.id
                   }
                 })
@@ -99,12 +101,12 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
           type={"edit"}
           onClick={(e) => {
             e.stopPropagation();
-            if (activeUnitIndex === null) return;
+            if (activeUnitId === null) return;
             openDetailWorkspace({
               type: "teacher-assignment-edit",
               query: {
-                courseCode: courseInfo.courseCode,
-                courseUnitId: courseInfo.courseUnits[activeUnitIndex].id,
+                courseCode: course.id,
+                courseUnitId: activeUnitId,
                 assignmentId: assignment.id,
               }
             });
@@ -115,14 +117,13 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
           type={"delete"}
           onClick={(e) => {
             e.stopPropagation();
-            if (activeUnitIndex === null) return;
-            deleteAssignment(assignment.index);
+            if (activeUnitId === null) return;
           }}
           title={t('assignment.delete')}
         />
       </React.Fragment>
     );
-  }, [workspaceMode, openDetailWorkspace, activeUnitIndex, deleteAssignment, assignment.id, t]);
+  }, [workspaceMode, openDetailWorkspace, activeUnitId, assignment.id, t]);
   
   const handleItemClick = (e: React.MouseEvent) => {
     if (workspaceMode !== 'view' && !e.defaultPrevented) {
@@ -181,11 +182,9 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({assignment}) => {
                   {assignment.title}
                 </span>
               )}
-              {assignment.dueTime && (
-                <span className={styles.dueTime}>
-                  {assignment.dueTime}
-                </span>
-              )}
+              <span className={styles.dueTime}>
+                {assignment.dueTime}
+              </span>
             </React.Fragment>
           )}
         </div>

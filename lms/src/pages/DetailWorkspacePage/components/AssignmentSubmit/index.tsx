@@ -1,49 +1,51 @@
 import React from "react";
 import styles from "./index.module.scss";
-import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore";
-import {AssignmentHeader} from "./AssignmentHeader";
-import {AssignmentDescription} from "./AssignmentDescription";
-import {AttachmentsSection} from "./AttachmentsSection";
-import {SubmissionForm} from "./SubmissionForm";
-import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api";
+import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
+import {Header} from "./Header";
+import {useTranslation} from "react-i18next";
+import {PropertyForm} from "@/components/PropertyForm";
+import ReactMarkdown from "react-markdown";
+import {FileEntity} from "@/pages/DetailWorkspacePage/config";
+import {FileSection} from "@/components/FileSection";
+import {SubmissionForm} from "@/pages/DetailWorkspacePage/components/AssignmentSubmit/SubmissionForm";
 
 export const AssignmentSubmit: React.FC = () => {
+  const {t} = useTranslation("detailWorkspace");
+  const {assignment, getRelated} = useAssignmentSubmitStore();
+  
+  const attachments = React.useMemo(() => {
+    const att: FileEntity[] = getRelated("assignments", assignment.id, "assignmentFiles");
+    return att.map(a => {
+      return {
+        ...a,
+        uploadedAt: a.createdAt.toISOString().substring(0, 10),
+      };
+    });
+  }, [assignment.id]);
+  
   return (
     <div className={styles.container}>
-      <AssignmentHeader/>
+      <Header/>
       
-      <AssignmentDescription/>
+      <div className={styles.horizontalDivider}/>
       
-      <AttachmentsSection/>
+      <PropertyForm title={t("assignment.description")}>
+        <ReactMarkdown>{assignment.description}</ReactMarkdown>
+      </PropertyForm>
+      
+      {attachments.length > 0 && (
+        <PropertyForm title={t("assignment.attachments")}>
+          <FileSection files={attachments}
+                       disabled={true}
+                       uploadFunction={async () => ""}
+                       onUploaded={() => {
+                       }}/>
+        </PropertyForm>
+      )}
+      
+      <div className={styles.horizontalDivider}/>
       
       <SubmissionForm/>
     </div>
   );
 };
-
-export interface StudentAssignmentQuery {
-  assignmentId: string;
-  courseCode: string;
-  courseUnitId: string;
-}
-
-const serviceFactory = new MockServiceFactory();
-
-export const StudentAssignmentConfig: DetailWorkspaceConfig<"student-assignment"> = {
-  type: "student-assignment",
-  component: AssignmentSubmit,
-  store: useStudentAssignmentStore,
-  
-  queryFn: (query) => async () => {
-    return await serviceFactory.getAssignmentService().getAssignmentForStudent({
-      courseCode: query.courseCode,
-      courseUnitId: query.courseUnitId,
-      assignmentId: query.assignmentId,
-    });
-  },
-  
-  queryKey: (query) => {
-    return ['assignment-submission', query.assignmentId, query.courseCode, query.courseUnitId];
-  }
-}

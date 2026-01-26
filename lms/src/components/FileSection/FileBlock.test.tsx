@@ -4,7 +4,7 @@ import {describe, it, expect, vi, beforeEach} from 'vitest';
 import {render, screen} from '@testing-library/react';
 import '@testing-library/jest-dom';
 import {FileBlock} from './FileBlock';
-import {FileInfo} from '@/types';
+import {FileView} from '@/types';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -23,7 +23,7 @@ vi.mock('@/utils/file-utils', () => ({
 }));
 
 describe('FileBlock', () => {
-  const baseFile: FileInfo = {
+  const baseFile: FileView = {
     id: '1',
     name: 'test-file.pdf',
     type: 'application/pdf',
@@ -52,7 +52,7 @@ describe('FileBlock', () => {
     });
     
     it('handles long filenames with truncation', () => {
-      const longNameFile: FileInfo = {
+      const longNameFile: FileView = {
         ...baseFile,
         name: 'very-long-filename-that-should-be-truncated-after-thirty-characters.pdf'
       };
@@ -69,7 +69,7 @@ describe('FileBlock', () => {
   
   describe('Upload Status Display', () => {
     it('displays uploading status with progress bar', () => {
-      const uploadingFile: FileInfo = {
+      const uploadingFile: FileView = {
         ...baseFile,
         uploadStatus: 'uploading',
         uploadProgress: 50
@@ -83,7 +83,7 @@ describe('FileBlock', () => {
     });
     
     it('displays error status with error message', () => {
-      const errorFile: FileInfo = {
+      const errorFile: FileView = {
         ...baseFile,
         uploadStatus: 'error',
         errorMessage: 'Upload failed: Network error'
@@ -96,7 +96,7 @@ describe('FileBlock', () => {
     });
     
     it('displays success status without error message', () => {
-      const successFile: FileInfo = {
+      const successFile: FileView = {
         ...baseFile,
         uploadStatus: 'success'
       };
@@ -108,7 +108,7 @@ describe('FileBlock', () => {
     });
     
     it('displays 0% progress when uploadProgress is undefined', () => {
-      const uploadingFile: FileInfo = {
+      const uploadingFile: FileView = {
         ...baseFile,
         uploadStatus: 'uploading'
       };
@@ -119,7 +119,7 @@ describe('FileBlock', () => {
     });
     
     it('displays custom progress value when provided', () => {
-      const uploadingFile: FileInfo = {
+      const uploadingFile: FileView = {
         ...baseFile,
         uploadStatus: 'uploading',
         uploadProgress: 75
@@ -134,7 +134,7 @@ describe('FileBlock', () => {
     });
     
     it('does not show error message when uploadStatus is not error', () => {
-      const successFile: FileInfo = {
+      const successFile: FileView = {
         ...baseFile,
         uploadStatus: 'success',
         errorMessage: 'This should not show'
@@ -148,7 +148,7 @@ describe('FileBlock', () => {
   
   describe('Action Buttons', () => {
     it('shows retry button when in error state', () => {
-      const errorFile: FileInfo = {
+      const errorFile: FileView = {
         ...baseFile,
         uploadStatus: 'error',
         errorMessage: 'Upload failed'
@@ -162,7 +162,7 @@ describe('FileBlock', () => {
     });
     
     it('hides retry button when not in error state', () => {
-      const successFile: FileInfo = {
+      const successFile: FileView = {
         ...baseFile,
         uploadStatus: 'success'
       };
@@ -173,10 +173,10 @@ describe('FileBlock', () => {
     });
     
     it('disables delete button when uploading', () => {
-      const uploadingFile: FileInfo = {
+      const uploadingFile: FileView = {
         ...baseFile,
         uploadStatus: 'uploading',
-        uploadProgress: 50
+        uploadProgress: 30
       };
       
       render(<FileBlock block={uploadingFile}/>);
@@ -186,7 +186,7 @@ describe('FileBlock', () => {
     });
     
     it('enables delete button when not uploading', () => {
-      const successFile: FileInfo = {
+      const successFile: FileView = {
         ...baseFile,
         uploadStatus: 'success'
       };
@@ -198,7 +198,7 @@ describe('FileBlock', () => {
     });
     
     it('handles retry button click', () => {
-      const errorFile: FileInfo = {
+      const errorFile: FileView = {
         ...baseFile,
         uploadStatus: 'error',
         errorMessage: 'Upload failed'
@@ -212,7 +212,7 @@ describe('FileBlock', () => {
     });
     
     it('handles delete button click', () => {
-      const successFile: FileInfo = {
+      const successFile: FileView = {
         ...baseFile,
         uploadStatus: 'success'
       };

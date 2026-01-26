@@ -1,5 +1,5 @@
 ﻿import {
-  FileInfo,
+  FileDto,
 } from '@/types';
 
 const generateDate = (offsetDays = 0) => {
@@ -10,7 +10,7 @@ const generateDate = (offsetDays = 0) => {
 
 // Mock files
 // noinspection SpellCheckingInspection
-let mockFiles: FileInfo[] = [
+let mockFiles: FileDto[] = [
   {
     id: 'file-1',
     name: 'assignment-instructions.pdf',

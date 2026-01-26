@@ -4,123 +4,126 @@ import {FileSection} from "@/components/FileSection";
 import styles from "./index.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 import {ActionButtons} from "./ActionButtons";
-import {AssignmentEditor} from "./AssignmentEditor";
-import {AssignmentHeader} from "./AssignmentHeader";
-import {AssignmentInfoRow} from "./AssignmentInfoRow";
-import {AssignmentSettingsSection} from "./AssignmentSettingsSection";
-import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api";
+import {PropertyRow} from "@/components/PropertyRow";
+import {PropertyForm} from "@/components/PropertyForm";
+import {RichTextEditor} from "@/components/RichTextEditor";
+import {IntegerInput} from "@/components/IntegerInput";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
 export const AssignmentEdit: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
   
-  const {
-    assignment,
-    error,
-    updateField,
-    saveAssignment,
-  } = useAssignmentEditStore();
+  const {update, assignment} = useAssignmentEditStore();
   
   return (
     <form
       className={styles.container}
       onSubmit={(e) => {
         e.preventDefault();
-        saveAssignment().then();
       }}
     >
-      <div className={styles.bodyContainer}>
-        {error && (
-          <div className={styles.errorAlert} role="alert">
-            <span className={styles.errorIcon}>!</span>
-            <span>{error}</span>
-          </div>
-        )}
-        
-        <AssignmentHeader/>
-        
-        <div className={styles.formSection}>
-          <AssignmentInfoRow
-            icon="/icons/assignments/clock.png"
-            label={t("assignmentModal.dueTimeLabel")}
-            alt="clock"
-          >
-            <input
-              type="datetime-local"
-              value={assignment.dueTime.toISOString().slice(0, 16)}
-              onChange={(e) => updateField('dueTime', new Date(e.target.value))}
-              className={styles.datetimeInput}
-              min={new Date().toISOString().slice(0, 16)}
-              required
-            />
-          </AssignmentInfoRow>
-          
-          <AssignmentInfoRow
-            icon="/icons/assignments/document-text.png"
-            label={t("assignmentModal.typeLabel")}
-            alt="document"
-          >
-            <select
-              value={assignment.type}
-              onChange={(e) => updateField('type', e.target.value)}
-              className={styles.typeSelect}
-            >
-              {DOCUMENT_CATEGORIES.map((type) => (
-                <option key={type} value={type}>
-                  {t(`assignmentModal.categories.${type.toLowerCase()}`)}
-                </option>
-              ))}
-            </select>
-          </AssignmentInfoRow>
-        </div>
-        
-        <AssignmentSettingsSection/>
-        
-        <AssignmentEditor/>
-        
-        <div className={styles.attachmentsSection}>
-          <div className={styles.attachmentsHeader}>
-            <span className={styles.attachmentsLabel}>{t('assignmentEdit.attachments')}</span>
-            <span className={styles.attachmentsHint}>{t('assignmentEdit.attachmentsHint')}</span>
-          </div>
-          <FileSection
-            files={[]}
-            uploadFunction={async () => ""}
-            onUploaded={() => {
-            }}
-          />
-        </div>
+      <div className={styles.titleContainer}>
+        <input
+          type="text"
+          value={assignment.title}
+          onChange={(e) => {
+            update("assignments", assignment.id, {
+              title: e.target.value,
+            })
+          }}
+          placeholder={t("assignmentModal.titlePlaceholder")}
+          className={styles.titleInput}
+          maxLength={50}
+        />
       </div>
+      
+      <PropertyForm title={t("assignment.basics")}>
+        <PropertyRow title={t("assignmentModal.dueTimeLabel")}>
+          <input
+            type="datetime-local"
+            value={assignment.dueTime.toISOString().slice(0, 16)}
+            onChange={(e) => {
+              update("assignments", assignment.id, {dueTime: new Date(e.target.value)});
+            }}
+            className={styles.datetimeInput}
+            min={new Date().toISOString().slice(0, 16)}
+            required
+          />
+        </PropertyRow>
+        
+        <PropertyRow title={t("assignmentModal.typeLabel")}>
+          <select
+            value={assignment.type}
+            onChange={(e) => {
+              update("assignments", assignment.id, {type: e.target.value});
+            }}
+            className={styles.typeSelect}
+          >
+            {DOCUMENT_CATEGORIES.map((type) => (
+              <option key={type} value={type}>
+                {t(`assignmentModal.categories.${type.toLowerCase()}`)}
+              </option>
+            ))}
+          </select>
+        </PropertyRow>
+      </PropertyForm>
+      
+      <PropertyForm title={t('assignmentEdit.settings')}>
+        <PropertyRow title={t('assignmentEdit.allowLateSubmission')}
+                     description={t('assignmentEdit.allowLateSubmissionHint')}
+        >
+          <input
+            type="checkbox"
+            checked={assignment.settings.allowLateSubmission}
+            onChange={(e) => {
+              update("assignments", assignment.id, {
+                settings: {
+                  allowedResubmissionCount: assignment.settings.allowedResubmissionCount,
+                  allowLateSubmission: e.target.checked,
+                }
+              });
+            }}
+            className={styles.settingCheckbox}
+          />
+        </PropertyRow>
+        <PropertyRow title={t('assignmentEdit.allowedResubmissionCount')}
+                     description={t('assignmentEdit.allowedResubmissionCountHint')}
+        >
+          <IntegerInput value={assignment.settings.allowedResubmissionCount}
+                        onUpdate={(value) => {
+                          update("assignments", assignment.id, {
+                            settings: {
+                              allowedResubmissionCount: value,
+                              allowLateSubmission: assignment.settings.allowLateSubmission,
+                            }
+                          });
+                        }}/>
+        </PropertyRow>
+      </PropertyForm>
+      
+      <PropertyForm title={t('assignmentEdit.description')} transparent={true}>
+        <RichTextEditor
+          content={assignment.description}
+          placeholder={t("blockEditor.placeholder")}
+          onChange={(value) => {
+            update("assignments", assignment.id, {
+              description: value,
+            })
+          }}
+        />
+      </PropertyForm>
+      
+      <PropertyForm title={t('assignmentEdit.attachments')} transparent={true}>
+        <FileSection
+          files={[]}
+          uploadFunction={async () => ""}
+          onUploaded={() => {
+          }}
+        />
+      </PropertyForm>
       
       <ActionButtons/>
     </form>
   );
 };
-
-export interface AssignmentEditQuery {
-  assignmentId: string;
-  courseCode: string;
-  courseUnitId: string;
-}
-
-const serviceFactory = new MockServiceFactory();
-
-export const AssignmentEditConfig: DetailWorkspaceConfig<"teacher-assignment-edit"> = {
-  type: "teacher-assignment-edit",
-  component: AssignmentEdit,
-  store: useAssignmentEditStore,
-  
-  queryFn: (query) => async () => {
-    return await serviceFactory.getAssignmentService().getAssignmentForEdit({
-      courseCode: query.courseCode,
-      courseUnitId: query.courseUnitId,
-      assignmentId: query.assignmentId,
-    });
-  },
-  
-  queryKey: (query) => {
-    return ['assignment-edit', query.assignmentId, query.courseCode, query.courseUnitId];
-  }
-}
