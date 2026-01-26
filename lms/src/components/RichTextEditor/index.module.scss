@@ -1,4 +1,4 @@
-﻿@use "sass:color";
+@use "sass:color";
 
 $primary-color: #566FE8;
 $primary-light: #EDF2FF;
@@ -283,6 +283,51 @@ $shadow-focus: 0 0 0 3px rgba(86, 111, 232, 0.1);
         border: none;
         height: 1px;
         background: linear-gradient(to right, transparent, $border-color, transparent);
+    }
+}
+
+.blank-node {
+    display: inline-block;
+    vertical-align: middle;
+    margin: 0 2px;
+    
+    .blank-wrapper {
+        display: inline-flex;
+        align-items: center;
+        position: relative;
+    }
+    
+    .blank-input {
+        border: 1px solid $border-color;
+        border-radius: $border-radius;
+        padding: 0.25rem 0.75rem;
+        margin: 0 1px;
+        font-size: 0.9375rem;
+        min-width: 100px;
+        text-align: center;
+        outline: none;
+        transition: all 0.2s ease;
+        background-color: $bg-color;
+        box-sizing: border-box;
+        
+        &:focus {
+            border-color: $primary-color;
+            box-shadow: 0 0 0 2px rgba(86, 111, 232, 0.1);
+        }
+        
+        &.editing {
+            border-color: $primary-color;
+            background-color: $primary-light;
+        }
+        
+        &.filled {
+            background-color: $bg-hover;
+            border-color: $border-hover;
+        }
+        
+        &.empty {
+            background-color: $bg-hover;
+        }
     }
 }
 

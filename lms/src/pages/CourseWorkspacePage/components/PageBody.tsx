@@ -9,23 +9,25 @@ import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 import {DetailWorkspacePage} from "@/pages/DetailWorkspacePage";
 
 export const PageBody: React.FC = () => {
-  const {workspaceMode, closeDetailWorkspace, activeUnitIndex, detailWorkspaceProps} = useCourseWorkspaceStore();
+  const {workspaceMode, closeDetailWorkspace, detailWorkspaceProps} = useCourseWorkspaceStore();
   
   const hideSidebar = useMemo(() => workspaceMode === "detailWorkspace", [workspaceMode]);
+  
+  const [activeUnitId, setActiveUnitId] = React.useState<string | null>(null);
   
   return (
     <div className={`${styles.contentArea} ${hideSidebar ? styles.withHiddenSidebar : ''}`}>
       <div className={`${styles.sidebar} ${hideSidebar ? styles.hidden : ''}`}>
-        <CourseUnitsManager/>
+        <CourseUnitsManager activeUnitId={activeUnitId} setActiveUnitId={setActiveUnitId} />
       </div>
       
       <div className={styles.rightColumn}>
         <div className={`${styles.panelContainer} ${hideSidebar ? styles.withHiddenSidebar : ''}`}>
           <div className={`${styles.panel} ${hideSidebar ? styles.hidden : styles.visible}`}>
             {
-              activeUnitIndex === null ?
+              activeUnitId === null ?
                 <CourseInfoPanel/> :
-                <CourseUnitPanel/>
+                <CourseUnitPanel activeUnitId={activeUnitId}/>
             }
           </div>
           

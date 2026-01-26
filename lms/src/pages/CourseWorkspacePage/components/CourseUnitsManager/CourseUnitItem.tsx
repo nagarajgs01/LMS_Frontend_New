@@ -2,17 +2,14 @@
 import React from "react";
 import styles from "./CourseUnitItem.module.scss";
 import {IconButton} from "@/components/IconButton";
+import {useCourseWorkspaceStore} from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
 const getUnitNumber = (index: number) => {
   return (index + 1).toString().padStart(2, '0');
 };
 
-const getAssignmentCount = (unit: CourseUnit) => {
-  return unit.assignments?.length || 0;
-};
-
 interface CourseUnitItemProps {
-  unit: CourseUnit;
+  unit: Omit<CourseUnit, 'assignments'>;
   index: number;
   isActive: boolean;
   onSelect: () => void;
@@ -35,6 +32,12 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
     }
   };
   
+  const {course, getRelated} = useCourseWorkspaceStore();
+  
+  const assignmentsCount = React.useMemo(() => {
+    return getRelated("courseUnits", unit.id, "courseUnitAssignments").length;
+  }, [course, unit, getRelated])
+  
   return (
     <div
       className={`${styles.unitItem} ${isActive ? styles.active : ''}`}
@@ -49,10 +52,10 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
         </h4>
         <p className={styles.unitDescription}>
           {unit.description || ''}
-          {getAssignmentCount(unit) > 0 && (
+          {assignmentsCount > 0 && (
             <>
               {' • '}
-              {getAssignmentCount(unit)} {t('detail.assignments')}
+              {assignmentsCount} {t('detail.assignments')}
             </>
           )}
         </p>

@@ -1,8 +1,8 @@
 ﻿import React, {useEffect, useMemo} from "react";
 import {useSuspenseQuery} from "@tanstack/react-query";
-import {StudentAssignmentConfig} from "./components/AssignmentSubmit";
-import {AssignmentReviewConfig} from "./components/AssignmentReview";
-import {AssignmentEditConfig} from "./components/AssignmentEdit";
+import {StudentAssignmentConfig} from "./components/AssignmentSubmit/index.config";
+import {AssignmentReviewConfig} from "./components/AssignmentReview/index.config";
+import {AssignmentEditConfig} from "./components/AssignmentEdit/index.config";
 import {
   DetailWorkspaceConfigMap,
   DetailWorkspaceProps,
@@ -13,9 +13,8 @@ import {
   AssignmentForReview,
   AssignmentForStudent,
 } from "@/types";
-import {StudentAssignmentStore} from "./stores/useStudentAssignmentStore";
-import {AssignmentReviewStore} from "./stores/useAssignmentReviewStore";
-import {AssignmentEditStore} from "./stores/useAssignmentEditStore";
+import {LoadableStore} from "@/types/stores";
+import styles from "./index.module.scss";
 
 const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'student-assignment': StudentAssignmentConfig,
@@ -55,17 +54,19 @@ export const DetailWorkspacePage: React.FC<DetailWorkspaceProps> = ({type, query
     if (data !== null && data !== undefined) {
       switch (config.type) {
         case 'student-assignment':
-          (store as StudentAssignmentStore).load(data as AssignmentForStudent);
+          (store as LoadableStore<AssignmentForStudent>).load(data as AssignmentForStudent);
           break;
         case 'teacher-assignment-review':
-          (store as AssignmentReviewStore).load(data as AssignmentForReview);
+          (store as LoadableStore<AssignmentForReview>).load(data as AssignmentForReview);
           break;
         case 'teacher-assignment-edit':
-          (store as AssignmentEditStore).load(data as AssignmentBase);
+          (store as LoadableStore<AssignmentBase>).load(data as AssignmentBase);
           break;
       }
     }
   }, [data]);
   
-  return <config.component/>;
+  return <div className={styles.container}>
+    <config.component/>
+  </div>;
 };

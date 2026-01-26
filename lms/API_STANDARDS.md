@@ -1,4 +1,4 @@
-﻿## API Service & Type Architecture
+## API Service & Type Architecture
 
 ### Overview
 
@@ -310,7 +310,7 @@ export interface CourseUnit {
 }
 
 // file.ts
-export interface FileInfo {
+export interface FileDto {
   id: string;
   name: string;
   type: string;
@@ -320,7 +320,7 @@ export interface FileInfo {
 
 
 // assignment/base.ts
-import {FileInfo} from '../file';
+import {FileDto} from '../file';
 
 export interface AssignmentBase {
   id: string;
@@ -328,7 +328,7 @@ export interface AssignmentBase {
   description: string;
   type: string;
   dueTime: string;
-  attachments: FileInfo[];
+  attachments: FileDto[];
   updatedAt: string;
   settings: AssignmentSettings;
 }
@@ -359,14 +359,14 @@ export interface StudentState {
 
 
 // assignment/state.ts
-import {FileInfo} from '../file';
+import {FileDto} from '../file';
 
 export interface SubmissionState {
   // The number of submissions made by the student
   submissionCount: number;
   submittedAt: string;
   submissionContent: string;
-  submissionFiles: FileInfo[];
+  submissionFiles: FileDto[];
 }
 
 export interface ReviewState {

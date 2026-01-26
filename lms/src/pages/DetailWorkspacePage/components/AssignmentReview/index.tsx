@@ -1,42 +1,46 @@
-import React from "react";
+import React, {useState} from "react";
 import styles from "./index.module.scss";
-import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
-import {AssignmentReviewSidebar} from "./AssignmentReviewSidebar";
-import {AssignmentReviewMain} from "./AssignmentReviewMain";
-import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api";
+import {MainContent} from "./MainContent";
+import {useTranslation} from "react-i18next";
+import {StudentItem} from "@/pages/DetailWorkspacePage/components/AssignmentReview/StudentItem";
+import {useAssignmentReviewStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentReviewStore";
+import {PropertyForm} from "@/components/PropertyForm";
+import {StudentEntity} from "@/pages/DetailWorkspacePage/config";
 
 export const AssignmentReview: React.FC = () => {
+  const {t} = useTranslation('detailWorkspace');
+  const {assignment, getRelated} = useAssignmentReviewStore();
+  
+  const students: StudentEntity[] = React.useMemo(() => {
+    return getRelated("assignments", assignment.id, "assignmentStudents");
+  }, [assignment, getRelated]);
+  
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+  
   return (
     <div className={styles.container}>
-      <AssignmentReviewSidebar/>
-      <AssignmentReviewMain/>
+      <div className={styles.sidebar}>
+        <PropertyForm
+          title={`${t('assignmentReview.students')}: ${students.length}`}
+        >
+          {students.map((student) => (
+            <StudentItem student={student}
+                         selected={student.id === selectedStudentId}
+                         onSelected={(studentId) => {
+                           setSelectedStudentId(studentId);
+                         }}
+            />
+          ))}
+        </PropertyForm>
+      </div>
+      {selectedStudentId !== "" ?
+        <MainContent selectedStudentId={selectedStudentId}/> :
+        <React.Fragment>
+          <div className={styles.noStudent}>
+            <span>No selected student</span>
+          </div>
+        </React.Fragment>
+      }
     </div>
   );
 };
-
-export interface AssignmentReviewQuery {
-  assignmentId: string;
-  courseCode: string;
-  courseUnitId: string;
-}
-
-const serviceFactory = new MockServiceFactory();
-
-export const AssignmentReviewConfig: DetailWorkspaceConfig<"teacher-assignment-review"> = {
-  type: "teacher-assignment-review",
-  component: AssignmentReview,
-  store: useAssignmentReviewStore,
-  
-  queryFn: (query) => async () => {
-    return await serviceFactory.getAssignmentService().getAssignmentForReview({
-      courseCode: query.courseCode,
-      courseUnitId: query.courseUnitId,
-      assignmentId: query.assignmentId,
-    });
-  },
-  
-  queryKey: (query) => {
-    return ['assignment-review', query.assignmentId, query.courseCode, query.courseUnitId];
-  }
-}

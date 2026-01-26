@@ -1,8 +1,8 @@
 import React from "react";
 import {AssignmentBase, AssignmentForReview, AssignmentForStudent} from "@/types/shared/assignment";
-import {StudentAssignmentQuery} from "../components/AssignmentSubmit";
-import {AssignmentReviewQuery} from "../components/AssignmentReview";
-import {AssignmentEditQuery} from "../components/AssignmentEdit";
+import {StudentAssignmentQuery} from "../components/AssignmentSubmit/index.config";
+import {AssignmentReviewQuery} from "../components/AssignmentReview/index.config";
+import {AssignmentEditQuery} from "../components/AssignmentEdit/index.config";
 import {LoadableStore} from "@/types/stores";
 
 export type DetailWorkspaceType =

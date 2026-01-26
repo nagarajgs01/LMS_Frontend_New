@@ -1,174 +1,87 @@
 import React from "react";
-import RichTextEditor from "@/components/RichTextEditor";
 import styles from "./SubmissionForm.module.scss";
-import {formatFileSize} from "@/utils/file-utils";
-import {useStudentAssignmentStore} from "../../stores/useStudentAssignmentStore";
+import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {useTranslation} from "react-i18next";
+import {FileEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
+import {PropertyForm} from "@/components/PropertyForm";
+import {RichTextEditor} from "@/components/RichTextEditor";
 import {FileSection} from "@/components/FileSection";
+import {DictionaryArea} from "@/components/DictionaryArea";
+import ReactMarkdown from "react-markdown";
 
 export const SubmissionForm: React.FC = () => {
   const {t} = useTranslation("detailWorkspace");
-  const store = useStudentAssignmentStore();
+  const {assignment, getRelated} = useAssignmentSubmitStore();
   
-  const {
-    assignment,
-    submissionContent,
-    isEditing,
-    isSubmitting,
-    errors,
-    setSubmissionContent,
-    submitAssignment,
-    startEditing,
-    cancelEditing
-  } = store;
+  const submission = React.useMemo(() => {
+    const s: SubmissionEntity = getRelated("assignments", assignment.id, "assignmentSubmissions")[0];
+    if (!s) return null;
+    return s;
+  }, [assignment, getRelated]);
   
-  const hasExistingSubmission = !!assignment.submission;
-  const canResubmit = assignment.submission &&
-    assignment.submission.submissionCount < assignment.settings.allowedResubmissionCount;
+  const submissionFiles = React.useMemo(() => {
+    if (submission === null) return Array<{
+      id: string;
+      name: string;
+      type: string;
+      size: number;
+      uploadedAt: string;
+    }>();
+    const su: FileEntity[] = getRelated("submissions", submission.id, "submissionFiles");
+    return su.map(s => {
+      return {
+        ...s,
+        uploadedAt: s.createdAt.toISOString().substring(0, 10),
+      };
+    });
+  }, [submission]);
+  
+  const settings = React.useMemo(() => {
+    const result: Record<string, string> = {};
+    if (submission === null) {
+      result[t("assignment.allowLateSubmission")] = assignment.settings.allowLateSubmission ? t("common.yes") : t("common.no");
+      result[t("assignment.allowedResubmissionCount")] = assignment.settings.allowedResubmissionCount.toFixed();
+    } else {
+      result[t("assignmentSubmit.submittedAt")] = submission.submittedAt.toLocaleString();
+      result[t("assignment.remainingResubmissions")] = Math.max(0, assignment.settings.allowedResubmissionCount - (submission.submissionCount)).toFixed();
+    }
+    return result;
+  }, [assignment, submission]);
   
   return (
     <div className={styles.submissionSection}>
-      <div className={styles.submissionHeader}>
-        <h3 className={styles.sectionTitle}>
-          {hasExistingSubmission
-            ? t("assignmentSubmit.yourSubmission")
-            : t("assignmentSubmit.submit")}
-        </h3>
-        
-        {hasExistingSubmission && !isEditing && canResubmit && (
-          <button
-            className={styles.editButton}
-            onClick={startEditing}
-            disabled={isSubmitting}
-          >
-            {t("assignmentSubmit.resubmit")}
-          </button>
-        )}
-      </div>
-      
-      {Object.keys(errors).length > 0 && (
-        <div className={styles.errorContainer}>
-          {Object.values(errors).map((error, index) => (
-            <div key={index} className={styles.errorMessage}>
-              {error}
-            </div>
-          ))}
-        </div>
-      )}
-      
-      {hasExistingSubmission && assignment.submission && !isEditing ? (
-        <div className={styles.existingSubmission}>
-          <div className={styles.submissionContent}>
-            <h4 className={styles.subsectionTitle}>{t("assignmentSubmit.submissionContent")}</h4>
-            <div dangerouslySetInnerHTML={{__html: assignment.submission.submissionContent}}/>
-          </div>
+      {submission !== null ? (
+        <React.Fragment>
+          <PropertyForm title={t("assignmentSubmit.submissionContent")}>
+            <ReactMarkdown>{submission.submissionContent}</ReactMarkdown>
+          </PropertyForm>
           
-          {assignment.submission.submissionFiles.length > 0 && (
-            <div className={styles.submissionFiles}>
-              <h4 className={styles.subsectionTitle}>{t("assignmentSubmit.submittedFiles")}</h4>
-              <div className={styles.fileList}>
-                {assignment.submission.submissionFiles.map(file => (
-                  <div key={file.id} className={styles.fileItem}>
-                    <span className={styles.fileName}>{file.name}</span>
-                    <span className={styles.fileSize}>{formatFileSize(file.size)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          
-          <div className={styles.submissionMeta}>
-            <span className={styles.metaItem}>
-              {t("assignmentSubmit.submittedAt")}: {new Date(assignment.submission.submittedAt).toLocaleString()}
-            </span>
-            <span className={styles.metaItem}>
-              {t("assignmentSubmit.attempt")}: {assignment.submission.submissionCount}
-            </span>
-          </div>
-        </div>
+          {submissionFiles.length > 0 &&
+            <PropertyForm>
+              <FileSection files={submissionFiles}
+                           uploadFunction={async () => ""}
+                           onUploaded={() => {
+                           }}
+                           disabled={true}/>
+            </PropertyForm>
+          }
+        </React.Fragment>
       ) : (
-        <>
-          <div className={styles.editorWrapper}>
-            <RichTextEditor
-              content={submissionContent}
-              placeholder={t("assignment.submissionPlaceholder")}
-              onChange={setSubmissionContent}
-              disabled={!isEditing && hasExistingSubmission}
-            />
-          </div>
+        <React.Fragment>
+          <PropertyForm title={t("assignmentSubmit.submit")}
+                        transparent={true}>
+            <RichTextEditor/>
+          </PropertyForm>
           
-          <div className={styles.fileSubmission}>
-            <FileSection
-              files={[]}
-              uploadFunction={async () => ""}
-              onUploaded={() => {
-              }}
-            />
-          </div>
-        </>
+          <PropertyForm title={t("assignment.uploadFile")}>
+            <FileSection files={submissionFiles}
+                         uploadFunction={async () => ""}
+                         onUploaded={() => {
+                         }}/>
+          </PropertyForm>
+        </React.Fragment>
       )}
-      
-      <div className={styles.submissionInfo}>
-        <div className={styles.settingItem}>
-          <span className={styles.settingLabel}>
-            {t("assignment.allowLateSubmission")}
-          </span>
-          <span className={styles.settingValue}>
-            {assignment.settings.allowLateSubmission
-              ? t("common.yes")
-              : t("common.no")}
-          </span>
-        </div>
-        <div className={styles.settingItem}>
-          <span className={styles.settingLabel}>
-            {t("assignment.allowedResubmissionCount")}
-          </span>
-          <span className={styles.settingValue}>
-            {assignment.settings.allowedResubmissionCount}
-          </span>
-        </div>
-        {hasExistingSubmission && (
-          <div className={styles.settingItem}>
-            <span className={styles.settingLabel}>
-              {t("assignment.remainingResubmissions")}
-            </span>
-            <span className={styles.settingValue}>
-              {Math.max(0, assignment.settings.allowedResubmissionCount - (assignment.submission?.submissionCount ?? 0))}
-            </span>
-          </div>
-        )}
-      </div>
-      
-      <div className={styles.actionButtons}>
-        {(isEditing || !hasExistingSubmission) && (
-          <>
-            <button
-              className={`${styles.submitButton} ${isSubmitting ? styles.loading : ''}`}
-              onClick={submitAssignment}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <>
-                  <span className={styles.spinner}></span>
-                  {t("assignmentSubmit.submitting")}
-                </>
-              ) : (
-                hasExistingSubmission ? t("assignmentSubmit.resubmitButton") : t("assignmentSubmit.submitButton")
-              )}
-            </button>
-            
-            {hasExistingSubmission && isEditing && (
-              <button
-                className={styles.cancelButton}
-                onClick={cancelEditing}
-                disabled={isSubmitting}
-              >
-                {t("common.cancel")}
-              </button>
-            )}
-          </>
-        )}
-      </div>
+      <DictionaryArea dictionary={settings}/>
     </div>
   );
 };

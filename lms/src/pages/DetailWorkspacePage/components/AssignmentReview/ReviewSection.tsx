@@ -1,31 +1,26 @@
 import React from "react";
 import {useTranslation} from "react-i18next";
-import RichTextEditor from "@/components/RichTextEditor";
+import {RichTextEditor} from "@/components/RichTextEditor";
 import styles from "./ReviewSection.module.scss";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
+import {ReviewEntity} from "@/pages/DetailWorkspacePage/config";
 
-export const ReviewSection: React.FC = () => {
+interface ReviewSectionProps {
+  submissionId: string;
+}
+
+export const ReviewSection: React.FC<ReviewSectionProps> = ({
+                                                              submissionId,
+                                                            }) => {
   const {t} = useTranslation('detailWorkspace');
   
-  const {
-    selectedStudent,
-    draftReview,
-    updateStudentReview,
-    setDraftGrade,
-    setDraftTeacherComment
-  } = useAssignmentReviewStore();
+  const {getRelated} = useAssignmentReviewStore();
   
-  const handleSave = React.useCallback(async () => {
-    if (!selectedStudent || !selectedStudent.submission) return;
-    
-    const review = {
-      grade: parseFloat(draftReview.grade) || 0,
-      teacherComment: draftReview.teacherComment,
-      gradedAt: new Date(),
-    };
-    
-    await updateStudentReview(selectedStudent.studentId, review);
-  }, [selectedStudent, draftReview, updateStudentReview]);
+  const review: ReviewEntity | null = React.useMemo(() => {
+    const r = getRelated("submissions", submissionId, "submissionReviews")[0];
+    if (!r) return null;
+    return r;
+  }, [submissionId, getRelated])
   
   return (
     <React.Fragment>
@@ -38,12 +33,9 @@ export const ReviewSection: React.FC = () => {
             type="number"
             min="0"
             max="100"
-            step="0.5"
-            value={draftReview.grade}
-            onChange={(e) => setDraftGrade(e.target.value)}
+            value={review?.grade || 0}
+            onChange={() => {}}
             className={styles.gradeInput}
-            placeholder={t('assignmentReview.gradePlaceholder')}
-            disabled={!selectedStudent?.submission || draftReview.isSaving}
           />
           <span className={styles.gradeSuffix}>/100</span>
         </div>
@@ -55,45 +47,12 @@ export const ReviewSection: React.FC = () => {
         </label>
         <div className={styles.commentEditor}>
           <RichTextEditor
-            content={draftReview.teacherComment}
+            content={review?.teacherComment || ""}
             placeholder={t('assignmentReview.commentPlaceholder')}
-            onChange={setDraftTeacherComment}
-            disabled={!selectedStudent?.submission || draftReview.isSaving}
+            onChange={() => {}}
           />
         </div>
       </div>
-      
-      <div className={styles.actionButtons}>
-        <button
-          className={styles.saveButton}
-          onClick={handleSave}
-          disabled={!selectedStudent?.submission || draftReview.isSaving}
-        >
-          {draftReview.isSaving
-            ? t('assignmentReview.saving')
-            : t('assignmentReview.saveGrade')}
-        </button>
-      </div>
-      
-      {selectedStudent?.review && !draftReview.isSaving && (
-        <div className={styles.previousReview}>
-          <h4 className={styles.previousTitle}>{t('assignmentReview.previousGrade')}</h4>
-          <div className={styles.previousContent}>
-            <div className={styles.previousGrade}>
-              <span>{selectedStudent.review.grade}</span>
-              <span>/100</span>
-            </div>
-            {selectedStudent.review.teacherComment && (
-              <div className={styles.previousComment}>
-                {selectedStudent.review.teacherComment}
-              </div>
-            )}
-            <div className={styles.gradedTime}>
-              {new Date(selectedStudent.review.gradedAt).toLocaleString()}
-            </div>
-          </div>
-        </div>
-      )}
     </React.Fragment>
   );
 };

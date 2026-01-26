@@ -1,46 +1,34 @@
-﻿import React, {useMemo, useState} from "react";
+﻿import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./Editor.module.scss";
 import AssignmentsList from "../AssignmentsList";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
-export const Editor: React.FC = () => {
+interface EditorProps {
+  activeUnitId: string;
+}
+
+export const Editor: React.FC<EditorProps> = ({
+                                                activeUnitId,
+                                              }) => {
   const {t} = useTranslation("course");
-  const {
-    courseInfo,
-    activeUnitIndex,
-    updateCourseUnit
-  } = useCourseWorkspaceStore();
+  const {course, get, update} = useCourseWorkspaceStore();
   
-  const [title, setTitle] = useState<string>("");
-  const [description, setDescription] = useState<string>("");
-  
-  const unit = useMemo(() => {
-    const u = courseInfo.courseUnits[activeUnitIndex];
-    setTitle(u.title);
-    setDescription(u.description);
+  const unit = React.useMemo(() => {
+    const u = get("courseUnits", activeUnitId);
+    if (!u) throw new Error("Unknown course unit");
     return u;
-  }, [courseInfo.courseUnits, activeUnitIndex, setTitle, setDescription]);
-  
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      updateCourseUnit(unit.index, {title, description});
-    } else if (e.key === 'Escape') {
-      setTitle(unit.title);
-      setDescription(unit.description);
-    }
-  };
+  }, [course, activeUnitId, get]);
   
   return (
     <div className={styles.unitEditor}>
       <div className={styles.unitHeader}>
         <input
           type="text"
-          value={title}
+          value={unit.title}
           onChange={(e) => {
-            setTitle(e.target.value);
+            update("courseUnits", course.id, {title: e.target.value});
           }}
-          onKeyDown={handleKeyDown}
           className={styles.unitTitleInput}
           placeholder={t('detail.unitPlaceholder')}
         />
@@ -48,11 +36,10 @@ export const Editor: React.FC = () => {
       
       <div className={styles.unitDescription}>
         <textarea
-          value={description}
+          value={unit.description}
           onChange={(e) => {
-            setDescription(e.target.value);
+            update("courseUnits", course.id, {description: e.target.value});
           }}
-          onKeyDown={handleKeyDown}
           className={styles.textarea}
           placeholder={t('form.descriptionLabel')}
           rows={3}
@@ -60,7 +47,7 @@ export const Editor: React.FC = () => {
       </div>
       
       <div className={styles.assignmentsSection}>
-        <AssignmentsList/>
+        <AssignmentsList activeUnitId={activeUnitId}/>
       </div>
     </div>
   );

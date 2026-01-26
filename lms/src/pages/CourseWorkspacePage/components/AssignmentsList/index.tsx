@@ -1,24 +1,31 @@
-﻿import React, {useMemo} from 'react';
+﻿import React from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './index.module.scss';
 import {AssignmentItem} from "../AssignmentsList/AssignmentItem";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
-import {AssignmentPreview} from "../../types";
+import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
 
-const AssignmentsList: React.FC = () => {
+interface AssignmentsListProps {
+  activeUnitId: string | null;
+}
+
+const AssignmentsList: React.FC<AssignmentsListProps> = ({
+                                                           activeUnitId,
+                                                         }) => {
   const {t} = useTranslation("course");
   
   const {
-    courseInfo,
-    activeUnitIndex,
+    course,
+    getRelated,
     setWorkspaceMode
   } = useCourseWorkspaceStore();
   
-  const assignments: AssignmentPreview[] = useMemo(() => {
-    return activeUnitIndex !== null ? courseInfo.courseUnits[activeUnitIndex].assignments : [];
-  }, [courseInfo, activeUnitIndex]);
+  const assignments: AssignmentEntity[] = React.useMemo(() => {
+    if (activeUnitId === null) return [];
+    return getRelated("courseUnits", activeUnitId, "courseUnitAssignments");
+  }, [course, activeUnitId, getRelated]);
   
-  if (activeUnitIndex === null) {
+  if (activeUnitId === null) {
     return null;
   }
   
@@ -56,8 +63,8 @@ const AssignmentsList: React.FC = () => {
       
       {assignments.length > 0 && (
         <div className={styles.assignmentsList}>
-          {assignments.map((assignment) => (
-            <AssignmentItem assignment={assignment}/>
+          {assignments.map((assignment, index) => (
+            <AssignmentItem assignment={{...assignment, dueTime: assignment.dueTime.toLocaleString(), index}} activeUnitId={activeUnitId}/>
           ))}
         </div>
       )}

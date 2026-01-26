@@ -1,4 +1,4 @@
-﻿import {FileInfo} from '@/types';
+import {FileDto} from '@/types';
 
 export interface AssignmentBase {
   id: string;
@@ -6,7 +6,7 @@ export interface AssignmentBase {
   description: string;
   type: string;
   dueTime: string;
-  attachments: FileInfo[];
+  attachments: FileDto[];
   updatedAt: string;
   settings: AssignmentSettings;
 }

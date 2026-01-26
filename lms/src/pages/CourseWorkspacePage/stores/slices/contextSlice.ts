@@ -18,7 +18,7 @@ export interface ContextSlice {
 
 export const createContextSlice: StateCreator<
   CourseWorkspaceStore,
-  [],
+  [["zustand/immer", never]],
   [],
   ContextSlice
 > = (set, get) => {
@@ -26,24 +26,32 @@ export const createContextSlice: StateCreator<
   
   return {
     serviceFactory: new MockServiceFactory(),
-    role: "student",
-    setRole: (role) => set({role}),
+    role: "teacher",
     workspaceMode: "view",
-    setWorkspaceMode: (mode) => set({workspaceMode: mode}),
     detailWorkspaceProps: null,
+    
+    setRole: (role) => set((state) => {
+      state.role = role;
+    }),
+    
+    setWorkspaceMode: (mode) => set((state) => {
+      state.workspaceMode = mode;
+    }),
+    
     openDetailWorkspace: (props) => {
       const {workspaceMode} = get();
       previousWorkspaceMode = workspaceMode;
-      set({
-        workspaceMode: "detailWorkspace",
-        detailWorkspaceProps: props
+      set((state) => {
+        state.workspaceMode = "detailWorkspace";
+        state.detailWorkspaceProps = props;
       });
     },
+    
     closeDetailWorkspace: () => {
-      set({
-        workspaceMode: previousWorkspaceMode,
-        detailWorkspaceProps: null
-      })
+      set((state) => {
+        state.workspaceMode = previousWorkspaceMode;
+        state.detailWorkspaceProps = null;
+      });
     },
   };
 };
