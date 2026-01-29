@@ -32,7 +32,7 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
     }
   };
   
-  const {course, getRelated} = useCourseWorkspaceStore();
+  const {course, getRelated, workspaceMode} = useCourseWorkspaceStore();
   
   const assignmentsCount = React.useMemo(() => {
     return getRelated("courseUnits", unit.id, "courseUnitAssignments").length;
@@ -60,13 +60,15 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
           )}
         </p>
       </div>
-      <div className={styles.unitActions}>
-        <IconButton
-          type={"delete"}
-          onClick={handleDelete}
-          title={t('card.deleteCourse')}
-        />
-      </div>
+          {workspaceMode === "edit" &&(
+            <div className={styles.unitActions}>
+            <IconButton
+              type={"delete"}
+              onClick={handleDelete}
+              title={t('card.deleteCourse')}
+            />
+          </div>
+          )}
     </div>
   );
 };
