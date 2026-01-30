@@ -1,8 +1,8 @@
 import {Suspense, lazy} from "react";
 import {BrowserRouter as Router, Routes, Route} from "react-router-dom";
 import {AuthProvider} from "./contexts/AuthContext";
-import PrivateRoute from "./routers/PrivateRoute";
 import AuthLayout from "./layouts/AuthLayout";
+import {RequiredAuthProvider} from "@/contexts/RequiredAuthContext";
 
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LmsHomePage"));
@@ -94,7 +94,7 @@ const App = () => {
                    }
             />
             
-            <Route path="/" element={<PrivateRoute><Layout/></PrivateRoute>}>
+            <Route path="/" element={<RequiredAuthProvider><Layout/></RequiredAuthProvider>}>
               <Route index element={<LMSHome/>}/>
               <Route path="course" element={<CourseCataloguePage/>}/>
               <Route path="course/:courseId" element={<CourseWorkspacePage/>}/>

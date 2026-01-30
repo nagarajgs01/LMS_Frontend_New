@@ -1,17 +1,17 @@
 import React, {Suspense, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import styles from "./index.module.scss";
-import {useAuth} from "@/contexts/AuthContext";
 import {useTranslation} from "react-i18next";
 import {CoursePreview} from "./components/CoursePreview";
 import {LoadingOverlay} from "@/components/LoadingOverlay";
 import {useSuspenseQuery} from "@tanstack/react-query";
 import {courseApiService} from "@/apis/services/course-api";
+import {useRequiredAuth} from "@/contexts/RequiredAuthContext";
 
 const CourseCataloguePage: React.FC = () => {
   const {t} = useTranslation("course");
   const navigate = useNavigate();
-  const {user} = useAuth();
+  const {user} = useRequiredAuth();
   
   const [activeTab, setActiveTab] = useState("My Course");
   
@@ -52,8 +52,7 @@ const CourseCataloguePage: React.FC = () => {
 };
 
 const CoursesList: React.FC = () => {
-  
-  const {user} = useAuth();
+  const {user} = useRequiredAuth();
   const [currentPage, setCurrentPage] = useState(1);
   
   const totalPages = 1;

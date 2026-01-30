@@ -1,6 +1,5 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {useEffect} from 'react';
 import {Icon} from '@iconify/react';
 import {useAuth} from "@/contexts/AuthContext";
 import {useTranslation} from 'react-i18next';
@@ -11,7 +10,7 @@ const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
-  const getFieldError = (field) => fieldErrors[field] || '';
+  const getFieldError = (field: string) => fieldErrors[field] || '';
   const [rememberMe, setRememberMe] = useState(false);
   const API_DOMAIN = import.meta.env.VITE_SIGNUP_API_DOMAIN_NAME;
   const {login} = useAuth();
@@ -20,7 +19,7 @@ const LoginPage: React.FC = () => {
   const {t} = useTranslation("auth");
   
   useEffect(() => {
-    const handleMessage = (event) => {
+    const handleMessage = (event: MessageEvent<any>) => {
       if (event.data && event.data.redirectUrl) {
         navigate(event.data.redirectUrl);
       }
@@ -44,20 +43,11 @@ const LoginPage: React.FC = () => {
     }
   }, [navigate]);
   
-  const handleEmailChange = (e) => setEmail(e.target.value);
-  const handlePasswordChange = (e) => setPassword(e.target.value);
-  const togglePassword = () => setShowPassword(!showPassword);
-  
-  const handleSignUpClick = (event) => {
-    event.preventDefault();
-    navigate('/signup');
-  };
-  
   const handleMicrosoftLogin = async () => {
     try {
       window.location.href = `${API_DOMAIN}/thirdParty/microsoft`;
     } catch (e) {
-      console.error("Error getting Micorsoft login URL:", e);
+      console.error("Error getting Microsoft login URL:", e);
     }
   };
   
@@ -86,7 +76,7 @@ const LoginPage: React.FC = () => {
   };
   
   
-  const handleSubmit = async (e) => {
+  const handleSubmit: React.FormEventHandler<HTMLFormElement> = async (e) => {
     e.preventDefault();
     setFieldErrors({});
     
@@ -120,7 +110,6 @@ const LoginPage: React.FC = () => {
   
   
   return (
-    // <div className="min-h-screen flex items-center justify-center bg-white text-gray-900 px-4">
     <div className="min-h-screen flex flex-col justify-center items-center bg-white text-gray-900 px-4 overflow-auto">
       <div className="w-full max-w-[1500px] grid grid-cols-1 lg:grid-cols-[55%_45%] gap-10 rounded-xl">
         {/* Left side image */}
@@ -170,7 +159,7 @@ const LoginPage: React.FC = () => {
           <form className="space-y-4 mt-6" onSubmit={handleSubmit}>
             <input
               value={email}
-              onChange={handleEmailChange}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder={t("login.emailPlaceholder")}
               className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none mb-6 ${getFieldError('email') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'
               }`}
@@ -183,7 +172,7 @@ const LoginPage: React.FC = () => {
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={password}
-                onChange={handlePasswordChange}
+                onChange={(e) => setPassword(e.target.value)}
                 placeholder={t("login.passwordPlaceholder")}
                 className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none ${getFieldError('password') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'}`}
                 required
@@ -192,7 +181,7 @@ const LoginPage: React.FC = () => {
               <div className="absolute inset-y-0 right-3 flex items-center">
                 <button
                   type="button"
-                  onClick={togglePassword}
+                  onClick={() => setShowPassword(!showPassword)}
                   className="text-gray-500 hover:text-gray-700 cursor-pointer"
                 >
                   <Icon icon={showPassword ? 'eva:eye-fill' : 'eva:eye-off-fill'} width={20} height={20}/>
@@ -229,7 +218,10 @@ const LoginPage: React.FC = () => {
           <p className="text-sm text-center mt-6">
             {t("login.noAccount")}
             <a href="/signup" className="text-[#566FE8] text-sm ml-1"
-               onClick={handleSignUpClick}>{t("login.signUp")}</a>
+               onClick={(event) => {
+                 event.preventDefault();
+                 navigate('/signup');
+               }}>{t("login.signUp")}</a>
           </p>
         </div>
       </div>

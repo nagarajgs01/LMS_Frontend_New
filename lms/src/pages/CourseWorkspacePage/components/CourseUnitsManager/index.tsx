@@ -5,8 +5,8 @@ import {CourseUnitItem} from "./CourseUnitItem";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {CourseUnitEntity} from "@/pages/DetailWorkspacePage/config";
 import {useQueryClient} from '@tanstack/react-query';
-import {useAuth} from '@/contexts/AuthContext';
 import {courseApiService} from "@/apis/services/course-api";
+import {useRequiredAuth} from "@/contexts/RequiredAuthContext";
 
 interface CourseUnitsManagerProps {
   activeUnitId: number | null;
@@ -21,7 +21,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
   const {course, getRelated, delete: deleteEntity, workspaceMode} = useCourseWorkspaceStore();
   
   const courseUnits: CourseUnitEntity[] = getRelated("courses", course.id, "courseCourseUnits");
-  const {user} = useAuth();
+  const {user} = useRequiredAuth();
   const queryClient = useQueryClient();
   return (
     <React.Fragment>

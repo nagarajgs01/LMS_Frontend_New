@@ -1,13 +1,13 @@
 ﻿import {useParams} from 'react-router-dom';
-import {useAuth} from "@/contexts/AuthContext";
 import {useQueryClient, useSuspenseQuery} from "@tanstack/react-query";
 import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 import React from "react";
 import {CourseDetailDTO} from "@/apis";
 import {courseApiService} from "@/apis/services/course-api";
+import {useRequiredAuth} from "@/contexts/RequiredAuthContext";
 
 export const useCourseEdit = () => {
-  const {user} = useAuth();
+  const {user} = useRequiredAuth();
   const {courseId} = useParams();
   if (!courseId) throw new Error("Course id is required");
   
