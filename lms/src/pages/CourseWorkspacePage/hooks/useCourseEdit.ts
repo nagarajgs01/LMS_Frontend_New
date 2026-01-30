@@ -9,6 +9,7 @@ export const useCourseEdit = () => {
   const {user} = useAuth();
   const {courseId} = useParams();
   
+  
   const {courseInfo, loadCourseInfo, serviceFactory} = useCourseWorkspaceStore();
   
   const queryClient = useQueryClient();

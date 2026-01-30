@@ -4,6 +4,9 @@ import styles from './index.module.scss';
 import {CourseUnitItem} from "./CourseUnitItem";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {CourseUnitEntity} from "@/pages/DetailWorkspacePage/config";
+import {useParams} from 'react-router-dom';
+import {useQueryClient} from '@tanstack/react-query';
+import {useAuth} from '@/contexts/AuthContext';
 
 interface CourseUnitsManagerProps {
   activeUnitId: string | null;
@@ -15,12 +18,18 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                                                                         setActiveUnitId,
                                                                       }) => {
   const {t} = useTranslation("course");
-  const {course, getRelated, workspaceMode} = useCourseWorkspaceStore();
-  
-  const courseUnits: CourseUnitEntity[] = React.useMemo(() => {
-    return getRelated("courses", course.id, "courseCourseUnits");
-  }, [course]);
-  
+  const {course, getRelated, delete: deleteEntity, serviceFactory, workspaceMode} = useCourseWorkspaceStore();
+
+  // useMemo with entities dependency 
+  // const courseUnits: CourseUnitEntity[] = React.useMemo(() => {
+  //   return getRelated("courses", course.id, "courseCourseUnits");
+  // }, [course, entities]);
+
+  // no useMemo — getRelated , map Lookup
+  const courseUnits: CourseUnitEntity[] = getRelated("courses", course.id, "courseCourseUnits");
+  const {courseId} = useParams();
+  const {user} = useAuth();
+  const queryClient = useQueryClient();
   return (
     <React.Fragment>
       <div
@@ -70,7 +79,21 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                 index={index}
                 isActive={activeUnitId === unit.id}
                 onSelect={() => setActiveUnitId(unit.id)}
-                onDelete={() => {}}
+                onDelete={() => {
+                  serviceFactory.getCourseUnitService().deleteCourseUnit({
+                    courseCode: courseId!,
+                    courseUnitId: unit.id
+                  });
+
+                  const assignments = getRelated("courseUnits", unit.id, "courseUnitAssignments");
+                  assignments.forEach((a) => deleteEntity("assignments", a.id));
+                  deleteEntity("courseUnits", unit.id);
+                  if (activeUnitId === unit.id) {
+                    setActiveUnitId(null);
+                  }
+
+                  queryClient.invalidateQueries({queryKey: ['course-detail', courseId, user.id]});
+                }}
                 t={t}
               />
             ))}

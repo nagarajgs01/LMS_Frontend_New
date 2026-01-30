@@ -57,3 +57,4 @@ export const createCourseWorkspaceStore = () => {
 };
 
 export const useCourseWorkspaceStore = createCourseWorkspaceStore();
+
