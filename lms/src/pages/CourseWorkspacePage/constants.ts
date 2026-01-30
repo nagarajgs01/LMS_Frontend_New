@@ -16,7 +16,7 @@ export const DEFAULT_COURSE_INFO: CourseInfo = {
   courseUnits: []
 };
 
-export const DEFAULT_COURSE_UNIT: Omit<CourseUnit, 'id' | 'index'> = {
+export const DEFAULT_COURSE_UNIT: Omit<CourseUnit, 'id' | 'sortOrder'> = {
   title: 'New course unit',
   description: 'Unit description.',
   assignments: [],

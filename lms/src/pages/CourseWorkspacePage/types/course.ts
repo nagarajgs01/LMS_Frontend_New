@@ -13,9 +13,9 @@ export interface CourseInfo {
 }
 
 export interface CourseUnit {
-  id: string;
+  id: number;
   // The index (starting from 0) the unit appears in the units list
-  index: number;
+  sortOrder: number;
   title: string;
   // A markdown string (disallow html for safety)
   description: string;

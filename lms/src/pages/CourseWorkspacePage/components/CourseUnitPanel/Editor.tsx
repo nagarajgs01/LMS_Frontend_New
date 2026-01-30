@@ -5,7 +5,7 @@ import AssignmentsList from "../AssignmentsList";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
 interface EditorProps {
-  activeUnitId: string;
+  activeUnitId: number;
 }
 
 export const Editor: React.FC<EditorProps> = ({

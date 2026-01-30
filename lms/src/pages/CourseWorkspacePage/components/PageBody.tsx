@@ -13,7 +13,7 @@ export const PageBody: React.FC = () => {
   
   const hideSidebar = useMemo(() => workspaceMode === "detailWorkspace", [workspaceMode]);
   
-  const [activeUnitId, setActiveUnitId] = React.useState<string | null>(null);
+  const [activeUnitId, setActiveUnitId] = React.useState<number | null>(null);
   
   return (
     <div className={`${styles.contentArea} ${hideSidebar ? styles.withHiddenSidebar : ''}`}>

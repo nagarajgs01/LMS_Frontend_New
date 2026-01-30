@@ -6,7 +6,7 @@ import {useTranslation} from "react-i18next";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
 interface AssignmentItemProps {
-  activeUnitId: string | null;
+  activeUnitId: number | null;
   assignment: AssignmentPreview;
 }
 

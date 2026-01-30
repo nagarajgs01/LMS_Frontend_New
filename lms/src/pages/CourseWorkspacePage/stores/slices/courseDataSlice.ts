@@ -39,6 +39,7 @@ export const createCourseDataSlice: StateCreator<
   },
   
   course: {
+    courseCode: "",
     name: "",
     description: "",
     school: "",

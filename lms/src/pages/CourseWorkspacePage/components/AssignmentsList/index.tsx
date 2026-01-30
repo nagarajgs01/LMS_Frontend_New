@@ -6,7 +6,7 @@ import { useCourseWorkspaceStore } from "../../stores/useCourseWorkspaceStore";
 import { AssignmentEntity } from "@/pages/DetailWorkspacePage/config";
 
 interface AssignmentsListProps {
-  activeUnitId: string | null;
+  activeUnitId: number | null;
 }
 
 const AssignmentsList: React.FC<AssignmentsListProps> = ({
