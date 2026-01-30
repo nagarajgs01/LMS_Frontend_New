@@ -18,7 +18,8 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
     course,
     getRelated,
     setWorkspaceMode,
-    workspaceMode
+    workspaceMode,
+    openDetailWorkspace
   } = useCourseWorkspaceStore();
 
   const assignments: AssignmentEntity[] = React.useMemo(() => {
@@ -38,13 +39,19 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
         </h3>
         {workspaceMode === "edit" && (
           <button
-            type="button"
-            className={styles.lightActionBtn}
-            onClick={() => {
-              setWorkspaceMode("detailWorkspace")
-            }}
-            title={t("assignmentsList.addAssignmentTitle")}
-          >
+          type="button"
+          className={styles.lightActionBtn}
+          onClick={() => {
+            openDetailWorkspace({
+              type: "teacher-assignment-edit",
+              query: {
+                courseCode: course.id,
+                courseUnitId: activeUnitId,
+              }
+            });
+          }}
+          title={t("assignmentsList.addAssignmentTitle")}
+        >
             {t("assignmentsList.addNew")}
           </button>
         )}
