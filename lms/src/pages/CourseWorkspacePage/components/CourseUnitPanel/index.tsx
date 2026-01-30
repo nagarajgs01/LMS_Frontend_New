@@ -2,7 +2,7 @@
 import {Editor} from "./Editor";
 
 interface CourseUnitPanelProps {
-  activeUnitId: string;
+  activeUnitId: number;
 }
 
 export const CourseUnitPanel: React.FC<CourseUnitPanelProps> = ({

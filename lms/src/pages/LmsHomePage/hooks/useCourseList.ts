@@ -1,19 +1,19 @@
 ﻿import {Course} from '../types';
 import axios from 'axios';
-import {useAuth} from "@/contexts/AuthContext";
 import {QueryObserverResult, RefetchOptions, useSuspenseQuery} from "@tanstack/react-query";
+import {useRequiredAuth} from "@/contexts/RequiredAuthContext";
 
 const COURSE_API_DOMAIN = import.meta.env.VITE_COURSE_API_DOMAIN_NAME;
 
 export interface CourseListResult {
   courses: Course[];
   isLoading: boolean,
-  error: Error,
+  error: Error | null,
   refetch: (options?: RefetchOptions) => Promise<QueryObserverResult<Course[], Error>>,
 }
 
 export const useCourseList = (): CourseListResult => {
-  const {user} = useAuth();
+  const {user} = useRequiredAuth();
   
   const fetchCourses = async (): Promise<Course[]> => {
     const response = await axios.get(

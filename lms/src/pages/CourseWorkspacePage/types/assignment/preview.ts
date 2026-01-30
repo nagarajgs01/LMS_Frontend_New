@@ -1,5 +1,5 @@
 ﻿export interface AssignmentPreview {
-  id: string;
+  id: number;
   // The index (starting from 0) the assignment appears in the assignments list
   index: number;
   title: string;

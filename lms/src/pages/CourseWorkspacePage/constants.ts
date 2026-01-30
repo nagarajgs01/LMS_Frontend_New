@@ -1,11 +1,4 @@
-﻿import {
-  CourseInfo,
-  CourseUnit,
-  AssignmentPreview,
-  AssignmentBase,
-  AssignmentForStudent,
-  AssignmentForReview
-} from "./types";
+﻿import {AssignmentPreview, CourseInfo, CourseUnit} from "./types";
 
 export const DEFAULT_COURSE_INFO: CourseInfo = {
   courseCode: "COURSE",
@@ -19,7 +12,7 @@ export const DEFAULT_COURSE_INFO: CourseInfo = {
   courseUnits: []
 };
 
-export const DEFAULT_COURSE_UNIT: Omit<CourseUnit, 'id' | 'index'> = {
+export const DEFAULT_COURSE_UNIT: Omit<CourseUnit, 'id' | 'sortOrder'> = {
   title: 'New course unit',
   description: 'Unit description.',
   assignments: [],

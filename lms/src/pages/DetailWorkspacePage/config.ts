@@ -1,6 +1,7 @@
 ﻿import {BaseEntity, EntityConfig} from "@/types/core/base";
 
 export interface CourseEntity extends BaseEntity {
+  courseCode: string;
   name: string;
   description: string;
   school: string;
@@ -11,7 +12,7 @@ export interface CourseEntity extends BaseEntity {
 }
 
 export interface CourseUnitEntity extends BaseEntity {
-  index: number;
+  sortOrder: number;
   title: string;
   description: string;
 }
@@ -46,31 +47,27 @@ export const assignmentEntityConfig: EntityConfig<AssignmentEntity> = {
 };
 
 export interface FileEntity extends BaseEntity {
-  name: string;
-  type: string;
-  size: number;
+  filename: string;
+  fileSize: number;
+  mimeType: string;
+  filePath: string;
 }
 
 export const fileEntityConfig: EntityConfig<FileEntity> = {
   validate: (data) => {
     const errors: Record<string, string> = {};
-    if (!data.name) errors.name = 'Filename is required';
+    if (!data.filename) errors.name = 'Filename is required';
     return Object.keys(errors).length > 0 ? errors : null;
   }
 };
 
 export interface SubmissionEntity extends BaseEntity {
+  studentName: string;
   submissionCount: number;
-  submittedAt: Date;
   submissionContent: string;
 }
 
 export interface ReviewEntity extends BaseEntity {
   grade: number;
-  gradedAt: Date;
   teacherComment: string;
-}
-
-export interface StudentEntity extends BaseEntity {
-  studentName: string;
 }

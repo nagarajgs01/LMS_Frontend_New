@@ -25,10 +25,10 @@ vi.mock('@/utils/file-utils', () => ({
 describe('FileBlock', () => {
   const baseFile: FileView = {
     id: '1',
-    name: 'test-file.pdf',
-    type: 'application/pdf',
-    size: 1024,
-    uploadedAt: '2024-01-01T00:00:00.000Z'
+    filename: 'test-file.pdf',
+    mimeType: 'application/pdf',
+    fileSize: 1024,
+    updatedAt: '2024-01-01T00:00:00.000Z'
   };
   
   beforeEach(() => {
@@ -54,7 +54,7 @@ describe('FileBlock', () => {
     it('handles long filenames with truncation', () => {
       const longNameFile: FileView = {
         ...baseFile,
-        name: 'very-long-filename-that-should-be-truncated-after-thirty-characters.pdf'
+        filename: 'very-long-filename-that-should-be-truncated-after-thirty-characters.pdf'
       };
       
       render(<FileBlock block={longNameFile}/>);

@@ -3,12 +3,12 @@ import {useNavigate} from "react-router-dom";
 import {Course} from "@/pages/LmsHomePage/types";
 
 const CourseCard: React.FC<Course> = ({
-                      id,
-                      instructor,
-                      title,
-                      subtitle,
-                      avatar
-                    }) => {
+                                        id,
+                                        instructor,
+                                        title,
+                                        subtitle,
+                                        avatar
+                                      }) => {
   const [isStarred, setIsStarred] = useState(false);
   const handleStarClick = () => {
     setIsStarred(!isStarred);

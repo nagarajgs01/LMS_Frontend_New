@@ -20,7 +20,7 @@ export const Display: React.FC = () => {
       <div className={styles.headerCard}>
         <div className={styles.courseHeader}>
           <h1 className={styles.courseTitle}>
-            {formatCourseName(course.id, course.name)}
+            {formatCourseName(course.courseCode, course.name)}
           </h1>
           <div className={styles.courseMeta}>
             <span className={styles.courseCode}>{course.id}</span>

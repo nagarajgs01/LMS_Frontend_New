@@ -1,14 +1,13 @@
 import {Suspense, lazy} from "react";
 import {BrowserRouter as Router, Routes, Route} from "react-router-dom";
 import {AuthProvider} from "./contexts/AuthContext";
-import PrivateRoute from "./routers/PrivateRoute";
 import AuthLayout from "./layouts/AuthLayout";
+import {RequiredAuthProvider} from "@/contexts/RequiredAuthContext";
 
 const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LmsHomePage"));
 const CourseCataloguePage = lazy(() => import("./pages/CourseCataloguePage"));
 const CourseWorkspacePage = lazy(() => import("./pages/CourseWorkspacePage"));
-const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
 const PostDetail = lazy(() => import("./sections/posts/post-detail"));
 const Roster = lazy(() => import("./pages/roster"));
@@ -18,7 +17,7 @@ const CreateGroup = lazy(() => import("./sections/roster/createGroup"));
 const Chat = lazy(() => import("./pages/chat"));
 const AIBot = lazy(() => import("./pages/aibot"));
 const Settings = lazy(() => import("./pages/settings"));
-const Login = lazy(() => import("./pages/login/LoginView"));
+const Login = lazy(() => import("@/pages/LoginPage"));
 const Signup = lazy(() => import("./pages/signup/SignUpView"));
 const LinkedinReRouteHandler = lazy(() => import("./pages/rerouteHandler/LinkedinReRouteHandler"));
 const SignupSocialMedia = lazy(() => import("./pages/./SignupSocialMedia"));
@@ -94,11 +93,10 @@ const App = () => {
                    }
             />
             
-            <Route path="/" element={<PrivateRoute><Layout/></PrivateRoute>}>
+            <Route path="/" element={<RequiredAuthProvider><Layout/></RequiredAuthProvider>}>
               <Route index element={<LMSHome/>}/>
               <Route path="course" element={<CourseCataloguePage/>}/>
               <Route path="course/:courseId" element={<CourseWorkspacePage/>}/>
-              <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail/>}/>
               <Route path="post" element={<Post/>}/>
               <Route path="post/:postId" element={<PostDetail/>}/>
               <Route path="roster" element={<Roster/>}/>

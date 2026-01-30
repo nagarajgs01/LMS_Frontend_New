@@ -17,12 +17,12 @@ const CourseComponent: React.FC = () => {
         <div className="flex gap-2">
           {options.map((label) => (
             <button type="button"
-              key={label}
-              onClick={() => setSelected(label)}
-              className={`px-4 py-1 rounded-lg font-medium transition cursor-pointer
+                    key={label}
+                    onClick={() => setSelected(label)}
+                    className={`px-4 py-1 rounded-lg font-medium transition cursor-pointer
                             ${selected === label
-                ? "bg-[rgba(86,111,232,1)] text-white"
-                : "bg-transparent text-gray-400 hover:text-gray-600"}
+                      ? "bg-[rgba(86,111,232,1)] text-white"
+                      : "bg-transparent text-gray-400 hover:text-gray-600"}
                         `}
             >
               {label}

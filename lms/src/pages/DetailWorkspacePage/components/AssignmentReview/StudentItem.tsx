@@ -2,7 +2,7 @@ import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./StudentItem.module.scss";
 import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
-import {StudentEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
+import {SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
 
 const STATUS_COLORS: Record<string, string> = {
   'not-submitted': '#e53e3e',
@@ -11,24 +11,19 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 interface StudentItemProps {
-  student: StudentEntity;
+  submission: SubmissionEntity;
   selected: boolean;
-  onSelected: (studentId: string) => void;
+  onSelected: (submissionId: number) => void;
 }
 
 export const StudentItem: React.FC<StudentItemProps> = ({
-                                                          student,
+                                                          submission,
                                                           selected,
                                                           onSelected,
                                                         }) => {
   const {t} = useTranslation('detailWorkspace');
   
   const {getRelated} = useAssignmentReviewStore();
-  const submission = React.useMemo(() => {
-    const submission: SubmissionEntity = getRelated("students", student.id, "studentSubmissions")[0];
-    if (submission) return submission;
-    return null;
-  }, [student, getRelated]);
   
   const submissionStatus = React.useMemo(() => {
     if (submission === null) return 'not-submitted';
@@ -38,19 +33,17 @@ export const StudentItem: React.FC<StudentItemProps> = ({
   
   return (
     <button
-      key={student.id}
+      key={submission.id}
       className={`${styles.studentItem} ${selected ? styles.selected : ''}`}
       onClick={() => {
-        onSelected(student.id);
+        onSelected(submission.id);
       }}
     >
       <div className={styles.studentInfo}>
-        <span className={styles.studentName}>{student.studentName}</span>
-        {submission !== null && (
-          <span className={styles.submissionTime}>
-            {new Date(submission.submittedAt).toLocaleDateString()}
-          </span>
-        )}
+        <span className={styles.studentName}>{submission.studentName}</span>
+        <span className={styles.submissionTime}>
+          {new Date(submission.updatedAt).toLocaleDateString()}
+        </span>
       </div>
       
       <div className={styles.statusIndicator}>

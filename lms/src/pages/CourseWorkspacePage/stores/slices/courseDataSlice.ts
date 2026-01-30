@@ -1,12 +1,10 @@
 ﻿import {StateCreator} from 'zustand';
-import {
-  CourseInfo
-} from "../../types";
 import {CourseWorkspaceStore} from "../useCourseWorkspaceStore";
 import {CourseEntity} from "@/pages/DetailWorkspacePage/config";
+import {CourseDetailDTO} from "@/apis";
 
 export interface CourseDataSlice {
-  loadCourseInfo: (courseInfo: CourseInfo) => void;
+  loadCourseInfo: (courseInfo: CourseDetailDTO) => void;
   course: CourseEntity;
 }
 
@@ -17,32 +15,33 @@ export const createCourseDataSlice: StateCreator<
   CourseDataSlice
 > = (set, get) => ({
   loadCourseInfo: (courseInfo) => {
-    const {create, addRelations} = get();
-    const c = create("courses", {...courseInfo});
-    const unitIds = Array<string>();
+    const {load, addRelations} = get();
+    load("courses", {...courseInfo.courseInfo});
+    const unitIds = Array<number>();
     
     for (const unit of courseInfo.courseUnits) {
-      const u = create("courseUnits", {...unit});
-      unitIds.push(u.id);
-      const assignmentIds = Array<string>();
-      
-      for (const assignment of unit.assignments) {
-        const a = create("assignments", {...assignment, description: "", settings: {
-            allowLateSubmission: false,
-            allowedResubmissionCount: 0
-          }, dueTime: new Date(assignment.dueTime)});
-        assignmentIds.push(a.id);
-      }
-      addRelations("courseUnitAssignments", u.id, assignmentIds);
+      load("courseUnits", {...unit});
+      unitIds.push(unit.id);
     }
-    addRelations("courseCourseUnits", c.id, unitIds);
+    addRelations("courseCourseUnits", courseInfo.courseInfo.id, unitIds);
+    
+    for (const assignment of courseInfo.assignments) {
+      load("assignments", {
+        ...assignment, description: "", settings: {
+          allowLateSubmission: false,
+          allowedResubmissionCount: 0
+        }, dueTime: new Date(assignment.dueTime)
+      });
+      addRelations("courseUnitAssignments", assignment.courseUnitId, [assignment.id]);
+    }
     
     set((state) => {
-      state.course = {...c};
+      state.course = {...courseInfo.courseInfo};
     });
   },
   
   course: {
+    courseCode: "",
     name: "",
     description: "",
     school: "",
@@ -50,9 +49,8 @@ export const createCourseDataSlice: StateCreator<
     teacherName: "",
     teacherPhone: "",
     teacherEmail: "",
-    id: "",
+    id: -1,
     createdAt: new Date(),
-    updatedAt: new Date(),
-    version: 0
+    updatedAt: new Date()
   }
 });

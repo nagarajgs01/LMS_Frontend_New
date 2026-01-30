@@ -21,17 +21,16 @@ export const SubmissionForm: React.FC = () => {
   
   const submissionFiles = React.useMemo(() => {
     if (submission === null) return Array<{
-      id: string;
-      name: string;
-      type: string;
-      size: number;
-      uploadedAt: string;
+      id: number;
+      filename: string;
+      mimeType: string;
+      fileSize: number;
+      updatedAt: Date;
     }>();
     const su: FileEntity[] = getRelated("submissions", submission.id, "submissionFiles");
     return su.map(s => {
       return {
         ...s,
-        uploadedAt: s.createdAt.toISOString().substring(0, 10),
       };
     });
   }, [submission]);
@@ -42,7 +41,7 @@ export const SubmissionForm: React.FC = () => {
       result[t("assignment.allowLateSubmission")] = assignment.settings.allowLateSubmission ? t("common.yes") : t("common.no");
       result[t("assignment.allowedResubmissionCount")] = assignment.settings.allowedResubmissionCount.toFixed();
     } else {
-      result[t("assignmentSubmit.submittedAt")] = submission.submittedAt.toLocaleString();
+      result[t("assignmentSubmit.submittedAt")] = submission.updatedAt.toLocaleString();
       result[t("assignment.remainingResubmissions")] = Math.max(0, assignment.settings.allowedResubmissionCount - (submission.submissionCount)).toFixed();
     }
     return result;

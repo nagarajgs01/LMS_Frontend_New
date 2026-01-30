@@ -76,7 +76,7 @@ export const useWidgetLayout = (): UseWidgetLayoutResult => {
   }, [containerRef, mounted, screenSize]);
   
   return {
-    containerRef,
+    containerRef: containerRef as React.RefObject<HTMLDivElement>,
     width,
     mounted,
     widgetConfigs,

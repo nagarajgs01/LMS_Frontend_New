@@ -67,10 +67,10 @@ const FileUploadBox: React.FC<FileUploadBoxProps> = ({
     
     const fileInfo: FileView = {
       id,
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      uploadedAt: new Date().toISOString(),
+      filename: file.name,
+      mimeType: file.type,
+      fileSize: file.size,
+      updatedAt: new Date().toISOString(),
       uploadStatus: 'uploading'
     };
     

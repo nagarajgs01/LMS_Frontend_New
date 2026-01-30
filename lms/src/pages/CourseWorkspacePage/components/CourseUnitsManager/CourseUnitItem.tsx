@@ -10,7 +10,7 @@ const getUnitNumber = (index: number) => {
 
 interface CourseUnitItemProps {
   unit: Omit<CourseUnit, 'assignments'>;
-  index: number;
+  sortOrder: number;
   isActive: boolean;
   onSelect: () => void;
   onDelete: () => void;
@@ -19,7 +19,7 @@ interface CourseUnitItemProps {
 
 export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
                                                                 unit,
-                                                                index,
+                                                                sortOrder,
                                                                 isActive,
                                                                 onSelect,
                                                                 onDelete,
@@ -44,11 +44,11 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
       onClick={onSelect}
     >
       <div className={styles.unitIndex}>
-        {getUnitNumber(index)}
+        {getUnitNumber(sortOrder)}
       </div>
       <div className={styles.unitContent}>
         <h4 className={styles.unitTitle}>
-          {unit.title || `${t('addContent.weekLabel')} ${index + 1}`}
+          {unit.title || `${t('addContent.weekLabel')} ${sortOrder + 1}`}
         </h4>
         <p className={styles.unitDescription}>
           {unit.description || ''}
@@ -60,15 +60,15 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
           )}
         </p>
       </div>
-          {workspaceMode === "edit" &&(
-            <div className={styles.unitActions}>
-            <IconButton
-              type={"delete"}
-              onClick={handleDelete}
-              title={t('card.deleteCourse')}
-            />
-          </div>
-          )}
+      {workspaceMode === "edit" && (
+        <div className={styles.unitActions}>
+          <IconButton
+            type={"delete"}
+            onClick={handleDelete}
+            title={t('card.deleteCourse')}
+          />
+        </div>
+      )}
     </div>
   );
 };

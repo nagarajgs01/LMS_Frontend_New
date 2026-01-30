@@ -1,3 +1,3 @@
 ﻿export interface LoadableStore<TData> {
-  load: (data: TData) => void;
+  loadRoot: (data: TData) => void;
 }

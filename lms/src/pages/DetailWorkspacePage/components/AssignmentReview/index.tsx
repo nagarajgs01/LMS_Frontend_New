@@ -5,36 +5,36 @@ import {useTranslation} from "react-i18next";
 import {StudentItem} from "@/pages/DetailWorkspacePage/components/AssignmentReview/StudentItem";
 import {useAssignmentReviewStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentReviewStore";
 import {PropertyForm} from "@/components/PropertyForm";
-import {StudentEntity} from "@/pages/DetailWorkspacePage/config";
+import {SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
 
 export const AssignmentReview: React.FC = () => {
   const {t} = useTranslation('detailWorkspace');
   const {assignment, getRelated} = useAssignmentReviewStore();
   
-  const students: StudentEntity[] = React.useMemo(() => {
-    return getRelated("assignments", assignment.id, "assignmentStudents");
+  const submissions: SubmissionEntity[] = React.useMemo(() => {
+    return getRelated("assignments", assignment.id, "assignmentSubmissions");
   }, [assignment, getRelated]);
   
-  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [selectedSubmissionId, setSelectedSubmissionId] = useState(-1);
   
   return (
     <div className={styles.container}>
       <div className={styles.sidebar}>
         <PropertyForm
-          title={`${t('assignmentReview.students')}: ${students.length}`}
+          title={`${t('assignmentReview.submissions')}: ${submissions.length}`}
         >
-          {students.map((student) => (
-            <StudentItem student={student}
-                         selected={student.id === selectedStudentId}
+          {submissions.map((student) => (
+            <StudentItem submission={student}
+                         selected={student.id === selectedSubmissionId}
                          onSelected={(studentId) => {
-                           setSelectedStudentId(studentId);
+                           setSelectedSubmissionId(studentId);
                          }}
             />
           ))}
         </PropertyForm>
       </div>
-      {selectedStudentId !== "" ?
-        <MainContent selectedStudentId={selectedStudentId}/> :
+      {selectedSubmissionId !== -1 ?
+        <MainContent selectedSubmissionId={selectedSubmissionId}/> :
         <React.Fragment>
           <div className={styles.noStudent}>
             <span>No selected student</span>

@@ -6,7 +6,7 @@ import {useTranslation} from "react-i18next";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 
 interface AssignmentItemProps {
-  activeUnitId: string | null;
+  activeUnitId: number | null;
   assignment: AssignmentPreview;
 }
 
@@ -16,7 +16,6 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
                                                               }) => {
   const {t} = useTranslation("course");
   const {
-    course,
     workspaceMode,
     role,
     openDetailWorkspace,
@@ -74,8 +73,6 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
                 openDetailWorkspace({
                   type: "teacher-assignment-review",
                   query: {
-                    courseCode: course.id,
-                    courseUnitId: activeUnitId,
                     assignmentId: assignment.id
                   }
                 });
@@ -83,8 +80,6 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
                 openDetailWorkspace({
                   type: "student-assignment",
                   query: {
-                    courseCode: course.id,
-                    courseUnitId: activeUnitId,
                     assignmentId: assignment.id
                   }
                 })
@@ -105,8 +100,6 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
             openDetailWorkspace({
               type: "teacher-assignment-edit",
               query: {
-                courseCode: course.id,
-                courseUnitId: activeUnitId,
                 assignmentId: assignment.id,
               }
             });

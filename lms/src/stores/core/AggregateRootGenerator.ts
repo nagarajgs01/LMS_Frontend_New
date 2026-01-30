@@ -25,6 +25,19 @@ export class AggregateRootGenerator {
     return (set, get) => ({
       ...initialState,
       
+      load: <K extends keyof TEntities>(entityType: K, data: TEntities[K]) => {
+        set(
+          (state) => {
+            const entityName = entityType as string;
+            
+            state.entities[entityName].byId[data.id] = data;
+            if (!state.entities[entityName].allIds.includes(data.id)) {
+              state.entities[entityName].allIds.push(data.id);
+            }
+          }
+        );
+      },
+      
       create: <K extends keyof TEntities>(entityType: K, data: Omit<TEntities[K], keyof BaseEntity<TEntities[K]['id']>>) => {
         const entityConfig = config.entities[entityType] as EntityConfig<TEntities[K], TEntities[K]['id']>;
         const generateId = config.options?.generateId || this.generateId;
@@ -35,8 +48,7 @@ export class AggregateRootGenerator {
           ...data,
           id: ((data as any).id || generateId()) as TEntities[K]['id'], // Preserve existing ID if provided, otherwise generate one
           createdAt: now,
-          updatedAt: now,
-          version: 1
+          updatedAt: now
         } as TEntities[K];
         
         this.validate(entityConfig, data, config);
@@ -91,8 +103,7 @@ export class AggregateRootGenerator {
         const updatedEntity = {
           ...existing,
           ...dataToUpdate,
-          updatedAt: new Date(),
-          version: (existing.version || 0) + 1
+          updatedAt: new Date()
         } as TEntities[K];
         
         this.validate(entityConfig, data, config);

@@ -1,24 +1,14 @@
-import React, {useEffect, useMemo} from "react";
+import React from "react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
-import {Outlet, useLocation, useNavigate} from "react-router-dom";
+import {Outlet, useLocation} from "react-router-dom";
 import styles from './Layout.module.scss';
-import {useAuth} from "@/contexts/AuthContext"
 import {SIDEBAR_CONFIGS} from "@/configs/routes.config";
 
 const Layout: React.FC = () => {
-  const navigate = useNavigate();
   const location = useLocation();
   
-  const {user} = useAuth();
-  useEffect(() => {
-    if (!user) {
-      alert('Please login to continue');
-      navigate('/login');
-    }
-  }, [user, navigate]);
-  
-  const showLayout = useMemo(() =>
+  const showLayout = React.useMemo(() =>
       SIDEBAR_CONFIGS.some(c => c.path === location.pathname),
     [location]);
   

@@ -1,10 +1,10 @@
 ﻿import React, {useMemo} from 'react';
 import styles from './CoursePreview.module.scss';
-import {CourseMetadataPreview} from '../types';
 import {useTranslation} from "react-i18next";
 import {useNavigate} from "react-router-dom";
+import {CoursePreviewResponse} from "@/apis";
 
-interface CoursePreviewProps extends CourseMetadataPreview {
+interface CoursePreviewProps extends CoursePreviewResponse {
   schedules?: Array<{
     dayOfWeek: number;
     startTime: string;
@@ -14,12 +14,13 @@ interface CoursePreviewProps extends CourseMetadataPreview {
 }
 
 export const CoursePreview: React.FC<CoursePreviewProps> = ({
-                                                 courseCode,
-                                                 name,
-                                                 teacherName,
-                                                 courseUnitsCount,
-                                                 avatarUrl = '/icons/default_avatar.jpg'
-                                               }) => {
+                                                              id,
+                                                              courseCode,
+                                                              name,
+                                                              teacherName,
+                                                              courseUnitsCount,
+                                                              avatarUrl = '/icons/default_avatar.jpg'
+                                                            }) => {
   const navigate = useNavigate();
   
   const {t} = useTranslation("course");
@@ -53,7 +54,7 @@ export const CoursePreview: React.FC<CoursePreviewProps> = ({
   
   return (
     <div className={styles.courseItem}
-         onClick={() => navigate(`/course/${courseCode}`)}
+         onClick={() => navigate(`/course/${id}`)}
     >
       <div className={styles.courseHeader}>
         <div className={styles.courseCode}>{courseCode}</div>

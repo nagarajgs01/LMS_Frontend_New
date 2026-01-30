@@ -2,9 +2,9 @@
 import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
 import {StateCreator} from "zustand";
 import {AssignmentEditStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentEditStore";
-import {AssignmentBase} from "@/types";
+import {AssignmentForEditResponse} from "@/apis";
 
-export interface AssignmentEditSlice extends LoadableStore<AssignmentBase> {
+export interface AssignmentEditSlice extends LoadableStore<AssignmentForEditResponse> {
   assignment: AssignmentEntity,
 }
 
@@ -14,20 +14,20 @@ export const createAssignmentEditSlice: StateCreator<
   [],
   AssignmentEditSlice
 > = (set, get) => ({
-  load: (data) => {
-    const {create, addRelations, clearAll} = get();
+  loadRoot: (data) => {
+    const {load, addRelations, clearAll} = get();
     clearAll();
-    const a = create("assignments", {...data});
+    load("assignments", {...data});
     
-    const fileIds: string[] = [];
+    const fileIds = Array<number>();
     for (const file of data.attachments) {
-      const f = create("files", {...file});
-      fileIds.push(f.id);
+      load("files", {...file});
+      fileIds.push(file.id);
     }
-    addRelations("assignmentFiles", a.id, fileIds);
+    addRelations("assignmentFiles", data.id, fileIds);
     
     set(state => {
-      state.assignment = {...a};
+      state.assignment = {...data};
     });
   },
   
@@ -40,9 +40,8 @@ export const createAssignmentEditSlice: StateCreator<
       allowLateSubmission: false,
       allowedResubmissionCount: 0
     },
-    id: "",
+    id: -1,
     createdAt: new Date(),
-    updatedAt: new Date(),
-    version: 0
+    updatedAt: new Date()
   }
 });

@@ -1,50 +1,50 @@
 ﻿import {LoadableStore} from "@/types/stores";
 import {StateCreator} from "zustand";
-import {AssignmentForStudent} from "@/types";
-import {AssignmentSubmitStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentSubmitStore";
+import {AssignmentSubmissionStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentSubmitStore";
 import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
+import {AssignmentForSubmissionResponse} from "@/apis";
 
-export interface AssignmentSubmitSlice extends LoadableStore<AssignmentForStudent> {
+export interface AssignmentSubmissionSlice extends LoadableStore<AssignmentForSubmissionResponse> {
   assignment: AssignmentEntity,
 }
 
 export const createAssignmentSubmitSlice: StateCreator<
-  AssignmentSubmitStore,
+  AssignmentSubmissionStore,
   [["zustand/immer", never]],
   [],
-  AssignmentSubmitSlice
+  AssignmentSubmissionSlice
 > = (set, get) => ({
-  load: (data) => {
-    const {create, addRelations, clearAll} = get();
+  loadRoot: (data) => {
+    const {load, addRelations, clearAll} = get();
     clearAll();
-    const a = create("assignments", {...data});
+    load("assignments", {...data.assignment});
     
-    const fileIds: string[] = [];
-    for (const file of data.attachments) {
-      const f = create("files", {...file});
-      fileIds.push(f.id);
+    const fileIds = Array<number>();
+    for (const file of data.assignment.attachments) {
+      load("files", {...file});
+      fileIds.push(file.id);
     }
-    addRelations("assignmentFiles", a.id, fileIds);
+    addRelations("assignmentFiles", data.assignment.id, fileIds);
     
-    if (data.submission !== null) {
-      const s = create("submissions", {...data.submission});
-      addRelations("assignmentSubmissions", a.id, [s.id]);
+    if (data.submission !== null && data.submission !== undefined) {
+      load("submissions", {...data.submission, studentName: ""});
+      addRelations("assignmentSubmissions", data.assignment.id, [data.submission.id]);
       
-      const submissionFileIds: string[] = [];
-      for (const file of data.submission.submissionFiles) {
-        const f = create("files", {...file});
-        submissionFileIds.push(f.id);
+      const submissionFileIds = Array<number>();
+      for (const file of data.submission.files) {
+        load("files", {...file});
+        submissionFileIds.push(file.id);
       }
-      addRelations("submissionFiles", s.id, submissionFileIds);
+      addRelations("submissionFiles", data.submission.id, submissionFileIds);
       
-      if (data.review !== null) {
-        const r = create("reviews", {...data.review});
-        addRelations("submissionReviews", s.id, [r.id]);
+      if (data.review !== null && data.review !== undefined) {
+        load("reviews", {...data.review});
+        addRelations("submissionReviews", data.submission.id, [data.review.id]);
       }
     }
     
     set(state => {
-      state.assignment = {...a};
+      state.assignment = {...data.assignment};
     });
   },
   
@@ -57,9 +57,8 @@ export const createAssignmentSubmitSlice: StateCreator<
       allowLateSubmission: false,
       allowedResubmissionCount: 0
     },
-    id: "",
+    id: -1,
     createdAt: new Date(),
-    updatedAt: new Date(),
-    version: 0
+    updatedAt: new Date()
   }
 });

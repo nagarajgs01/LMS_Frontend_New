@@ -1,17 +1,17 @@
 import React, {Suspense, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import styles from "./index.module.scss";
-import {useAuth} from "@/contexts/AuthContext";
 import {useTranslation} from "react-i18next";
 import {CoursePreview} from "./components/CoursePreview";
 import {LoadingOverlay} from "@/components/LoadingOverlay";
 import {useSuspenseQuery} from "@tanstack/react-query";
-import {MockServiceFactory} from "./api/mocks";
+import {courseApiService} from "@/apis/services/course-api";
+import {useRequiredAuth} from "@/contexts/RequiredAuthContext";
 
 const CourseCataloguePage: React.FC = () => {
   const {t} = useTranslation("course");
   const navigate = useNavigate();
-  const {user} = useAuth();
+  const {user} = useRequiredAuth();
   
   const [activeTab, setActiveTab] = useState("My Course");
   
@@ -52,22 +52,15 @@ const CourseCataloguePage: React.FC = () => {
 };
 
 const CoursesList: React.FC = () => {
-  const serviceFactory = new MockServiceFactory();
-  const coursesService = serviceFactory.getCourseService();
-  
-  const {user} = useAuth();
+  const {user} = useRequiredAuth();
   const [currentPage, setCurrentPage] = useState(1);
   
-  // const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  // const endIndex = startIndex + ITEMS_PER_PAGE;
-  // const paginatedCourses = courseList.slice(startIndex, endIndex);
-  // const totalPages = Math.ceil(courseList.length / ITEMS_PER_PAGE);
   const totalPages = 1;
   
   const {data} = useSuspenseQuery({
     queryKey: ['courses-list', user.id, currentPage],
     queryFn: async () => {
-      return await coursesService.getCourseThumbnail();
+      return (await courseApiService.getCourseCatalogues()).data;
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 5 * 60 * 1000,

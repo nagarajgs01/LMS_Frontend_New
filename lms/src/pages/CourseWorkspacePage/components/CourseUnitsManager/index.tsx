@@ -4,13 +4,13 @@ import styles from './index.module.scss';
 import {CourseUnitItem} from "./CourseUnitItem";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {CourseUnitEntity} from "@/pages/DetailWorkspacePage/config";
-import {useParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
-import {useAuth} from '@/contexts/AuthContext';
+import {courseApiService} from "@/apis/services/course-api";
+import {useRequiredAuth} from "@/contexts/RequiredAuthContext";
 
 interface CourseUnitsManagerProps {
-  activeUnitId: string | null;
-  setActiveUnitId: (id: string | null) => void;
+  activeUnitId: number | null;
+  setActiveUnitId: (id: number | null) => void;
 }
 
 export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
@@ -18,17 +18,10 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                                                                         setActiveUnitId,
                                                                       }) => {
   const {t} = useTranslation("course");
-  const {course, getRelated, delete: deleteEntity, serviceFactory, workspaceMode} = useCourseWorkspaceStore();
-
-  // useMemo with entities dependency 
-  // const courseUnits: CourseUnitEntity[] = React.useMemo(() => {
-  //   return getRelated("courses", course.id, "courseCourseUnits");
-  // }, [course, entities]);
-
-  // no useMemo — getRelated , map Lookup
+  const {course, getRelated, delete: deleteEntity, workspaceMode} = useCourseWorkspaceStore();
+  
   const courseUnits: CourseUnitEntity[] = getRelated("courses", course.id, "courseCourseUnits");
-  const {courseId} = useParams();
-  const {user} = useAuth();
+  const {user} = useRequiredAuth();
   const queryClient = useQueryClient();
   return (
     <React.Fragment>
@@ -76,23 +69,20 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
               <CourseUnitItem
                 key={unit.id}
                 unit={unit}
-                index={index}
+                sortOrder={index}
                 isActive={activeUnitId === unit.id}
                 onSelect={() => setActiveUnitId(unit.id)}
                 onDelete={() => {
-                  serviceFactory.getCourseUnitService().deleteCourseUnit({
-                    courseCode: courseId!,
-                    courseUnitId: unit.id
-                  });
-
+                  courseApiService.deleteCourseUnit(course.id, unit.id).then();
+                  
                   const assignments = getRelated("courseUnits", unit.id, "courseUnitAssignments");
                   assignments.forEach((a) => deleteEntity("assignments", a.id));
                   deleteEntity("courseUnits", unit.id);
                   if (activeUnitId === unit.id) {
                     setActiveUnitId(null);
                   }
-
-                  queryClient.invalidateQueries({queryKey: ['course-detail', courseId, user.id]});
+                  
+                  queryClient.invalidateQueries({queryKey: ['course-detail', course.id, user.id]}).then();
                 }}
                 t={t}
               />
@@ -114,15 +104,16 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
       </div>
       
       {workspaceMode === "edit" && (
-      <div className={styles.addUnitSection}>
-        <button
-          className={styles.addUnitButton}
-          onClick={() => {}}
-        >
-          <span className={styles.addIcon}>+</span>
-          {t('schedule.addNew')}
-        </button>
-      </div>
+        <div className={styles.addUnitSection}>
+          <button
+            className={styles.addUnitButton}
+            onClick={() => {
+            }}
+          >
+            <span className={styles.addIcon}>+</span>
+            {t('schedule.addNew')}
+          </button>
+        </div>
       )}
     </React.Fragment>
   );

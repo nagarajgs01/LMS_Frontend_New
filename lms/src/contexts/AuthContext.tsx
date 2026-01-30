@@ -1,29 +1,21 @@
 import {createContext, useContext, useState, useEffect, ReactNode} from 'react';
+import {LoginResponse} from "@/apis";
 
-interface User {
-  email: string;
-  name: string;
-  id: string;
-  phone?: string;
-  accessToken: string;
-  [key: string]: unknown;
-}
-
-interface AuthContextType {
-  user: User;
-  login: (userData: User) => void;
+interface AuthContextValue {
+  user: LoginResponse | null;
+  login: (userData: LoginResponse) => void;
   logout: () => void;
   loading: boolean;
 }
 
-const AuthContext = createContext<AuthContextType | null>(null);
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 interface AuthProviderProps {
   children: ReactNode;
 }
 
 export const AuthProvider = ({children}: AuthProviderProps) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<LoginResponse | null>(null);
   const [loading, setLoading] = useState(true);
   
   useEffect(() => {
@@ -61,9 +53,9 @@ export const AuthProvider = ({children}: AuthProviderProps) => {
     });
   };
   
-  const login = (userData: User) => {
+  const login = (userData: LoginResponse) => {
     const storedUser = localStorage.getItem('user');
-    const previousEmail = storedUser ? (JSON.parse(storedUser) as User).email : null;
+    const previousEmail = storedUser ? (JSON.parse(storedUser) as LoginResponse).email : null;
     const newEmail = userData.email;
     
     if (previousEmail && previousEmail !== newEmail) {
