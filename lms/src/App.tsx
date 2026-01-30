@@ -8,7 +8,6 @@ const Layout = lazy(() => import("./layouts/Layout"));
 const LMSHome = lazy(() => import("./pages/LmsHomePage"));
 const CourseCataloguePage = lazy(() => import("./pages/CourseCataloguePage"));
 const CourseWorkspacePage = lazy(() => import("./pages/CourseWorkspacePage"));
-const CourseWeekDetail = lazy(() => import("./sections/course/course-week-detail"));
 const Post = lazy(() => import("./pages/post"));
 const PostDetail = lazy(() => import("./sections/posts/post-detail"));
 const Roster = lazy(() => import("./pages/roster"));
@@ -98,7 +97,6 @@ const App = () => {
               <Route index element={<LMSHome/>}/>
               <Route path="course" element={<CourseCataloguePage/>}/>
               <Route path="course/:courseId" element={<CourseWorkspacePage/>}/>
-              <Route path="course/:courseId/:folderId/:materialId" element={<CourseWeekDetail/>}/>
               <Route path="post" element={<Post/>}/>
               <Route path="post/:postId" element={<PostDetail/>}/>
               <Route path="roster" element={<Roster/>}/>
