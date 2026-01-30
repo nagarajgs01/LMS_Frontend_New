@@ -1,10 +1,10 @@
 ﻿import React, {useMemo} from 'react';
 import styles from './CoursePreview.module.scss';
-import {CourseMetadataPreview} from '../types';
 import {useTranslation} from "react-i18next";
 import {useNavigate} from "react-router-dom";
+import {CoursePreviewResponse} from "@/apis";
 
-interface CoursePreviewProps extends CourseMetadataPreview {
+interface CoursePreviewProps extends CoursePreviewResponse {
   schedules?: Array<{
     dayOfWeek: number;
     startTime: string;

@@ -1,6 +1,6 @@
 ﻿import {
   ApiResponse,
-  CourseDetailDTO,
+  CourseDetailDTO, CoursePreviewResponse,
   CreateAssignmentRequest,
   CreateCourseRequest,
   CreateCourseUnitRequest,
@@ -14,6 +14,15 @@ export class CourseApiService {
   constructor(apiClient?: typeof V2ApiClient) {
     if (apiClient) {
       this.apiClient = apiClient;
+    }
+  }
+  
+  async getCourseCatalogues(): Promise<ApiResponse<CoursePreviewResponse[]>> {
+    try {
+      return await this.apiClient.get<CoursePreviewResponse[]>("/v2/courses");
+    } catch (error) {
+      console.error(`Failed to get course catalogues`, error);
+      throw error;
     }
   }
   

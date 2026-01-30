@@ -6,7 +6,7 @@ import {useTranslation} from "react-i18next";
 import {CoursePreview} from "./components/CoursePreview";
 import {LoadingOverlay} from "@/components/LoadingOverlay";
 import {useSuspenseQuery} from "@tanstack/react-query";
-import {ServiceFactory} from "./api/services/ServiceFactory";
+import {courseApiService} from "@/apis/services/course-api";
 
 const CourseCataloguePage: React.FC = () => {
   const {t} = useTranslation("course");
@@ -52,22 +52,16 @@ const CourseCataloguePage: React.FC = () => {
 };
 
 const CoursesList: React.FC = () => {
-  const serviceFactory = new ServiceFactory();
-  const coursesService = serviceFactory.getCourseService();
   
   const {user} = useAuth();
   const [currentPage, setCurrentPage] = useState(1);
   
-  // const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  // const endIndex = startIndex + ITEMS_PER_PAGE;
-  // const paginatedCourses = courseList.slice(startIndex, endIndex);
-  // const totalPages = Math.ceil(courseList.length / ITEMS_PER_PAGE);
   const totalPages = 1;
   
   const {data} = useSuspenseQuery({
     queryKey: ['courses-list', user.id, currentPage],
     queryFn: async () => {
-      return await coursesService.getCourseThumbnail();
+      return (await courseApiService.getCourseCatalogues()).data;
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 5 * 60 * 1000,

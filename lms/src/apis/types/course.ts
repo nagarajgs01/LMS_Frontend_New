@@ -1,4 +1,13 @@
-﻿export interface CourseInfo {
+﻿export interface CoursePreviewResponse {
+  id: number;
+  courseCode: string;
+  name: string;
+  teacherName: string;
+  courseUnitsCount: number;
+  avatarUrl?: string;
+}
+
+export interface CourseInfo {
   id: number;
   createdAt: string; // ISO 8601 string
   updatedAt: string; // ISO 8601 string
