@@ -4,9 +4,9 @@ import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {AssignmentSubmit} from "./index";
 
 export interface StudentAssignmentQuery {
-  assignmentId: string;
-  courseCode: string;
-  courseUnitId: string;
+  assignmentId: number;
+  courseId: number;
+  courseUnitId: number;
 }
 
 const serviceFactory = new MockServiceFactory();

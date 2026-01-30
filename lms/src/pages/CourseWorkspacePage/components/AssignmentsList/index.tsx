@@ -45,7 +45,7 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
             openDetailWorkspace({
               type: "teacher-assignment-edit",
               query: {
-                courseCode: course.id,
+                courseId: course.id,
                 courseUnitId: activeUnitId,
               }
             });

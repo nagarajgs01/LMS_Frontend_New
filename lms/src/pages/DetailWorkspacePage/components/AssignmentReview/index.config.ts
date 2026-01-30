@@ -4,9 +4,9 @@ import {MockServiceFactory} from "../../api";
 import {AssignmentReview} from "./index"
 
 export interface AssignmentReviewQuery {
-  assignmentId: string;
-  courseCode: string;
-  courseUnitId: string;
+  assignmentId: number;
+  courseId: number;
+  courseUnitId: number;
 }
 
 const serviceFactory = new MockServiceFactory();
