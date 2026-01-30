@@ -42,7 +42,7 @@ export const AssignmentEdit: React.FC = () => {
         <PropertyRow title={t("assignmentModal.dueTimeLabel")}>
           <input
             type="datetime-local"
-            value={assignment.dueTime.toISOString().slice(0, 16)}
+            value={assignment.dueTime.toString()}
             onChange={(e) => {
               update("assignments", assignment.id, {dueTime: new Date(e.target.value)});
             }}

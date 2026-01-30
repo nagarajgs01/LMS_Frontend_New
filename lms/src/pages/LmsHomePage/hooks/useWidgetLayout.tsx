@@ -62,7 +62,6 @@ export const useWidgetLayout = (): UseWidgetLayoutResult => {
   }, [widgetComponents, widgetRefs]);
   
   const {width, containerRef, mounted} = useContainerWidth();
-  if (!containerRef.current) throw new Error("Container was not found");
   
   const screenSize = useMemo(() => getScreenSize(width), [width]);
   const columns = useMemo(() => getColumns(width), [width]);
