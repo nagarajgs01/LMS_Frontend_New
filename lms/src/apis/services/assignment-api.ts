@@ -1,5 +1,4 @@
 ﻿import {
-  ApiClient,
   ApiResponse,
   AssignmentForEditResponse,
   AssignmentForReviewResponse,
@@ -7,14 +6,17 @@
   AssignmentSubmissionRequest,
   CreateSubmissionReviewRequest,
   EditAssignmentRequest,
-  UpdateSubmissionReviewRequest
+  UpdateSubmissionReviewRequest,
+  V2ApiClient
 } from "@/apis";
 
 export class AssignmentApiService {
-  private apiClient: ApiClient;
+  private apiClient = V2ApiClient;
   
-  constructor(apiClient: ApiClient) {
-    this.apiClient = apiClient;
+  constructor(apiClient?: typeof V2ApiClient) {
+    if (apiClient) {
+      this.apiClient = apiClient;
+    }
   }
   
   async getAssignmentForEdit(assignmentId: number): Promise<ApiResponse<AssignmentForEditResponse>> {
