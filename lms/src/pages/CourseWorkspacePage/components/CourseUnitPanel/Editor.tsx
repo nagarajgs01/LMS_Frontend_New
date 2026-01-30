@@ -12,15 +12,17 @@ export const Editor: React.FC<EditorProps> = ({
                                                 activeUnitId,
                                               }) => {
   const {t} = useTranslation("course");
-  const {course, get, update, workspaceMode} = useCourseWorkspaceStore();
+  const {get, update, workspaceMode} = useCourseWorkspaceStore();
 
-  const isEditable = workspaceMode === "edit";
+  const isEditable = React.useMemo(() => {
+    return workspaceMode === "edit";
+  }, [workspaceMode]);
   
   const unit = React.useMemo(() => {
     const u = get("courseUnits", activeUnitId);
     if (!u) throw new Error("Unknown course unit");
     return u;
-  }, [course, activeUnitId, get("courseUnits", activeUnitId)]);
+  }, [activeUnitId, get]);
   
   return (
     <div className={styles.unitEditor}>
@@ -43,7 +45,7 @@ export const Editor: React.FC<EditorProps> = ({
           value={unit.description}
           disabled={!isEditable}
           onChange={(e) => {
-            if(!isEditable) return
+            if(!isEditable) return;
             update("courseUnits", unit.id, {description: e.target.value});
           }}
           className={styles.textarea}
