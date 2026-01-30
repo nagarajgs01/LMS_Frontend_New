@@ -5,8 +5,6 @@ import {assignmentApiService} from "@/apis/services/assignment-api";
 
 export interface AssignmentReviewQuery {
   assignmentId: number;
-  courseId: number;
-  courseUnitId: number;
 }
 
 export const AssignmentReviewConfig: DetailWorkspaceConfig<"teacher-assignment-review"> = {
@@ -19,6 +17,6 @@ export const AssignmentReviewConfig: DetailWorkspaceConfig<"teacher-assignment-r
   },
   
   queryKey: (query) => {
-    return ['assignment-review', query.assignmentId.toString(), query.courseUnitId.toString()];
+    return ['assignment-review', query.assignmentId.toString()];
   }
 }

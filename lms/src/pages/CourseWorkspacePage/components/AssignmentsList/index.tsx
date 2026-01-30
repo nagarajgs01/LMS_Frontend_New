@@ -44,10 +44,7 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
             onClick={() => {
               openDetailWorkspace({
                 type: "teacher-assignment-edit",
-                query: {
-                  courseId: course.id,
-                  courseUnitId: activeUnitId,
-                }
+                query: {}
               });
             }}
             title={t("assignmentsList.addAssignmentTitle")}

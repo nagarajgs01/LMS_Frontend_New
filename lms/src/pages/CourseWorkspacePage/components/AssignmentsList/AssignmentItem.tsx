@@ -74,8 +74,6 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
                 openDetailWorkspace({
                   type: "teacher-assignment-review",
                   query: {
-                    courseId: course.id,
-                    courseUnitId: activeUnitId,
                     assignmentId: assignment.id
                   }
                 });
@@ -83,8 +81,6 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
                 openDetailWorkspace({
                   type: "student-assignment",
                   query: {
-                    courseId: course.id,
-                    courseUnitId: activeUnitId,
                     assignmentId: assignment.id
                   }
                 })
@@ -105,8 +101,6 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
             openDetailWorkspace({
               type: "teacher-assignment-edit",
               query: {
-                courseId: course.id,
-                courseUnitId: activeUnitId,
                 assignmentId: assignment.id,
               }
             });
