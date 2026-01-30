@@ -1,18 +1,18 @@
 ﻿import {LoadableStore} from "@/types/stores";
 import {StateCreator} from "zustand";
-import {AssignmentSubmitStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentSubmitStore";
+import {AssignmentSubmissionStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentSubmitStore";
 import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
 import {AssignmentForSubmissionResponse} from "@/apis";
 
-export interface AssignmentSubmitSlice extends LoadableStore<AssignmentForSubmissionResponse> {
+export interface AssignmentSubmissionSlice extends LoadableStore<AssignmentForSubmissionResponse> {
   assignment: AssignmentEntity,
 }
 
 export const createAssignmentSubmitSlice: StateCreator<
-  AssignmentSubmitStore,
+  AssignmentSubmissionStore,
   [["zustand/immer", never]],
   [],
-  AssignmentSubmitSlice
+  AssignmentSubmissionSlice
 > = (set, get) => ({
   loadRoot: (data) => {
     const {create, addRelations, clearAll} = get();

@@ -1,7 +1,4 @@
 import {AggregateRootSlice, DataSliceConfig, RelationConfig} from "@/types/core/base";
-import {
-  AssignmentEditSlice
-} from "@/pages/DetailWorkspacePage/components/AssignmentEdit/index.slice";
 import {create} from "zustand";
 import {immer} from "zustand/middleware/immer";
 import {AggregateRootGenerator} from "@/stores/core/AggregateRootGenerator";
@@ -11,7 +8,10 @@ import {
   FileEntity,
   fileEntityConfig, ReviewEntity, SubmissionEntity
 } from "@/pages/DetailWorkspacePage/config";
-import {createAssignmentSubmitSlice} from "@/pages/DetailWorkspacePage/components/AssignmentSubmit/index.slice";
+import {
+  AssignmentSubmissionSlice,
+  createAssignmentSubmitSlice
+} from "@/pages/DetailWorkspacePage/components/AssignmentSubmit/index.slice";
 
 const relationsConfig: RelationConfig[] = [{
   sourceEntity: 'assignments',
@@ -52,9 +52,9 @@ const config: DataSliceConfig<AggregateRoot> = {
   relations: relationsConfig,
 };
 
-export type AssignmentSubmitStore = AggregateRootSlice<AggregateRoot> & AssignmentEditSlice;
+export type AssignmentSubmissionStore = AggregateRootSlice<AggregateRoot> & AssignmentSubmissionSlice;
 
-export const useAssignmentSubmitStore = create<AssignmentSubmitStore>()(
+export const useAssignmentSubmitStore = create<AssignmentSubmissionStore>()(
   immer((...args) => ({
     ...AggregateRootGenerator.createAggregateRoot(config)(...args),
     ...createAssignmentSubmitSlice(...args),
