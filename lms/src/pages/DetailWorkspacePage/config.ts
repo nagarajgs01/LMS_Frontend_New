@@ -11,7 +11,7 @@ export interface CourseEntity extends BaseEntity {
 }
 
 export interface CourseUnitEntity extends BaseEntity {
-  index: number;
+  sortOrder: number;
   title: string;
   description: string;
 }

@@ -67,7 +67,6 @@ export const createAssignmentReviewSlice: StateCreator<
     },
     id: "",
     createdAt: new Date(),
-    updatedAt: new Date(),
-    version: 0
+    updatedAt: new Date()
   },
 });

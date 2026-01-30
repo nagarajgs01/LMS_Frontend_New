@@ -2,15 +2,13 @@
  * Base interface that all entities should extend
  * Contains common properties for tracking entity state
  */
-export interface BaseEntity<TId extends string | number = string> {
+export interface BaseEntity<TId extends string | number = number> {
   /** Unique identifier for the entity */
   id: TId;
   /** Timestamp when the entity was created */
   createdAt: Date;
   /** Timestamp when the entity was last updated */
   updatedAt: Date;
-  /** Version number for tracking updates */
-  version: number;
 }
 
 /**
@@ -21,7 +19,7 @@ export type EntityId<T extends BaseEntity> = T['id'];
 /**
  * Normalized state structure for efficient data storage and retrieval
  */
-export interface NormalizedState<TEntity extends BaseEntity<TId>, TId extends string | number = string> {
+export interface NormalizedState<TEntity extends BaseEntity<TId>, TId extends string | number = number> {
   /** Map of entity IDs to entity instances */
   byId: Record<TId, TEntity>;
   /** Array of all entity IDs in order */
@@ -111,6 +109,16 @@ export interface AggregateRootSlice<TEntities extends Record<string, BaseEntity>
     /** Error messages organized by entity and operation */
     errors: Record<string, string | null>;
   };
+  
+  /**
+   * Loads an existing entity without modifying any property
+   * @param entityType - The type/name of entity to load
+   * @param data - Initial data for the entity (including all properties)
+   */
+  load: <K extends keyof TEntities>(
+    entityType: K,
+    data: TEntities[K],
+  ) => void;
   
   /**
    * Creates a new entity instance

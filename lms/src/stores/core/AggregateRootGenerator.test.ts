@@ -114,7 +114,6 @@ describe('AggregateRootGenerator', () => {
       expect(newUser.id).toBe('test-user-id');
       expect(newUser.createdAt).toBeInstanceOf(Date);
       expect(newUser.updatedAt).toBeInstanceOf(Date);
-      expect(newUser.version).toBe(1);
       expect(newUser.name).toBe('John Doe');
       expect(newUser.email).toBe('john@example.com');
       expect(newUser.age).toBe(30);
@@ -272,8 +271,7 @@ describe('AggregateRootGenerator', () => {
         email: 'existing@example.com',
         age: 30,
         createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        version: 1
+        updatedAt: new Date('2023-01-01')
       };
       
       const mockState = {
@@ -303,7 +301,6 @@ describe('AggregateRootGenerator', () => {
       expect(updatedUser).toBeDefined();
       expect(updatedUser!.name).toBe('Updated Name');
       expect(updatedUser!.age).toBe(35);
-      expect(updatedUser!.version).toBe(2); // Version should increment
       expect(updatedUser!.updatedAt.getTime()).toBeGreaterThan(existingUser.updatedAt.getTime()); // UpdatedAt should be newer
       
       // Verify the state was updated
@@ -351,8 +348,7 @@ describe('AggregateRootGenerator', () => {
         email: 'delete@example.com',
         age: 40,
         createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        version: 1
+        updatedAt: new Date('2023-01-01')
       };
       
       const mockState = {
@@ -437,8 +433,7 @@ describe('AggregateRootGenerator', () => {
         email: 'get-test@example.com',
         age: 28,
         createdAt: new Date(),
-        updatedAt: new Date(),
-        version: 1
+        updatedAt: new Date()
       };
       
       const mockSet = vi.fn();
@@ -475,8 +470,7 @@ describe('AggregateRootGenerator', () => {
           email: 'user1@example.com',
           age: 25,
           createdAt: new Date(),
-          updatedAt: new Date(),
-          version: 1
+          updatedAt: new Date()
         },
         {
           id: 'user-2',
@@ -484,8 +478,7 @@ describe('AggregateRootGenerator', () => {
           email: 'user2@example.com',
           age: 30,
           createdAt: new Date(),
-          updatedAt: new Date(),
-          version: 1
+          updatedAt: new Date()
         }
       ];
       

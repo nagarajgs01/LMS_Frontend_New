@@ -1,10 +1,7 @@
 ﻿import {
   CourseInfo,
   CourseUnit,
-  AssignmentPreview,
-  AssignmentBase,
-  AssignmentForStudent,
-  AssignmentForReview
+  AssignmentPreview
 } from "./types";
 
 export const DEFAULT_COURSE_INFO: CourseInfo = {

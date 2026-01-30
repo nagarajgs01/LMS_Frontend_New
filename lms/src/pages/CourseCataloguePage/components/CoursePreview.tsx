@@ -14,12 +14,13 @@ interface CoursePreviewProps extends CoursePreviewResponse {
 }
 
 export const CoursePreview: React.FC<CoursePreviewProps> = ({
-                                                 courseCode,
-                                                 name,
-                                                 teacherName,
-                                                 courseUnitsCount,
-                                                 avatarUrl = '/icons/default_avatar.jpg'
-                                               }) => {
+                                                              id,
+                                                              courseCode,
+                                                              name,
+                                                              teacherName,
+                                                              courseUnitsCount,
+                                                              avatarUrl = '/icons/default_avatar.jpg'
+                                                            }) => {
   const navigate = useNavigate();
   
   const {t} = useTranslation("course");
@@ -53,7 +54,7 @@ export const CoursePreview: React.FC<CoursePreviewProps> = ({
   
   return (
     <div className={styles.courseItem}
-         onClick={() => navigate(`/course/${courseCode}`)}
+         onClick={() => navigate(`/course/${id}`)}
     >
       <div className={styles.courseHeader}>
         <div className={styles.courseCode}>{courseCode}</div>
