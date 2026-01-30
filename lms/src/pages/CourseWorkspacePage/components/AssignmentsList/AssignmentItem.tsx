@@ -16,7 +16,6 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
                                                               }) => {
   const {t} = useTranslation("course");
   const {
-    course,
     workspaceMode,
     role,
     openDetailWorkspace,

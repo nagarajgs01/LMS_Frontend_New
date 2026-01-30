@@ -13,17 +13,17 @@ const generateDate = (offsetDays = 0) => {
 let mockFiles: FileDto[] = [
   {
     id: 'file-1',
-    name: 'assignment-instructions.pdf',
-    type: 'application/pdf',
-    size: 1024 * 512, // 512KB
-    uploadedAt: generateDate(-7),
+    filename: 'assignment-instructions.pdf',
+    mimeType: 'application/pdf',
+    fileSize: 1024 * 512, // 512KB
+    updatedAt: generateDate(-7),
   },
   {
     id: 'file-2',
-    name: 'rubric.docx',
-    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    size: 1024 * 256, // 256KB
-    uploadedAt: generateDate(-5),
+    filename: 'rubric.docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    fileSize: 1024 * 256, // 256KB
+    updatedAt: generateDate(-5),
   },
 ];
 

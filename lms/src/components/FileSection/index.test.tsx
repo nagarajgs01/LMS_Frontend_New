@@ -85,18 +85,18 @@ describe('FileSection', () => {
       const multipleFiles: FileView[] = [
         {
           id: '1',
-          name: 'file1.pdf',
-          type: 'application/pdf',
-          size: 1024,
-          uploadedAt: '2024-01-01T00:00:00.000Z',
+          filename: 'file1.pdf',
+          mimeType: 'application/pdf',
+          fileSize: 1024,
+          updatedAt: '2024-01-01T00:00:00.000Z',
           uploadStatus: 'success'
         },
         {
           id: '2',
-          name: 'file2.docx',
-          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          size: 2048,
-          uploadedAt: '2024-01-02T00:00:00.000Z',
+          filename: 'file2.docx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          fileSize: 2048,
+          updatedAt: '2024-01-02T00:00:00.000Z',
           uploadStatus: 'success'
         }
       ];

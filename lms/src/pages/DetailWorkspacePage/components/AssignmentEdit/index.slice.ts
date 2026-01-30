@@ -15,19 +15,19 @@ export const createAssignmentEditSlice: StateCreator<
   AssignmentEditSlice
 > = (set, get) => ({
   loadRoot: (data) => {
-    const {create, addRelations, clearAll} = get();
+    const {load, addRelations, clearAll} = get();
     clearAll();
-    const a = create("assignments", {...data});
+    load("assignments", {...data});
     
-    const fileIds: string[] = [];
+    const fileIds = Array<number>();
     for (const file of data.attachments) {
-      const f = create("files", {...file});
-      fileIds.push(f.id);
+      load("files", {...file});
+      fileIds.push(file.id);
     }
-    addRelations("assignmentFiles", a.id, fileIds);
+    addRelations("assignmentFiles", data.id, fileIds);
     
     set(state => {
-      state.assignment = {...a};
+      state.assignment = {...data};
     });
   },
   

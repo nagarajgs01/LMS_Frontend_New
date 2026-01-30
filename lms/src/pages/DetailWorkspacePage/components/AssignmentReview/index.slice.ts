@@ -15,44 +15,35 @@ export const createAssignmentReviewSlice: StateCreator<
   AssignmentReviewSlice
 > = (set, get) => ({
   loadRoot: (data) => {
-    const {create, addRelations, clearAll} = get();
+    const {load, addRelations, clearAll} = get();
     clearAll();
-    const a = create("assignments", {...data});
+    load("assignments", {...data.assignment});
     
-    const fileIds: string[] = [];
-    for (const file of data.attachments) {
-      const f = create("files", {...file});
-      fileIds.push(f.id);
-    }
-    addRelations("assignmentFiles", a.id, fileIds);
-    
-    const studentIds = Array<string>();
-    for (const student of data.studentStates) {
-      const stu = create("students", {studentName: student.studentName});
-      studentIds.push(stu.id);
-      
-      if (student.submission !== null) {
-        const sub = create("submissions", {...student.submission});
-        addRelations("studentSubmissions", stu.id, [sub.id]);
-        
-        const submissionFileIds: string[] = [];
-        for (const file of student.submission.submissionFiles) {
-          const f = create("files", {...file});
-          submissionFileIds.push(f.id);
-        }
-        addRelations("submissionFiles", sub.id, submissionFileIds);
-        
-        if (student.review !== null) {
-          const r = create("reviews", {...student.review});
-          addRelations("submissionReviews", sub.id, [r.id]);
-        }
+    const assignmentAttachmentIds = Array<number>();
+    for (const file of data.files) {
+      load("files", {...file});
+      if (file.entityType === "nw_assignment") {
+        assignmentAttachmentIds.push(file.id);
+      } else if (file.entityType === "nw_submission") {
+        addRelations("submissionFiles", file.entityId, [file.id]);
       }
     }
+    addRelations("assignmentFiles", data.assignment.id, assignmentAttachmentIds);
     
-    addRelations("assignmentStudents", a.id, studentIds);
+    const submissionIds = Array<number>();
+    for (const submission of data.submissions) {
+      load("submissions", {...submission});
+      submissionIds.push(submission.id);
+    }
+    addRelations("assignmentSubmissions", data.assignment.id, submissionIds);
+    
+    for (const review of data.reviews) {
+      load("reviews", {...review});
+      addRelations("submissionReviews", review.submissionId, [review.id]);
+    }
     
     set(state => {
-      state.assignment = {...a};
+      state.assignment = {...data.assignment};
     });
   },
   
@@ -65,7 +56,7 @@ export const createAssignmentReviewSlice: StateCreator<
       allowLateSubmission: false,
       allowedResubmissionCount: 0
     },
-    id: "",
+    id: -1,
     createdAt: new Date(),
     updatedAt: new Date()
   },

@@ -17,10 +17,10 @@ export const createTestFile = (name: string = 'test.pdf', content: string = 'con
 export const createInitialFiles = (): FileView[] => [
   {
     id: '1',
-    name: 'test-file.pdf',
-    type: 'application/pdf',
-    size: 1024,
-    uploadedAt: '2024-01-01T00:00:00.000Z',
+    filename: 'test-file.pdf',
+    mimeType: 'application/pdf',
+    fileSize: 1024,
+    updatedAt: '2024-01-01T00:00:00.000Z',
     uploadStatus: 'success',
     uploadProgress: 100
   }

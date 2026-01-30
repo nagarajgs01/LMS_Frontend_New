@@ -6,7 +6,7 @@ import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
 import {ReviewEntity} from "@/pages/DetailWorkspacePage/config";
 
 interface ReviewSectionProps {
-  submissionId: string;
+  submissionId: number;
 }
 
 export const ReviewSection: React.FC<ReviewSectionProps> = ({

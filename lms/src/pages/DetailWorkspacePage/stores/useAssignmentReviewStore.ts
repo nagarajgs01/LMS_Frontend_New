@@ -2,8 +2,9 @@ import {AggregateRootSlice, DataSliceConfig, RelationConfig} from "@/types/core/
 import {
   AssignmentEntity,
   assignmentEntityConfig,
-  FileEntity, fileEntityConfig,
-  ReviewEntity, StudentEntity,
+  FileEntity,
+  fileEntityConfig,
+  ReviewEntity,
   SubmissionEntity
 } from "@/pages/DetailWorkspacePage/config";
 import {create} from "zustand";
@@ -21,13 +22,8 @@ const relationsConfig: RelationConfig[] = [{
   type: 'oneToMany'
 }, {
   sourceEntity: "assignments",
-  targetEntity: "students",
-  relationName: "assignmentStudents",
-  type: "oneToMany"
-}, {
-  sourceEntity: "students",
   targetEntity: "submissions",
-  relationName: "studentSubmissions",
+  relationName: "assignmentSubmissions",
   type: "oneToMany"
 }, {
   sourceEntity: "submissions",
@@ -44,7 +40,6 @@ const relationsConfig: RelationConfig[] = [{
 type AggregateRoot = {
   assignments: AssignmentEntity;
   files: FileEntity;
-  students: StudentEntity;
   submissions: SubmissionEntity;
   reviews: ReviewEntity;
 };
@@ -53,7 +48,6 @@ const config: DataSliceConfig<AggregateRoot> = {
   entities: {
     assignments: assignmentEntityConfig,
     files: fileEntityConfig,
-    students: {},
     submissions: {},
     reviews: {}
   },

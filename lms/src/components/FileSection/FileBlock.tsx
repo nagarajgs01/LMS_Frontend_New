@@ -20,8 +20,8 @@ export const FileBlock: React.FC<FileBlockProps> = ({
                                                     }) => {
   const {t} = useTranslation("course");
   
-  const ext = block.name?.split('.').pop()?.toUpperCase() || '';
-  const fileSize = `${(block.size / 1024).toFixed(1)} MB`;
+  const ext = block.filename?.split('.').pop()?.toUpperCase() || '';
+  const fileSize = `${(block.fileSize / 1024).toFixed(1)} MB`;
   const isUploading = block.uploadStatus === 'uploading';
   const isError = block.uploadStatus === 'error';
   
@@ -51,9 +51,9 @@ export const FileBlock: React.FC<FileBlockProps> = ({
       />
       <div className={styles.fileInfo}>
         <span className={styles.fileName}>
-          {block.name && block.name.length > 30
-            ? `${block.name.slice(0, 30)}...`
-            : block.name}
+          {block.filename && block.filename.length > 30
+            ? `${block.filename.slice(0, 30)}...`
+            : block.filename}
         </span>
         <span className={styles.fileSize}>
           {fileSize}

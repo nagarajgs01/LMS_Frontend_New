@@ -10,35 +10,34 @@ import {FileEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
 import {FileSection} from "@/components/FileSection";
 
 interface MainContentProps {
-  selectedStudentId: string;
+  selectedSubmissionId: number;
 }
 
 export const MainContent: React.FC<MainContentProps> = ({
-                                                          selectedStudentId,
+                                                          selectedSubmissionId,
                                                         }) => {
   const {t} = useTranslation('detailWorkspace');
   
-  const {assignment, getRelated} = useAssignmentReviewStore();
+  const {assignment, get, getRelated} = useAssignmentReviewStore();
   
   const submission: SubmissionEntity | null = useMemo(() => {
-    const s = getRelated("students", selectedStudentId, "studentSubmissions")[0];
-    if (!s) return null;
+    const s = get("submissions", selectedSubmissionId);
+    if (s === undefined) return null;
     return s;
-  }, [selectedStudentId]);
+  }, [selectedSubmissionId]);
   
   const submissionFiles = React.useMemo(() => {
     if (submission === null) return Array<{
-      id: string;
-      name: string;
-      type: string;
-      size: number;
-      uploadedAt: string;
+      id: number;
+      filename: string;
+      mimeType: string;
+      fileSize: number;
+      updatedAt: Date;
     }>();
     const su: FileEntity[] = getRelated("submissions", submission.id, "submissionFiles");
     return su.map(s => {
       return {
         ...s,
-        uploadedAt: s.createdAt.toISOString().substring(0, 10),
       };
     });
   }, [submission]);

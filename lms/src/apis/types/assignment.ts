@@ -1,22 +1,26 @@
 ﻿export interface FileResponse {
   id: number;
-  filename: string;
-  originalFilename: string;
-  fileSize: number;
   createdAt: Date;
   updatedAt: Date;
+  entityId: number;
+  entityType: string;
+  filename: string;
+  fileSize: number;
+  mimeType: string;
+  filePath: string;
 }
 
 export interface AssignmentSettings {
-  allowLateSubmission?: boolean;
-  allowedResubmissionCount?: number;
+  allowLateSubmission: boolean;
+  allowedResubmissionCount: number;
 }
 
 export interface AssignmentForEditResponse {
+  id: number;
   createdAt: Date;
   updatedAt: Date;
   title: string;
-  description?: string;
+  description: string;
   type: string;
   dueTime: Date;
   settings: AssignmentSettings;
@@ -35,14 +39,16 @@ export interface SubmissionResponse {
   id: number;
   createdAt: Date;
   updatedAt: Date;
+  assignmentId: number;
   submissionCount: number;
-  submissionContent?: string;
+  submissionContent: string;
   files: FileResponse[];
 }
 
 export interface AssignmentForSubmissionResponse {
   assignment: AssignmentForEditResponse;
   submission?: SubmissionResponse;
+  review?: Review
 }
 
 export interface AssignmentSubmissionRequest {
@@ -50,44 +56,40 @@ export interface AssignmentSubmissionRequest {
 }
 
 export interface Assignment {
+  id: number;
   createdAt: Date;
   updatedAt: Date;
   title: string;
-  description?: string;
+  description: string;
   type: string;
   dueTime: Date;
   settings: AssignmentSettings;
 }
 
 export interface Submission {
+  id: number;
   createdAt: Date;
   updatedAt: Date;
+  assignmentId: number;
+  studentName: string;
   submissionCount: number;
-  submissionContent?: string;
+  submissionContent: string;
 }
 
 export interface Review {
-  submissionId: number;
-  createdAt: Date;
-  updatedAt: Date;
-  grade?: number;
-  teacherComment?: string;
-}
-
-export interface FlatFile {
   id: number;
-  filename: string;
-  originalFilename: string;
-  fileSize: number;
   createdAt: Date;
   updatedAt: Date;
+  submissionId: number;
+  grade: number;
+  teacherComment: string;
 }
 
 export interface AssignmentForReviewResponse {
   assignment: Assignment;
-  submissions: Record<number, Submission>;
-  reviews: Record<number, Review>;
-  files: Record<number, FlatFile>;
+  submissions: Submission[];
+  reviews: Review[];
+  files: FileResponse[];
 }
 
 export interface CreateSubmissionReviewRequest {
