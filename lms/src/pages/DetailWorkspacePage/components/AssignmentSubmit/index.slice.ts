@@ -14,7 +14,7 @@ export const createAssignmentSubmitSlice: StateCreator<
   [],
   AssignmentSubmitSlice
 > = (set, get) => ({
-  load: (data) => {
+  loadRoot: (data) => {
     const {create, addRelations, clearAll} = get();
     clearAll();
     const a = create("assignments", {...data});
@@ -57,7 +57,7 @@ export const createAssignmentSubmitSlice: StateCreator<
       allowLateSubmission: false,
       allowedResubmissionCount: 0
     },
-    id: "",
+    id: -1,
     createdAt: new Date(),
     updatedAt: new Date()
   }

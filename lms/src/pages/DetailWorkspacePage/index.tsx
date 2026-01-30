@@ -61,13 +61,13 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
     if (data !== null && data !== undefined) {
       switch (config.type) {
         case 'student-assignment':
-          (store as LoadableStore<AssignmentForStudent>).load(data as AssignmentForStudent);
+          (store as LoadableStore<AssignmentForStudent>).loadRoot(data as AssignmentForStudent);
           break;
         case 'teacher-assignment-review':
-          (store as LoadableStore<AssignmentForReview>).load(data as AssignmentForReview);
+          (store as LoadableStore<AssignmentForReview>).loadRoot(data as AssignmentForReview);
           break;
         case 'teacher-assignment-edit':
-          (store as LoadableStore<AssignmentBase>).load(data as AssignmentBase);
+          (store as LoadableStore<AssignmentBase>).loadRoot(data as AssignmentBase);
           break;
       }
     }
@@ -75,7 +75,7 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
 
   useEffect(() => {
     if (data === null && config.type === "teacher-assignment-edit") {
-      (store as LoadableStore<any>).load({
+      (store as LoadableStore<any>).loadRoot({
         id: crypto.randomUUID(),
         title: "",
         description: "",
@@ -93,4 +93,4 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
   return <div className={styles.container}>
     <config.component/>
   </div>;
-};
+}

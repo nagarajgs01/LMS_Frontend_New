@@ -9,8 +9,8 @@
 
 export interface CourseInfo {
   id: number;
-  createdAt: Date; // ISO 8601 string
-  updatedAt: Date; // ISO 8601 string
+  createdAt: Date;
+  updatedAt: Date;
   courseCode: string;
   name: string;
   description: string;
@@ -30,20 +30,20 @@ export interface CourseUnit {
   description: string;
 }
 
-export interface Assignment {
+export interface AssignmentPreview {
   id: number;
   createdAt: Date;
   updatedAt: Date;
   courseUnitId: number;
   title: string;
   type: string;
-  dueTime: Date; // ISO 8601 string
+  dueTime: Date;
 }
 
 export interface CourseDetailDTO {
   courseInfo: CourseInfo;
   courseUnits: CourseUnit[];
-  assignments: Assignment[];
+  assignments: AssignmentPreview[];
 }
 
 export interface CreateCourseRequest {
@@ -63,7 +63,7 @@ export interface CreateCourseUnitRequest {
 export interface CreateAssignmentRequest {
   title: string;
   type: string;
-  dueTime: string; // ISO 8601 string
+  dueTime: string;
 }
 
 export interface CourseUpdate {
@@ -84,7 +84,7 @@ export interface AssignmentUpdate {
   title?: string;
   description?: string;
   type?: string;
-  dueTime?: Date; // ISO 8601 string
+  dueTime?: Date;
   settings?: {
     allowLateSubmission: boolean;
     allowedResubmissionCount: number;

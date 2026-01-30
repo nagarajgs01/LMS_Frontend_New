@@ -14,7 +14,7 @@ export const createAssignmentReviewSlice: StateCreator<
   [],
   AssignmentReviewSlice
 > = (set, get) => ({
-  load: (data) => {
+  loadRoot: (data) => {
     const {create, addRelations, clearAll} = get();
     clearAll();
     const a = create("assignments", {...data});
