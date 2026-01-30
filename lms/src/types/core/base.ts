@@ -223,4 +223,22 @@ export interface AggregateRootSlice<TEntities extends Record<string, BaseEntity>
    * Clears all entities and resets the state to initial state
    */
   clearAll: () => void;
+
+    /**
+   * Creates a deep snapshot of the current aggregate state
+   * Used when entering edit mode
+   */
+    createSnapshot: () => void;
+
+    /**
+     * Restores the aggregate state from the last snapshot
+     * Used when cancelling edits
+     */
+    restoreSnapshot: () => void;
+  
+    /**
+     * Commits the snapshot (discard snapshot after save)
+     */
+    commitSnapshot: () => void;
+  
 }
