@@ -18,7 +18,7 @@ export const PageBody: React.FC = () => {
   return (
     <div className={`${styles.contentArea} ${hideSidebar ? styles.withHiddenSidebar : ''}`}>
       <div className={`${styles.sidebar} ${hideSidebar ? styles.hidden : ''}`}>
-        <CourseUnitsManager activeUnitId={activeUnitId} setActiveUnitId={setActiveUnitId} />
+        <CourseUnitsManager activeUnitId={activeUnitId} setActiveUnitId={setActiveUnitId}/>
       </div>
       
       <div className={styles.rightColumn}>

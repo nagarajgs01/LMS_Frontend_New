@@ -1,12 +1,9 @@
 ﻿import {StateCreator} from 'zustand';
-import {MockServiceFactory} from "../../api/mocks"
-import {IServiceFactory} from "../../api/endpoints";
 import {CourseWorkspaceStore} from "../useCourseWorkspaceStore";
 import {UserRole, WorkspaceMode} from "../../types";
 import {DetailWorkspaceProps} from "@/pages/DetailWorkspacePage/types";
 
 export interface ContextSlice {
-  serviceFactory: IServiceFactory;
   role: UserRole;
   setRole: (role: UserRole) => void;
   workspaceMode: WorkspaceMode;
@@ -25,7 +22,6 @@ export const createContextSlice: StateCreator<
   let previousWorkspaceMode: WorkspaceMode = "view";
   
   return {
-    serviceFactory: new MockServiceFactory(),
     role: "teacher",
     workspaceMode: "view",
     detailWorkspaceProps: null,

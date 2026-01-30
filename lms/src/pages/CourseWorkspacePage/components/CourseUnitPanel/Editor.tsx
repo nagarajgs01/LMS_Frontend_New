@@ -13,7 +13,7 @@ export const Editor: React.FC<EditorProps> = ({
                                               }) => {
   const {t} = useTranslation("course");
   const {get, update, workspaceMode} = useCourseWorkspaceStore();
-
+  
   const isEditable = React.useMemo(() => {
     return workspaceMode === "edit";
   }, [workspaceMode]);
@@ -32,7 +32,7 @@ export const Editor: React.FC<EditorProps> = ({
           value={unit.title}
           disabled={!isEditable}
           onChange={(e) => {
-            if(!isEditable) return;
+            if (!isEditable) return;
             update("courseUnits", unit.id, {title: e.target.value});
           }}
           className={styles.unitTitleInput}
@@ -45,7 +45,7 @@ export const Editor: React.FC<EditorProps> = ({
           value={unit.description}
           disabled={!isEditable}
           onChange={(e) => {
-            if(!isEditable) return;
+            if (!isEditable) return;
             update("courseUnits", unit.id, {description: e.target.value});
           }}
           className={styles.textarea}

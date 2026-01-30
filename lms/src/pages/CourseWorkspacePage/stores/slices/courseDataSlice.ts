@@ -26,10 +26,12 @@ export const createCourseDataSlice: StateCreator<
     addRelations("courseCourseUnits", courseInfo.courseInfo.id, unitIds);
     
     for (const assignment of courseInfo.assignments) {
-      load("assignments", {...assignment, description: "", settings: {
+      load("assignments", {
+        ...assignment, description: "", settings: {
           allowLateSubmission: false,
           allowedResubmissionCount: 0
-        }, dueTime: new Date(assignment.dueTime)});
+        }, dueTime: new Date(assignment.dueTime)
+      });
       addRelations("courseUnitAssignments", assignment.courseUnitId, [assignment.id]);
     }
     

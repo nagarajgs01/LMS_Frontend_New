@@ -60,15 +60,15 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
           )}
         </p>
       </div>
-          {workspaceMode === "edit" &&(
-            <div className={styles.unitActions}>
-            <IconButton
-              type={"delete"}
-              onClick={handleDelete}
-              title={t('card.deleteCourse')}
-            />
-          </div>
-          )}
+      {workspaceMode === "edit" && (
+        <div className={styles.unitActions}>
+          <IconButton
+            type={"delete"}
+            onClick={handleDelete}
+            title={t('card.deleteCourse')}
+          />
+        </div>
+      )}
     </div>
   );
 };

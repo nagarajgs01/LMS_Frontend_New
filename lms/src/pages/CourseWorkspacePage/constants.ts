@@ -1,8 +1,4 @@
-﻿import {
-  CourseInfo,
-  CourseUnit,
-  AssignmentPreview
-} from "./types";
+﻿import {AssignmentPreview, CourseInfo, CourseUnit} from "./types";
 
 export const DEFAULT_COURSE_INFO: CourseInfo = {
   courseCode: "COURSE",

@@ -5,7 +5,9 @@ import {immer} from 'zustand/middleware/immer';
 import {AggregateRootSlice, DataSliceConfig, RelationConfig} from "@/types/core/base";
 import {
   AssignmentEntity,
-  assignmentEntityConfig, CourseEntity, CourseUnitEntity,
+  assignmentEntityConfig,
+  CourseEntity,
+  CourseUnitEntity,
   FileEntity,
   fileEntityConfig
 } from "@/pages/DetailWorkspacePage/config";

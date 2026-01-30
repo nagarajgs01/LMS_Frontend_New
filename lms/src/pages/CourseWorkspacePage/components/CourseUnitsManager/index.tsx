@@ -19,7 +19,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                                                                       }) => {
   const {t} = useTranslation("course");
   const {course, getRelated, delete: deleteEntity, workspaceMode} = useCourseWorkspaceStore();
-
+  
   const courseUnits: CourseUnitEntity[] = getRelated("courses", course.id, "courseCourseUnits");
   const {user} = useAuth();
   const queryClient = useQueryClient();
@@ -74,14 +74,14 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                 onSelect={() => setActiveUnitId(unit.id)}
                 onDelete={() => {
                   courseApiService.deleteCourseUnit(course.id, unit.id).then();
-
+                  
                   const assignments = getRelated("courseUnits", unit.id, "courseUnitAssignments");
                   assignments.forEach((a) => deleteEntity("assignments", a.id));
                   deleteEntity("courseUnits", unit.id);
                   if (activeUnitId === unit.id) {
                     setActiveUnitId(null);
                   }
-
+                  
                   queryClient.invalidateQueries({queryKey: ['course-detail', course.id, user.id]}).then();
                 }}
                 t={t}
@@ -104,15 +104,16 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
       </div>
       
       {workspaceMode === "edit" && (
-      <div className={styles.addUnitSection}>
-        <button
-          className={styles.addUnitButton}
-          onClick={() => {}}
-        >
-          <span className={styles.addIcon}>+</span>
-          {t('schedule.addNew')}
-        </button>
-      </div>
+        <div className={styles.addUnitSection}>
+          <button
+            className={styles.addUnitButton}
+            onClick={() => {
+            }}
+          >
+            <span className={styles.addIcon}>+</span>
+            {t('schedule.addNew')}
+          </button>
+        </div>
       )}
     </React.Fragment>
   );
