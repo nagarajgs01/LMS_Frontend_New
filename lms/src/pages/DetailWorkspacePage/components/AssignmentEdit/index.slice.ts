@@ -2,9 +2,9 @@
 import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
 import {StateCreator} from "zustand";
 import {AssignmentEditStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentEditStore";
-import {AssignmentBase} from "@/types";
+import {AssignmentForEditResponse} from "@/apis";
 
-export interface AssignmentEditSlice extends LoadableStore<AssignmentBase> {
+export interface AssignmentEditSlice extends LoadableStore<AssignmentForEditResponse> {
   assignment: AssignmentEntity,
 }
 
@@ -40,7 +40,7 @@ export const createAssignmentEditSlice: StateCreator<
       allowLateSubmission: false,
       allowedResubmissionCount: 0
     },
-    id: "",
+    id: -1,
     createdAt: new Date(),
     updatedAt: new Date()
   }

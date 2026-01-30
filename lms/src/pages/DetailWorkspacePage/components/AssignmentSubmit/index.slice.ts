@@ -1,10 +1,10 @@
 ﻿import {LoadableStore} from "@/types/stores";
 import {StateCreator} from "zustand";
-import {AssignmentForStudent} from "@/types";
 import {AssignmentSubmitStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentSubmitStore";
 import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
+import {AssignmentForSubmissionResponse} from "@/apis";
 
-export interface AssignmentSubmitSlice extends LoadableStore<AssignmentForStudent> {
+export interface AssignmentSubmitSlice extends LoadableStore<AssignmentForSubmissionResponse> {
   assignment: AssignmentEntity,
 }
 

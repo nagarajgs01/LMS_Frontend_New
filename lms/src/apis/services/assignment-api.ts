@@ -147,3 +147,5 @@ export class AssignmentApiService {
     );
   }
 }
+
+export const assignmentApiService = new AssignmentApiService();

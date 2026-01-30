@@ -1,7 +1,7 @@
 ﻿import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api";
 import {AssignmentEdit} from "./index";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
+import {assignmentApiService} from "@/apis/services/assignment-api";
 
 export interface AssignmentEditQuery {
   assignmentId?: number;
@@ -9,29 +9,18 @@ export interface AssignmentEditQuery {
   courseUnitId: number;
 }
 
-const serviceFactory = new MockServiceFactory();
-
 export const AssignmentEditConfig: DetailWorkspaceConfig<"teacher-assignment-edit"> = {
   type: "teacher-assignment-edit",
   component: AssignmentEdit,
   store: useAssignmentEditStore,
   
   queryFn: (query) => async () => {
-
-    if (!query.assignmentId) {
-      return null; 
-    }
-    return await serviceFactory.getAssignmentService().getAssignmentForEdit({
-      courseCode: query.courseId,
-      courseUnitId: query.courseUnitId,
-      assignmentId: query.assignmentId,
-    });
+    return (await assignmentApiService.getAssignmentForEdit(query.assignmentId)).data;
   },
   
   queryKey: (query) => {
     return query.assignmentId
-      ? ['assignment-edit', query.assignmentId, query.courseCode, query.courseUnitId]
-      : ['assignment-edit', 'new', query.courseCode, query.courseUnitId];
+      ? ['assignment-edit', query.assignmentId.toString(), query.courseUnitId.toString()]
+      : ['assignment-edit', 'new', query.courseUnitId.toString()];
   },
-  
 }

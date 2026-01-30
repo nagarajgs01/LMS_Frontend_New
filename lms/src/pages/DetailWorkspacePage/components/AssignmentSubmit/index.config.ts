@@ -1,7 +1,7 @@
 ﻿import {DetailWorkspaceConfig} from "../../types";
-import {MockServiceFactory} from "../../api";
 import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
 import {AssignmentSubmit} from "./index";
+import {assignmentApiService} from "@/apis/services/assignment-api";
 
 export interface StudentAssignmentQuery {
   assignmentId: number;
@@ -9,22 +9,16 @@ export interface StudentAssignmentQuery {
   courseUnitId: number;
 }
 
-const serviceFactory = new MockServiceFactory();
-
 export const StudentAssignmentConfig: DetailWorkspaceConfig<"student-assignment"> = {
   type: "student-assignment",
   component: AssignmentSubmit,
   store: useAssignmentSubmitStore,
   
   queryFn: (query) => async () => {
-    return await serviceFactory.getAssignmentService().getAssignmentForStudent({
-      courseCode: query.courseCode,
-      courseUnitId: query.courseUnitId,
-      assignmentId: query.assignmentId,
-    });
+    return (await assignmentApiService.getAssignmentForSubmission(query.assignmentId)).data;
   },
   
   queryKey: (query) => {
-    return ['assignment-submission', query.assignmentId, query.courseCode, query.courseUnitId];
+    return ['assignment-submission', query.assignmentId.toString(), query.courseUnitId.toString()];
   }
 }

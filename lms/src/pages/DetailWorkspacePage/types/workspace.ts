@@ -1,9 +1,9 @@
 import React from "react";
-import {AssignmentBase, AssignmentForReview, AssignmentForStudent} from "@/types/shared/assignment";
 import {StudentAssignmentQuery} from "../components/AssignmentSubmit/index.config";
 import {AssignmentReviewQuery} from "../components/AssignmentReview/index.config";
 import {AssignmentEditQuery} from "../components/AssignmentEdit/index.config";
 import {LoadableStore} from "@/types/stores";
+import {AssignmentForEditResponse, AssignmentForReviewResponse, AssignmentForSubmissionResponse} from "@/apis";
 
 export type DetailWorkspaceType =
   "student-assignment"
@@ -11,9 +11,9 @@ export type DetailWorkspaceType =
   | "teacher-assignment-edit";
 
 export type DetailWorkspaceDataMap = {
-  "student-assignment": AssignmentForStudent;
-  "teacher-assignment-review": AssignmentForReview;
-  "teacher-assignment-edit": AssignmentBase | null;
+  "student-assignment": AssignmentForSubmissionResponse;
+  "teacher-assignment-review": AssignmentForReviewResponse;
+  "teacher-assignment-edit": AssignmentForEditResponse;
 }
 
 export type DetailWorkspaceQueryMap = {
@@ -23,9 +23,9 @@ export type DetailWorkspaceQueryMap = {
 };
 
 export type DetailWorkspaceStoreMap = {
-  "student-assignment": LoadableStore<AssignmentForStudent>;
-  "teacher-assignment-review": LoadableStore<AssignmentForReview>;
-  "teacher-assignment-edit": LoadableStore<AssignmentBase>;
+  "student-assignment": LoadableStore<AssignmentForSubmissionResponse>;
+  "teacher-assignment-review": LoadableStore<AssignmentForReviewResponse>;
+  "teacher-assignment-edit": LoadableStore<AssignmentForEditResponse>;
 };
 
 export interface DetailWorkspaceConfig<

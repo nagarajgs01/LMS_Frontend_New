@@ -1,10 +1,10 @@
 ﻿import {LoadableStore} from "@/types/stores";
 import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
 import {StateCreator} from "zustand";
-import {AssignmentForReview} from "@/types";
 import {AssignmentReviewStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentReviewStore";
+import {AssignmentForReviewResponse} from "@/apis";
 
-export interface AssignmentReviewSlice extends LoadableStore<AssignmentForReview> {
+export interface AssignmentReviewSlice extends LoadableStore<AssignmentForReviewResponse> {
   assignment: AssignmentEntity,
 }
 
