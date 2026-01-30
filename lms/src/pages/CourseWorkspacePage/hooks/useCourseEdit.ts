@@ -3,34 +3,28 @@ import {useAuth} from "@/contexts/AuthContext";
 import {useQueryClient, useSuspenseQuery} from "@tanstack/react-query";
 import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 import {CourseInfo} from "../types";
-import {useEffect, useState} from "react";
+import React from "react";
 
 export const useCourseEdit = () => {
   const {user} = useAuth();
   const {courseId} = useParams();
+  if (!courseId) throw new Error("Course id is required");
   
-  const {courseInfo, loadCourseInfo, serviceFactory} = useCourseWorkspaceStore();
+  const {loadCourseInfo, serviceFactory} = useCourseWorkspaceStore();
   
   const queryClient = useQueryClient();
   const {data} = useSuspenseQuery<CourseInfo>({
     queryKey: ['course-detail', courseId, user.id],
-    queryFn: async () => await serviceFactory.getCourseService().getCourseDetail({courseCode: courseId}),
+    queryFn: async () => await serviceFactory.getCourseService().getCourseDetail({courseId: courseId}),
     staleTime: 5 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   }, queryClient);
   
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
-  useEffect(() => {
+  React.useEffect(() => {
     if (data) {
       loadCourseInfo(data);
-      setIsInitialLoad(false);
     }
   }, [data]);
-  
-  useEffect(() => {
-    if (isInitialLoad) return;
-    queryClient.setQueryData(['course-detail', courseId, user.id], courseInfo);
-  }, [isInitialLoad, courseInfo, courseId, user.id, queryClient]);
 };

@@ -13,7 +13,7 @@ export type DetailWorkspaceType =
 export type DetailWorkspaceDataMap = {
   "student-assignment": AssignmentForStudent;
   "teacher-assignment-review": AssignmentForReview;
-  "teacher-assignment-edit": AssignmentBase;
+  "teacher-assignment-edit": AssignmentBase | null;
 }
 
 export type DetailWorkspaceQueryMap = {

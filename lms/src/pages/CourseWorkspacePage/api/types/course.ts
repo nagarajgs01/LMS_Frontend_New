@@ -3,7 +3,7 @@
 } from "../../types";
 
 export interface CourseQuery {
-  courseCode: string;
+  courseId: string;
 }
 
 export type CourseDetailResponse = CourseInfo;

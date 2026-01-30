@@ -12,13 +12,17 @@ export const Editor: React.FC<EditorProps> = ({
                                                 activeUnitId,
                                               }) => {
   const {t} = useTranslation("course");
-  const {course, get, update} = useCourseWorkspaceStore();
+  const {get, update, workspaceMode} = useCourseWorkspaceStore();
+
+  const isEditable = React.useMemo(() => {
+    return workspaceMode === "edit";
+  }, [workspaceMode]);
   
   const unit = React.useMemo(() => {
     const u = get("courseUnits", activeUnitId);
     if (!u) throw new Error("Unknown course unit");
     return u;
-  }, [course, activeUnitId, get]);
+  }, [activeUnitId, get]);
   
   return (
     <div className={styles.unitEditor}>
@@ -26,8 +30,10 @@ export const Editor: React.FC<EditorProps> = ({
         <input
           type="text"
           value={unit.title}
+          disabled={!isEditable}
           onChange={(e) => {
-            update("courseUnits", course.id, {title: e.target.value});
+            if(!isEditable) return;
+            update("courseUnits", unit.id, {title: e.target.value});
           }}
           className={styles.unitTitleInput}
           placeholder={t('detail.unitPlaceholder')}
@@ -37,8 +43,10 @@ export const Editor: React.FC<EditorProps> = ({
       <div className={styles.unitDescription}>
         <textarea
           value={unit.description}
+          disabled={!isEditable}
           onChange={(e) => {
-            update("courseUnits", course.id, {description: e.target.value});
+            if(!isEditable) return;
+            update("courseUnits", unit.id, {description: e.target.value});
           }}
           className={styles.textarea}
           placeholder={t('form.descriptionLabel')}

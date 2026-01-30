@@ -213,7 +213,8 @@
         "addNew": "Add new",
         "addAssignmentTitle": "Add assignment",
         "addingNewContent": "Adding New Content",
-        "confirmDelete": "Are you sure you want to delete this assignment?"
+        "confirmDelete": "Are you sure you want to delete this assignment?",
+        "noAssignments": "No Assignment present in this Week"
     },
     "fileUploadBox": {
         "prompt": "Drag and drop files here or",

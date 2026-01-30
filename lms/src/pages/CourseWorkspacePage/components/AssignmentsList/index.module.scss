@@ -105,6 +105,25 @@
     gap: 0.5rem;
 }
 
+.emptyAssignments {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  
+    margin: 2.5rem 0;
+  }
+  
+  .emptyAssignmentsText {
+    font-size: 0.95rem;
+    font-weight: 500;
+  
+    color: #9aa0a6;
+    letter-spacing: 0.03em;
+  
+    user-select: none;
+  }
+  
+
 @media (max-width: 768px) {
     .card {
         padding: 1rem;

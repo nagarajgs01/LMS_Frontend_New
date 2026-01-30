@@ -5,8 +5,8 @@ import {AssignmentReviewConfig} from "./components/AssignmentReview/index.config
 import {AssignmentEditConfig} from "./components/AssignmentEdit/index.config";
 import {
   DetailWorkspaceConfigMap,
-  DetailWorkspaceProps,
-  DetailWorkspaceType
+  DetailWorkspaceType,
+  DetailWorkspaceQueryMap
 } from "./types";
 import {
   AssignmentBase,
@@ -22,9 +22,16 @@ const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'teacher-assignment-edit': AssignmentEditConfig,
 };
 
-export const DetailWorkspacePage: React.FC<DetailWorkspaceProps> = ({type, query}) => {
+export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
+  type,
+  query,
+}: {
+  type: TType;
+  query: DetailWorkspaceQueryMap[TType];
+}) {
+  
   const config = useMemo(() => {
-    return detailWorkspaceConfigs[type as DetailWorkspaceType];
+    return  detailWorkspaceConfigs[type];
   }, [type, query]);
   
   if (!config) {
@@ -63,6 +70,23 @@ export const DetailWorkspacePage: React.FC<DetailWorkspaceProps> = ({type, query
           (store as LoadableStore<AssignmentBase>).load(data as AssignmentBase);
           break;
       }
+    }
+  }, [data]);
+
+  useEffect(() => {
+    if (data === null && config.type === "teacher-assignment-edit") {
+      (store as LoadableStore<any>).load({
+        id: crypto.randomUUID(),
+        title: "",
+        description: "",
+        dueTime: new Date(),
+        type: "Homework",
+        attachments: [],
+        settings: {
+          allowLateSubmission: false,
+          allowedResubmissionCount: 0,
+        },
+      });
     }
   }, [data]);
   

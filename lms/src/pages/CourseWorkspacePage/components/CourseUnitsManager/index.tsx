@@ -15,7 +15,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                                                                         setActiveUnitId,
                                                                       }) => {
   const {t} = useTranslation("course");
-  const {course, getRelated} = useCourseWorkspaceStore();
+  const {course, getRelated, workspaceMode} = useCourseWorkspaceStore();
   
   const courseUnits: CourseUnitEntity[] = React.useMemo(() => {
     return getRelated("courses", course.id, "courseCourseUnits");
@@ -90,6 +90,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
         )}
       </div>
       
+      {workspaceMode === "edit" && (
       <div className={styles.addUnitSection}>
         <button
           className={styles.addUnitButton}
@@ -99,6 +100,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
           {t('schedule.addNew')}
         </button>
       </div>
+      )}
     </React.Fragment>
   );
 };
