@@ -4,7 +4,7 @@ import {AssignmentEdit} from "./index";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 
 export interface AssignmentEditQuery {
-  assignmentId: string;
+  assignmentId?: string;
   courseCode: string;
   courseUnitId: string;
 }
@@ -17,6 +17,10 @@ export const AssignmentEditConfig: DetailWorkspaceConfig<"teacher-assignment-edi
   store: useAssignmentEditStore,
   
   queryFn: (query) => async () => {
+
+    if (!query.assignmentId) {
+      return null; 
+    }
     return await serviceFactory.getAssignmentService().getAssignmentForEdit({
       courseCode: query.courseCode,
       courseUnitId: query.courseUnitId,
@@ -25,6 +29,9 @@ export const AssignmentEditConfig: DetailWorkspaceConfig<"teacher-assignment-edi
   },
   
   queryKey: (query) => {
-    return ['assignment-edit', query.assignmentId, query.courseCode, query.courseUnitId];
-  }
+    return query.assignmentId
+      ? ['assignment-edit', query.assignmentId, query.courseCode, query.courseUnitId]
+      : ['assignment-edit', 'new', query.courseCode, query.courseUnitId];
+  },
+  
 }
