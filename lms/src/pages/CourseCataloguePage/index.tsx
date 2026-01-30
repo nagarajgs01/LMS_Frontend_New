@@ -6,7 +6,7 @@ import {useTranslation} from "react-i18next";
 import {CoursePreview} from "./components/CoursePreview";
 import {LoadingOverlay} from "@/components/LoadingOverlay";
 import {useSuspenseQuery} from "@tanstack/react-query";
-import {MockServiceFactory} from "./api/mocks";
+import {ServiceFactory} from "./api/services/ServiceFactory";
 
 const CourseCataloguePage: React.FC = () => {
   const {t} = useTranslation("course");
@@ -52,7 +52,7 @@ const CourseCataloguePage: React.FC = () => {
 };
 
 const CoursesList: React.FC = () => {
-  const serviceFactory = new MockServiceFactory();
+  const serviceFactory = new ServiceFactory();
   const coursesService = serviceFactory.getCourseService();
   
   const {user} = useAuth();

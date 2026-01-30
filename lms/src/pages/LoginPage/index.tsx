@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import React, {useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useEffect} from 'react';
 import {Icon} from '@iconify/react';
@@ -6,7 +6,7 @@ import {useAuth} from "@/contexts/AuthContext";
 import {useTranslation} from 'react-i18next';
 import {LoginResponse, V2ApiClient} from "@/apis";
 
-export default function LoginView() {
+const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -36,7 +36,7 @@ export default function LoginView() {
     const savedAccount = localStorage.getItem('account');
     if (savedAccount) {
       const parsedAccount = JSON.parse(savedAccount);
-      const accessToken = localStorage.getItem('accessToken');
+      const accessToken = localStorage.getItem('accToken');
       if (parsedAccount.token && accessToken !== null) {
         V2ApiClient.setAccessToken(accessToken);
         navigate('/');
@@ -96,10 +96,11 @@ export default function LoginView() {
         password,
         role: 'USER'
       });
-      V2ApiClient.setAccessToken(response.data.nwAccessToken);
       
       if (response.code === 200) {
         login(response.data);
+        V2ApiClient.setAccessToken(response.data.nwAccessToken);
+        localStorage.setItem('accToken', response.data.nwAccessToken);
         navigate('/');
         return;
       }
@@ -235,3 +236,5 @@ export default function LoginView() {
     </div>
   );
 }
+
+export default LoginPage;

@@ -1,16 +1,15 @@
 ﻿import {ICourseService} from '../endpoints';
-import {
-  CourseThumbnailListResponse,
-} from '../types/course';
 import {mockCourses, mockCourseUnits} from '@/mocks/mockData';
+import {CourseMetadataPreview} from "@/pages/CourseCataloguePage/types";
 
 export class MockCourseService implements ICourseService {
-  async getCourseThumbnail(): Promise<CourseThumbnailListResponse> {
+  async getCourseThumbnail(): Promise<CourseMetadataPreview[]> {
     // Simulate network delay
     await this.delay();
     
     return mockCourses.map(c => {
       return {
+        id: 1,
         courseCode: c.courseCode,
         teacherName: c.teacherName,
         name: c.name,

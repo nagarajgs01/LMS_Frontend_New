@@ -58,18 +58,31 @@ export class ApiClient {
     this.accessToken = undefined;
     delete this.client.defaults.headers.common['Authorization'];
   }
+  
   private handleRequest(config: InternalAxiosRequestConfig): InternalAxiosRequestConfig {
     config.headers = config.headers || {};
     
     config.headers['X-Request-Timestamp'] = Date.now().toString();
     
-    if ((config as any).skipAuth) {
+    const requestConfig = config as unknown as RequestConfig;
+    if (requestConfig.skipAuth !== undefined && requestConfig.skipAuth) {
       delete config.headers.Authorization;
+    } else {
+      if (this.accessToken === undefined) {
+        const token = localStorage.getItem('accToken');
+        if (token !== null) {
+          this.accessToken = token;
+          config.headers.Authorization = `Bearer ${this.accessToken}`;
+        }
+      } else {
+        config.headers.Authorization = `Bearer ${this.accessToken}`;
+      }
     }
     
-    if (process.env.NODE_ENV === 'development') {
-      console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url}`, config.data || '');
-    }
+    console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url}`, {
+      headers: config.headers,
+      data: config.data || ''
+    });
     
     return config;
   }
@@ -80,7 +93,11 @@ export class ApiClient {
   
   private handleResponse(response: AxiosResponse): AxiosResponse {
     if (process.env.NODE_ENV === 'development') {
-      console.log(`[API Response] ${response.config.method?.toUpperCase()} ${response.config.url}`, response.data);
+      console.log(`[API Response] ${response.config.method?.toUpperCase()} ${response.config.url}`, {
+        status: response.status,
+        headers: response.headers,
+        data: response.data
+      });
     }
     
     return response;
@@ -109,28 +126,48 @@ export class ApiClient {
     });
   }
   
+  private mergeRequestConfig(config?: RequestConfig): AxiosRequestConfig {
+    if (!config) return {};
+    
+    if (config.headers) {
+      return {
+        ...config,
+        headers: {
+          ...config.headers
+        }
+      };
+    }
+    
+    return config;
+  }
+  
   public async get<T = any>(url: string, config?: RequestConfig): Promise<ApiResponse<T>> {
-    const response = await this.client.get<ApiResponse<T>>(url, config);
+    const mergedConfig = this.mergeRequestConfig(config);
+    const response = await this.client.get<ApiResponse<T>>(url, mergedConfig);
     return response.data;
   }
   
   public async post<T = any>(url: string, data?: any, config?: RequestConfig): Promise<ApiResponse<T>> {
-    const response = await this.client.post<ApiResponse<T>>(url, data, config);
+    const mergedConfig = this.mergeRequestConfig(config);
+    const response = await this.client.post<ApiResponse<T>>(url, data, mergedConfig);
     return response.data;
   }
   
   public async put<T = any>(url: string, data?: any, config?: RequestConfig): Promise<ApiResponse<T>> {
-    const response = await this.client.put<ApiResponse<T>>(url, data, config);
+    const mergedConfig = this.mergeRequestConfig(config);
+    const response = await this.client.put<ApiResponse<T>>(url, data, mergedConfig);
     return response.data;
   }
   
   public async patch<T = any>(url: string, data?: any, config?: RequestConfig): Promise<ApiResponse<T>> {
-    const response = await this.client.patch<ApiResponse<T>>(url, data, config);
+    const mergedConfig = this.mergeRequestConfig(config);
+    const response = await this.client.patch<ApiResponse<T>>(url, data, mergedConfig);
     return response.data;
   }
   
   public async delete<T = any>(url: string, config?: RequestConfig): Promise<ApiResponse<T>> {
-    const response = await this.client.delete<ApiResponse<T>>(url, config);
+    const mergedConfig = this.mergeRequestConfig(config);
+    const response = await this.client.delete<ApiResponse<T>>(url, mergedConfig);
     return response.data;
   }
   
@@ -150,9 +187,7 @@ export class ApiClient {
     }
     
     const config: RequestConfig = {
-      headers: {
-        'Content-Type': 'multipart/form-data'
-      }
+      headers: {}
     };
     
     return this.post<T>(url, formData, config);

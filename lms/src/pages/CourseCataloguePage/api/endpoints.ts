@@ -1,10 +1,7 @@
-﻿import {
-  CourseQuery,
-  CourseThumbnailListResponse,
-} from "./types/course"
+﻿import {CourseMetadataPreview} from "@/pages/CourseCataloguePage/types";
 
 export interface ICourseService {
-  getCourseThumbnail(query: CourseQuery): Promise<CourseThumbnailListResponse>;
+  getCourseThumbnail(): Promise<CourseMetadataPreview[]>;
 }
 
 export interface IServiceFactory {
