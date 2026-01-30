@@ -33,7 +33,7 @@ export class AggregateRootGenerator {
         const newEntity = {
           ...entityConfig.defaultValues,
           ...data,
-          id: generateId() as TEntities[K]['id'], // Type assertion needed here since generateId returns string
+          id: ((data as any).id || generateId()) as TEntities[K]['id'], // Preserve existing ID if provided, otherwise generate one
           createdAt: now,
           updatedAt: now,
           version: 1

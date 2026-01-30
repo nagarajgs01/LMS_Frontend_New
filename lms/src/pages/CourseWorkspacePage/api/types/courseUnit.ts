@@ -10,3 +10,5 @@ export interface CourseUnitQuery {
 export type CreateCourseUnitRequest = Omit<CourseUnit, 'assignments'>;
 
 export type UpdateCourseUnitRequest = Omit<CourseUnit, 'id' | 'assignments'>;
+
+

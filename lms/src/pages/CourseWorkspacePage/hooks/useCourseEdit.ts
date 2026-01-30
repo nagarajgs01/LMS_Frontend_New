@@ -15,7 +15,7 @@ export const useCourseEdit = () => {
   const queryClient = useQueryClient();
   const {data} = useSuspenseQuery<CourseInfo>({
     queryKey: ['course-detail', courseId, user.id],
-    queryFn: async () => await serviceFactory.getCourseService().getCourseDetail({courseId: courseId}),
+    queryFn: async () => await serviceFactory.getCourseService().getCourseDetail({courseCode: courseId}),
     staleTime: 5 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,
