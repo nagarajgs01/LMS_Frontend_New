@@ -1,4 +1,4 @@
-﻿interface LoginResponse {
+﻿export interface LoginResponse {
   id: number;
   username: string;
   name: string;

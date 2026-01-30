@@ -4,7 +4,7 @@ import {useEffect} from 'react';
 import {Icon} from '@iconify/react';
 import {useAuth} from "@/contexts/AuthContext";
 import {useTranslation} from 'react-i18next';
-import {ApiResponse, V2ApiClient} from "@/apis/index.js";
+import {LoginResponse, V2ApiClient} from "@/apis";
 
 export default function LoginView() {
   const [email, setEmail] = useState('');
