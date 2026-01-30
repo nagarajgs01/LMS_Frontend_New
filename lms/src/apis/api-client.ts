@@ -1,11 +1,5 @@
-﻿import axios, {
-  AxiosInstance,
-  AxiosRequestConfig,
-  AxiosResponse,
-  AxiosError,
-  InternalAxiosRequestConfig
-} from 'axios';
-import {ApiResponse, ApiError} from './types';
+﻿import axios, {AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig} from 'axios';
+import {ApiError, ApiResponse} from './types';
 
 export interface ApiClientConfig {
   baseURL: string;
@@ -20,7 +14,7 @@ export interface RequestConfig extends Omit<AxiosRequestConfig, 'url' | 'method'
 }
 
 export class ApiClient {
-  private client: AxiosInstance;
+  private readonly client: AxiosInstance;
   private config: ApiClientConfig;
   private accessToken?: string;
   
@@ -51,24 +45,19 @@ export class ApiClient {
     );
   }
   
+  public getClient(): AxiosInstance {
+    return this.client;
+  }
+  
   public setAccessToken(token: string): void {
     this.accessToken = token;
-    this.updateAuthHeader();
+    this.client.defaults.headers.common['Authorization'] = `Bearer ${this.accessToken}`;
   }
   
   public clearAccessToken(): void {
     this.accessToken = undefined;
     delete this.client.defaults.headers.common['Authorization'];
   }
-  
-  private updateAuthHeader(): void {
-    if (this.accessToken) {
-      this.client.defaults.headers.common['Authorization'] = `Bearer ${this.accessToken}`;
-    } else {
-      delete this.client.defaults.headers.common['Authorization'];
-    }
-  }
-  
   private handleRequest(config: InternalAxiosRequestConfig): InternalAxiosRequestConfig {
     config.headers = config.headers || {};
     
