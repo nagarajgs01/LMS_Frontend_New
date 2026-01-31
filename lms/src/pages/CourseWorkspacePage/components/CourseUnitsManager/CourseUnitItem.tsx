@@ -60,7 +60,7 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
           )}
         </p>
       </div>
-      {workspaceMode === "edit" && (
+      {(workspaceMode === "edit" || workspaceMode === "create") && (
         <div className={styles.unitActions}>
           <IconButton
             type={"delete"}
