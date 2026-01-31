@@ -31,7 +31,10 @@ export const PageHeader: React.FC = () => {
       <React.Fragment>
         <button
           className={styles.cancelButton}
-          onClick={() => setWorkspaceMode("view")}
+          onClick={() => {
+            if (workspaceMode === "edit") setWorkspaceMode("view");
+            if (workspaceMode === "create") navigate("/course");
+          }}
         >
           {t("addContent.cancelButton")}
         </button>

@@ -103,7 +103,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
         )}
       </div>
       
-      {(workspaceMode === "edit" || workspaceMode === "create") && (
+      {(workspaceMode === "edit") && (
         <div className={styles.addUnitSection}>
           <button
             className={styles.addUnitButton}
