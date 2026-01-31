@@ -48,7 +48,7 @@ const Post = () => {
         shares: 5,
       },
     }
-  const posts = Array(8).fill(null).map(() => ({...postTemplate}));
+  
   return (
     <div className="flex items-center justify-center">
       {/* Post Header */}
