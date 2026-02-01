@@ -62,8 +62,8 @@ const CoursesList: React.FC = () => {
     queryFn: async () => {
       return (await courseApiService.getCourseCatalogues()).data;
     },
-    staleTime: 5 * 60 * 1000,
-    gcTime: 5 * 60 * 1000,
+    staleTime: 0,
+    gcTime: 0,
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });

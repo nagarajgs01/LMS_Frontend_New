@@ -1,11 +1,11 @@
 import React, {Suspense, useState} from "react";
 import styles from "./CourseComponent.module.scss";
 import CourseCard from "./CourseCard";
-import {useCourseList} from "@/pages/LmsHomePage/hooks/useCourseList";
+import {useRequiredAuth} from "@/contexts/RequiredAuthContext";
+import {useSuspenseQuery} from "@tanstack/react-query";
+import {courseApiService} from "@/apis/services/course-api";
 
 const CourseComponent: React.FC = () => {
-  const {courses} = useCourseList();
-  
   const [selected, setSelected] = useState("All");
   const options = ["All", "Collect", "HW1"];
   
@@ -31,12 +31,30 @@ const CourseComponent: React.FC = () => {
         </div>
       </div>
       <div className={styles.horizontalLine}/>
-      <div className="grid grid-cols- xl:grid-cols-2 gap-4">
-        {courses.map((course) => (
-          <CourseCard key={course.title} {...course} />
-        ))}
-      </div>
+      <CoursesList/>
     </Suspense>
+  )
+}
+
+const CoursesList: React.FC = () => {
+  const {user} = useRequiredAuth();
+  const {data} = useSuspenseQuery({
+    queryKey: ['courses-list', user.id],
+    queryFn: async () => {
+      return (await courseApiService.getCourseCatalogues()).data;
+    },
+    staleTime: 0,
+    gcTime: 0,
+    retry: 2,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+  });
+  
+  return (
+    <div className="grid grid-cols- xl:grid-cols-2 gap-4">
+      {data.map((course) => (
+        <CourseCard key={course.name} course={course}/>
+      ))}
+    </div>
   )
 }
 

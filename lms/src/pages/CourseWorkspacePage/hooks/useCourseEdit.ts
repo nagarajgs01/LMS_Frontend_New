@@ -17,8 +17,8 @@ export const useCourseEdit = () => {
   const {data} = useSuspenseQuery<CourseDetailDTO>({
     queryKey: ['course-detail', courseId, user.id],
     queryFn: async () => (await courseApiService.getCourseDetail(parseInt(courseId))).data,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 5 * 60 * 1000,
+    staleTime: 0,
+    gcTime: 0,
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   }, queryClient);

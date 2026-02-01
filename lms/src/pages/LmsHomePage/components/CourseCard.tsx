@@ -1,14 +1,12 @@
 import React, {useState} from "react";
 import {useNavigate} from "react-router-dom";
-import {Course} from "@/pages/LmsHomePage/types";
+import {CoursePreviewResponse} from "@/apis";
 
-const CourseCard: React.FC<Course> = ({
-                                        id,
-                                        instructor,
-                                        title,
-                                        subtitle,
-                                        avatar
-                                      }) => {
+interface CourseCardProps {
+  course: CoursePreviewResponse;
+}
+
+const CourseCard: React.FC<CourseCardProps> = ({course}) => {
   const [isStarred, setIsStarred] = useState(false);
   const handleStarClick = () => {
     setIsStarred(!isStarred);
@@ -16,16 +14,15 @@ const CourseCard: React.FC<Course> = ({
   const navigate = useNavigate();
   return (
     <div className="rounded-2xl border border-[rgba(226,232,240,1)] p-4 flex flex-col justify-between">
-      {/* Header */}
       <div className="flex justify-between items-start">
         <div className="flex gap-3">
           <img
-            src={avatar}
-            alt={instructor}
+            src={course.avatarUrl}
+            alt={course.teacherName}
             className="w-10 h-10 rounded-full"
           />
           <div>
-            <div className="font-medium text-[rgba(45,55,72,1)]">{instructor}</div>
+            <div className="font-medium text-[rgba(45,55,72,1)]">{course.teacherName}</div>
             <div className="text-sm text-gray-400">Instructor</div>
           </div>
         </div>
@@ -40,16 +37,14 @@ const CourseCard: React.FC<Course> = ({
         </div>
       </div>
       
-      {/* Body */}
       <div className="mt-2">
-        <h3 className="text-lg font-medium text-[rgba(45,55,72,1)]">{title}</h3>
-        <p className="text-sm text-[rgba(113,128,150,1)] mt-1">{subtitle}</p>
+        <h3 className="text-lg font-medium text-[rgba(45,55,72,1)]">{course.name}</h3>
+        <p className="text-sm text-[rgba(113,128,150,1)] mt-1">{course.courseCode}</p>
       </div>
       
-      {/* Footer */}
       <div className="mt-6 flex justify-end">
         <button
-          onClick={() => navigate(`/course/${id}`)}
+          onClick={() => navigate(`/course/${course.id}`)}
           className=" bg-[rgba(86,111,232,1)] text-white px-4 py-2 rounded-xl max-w-[150px] w-full font-medium flex justify-center items-center gap-2 hover:bg-[rgba(86,111,232,0.8)] cursor-pointer transition"
         >
           View details

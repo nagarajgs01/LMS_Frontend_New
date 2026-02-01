@@ -39,14 +39,6 @@ export interface LayoutOptions {
   containerWidth: number;
 }
 
-export interface Course {
-  id: string;
-  instructor: string;
-  title: string;
-  subtitle: string;
-  avatar: string;
-}
-
 export type WidgetId = 'chat' | 'course' | 'assignments' | 'learning-schedule' | 'posts' | 'skill-graph';
 
 export interface WidgetLayoutConfig {
