@@ -96,15 +96,15 @@ const LoginPage: React.FC = () => {
       }
       
       if (response.code === 6001) {
-        setFieldErrors({password: t("errors.accountLocked")});
+        setFieldErrors({password: t("pages/LoginPage:accountLocked")});
       } else if (response.code === 4021) {
-        setFieldErrors({email: t("errors.userNotExist")});
+        setFieldErrors({email: t("pages/LoginPage:userNotExist")});
       } else if (response.code === 6003) {
-        setFieldErrors({password: t("errors.passwordMismatch")});
+        setFieldErrors({password: t("pages/LoginPage:passwordMismatch")});
       }
     } catch (err) {
       console.log('Login Failed', err);
-      setFieldErrors({password: t("errors.unexpected")});
+      setFieldErrors({password: t("pages/LoginPage:unexpected")});
     }
   };
   
@@ -121,38 +121,38 @@ const LoginPage: React.FC = () => {
         {/* Right side form */}
         <div className="mx-auto flex flex-col justify-center min-h-[600px] w-[512px]">
           <h2 className="text-3xl sm:text-4xl mb-6 text-gray-800">
-            {t("login.title")}
+            {t("pages/LoginPage:title")}
           </h2>
           <p className="text-sm text-[#718096] mb-12">
-            {t("login.subtitle")}
+            {t("pages/LoginPage:subtitle")}
           </p>
           
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
             <button onClick={handleGoogleLogin}
                     className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
               <Icon icon="flat-color-icons:google" className="w-5 h-5"/>
-              {t("login.socialGoogle")}
+              {t("pages/LoginPage:socialGoogle")}
             </button>
             <button onClick={handleMicrosoftLogin}
                     className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
               <Icon icon="logos:microsoft-icon" className="w-5 h-5"/>
-              {t("login.socialMicrosoft")}
+              {t("pages/LoginPage:socialMicrosoft")}
             </button>
             <button onClick={handleLinkedInLogin}
                     className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
               <Icon icon="logos:linkedin-icon" className="w-5 h-5"/>
-              {t("login.socialLinkedIn")}
+              {t("pages/LoginPage:socialLinkedIn")}
             </button>
             <button onClick={handleFacebookLogin}
                     className="flex items-center justify-center gap-2 bg-[#F3F4F8] text-black py-3 rounded-lg text-sm font-normal cursor-pointer">
               <Icon icon="logos:facebook" className="w-5 h-5"/>
-              {t("login.socialFacebook")}
+              {t("pages/LoginPage:socialFacebook")}
             </button>
           </div>
           
           <div className="flex items-center gap-2 my-4">
             <div className="flex-1 border-t border-[#E2E8F0]"></div>
-            <p className="text-xs text-[#2D3748]">{t("login.dividerText")}</p>
+            <p className="text-xs text-[#2D3748]">{t("pages/LoginPage:dividerText")}</p>
             <div className="flex-1 border-t border-[#E2E8F0]"></div>
           </div>
           
@@ -160,7 +160,7 @@ const LoginPage: React.FC = () => {
             <input
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={t("login.emailPlaceholder")}
+              placeholder={t("pages/LoginPage:emailPlaceholder")}
               className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none mb-6 ${getFieldError('email') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'
               }`}
               required
@@ -173,7 +173,7 @@ const LoginPage: React.FC = () => {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={t("login.passwordPlaceholder")}
+                placeholder={t("pages/LoginPage:passwordPlaceholder")}
                 className={`w-full px-4 py-3 rounded-lg bg-white border text-gray-900 text-sm focus:outline-none ${getFieldError('password') ? 'border-red-500' : 'border-gray-300 focus:border-[#566FE8]'}`}
                 required
               />
@@ -200,10 +200,10 @@ const LoginPage: React.FC = () => {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="mr-2 border-[#A0AEC0] rounded accent-[#566FE8] cursor-pointer"
                 />
-                {t("login.rememberForDays")}
+                {t("pages/LoginPage:rememberForDays")}
               </label>
               <a href="/forgotpassword" className=" text-[14px] text-[#566FE8] text-sm hover:underline">
-                {t("login.forgotPassword")}
+                {t("pages/LoginPage:forgotPassword")}
               </a>
             </div>
             
@@ -211,17 +211,17 @@ const LoginPage: React.FC = () => {
               type="submit"
               className="w-full py-3 rounded-lg bg-[#566FE8] hover:bg-[#7F9CF5] text-white text-sm mt-8 cursor-pointer"
             >
-              {t("login.logIn")}
+              {t("pages/LoginPage:logIn")}
             </button>
           </form>
           
           <p className="text-sm text-center mt-6">
-            {t("login.noAccount")}
+            {t("pages/LoginPage:noAccount")}
             <a href="/signup" className="text-[#566FE8] text-sm ml-1"
                onClick={(event) => {
                  event.preventDefault();
                  navigate('/signup');
-               }}>{t("login.signUp")}</a>
+               }}>{t("pages/LoginPage:signUp")}</a>
           </p>
         </div>
       </div>

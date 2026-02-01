@@ -10,7 +10,7 @@ import {DictionaryArea} from "@/components/DictionaryArea";
 import ReactMarkdown from "react-markdown";
 
 export const SubmissionForm: React.FC = () => {
-  const {t} = useTranslation("detailWorkspace");
+  const {t} = useTranslation();
   const {assignment, getRelated} = useAssignmentSubmitStore();
   
   const submission = React.useMemo(() => {
@@ -38,11 +38,11 @@ export const SubmissionForm: React.FC = () => {
   const settings = React.useMemo(() => {
     const result: Record<string, string> = {};
     if (submission === null) {
-      result[t("assignment.allowLateSubmission")] = assignment.settings.allowLateSubmission ? t("common.yes") : t("common.no");
-      result[t("assignment.allowedResubmissionCount")] = assignment.settings.allowedResubmissionCount.toFixed();
+      result[t("pages/DetailWorkspacePage:allowLateSubmission")] = assignment.settings.allowLateSubmission ? t("common.yes") : t("common.no");
+      result[t("pages/DetailWorkspacePage:allowedResubmissionCount")] = assignment.settings.allowedResubmissionCount.toFixed();
     } else {
-      result[t("assignmentSubmit.submittedAt")] = submission.updatedAt.toLocaleString();
-      result[t("assignment.remainingResubmissions")] = Math.max(0, assignment.settings.allowedResubmissionCount - (submission.submissionCount)).toFixed();
+      result[t("pages/DetailWorkspacePage:submittedAt")] = submission.updatedAt.toLocaleString();
+      result[t("pages/DetailWorkspacePage:remainingResubmissions")] = Math.max(0, assignment.settings.allowedResubmissionCount - (submission.submissionCount)).toFixed();
     }
     return result;
   }, [assignment, submission]);
@@ -51,7 +51,7 @@ export const SubmissionForm: React.FC = () => {
     <div className={styles.submissionSection}>
       {submission !== null ? (
         <React.Fragment>
-          <PropertyForm title={t("assignmentSubmit.submissionContent")}>
+          <PropertyForm title={t("pages/DetailWorkspacePage:submissionContent")}>
             <ReactMarkdown>{submission.submissionContent}</ReactMarkdown>
           </PropertyForm>
           
@@ -67,12 +67,12 @@ export const SubmissionForm: React.FC = () => {
         </React.Fragment>
       ) : (
         <React.Fragment>
-          <PropertyForm title={t("assignmentSubmit.submit")}
+          <PropertyForm title={t("pages/DetailWorkspacePage:submit")}
                         transparent={true}>
             <RichTextEditor/>
           </PropertyForm>
           
-          <PropertyForm title={t("assignment.uploadFile")}>
+          <PropertyForm title={t("pages/DetailWorkspacePage:uploadFile")}>
             <FileSection files={submissionFiles}
                          uploadFunction={async () => ""}
                          onUploaded={() => {

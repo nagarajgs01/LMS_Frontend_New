@@ -1,4 +1,4 @@
-﻿import React, {useState} from 'react';
+import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import styles from './Editor.module.scss';
 import {RichTextEditor} from "@/components/RichTextEditor";
@@ -8,13 +8,13 @@ import {PropertyRow} from "@/components/PropertyRow";
 import {PropertyForm} from "@/components/PropertyForm";
 
 export const Editor: React.FC = () => {
-  const {t} = useTranslation('course');
+  const {t} = useTranslation();
   const {course, update} = useCourseWorkspaceStore();
   
   return (
     <div className={styles.courseInfoEditor}>
-      <PropertyForm title={t('form.basicInfo')} columns={2}>
-        <PropertyRow title={t('form.courseCode')}>
+      <PropertyForm title={t('form.basicInfo.title')} columns={2}>
+        <PropertyRow title={t('form.courseCode.title')}>
           <input
             type="text"
             value={course.id}
@@ -24,27 +24,27 @@ export const Editor: React.FC = () => {
           />
         </PropertyRow>
         
-        <PropertyRow title={t('form.courseName')}>
+        <PropertyRow title={t('form.courseName.title')}>
           <input
             type="text"
             value={course.name}
             onChange={(e) => update("courses", course.id, {name: e.target.value})}
             className={styles.textInput}
-            placeholder={t('form.courseNamePlaceholder')}
+            placeholder={t('form.courseName.placeholder')}
           />
         </PropertyRow>
         
-        <PropertyRow title={t('form.school')}>
+        <PropertyRow title={t('form.school.title')}>
           <input
             type="text"
             value={course.school}
             onChange={(e) => update("courses", course.id, {school: e.target.value})}
             className={styles.textInput}
-            placeholder={t('form.schoolPlaceholder')}
+            placeholder={t('form.school.placeholder')}
           />
         </PropertyRow>
         
-        <PropertyRow title={t('form.semester')}>
+        <PropertyRow title={t('form.semester.title')}>
           <input
             type="text"
             value={course.semester}
@@ -55,18 +55,18 @@ export const Editor: React.FC = () => {
         </PropertyRow>
       </PropertyForm>
       
-      <PropertyForm title={t('form.teacherInfo')}>
-        <PropertyRow title={t('form.teacherName')}>
+      <PropertyForm title={t('form.teacherInfo.title')}>
+        <PropertyRow title={t('form.teacherName.title')}>
           <input
             type="text"
             value={course.teacherName}
             onChange={(e) => update("courses", course.id, {teacherName: e.target.value})}
             className={styles.textInput}
-            placeholder={t('form.teacherNamePlaceholder')}
+            placeholder={t('form.teacherName.placeholder')}
           />
         </PropertyRow>
         
-        <PropertyRow title={t('form.teacherEmail')}>
+        <PropertyRow title={t('form.teacherEmail.title')}>
           <input
             type="email"
             value={course.teacherEmail}
@@ -76,7 +76,7 @@ export const Editor: React.FC = () => {
           />
         </PropertyRow>
         
-        <PropertyRow title={t('form.teacherPhone')}>
+        <PropertyRow title={t('form.teacherPhone.title')}>
           <input
             type="tel"
             value={course.teacherPhone}
@@ -87,13 +87,13 @@ export const Editor: React.FC = () => {
         </PropertyRow>
       </PropertyForm>
       
-      <CollapsibleSection title={t('form.courseDescription')}>
+      <CollapsibleSection title={t('form.courseDescription.title')}>
         <RichTextEditor
           content={course.description}
           onChange={(content) => {
             update("courses", course.id, {description: content});
           }}
-          placeholder={t('form.descriptionPlaceholder')}
+          placeholder={t('form.courseDescription.placeholder')}
         />
       </CollapsibleSection>
     </div>

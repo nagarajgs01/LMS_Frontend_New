@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import {useTranslation} from "react-i18next";
 import styles from './index.module.scss';
 import {AssignmentItem} from "../AssignmentsList/AssignmentItem";
@@ -12,7 +12,7 @@ interface AssignmentsListProps {
 const AssignmentsList: React.FC<AssignmentsListProps> = ({
                                                            activeUnitId,
                                                          }) => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation();
   
   const {
     course,
@@ -35,7 +35,7 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
     <div className={`${styles.card} ${assignments.length === 0 ? styles.hoverBg : ''}`}>
       <div className={styles.sectionHeaderRow}>
         <h3>
-          {t("assignmentsList.weeklyAssignments")}
+          {t("pages/CourseWorkspacePage:weeklyAssignments")}
         </h3>
         {workspaceMode === "edit" && (
           <button
@@ -47,9 +47,9 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
                 query: {}
               });
             }}
-            title={t("assignmentsList.addAssignmentTitle")}
+            title={t("pages/CourseWorkspacePage:addAssignmentTitle")}
           >
-            {t("assignmentsList.addNew")}
+            {t("pages/CourseWorkspacePage:addNew")}
           </button>
         )}
       </div>
@@ -59,7 +59,7 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
           {workspaceMode === "view" && (
             <div className={styles.emptyAssignments}>
               <span className={styles.emptyAssignmentsText}>
-                {t("assignmentsList.noAssignments")}
+                {t("pages/CourseWorkspacePage:noAssignments")}
               </span>
             </div>
           )}
@@ -73,7 +73,7 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
               
               <div className={styles.placeholderInner}>
                 <div className={styles.plusCircle}>+</div>
-                <span>{t("assignmentsList.addingNewContent")}</span>
+                <span>{t("pages/CourseWorkspacePage:addingNewContent")}</span>
               </div>
             </div>
           )}

@@ -3,7 +3,7 @@ import styles from "./ActionButtons.module.scss";
 import {useTranslation} from "react-i18next";
 
 export const ActionButtons: React.FC = () => {
-  const {t} = useTranslation("detailWorkspace");
+  const {t} = useTranslation();
   
   return (
     <div className={styles.footerContainer}>
@@ -15,7 +15,7 @@ export const ActionButtons: React.FC = () => {
           onClick={() => {
           }}
         >
-          {t("assignmentModal.cancelButton")}
+          {t("pages/DetailWorkspacePage:cancelButton")}
         </button>
         <button
           type="button"
@@ -23,7 +23,7 @@ export const ActionButtons: React.FC = () => {
           onClick={() => {
           }}
         >
-          {t("assignmentModal.saveButton")}
+          {t("pages/DetailWorkspacePage:saveButton")}
         </button>
       </div>
     </div>

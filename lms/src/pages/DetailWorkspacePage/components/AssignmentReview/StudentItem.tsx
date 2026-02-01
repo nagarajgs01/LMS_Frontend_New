@@ -21,7 +21,7 @@ export const StudentItem: React.FC<StudentItemProps> = ({
                                                           selected,
                                                           onSelected,
                                                         }) => {
-  const {t} = useTranslation('detailWorkspace');
+  const {t} = useTranslation();
   
   const {getRelated} = useAssignmentReviewStore();
   
@@ -52,7 +52,7 @@ export const StudentItem: React.FC<StudentItemProps> = ({
           style={{backgroundColor: STATUS_COLORS[submissionStatus] || '#94a3b8'}}
         />
         <span className={styles.statusText}>
-          {t(`assignmentReview.status.${submissionStatus}`)}
+          {t(`pages:detailWorkspace.assignmentReview.status.${submissionStatus}`)}
         </span>
       </div>
     </button>

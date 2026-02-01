@@ -16,7 +16,7 @@ interface MainContentProps {
 export const MainContent: React.FC<MainContentProps> = ({
                                                           selectedSubmissionId,
                                                         }) => {
-  const {t} = useTranslation('detailWorkspace');
+  const {t} = useTranslation();
   
   const {assignment, get, getRelated} = useAssignmentReviewStore();
   
@@ -47,13 +47,13 @@ export const MainContent: React.FC<MainContentProps> = ({
       <Header title={assignment.title}>
         <span className={styles.typeBadge}>{assignment.type}</span>
         <span className={styles.dueTime}>
-            {t('assignment.dueTime')}: {new Date(assignment.dueTime).toLocaleString()}
+            {t('pages/DetailWorkspacePage:dueTime')}: {new Date(assignment.dueTime).toLocaleString()}
           </span>
       </Header>
       
       <div className={styles.contentContainer}>
         <div className={styles.contentArea}>
-          <PropertyForm title={t('assignmentReview.submission')} transparent={true}>
+          <PropertyForm title={t('pages/DetailWorkspacePage:submission')} transparent={true}>
             {submission !== null ? (
               <React.Fragment>
                 <div className={styles.submissionContent}>
@@ -70,19 +70,19 @@ export const MainContent: React.FC<MainContentProps> = ({
               </React.Fragment>
             ) : (
               <div className={styles.noSubmission}>
-                {t('assignmentReview.noSubmission')}
+                {t('pages/DetailWorkspacePage:noSubmission')}
               </div>
             )}
           </PropertyForm>
           
           <div className={styles.verticalDivider}/>
           
-          <PropertyForm title={t('assignmentReview.grading')} transparent={true}>
+          <PropertyForm title={t('pages/DetailWorkspacePage:grading')} transparent={true}>
             {submission !== null ? (
               <ReviewSection submissionId={submission.id}/>
             ) : (
               <div className={styles.noSubmission}>
-                {t('assignmentReview.noSubmission')}
+                {t('pages/DetailWorkspacePage:noSubmission')}
               </div>
             )}
           </PropertyForm>

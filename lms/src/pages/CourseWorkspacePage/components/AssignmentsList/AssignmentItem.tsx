@@ -1,4 +1,4 @@
-﻿import React, {useCallback, useEffect, useMemo, useState} from "react";
+import React, {useCallback, useEffect, useMemo, useState} from "react";
 import styles from "./AssignmentItem.module.scss";
 import {IconButton} from "@/components/IconButton";
 import {AssignmentPreview} from "../../types";
@@ -14,7 +14,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
                                                                 activeUnitId,
                                                                 assignment
                                                               }) => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation();
   const {
     workspaceMode,
     role,
@@ -85,7 +85,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
                 })
               }
             }}
-            title={t('assignment.viewDetails')}
+            title={t('pages/CourseWorkspacePage:viewDetails')}
           />
         </React.Fragment>
       );
@@ -104,7 +104,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
               }
             });
           }}
-          title={t('assignment.editDetails')}
+          title={t('pages/CourseWorkspacePage:editDetails')}
         />
         <IconButton
           type={"delete"}
@@ -112,7 +112,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
             e.stopPropagation();
             if (activeUnitId === null) return;
           }}
-          title={t('assignment.delete')}
+          title={t('pages/CourseWorkspacePage:delete')}
         />
       </React.Fragment>
     );

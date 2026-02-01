@@ -12,7 +12,7 @@ interface ReviewSectionProps {
 export const ReviewSection: React.FC<ReviewSectionProps> = ({
                                                               submissionId,
                                                             }) => {
-  const {t} = useTranslation('detailWorkspace');
+  const {t} = useTranslation();
   
   const {getRelated} = useAssignmentReviewStore();
   
@@ -26,7 +26,7 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
     <React.Fragment>
       <div className={styles.gradeInputGroup}>
         <label className={styles.gradeLabel}>
-          {t('assignmentReview.grade')}
+          {t('pages/DetailWorkspacePage:grade')}
         </label>
         <div className={styles.gradeInputWrapper}>
           <input
@@ -43,12 +43,12 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({
       
       <div className={styles.commentSection}>
         <label className={styles.commentLabel}>
-          {t('assignmentReview.comment')}
+          {t('pages/DetailWorkspacePage:comment')}
         </label>
         <div className={styles.commentEditor}>
           <RichTextEditor
             content={review?.teacherComment || ""}
-            placeholder={t('assignmentReview.commentPlaceholder')}
+            placeholder={t('pages/DetailWorkspacePage:commentPlaceholder')}
             onChange={() => {}}
           />
         </div>

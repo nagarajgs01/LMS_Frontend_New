@@ -1,7 +1,7 @@
 ﻿export interface SidebarConfig {
   name: string;
   path: string;
-  sidebarItem?: {
+  sidebarItem: {
     filledIcon: string;
     unfilledIcon: string;
     translationLabel: string;
@@ -15,7 +15,7 @@ export const SIDEBAR_CONFIGS: SidebarConfig[] = [
     sidebarItem: {
       filledIcon: "/icons/home_fill.png",
       unfilledIcon: "/icons/home_unfill.png",
-      translationLabel: "sidebar.dashboard",
+      translationLabel: "dashboard",
     },
   },
   {
@@ -24,7 +24,7 @@ export const SIDEBAR_CONFIGS: SidebarConfig[] = [
     sidebarItem: {
       filledIcon: "/icons/course_fill.png",
       unfilledIcon: "/icons/course_unfill.png",
-      translationLabel: "sidebar.myCourse",
+      translationLabel: "myCourse",
     },
   },
   {
@@ -33,7 +33,7 @@ export const SIDEBAR_CONFIGS: SidebarConfig[] = [
     sidebarItem: {
       filledIcon: "/icons/post_fill.png",
       unfilledIcon: "/icons/chat_unfill.svg",
-      translationLabel: "sidebar.chat",
+      translationLabel: "chat",
     },
   },
   {
@@ -42,7 +42,7 @@ export const SIDEBAR_CONFIGS: SidebarConfig[] = [
     sidebarItem: {
       filledIcon: "/icons/ai_course.png",
       unfilledIcon: "/icons/ai_course.png",
-      translationLabel: "sidebar.aiChatbot",
+      translationLabel: "aiChatbot",
     },
   }
 ];

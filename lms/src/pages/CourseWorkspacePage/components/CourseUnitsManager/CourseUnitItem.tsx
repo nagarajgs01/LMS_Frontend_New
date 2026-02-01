@@ -1,4 +1,4 @@
-﻿import {CourseUnit} from "../../types";
+import {CourseUnit} from "../../types";
 import React from "react";
 import styles from "./CourseUnitItem.module.scss";
 import {IconButton} from "@/components/IconButton";
@@ -27,7 +27,7 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
                                                               }) => {
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm(t('addContent.confirmDeleteWeek'))) {
+    if (window.confirm(t('pages/CourseWorkspacePage:confirmDeleteWeek'))) {
       onDelete();
     }
   };
@@ -48,14 +48,14 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
       </div>
       <div className={styles.unitContent}>
         <h4 className={styles.unitTitle}>
-          {unit.title || `${t('addContent.weekLabel')} ${sortOrder + 1}`}
+          {unit.title || `${t('pages/CourseWorkspacePage:weekLabel')} ${sortOrder + 1}`}
         </h4>
         <p className={styles.unitDescription}>
           {unit.description || ''}
           {assignmentsCount > 0 && (
             <>
               {' • '}
-              {assignmentsCount} {t('detail.assignments')}
+              {assignmentsCount} {t('pages/CourseWorkspacePage:assignments')}
             </>
           )}
         </p>
@@ -65,7 +65,7 @@ export const CourseUnitItem: React.FC<CourseUnitItemProps> = ({
           <IconButton
             type={"delete"}
             onClick={handleDelete}
-            title={t('card.deleteCourse')}
+            title={t('pages/CourseWorkspacePage:deleteCourse')}
           />
         </div>
       )}

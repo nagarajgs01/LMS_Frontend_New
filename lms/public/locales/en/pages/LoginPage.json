@@ -1,0 +1,20 @@
+{
+  "accountLocked": "Account Locked",
+  "dividerText": "Divider Text",
+  "emailPlaceholder": "Email Placeholder",
+  "forgotPassword": "Forgot Password",
+  "logIn": "Log In",
+  "noAccount": "No Account",
+  "passwordMismatch": "Password Mismatch",
+  "passwordPlaceholder": "Password Placeholder",
+  "rememberForDays": "Remember For Days",
+  "signUp": "Sign Up",
+  "socialFacebook": "Social Facebook",
+  "socialGoogle": "Social Google",
+  "socialLinkedIn": "Social Linked In",
+  "socialMicrosoft": "Social Microsoft",
+  "subtitle": "Subtitle",
+  "title": "Title",
+  "unexpected": "Unexpected",
+  "userNotExist": "User Not Exist"
+}

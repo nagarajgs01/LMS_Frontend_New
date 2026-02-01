@@ -1,4 +1,4 @@
-﻿import React, {useMemo} from "react";
+import React, {useMemo} from "react";
 import {useNavigate} from "react-router-dom";
 import {useTranslation} from "react-i18next";
 import styles from "./PageHeader.module.scss";
@@ -7,7 +7,7 @@ import {useCourseWorkspaceStore} from "../stores/useCourseWorkspaceStore";
 
 export const PageHeader: React.FC = () => {
   const navigate = useNavigate();
-  const {t} = useTranslation("course");
+  const {t} = useTranslation();
   const {workspaceMode, setWorkspaceMode, role, course} = useCourseWorkspaceStore();
   
   const renderActionButtons = useMemo(() => {
@@ -15,13 +15,13 @@ export const PageHeader: React.FC = () => {
       return role === "teacher" ? (
         <React.Fragment>
           <button className={styles.publishButton}>
-            {t("detail.manageGroup")}
+            {t("pages/CourseWorkspacePage:manageGroup")}
           </button>
           <button
             className={styles.publishButton}
             onClick={() => setWorkspaceMode("edit")}
           >
-            {t("detail.editCourse")}
+            {t("pages/CourseWorkspacePage:editCourse")}
           </button>
         </React.Fragment>
       ) : null;
@@ -33,12 +33,12 @@ export const PageHeader: React.FC = () => {
           className={styles.cancelButton}
           onClick={() => setWorkspaceMode("view")}
         >
-          {t("addContent.cancelButton")}
+          {t("pages/CourseWorkspacePage:cancelButton")}
         </button>
         <button className={styles.publishButton}>
           {workspaceMode === "edit"
-            ? t("addContent.saveButton")
-            : t("addContent.publishButton")
+            ? t("pages/CourseWorkspacePage:saveButton")
+            : t("pages/CourseWorkspacePage:publishButton")
           }
         </button>
       </React.Fragment>
@@ -58,7 +58,7 @@ export const PageHeader: React.FC = () => {
       
       <div className={styles.titleContainer}>
         <span className={`${styles.courseTitle} ${!course.name ? styles.placeholderTitle : ''}`}>
-          {course.name || t('addContent.untitledCourse')}
+          {course.name || t('pages/CourseWorkspacePage:untitledCourse')}
         </span>
         <svg className={styles.titleArrow} width="16" height="16" viewBox="0 0 24 24" fill="none"
              stroke="currentColor">

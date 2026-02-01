@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import {useTranslation} from 'react-i18next';
 import styles from './index.module.scss';
 import {CourseUnitItem} from "./CourseUnitItem";
@@ -17,7 +17,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                                                                         activeUnitId,
                                                                         setActiveUnitId,
                                                                       }) => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation();
   const {course, getRelated, delete: deleteEntity, workspaceMode} = useCourseWorkspaceStore();
   
   const courseUnits: CourseUnitEntity[] = getRelated("courses", course.id, "courseCourseUnits");
@@ -40,14 +40,14 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
           </div>
           <div className={styles.courseInfo}>
             <h3 className={styles.courseName}>
-              {course.name || t('addContent.placeholderCourseName')}
+              {course.name || t('pages/CourseWorkspacePage:placeholderCourseName')}
             </h3>
             <div className={styles.courseMeta}>
               <span className={styles.unitCount}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path d="M3 3h18v18H3zM8 7v10M16 7v10"/>
                 </svg>
-                {courseUnits.length} {courseUnits.length === 1 ? t('card.weeksSingular') : t('card.weeksPlural')}
+                {courseUnits.length} {courseUnits.length === 1 ? t('pages/CourseWorkspacePage:weeksSingular') : t('pages/CourseWorkspacePage:weeksPlural')}
               </span>
               {course.id && (
                 <>
@@ -97,7 +97,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
               </svg>
             </div>
             <p className={styles.emptyText}>
-              {t('list.noCourses')}
+              {t('pages/CourseWorkspacePage:noCourses')}
             </p>
           </div>
         )}
@@ -111,7 +111,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
             }}
           >
             <span className={styles.addIcon}>+</span>
-            {t('schedule.addNew')}
+            {t('pages/CourseWorkspacePage:addNew')}
           </button>
         </div>
       )}

@@ -5,7 +5,7 @@ import {useTranslation} from "react-i18next";
 import {ReviewEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
 
 export const Header: React.FC = () => {
-  const {t} = useTranslation("detailWorkspace");
+  const {t} = useTranslation();
   const {assignment, getRelated} = useAssignmentSubmitStore();
   
   const submission = React.useMemo(() => {
@@ -27,11 +27,11 @@ export const Header: React.FC = () => {
         <div className={styles.metaInfo}>
           <span className={styles.typeBadge}>{assignment.type}</span>
           <span className={styles.dueTime}>
-            {t("assignment.dueTime")}: {new Date(assignment.dueTime).toLocaleString()}
+            {t("pages/DetailWorkspacePage:dueTime")}: {new Date(assignment.dueTime).toLocaleString()}
           </span>
           {submission && (
             <span className={styles.submissionCount}>
-              {t("assignment.submissionCount")}: {submission.submissionCount}
+              {t("pages/DetailWorkspacePage:submissionCount")}: {submission.submissionCount}
             </span>
           )}
         </div>
@@ -40,7 +40,7 @@ export const Header: React.FC = () => {
       {review && (
         <div className={styles.reviewSummary}>
           <div className={styles.gradeDisplay}>
-            <span className={styles.gradeLabel}>{t("assignment.grade")}</span>
+            <span className={styles.gradeLabel}>{t("pages/DetailWorkspacePage:grade")}</span>
             <span className={styles.gradeValue}>{review.grade}</span>
           </div>
           {review.teacherComment && (

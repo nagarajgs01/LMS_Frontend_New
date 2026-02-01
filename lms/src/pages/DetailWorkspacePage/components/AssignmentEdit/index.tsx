@@ -12,7 +12,7 @@ import {IntegerInput} from "@/components/IntegerInput";
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
 export const AssignmentEdit: React.FC = () => {
-  const {t} = useTranslation("detailWorkspace");
+  const {t} = useTranslation();
   
   const {update, assignment} = useAssignmentEditStore();
   
@@ -32,14 +32,14 @@ export const AssignmentEdit: React.FC = () => {
               title: e.target.value,
             })
           }}
-          placeholder={t("assignmentModal.titlePlaceholder")}
+          placeholder={t("pages/DetailWorkspacePage:titlePlaceholder")}
           className={styles.titleInput}
           maxLength={50}
         />
       </div>
       
-      <PropertyForm title={t("assignment.basics")}>
-        <PropertyRow title={t("assignmentModal.dueTimeLabel")}>
+      <PropertyForm title={t("pages/DetailWorkspacePage:basics")}>
+        <PropertyRow title={t("pages/DetailWorkspacePage:dueTimeLabel")}>
           <input
             type="datetime-local"
             value={assignment.dueTime.toString()}
@@ -52,7 +52,7 @@ export const AssignmentEdit: React.FC = () => {
           />
         </PropertyRow>
         
-        <PropertyRow title={t("assignmentModal.typeLabel")}>
+        <PropertyRow title={t("pages/DetailWorkspacePage:typeLabel")}>
           <select
             value={assignment.type}
             onChange={(e) => {
@@ -62,16 +62,16 @@ export const AssignmentEdit: React.FC = () => {
           >
             {DOCUMENT_CATEGORIES.map((type) => (
               <option key={type} value={type}>
-                {t(`assignmentModal.categories.${type.toLowerCase()}`)}
+                {t(`pages/DetailWorkspacePage:categories.${type.toLowerCase()}`)}
               </option>
             ))}
           </select>
         </PropertyRow>
       </PropertyForm>
       
-      <PropertyForm title={t('assignmentEdit.settings')}>
-        <PropertyRow title={t('assignmentEdit.allowLateSubmission')}
-                     description={t('assignmentEdit.allowLateSubmissionHint')}
+      <PropertyForm title={t('pages/DetailWorkspacePage:settings')}>
+        <PropertyRow title={t('pages/DetailWorkspacePage:allowLateSubmission')}
+                       description={t('pages/DetailWorkspacePage:allowLateSubmissionHint')}
         >
           <input
             type="checkbox"
@@ -87,8 +87,8 @@ export const AssignmentEdit: React.FC = () => {
             className={styles.settingCheckbox}
           />
         </PropertyRow>
-        <PropertyRow title={t('assignmentEdit.allowedResubmissionCount')}
-                     description={t('assignmentEdit.allowedResubmissionCountHint')}
+        <PropertyRow title={t('pages/DetailWorkspacePage:allowedResubmissionCount')}
+                     description={t('pages/DetailWorkspacePage:allowedResubmissionCountHint')}
         >
           <IntegerInput value={assignment.settings.allowedResubmissionCount}
                         onUpdate={(value) => {
@@ -102,10 +102,10 @@ export const AssignmentEdit: React.FC = () => {
         </PropertyRow>
       </PropertyForm>
       
-      <PropertyForm title={t('assignmentEdit.description')} transparent={true}>
+      <PropertyForm title={t('pages/DetailWorkspacePage:description')} transparent={true}>
         <RichTextEditor
           content={assignment.description}
-          placeholder={t("blockEditor.placeholder")}
+          placeholder={t("pages/DetailWorkspacePage:placeholder")}
           onChange={(value) => {
             update("assignments", assignment.id, {
               description: value,
@@ -114,7 +114,7 @@ export const AssignmentEdit: React.FC = () => {
         />
       </PropertyForm>
       
-      <PropertyForm title={t('assignmentEdit.attachments')} transparent={true}>
+      <PropertyForm title={t('pages/DetailWorkspacePage:attachments')} transparent={true}>
         <FileSection
           files={[]}
           uploadFunction={async () => ""}

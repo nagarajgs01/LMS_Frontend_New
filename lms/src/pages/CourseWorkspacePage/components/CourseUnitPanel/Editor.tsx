@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import {useTranslation} from "react-i18next";
 import styles from "./Editor.module.scss";
 import AssignmentsList from "../AssignmentsList";
@@ -11,7 +11,7 @@ interface EditorProps {
 export const Editor: React.FC<EditorProps> = ({
                                                 activeUnitId,
                                               }) => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation();
   const {get, update, workspaceMode} = useCourseWorkspaceStore();
   
   const isEditable = React.useMemo(() => {
@@ -36,7 +36,7 @@ export const Editor: React.FC<EditorProps> = ({
             update("courseUnits", unit.id, {title: e.target.value});
           }}
           className={styles.unitTitleInput}
-          placeholder={t('detail.unitPlaceholder')}
+          placeholder={t('pages/CourseWorkspacePage:unitPlaceholder')}
         />
       </div>
       

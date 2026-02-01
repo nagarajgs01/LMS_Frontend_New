@@ -9,7 +9,7 @@ import {courseApiService} from "@/apis/services/course-api";
 import {useRequiredAuth} from "@/contexts/RequiredAuthContext";
 
 const CourseCataloguePage: React.FC = () => {
-  const {t} = useTranslation("course");
+  const {t} = useTranslation();
   const navigate = useNavigate();
   const {user} = useRequiredAuth();
   
@@ -24,7 +24,7 @@ const CourseCataloguePage: React.FC = () => {
             onClick={() => setActiveTab("My Course")}
           >
             <span className={styles.tabLabel}>
-              {t("list.tabs.myCourses")}
+              {t("pages/CourseCataloguePage:myCourses")}
             </span>
           </div>
           
@@ -37,7 +37,7 @@ const CourseCataloguePage: React.FC = () => {
             >
               <span className={styles.addIcon}>+</span>
               <span className={styles.addText}>
-                {t("list.newContent")}
+                {t("pages/CourseCataloguePage:newContent")}
               </span>
             </button>
           )}

@@ -1,0 +1,52 @@
+{
+  "common": {
+    "days": {
+      "friday": "Friday",
+      "monday": "Monday",
+      "saturday": "Saturday",
+      "sunday": "Sunday",
+      "thursday": "Thursday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday"
+    },
+    "no": "No",
+    "yes": "Yes"
+  },
+  "form": {
+    "basicInfo": {
+      "title": "Title"
+    },
+    "courseCode": {
+      "title": "Title"
+    },
+    "courseDescription": {
+      "placeholder": "Placeholder",
+      "title": "Title"
+    },
+    "courseName": {
+      "placeholder": "Placeholder",
+      "title": "Title"
+    },
+    "descriptionLabel": "Description Label",
+    "school": {
+      "placeholder": "Placeholder",
+      "title": "Title"
+    },
+    "semester": {
+      "title": "Title"
+    },
+    "teacherEmail": {
+      "title": "Title"
+    },
+    "teacherInfo": {
+      "title": "Title"
+    },
+    "teacherName": {
+      "placeholder": "Placeholder",
+      "title": "Title"
+    },
+    "teacherPhone": {
+      "title": "Title"
+    }
+  }
+}

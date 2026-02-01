@@ -10,7 +10,7 @@ import {FileSection} from "@/components/FileSection";
 import {SubmissionForm} from "@/pages/DetailWorkspacePage/components/AssignmentSubmit/SubmissionForm";
 
 export const AssignmentSubmit: React.FC = () => {
-  const {t} = useTranslation("detailWorkspace");
+  const {t} = useTranslation();
   const {assignment, getRelated} = useAssignmentSubmitStore();
   
   const attachments = React.useMemo(() => {
@@ -29,12 +29,12 @@ export const AssignmentSubmit: React.FC = () => {
       
       <div className={styles.horizontalDivider}/>
       
-      <PropertyForm title={t("assignment.description")}>
+      <PropertyForm title={t("pages/DetailWorkspacePage:description")}>
         <ReactMarkdown>{assignment.description}</ReactMarkdown>
       </PropertyForm>
       
       {attachments.length > 0 && (
-        <PropertyForm title={t("assignment.attachments")}>
+        <PropertyForm title={t("pages/DetailWorkspacePage:attachments")}>
           <FileSection files={attachments}
                        disabled={true}
                        uploadFunction={async () => ""}

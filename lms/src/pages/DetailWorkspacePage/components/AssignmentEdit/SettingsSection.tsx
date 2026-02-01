@@ -4,12 +4,12 @@ import styles from "./SettingsSection.module.scss";
 import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
 
 export const SettingsSection: React.FC = () => {
-  const {t} = useTranslation("detailWorkspace");
+  const {t} = useTranslation();
   const {assignment, update} = useAssignmentEditStore();
   
   return (
     <div className={styles.settingsSection}>
-      <h3 className={styles.settingsTitle}>{t('assignmentEdit.settings')}</h3>
+      <h3 className={styles.settingsTitle}>{t('pages/DetailWorkspacePage:settings')}</h3>
       
       <div className={styles.settingsGrid}>
         <label className={styles.settingItem}>
@@ -27,15 +27,15 @@ export const SettingsSection: React.FC = () => {
             className={styles.settingCheckbox}
           />
           <div className={styles.settingContent}>
-            <span className={styles.settingText}>{t('assignmentEdit.allowLateSubmission')}</span>
-            <span className={styles.settingHint}>{t('assignmentEdit.allowLateSubmissionHint')}</span>
+            <span className={styles.settingText}>{t('pages/DetailWorkspacePage:allowLateSubmission')}</span>
+            <span className={styles.settingHint}>{t('pages/DetailWorkspacePage:allowLateSubmissionHint')}</span>
           </div>
         </label>
         
         <div className={styles.settingItem}>
           <div className={styles.settingContent}>
-            <span className={styles.settingText}>{t('assignmentEdit.allowedResubmissionCount')}</span>
-            <span className={styles.settingHint}>{t('assignmentEdit.allowedResubmissionCountHint')}</span>
+            <span className={styles.settingText}>{t('pages/DetailWorkspacePage:allowedResubmissionCount')}</span>
+            <span className={styles.settingHint}>{t('pages/DetailWorkspacePage:allowedResubmissionCountHint')}</span>
           </div>
           <div className={styles.resubmissionControl}>
             <button

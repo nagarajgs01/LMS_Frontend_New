@@ -8,7 +8,7 @@ import {PropertyForm} from "@/components/PropertyForm";
 import {SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
 
 export const AssignmentReview: React.FC = () => {
-  const {t} = useTranslation('detailWorkspace');
+  const {t} = useTranslation();
   const {assignment, getRelated} = useAssignmentReviewStore();
   
   const submissions: SubmissionEntity[] = React.useMemo(() => {
@@ -21,7 +21,7 @@ export const AssignmentReview: React.FC = () => {
     <div className={styles.container}>
       <div className={styles.sidebar}>
         <PropertyForm
-          title={`${t('assignmentReview.submissions')}: ${submissions.length}`}
+          title={`${t('pages/DetailWorkspacePage:submissions')}: ${submissions.length}`}
         >
           {submissions.map((student) => (
             <StudentItem submission={student}

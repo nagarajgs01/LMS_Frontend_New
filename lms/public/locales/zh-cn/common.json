@@ -1,0 +1,52 @@
+{
+  "common": {
+    "days": {
+      "friday": "",
+      "monday": "",
+      "saturday": "",
+      "sunday": "",
+      "thursday": "",
+      "tuesday": "",
+      "wednesday": ""
+    },
+    "no": "",
+    "yes": ""
+  },
+  "form": {
+    "basicInfo": {
+      "title": ""
+    },
+    "courseCode": {
+      "title": ""
+    },
+    "courseDescription": {
+      "placeholder": "",
+      "title": ""
+    },
+    "courseName": {
+      "placeholder": "",
+      "title": ""
+    },
+    "descriptionLabel": "",
+    "school": {
+      "placeholder": "",
+      "title": ""
+    },
+    "semester": {
+      "title": ""
+    },
+    "teacherEmail": {
+      "title": ""
+    },
+    "teacherInfo": {
+      "title": ""
+    },
+    "teacherName": {
+      "placeholder": "",
+      "title": ""
+    },
+    "teacherPhone": {
+      "title": ""
+    }
+  }
+}
