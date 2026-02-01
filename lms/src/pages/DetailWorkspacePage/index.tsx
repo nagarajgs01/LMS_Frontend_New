@@ -8,13 +8,9 @@ import {
   DetailWorkspaceType,
   DetailWorkspaceQueryMap
 } from "./types";
-import {
-  AssignmentBase,
-  AssignmentForReview,
-  AssignmentForStudent,
-} from "@/types";
 import {LoadableStore} from "@/types/stores";
 import styles from "./index.module.scss";
+import {AssignmentForEditResponse, AssignmentForReviewResponse, AssignmentForSubmissionResponse} from "@/apis";
 
 const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'student-assignment': StudentAssignmentConfig,
@@ -51,8 +47,8 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
   const {data} = useSuspenseQuery({
     queryKey,
     queryFn: getQueryFn,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 5 * 60 * 1000,
+    staleTime: 0,
+    gcTime: 0,
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
@@ -61,13 +57,13 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
     if (data !== null && data !== undefined) {
       switch (config.type) {
         case 'student-assignment':
-          (store as LoadableStore<AssignmentForStudent>).loadRoot(data as AssignmentForStudent);
+          (store as LoadableStore<AssignmentForSubmissionResponse>).loadRoot(data as AssignmentForSubmissionResponse);
           break;
         case 'teacher-assignment-review':
-          (store as LoadableStore<AssignmentForReview>).loadRoot(data as AssignmentForReview);
+          (store as LoadableStore<AssignmentForReviewResponse>).loadRoot(data as AssignmentForReviewResponse);
           break;
         case 'teacher-assignment-edit':
-          (store as LoadableStore<AssignmentBase>).loadRoot(data as AssignmentBase);
+          (store as LoadableStore<AssignmentForEditResponse>).loadRoot(data as AssignmentForEditResponse);
           break;
       }
     }
