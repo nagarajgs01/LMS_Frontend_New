@@ -17,7 +17,7 @@ const CourseCard: React.FC<CourseCardProps> = ({course}) => {
       <div className="flex justify-between items-start">
         <div className="flex gap-3">
           <img
-            src={course.avatarUrl}
+            src={course.avatarUrl || '/icons/default_avatar.jpg'}
             alt={course.teacherName}
             className="w-10 h-10 rounded-full"
           />
