@@ -44,6 +44,16 @@ export class AssignmentApiService {
   ): Promise<ApiResponse<boolean>> {
     return this.apiClient.post<boolean>(`/v2/assignments/${assignmentId}/edit`, request);
   }
+
+  async deleteAssignment(
+    courseId: number,
+    courseUnitId: number,
+    assignmentId: number
+  ): Promise<ApiResponse<boolean>> {
+    return this.apiClient.post<boolean>(
+      `/v2/courses/${courseId}/units/${courseUnitId}/assignments/${assignmentId}/delete`
+    );
+  }  
   
   async uploadAssignmentAttachment(
     assignmentId: number,

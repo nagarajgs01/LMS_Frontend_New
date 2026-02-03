@@ -1,42 +1,48 @@
-﻿import React, {useCallback, useEffect, useMemo, useState} from "react";
+﻿import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "./AssignmentItem.module.scss";
-import {IconButton} from "@/components/IconButton";
-import {AssignmentPreview} from "../../types";
-import {useTranslation} from "react-i18next";
-import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
+import { IconButton } from "@/components/IconButton";
+import { AssignmentPreview } from "../../types";
+import { useTranslation } from "react-i18next";
+import { useCourseWorkspaceStore } from "../../stores/useCourseWorkspaceStore";
+import { assignmentApiService } from "@/apis/services/assignment-api";
+
+
 
 interface AssignmentItemProps {
   activeUnitId: number | null;
   assignment: AssignmentPreview;
+  onStageDelete: (assignmentId: number) => void;
 }
 
 export const AssignmentItem: React.FC<AssignmentItemProps> = ({
-                                                                activeUnitId,
-                                                                assignment
-                                                              }) => {
-  const {t} = useTranslation("course");
+  activeUnitId,
+  assignment,
+  onStageDelete
+}) => {
+  const { t } = useTranslation("course");
   const {
     workspaceMode,
     role,
-    openDetailWorkspace,
+    openDetailWorkspace
   } = useCourseWorkspaceStore();
-  
+
+
   if (activeUnitId === null) throw new Error("Unknown unit");
-  
+
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState(assignment.title);
-  
+
   useEffect(() => {
     setEditedTitle(assignment.title);
   }, [assignment.title]);
-  
+
   const saveTitle = useCallback(() => {
     if (editedTitle.trim() !== assignment.title && editedTitle.trim()) {
       // setAssignmentDetail({title: editedTitle.trim()});
     }
     setIsEditingTitle(false);
   }, [editedTitle, assignment.title]);
-  
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       saveTitle();
@@ -45,11 +51,11 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
       setIsEditingTitle(false);
     }
   };
-  
+
   const handleBlur = () => {
     saveTitle();
   };
-  
+
   const getBadgeColor = (type: string) => {
     const colorMap: Record<string, string> = {
       homework: styles.homeworkBadge,
@@ -60,7 +66,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
     };
     return colorMap[type.toLowerCase()] || styles.defaultBadge;
   };
-  
+
   const ActionButtonsList = useMemo(() => {
     if (workspaceMode === "view") {
       return (
@@ -110,28 +116,37 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
           type={"delete"}
           onClick={(e) => {
             e.stopPropagation();
-            if (activeUnitId === null) return;
+            onStageDelete(assignment.id);
           }}
           title={t('assignment.delete')}
         />
       </React.Fragment>
     );
-  }, [workspaceMode, openDetailWorkspace, activeUnitId, assignment.id, t]);
-  
+  }, [
+    workspaceMode,
+    role,
+    openDetailWorkspace,
+    activeUnitId,
+    assignment.id,
+    onStageDelete,
+    t
+  ]);
+
+
   const handleItemClick = (e: React.MouseEvent) => {
     if (workspaceMode !== 'view' && !e.defaultPrevented) {
       const target = e.target as HTMLElement;
       const isButton = target.closest(`.${styles.actionButtonsList}`) ||
         target.closest('button') ||
         target.tagName === 'BUTTON';
-      
+
       if (!isButton && !isEditingTitle) {
         setIsEditingTitle(true);
         e.preventDefault();
       }
     }
   };
-  
+
   return (
     <div
       key={assignment.id}
@@ -144,7 +159,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
             {assignment.type}
           </span>
         </div>
-        
+
         <div className={styles.titleContainer}>
           {workspaceMode === 'view' ? (
             <React.Fragment>
@@ -182,7 +197,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
           )}
         </div>
       </div>
-      
+
       <div className={styles.actionButtonsList}>
         {ActionButtonsList}
       </div>

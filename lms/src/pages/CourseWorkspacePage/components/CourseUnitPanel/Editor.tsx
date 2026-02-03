@@ -12,7 +12,7 @@ export const Editor: React.FC<EditorProps> = ({
   activeUnitId,
 }) => {
   const { t } = useTranslation("course");
-  const { get, update, workspaceMode, commitUnitDraft } = useCourseWorkspaceStore();
+  const { get, workspaceMode } = useCourseWorkspaceStore();
 
   const [draftTitle, setDraftTitle] = React.useState("");
   const [draftDescription, setDraftDescription] = React.useState("");
@@ -29,20 +29,17 @@ export const Editor: React.FC<EditorProps> = ({
   }, [activeUnitId, get]);
 
   React.useEffect(() => {
-    if (workspaceMode !== "edit") return;
-  
-    return () => {
-      commitUnitDraft(unit.id, {
-        title: draftTitle,
-        description: draftDescription,
-      });
-    };
-  }, [workspaceMode, unit.id, draftTitle, draftDescription, commitUnitDraft]);  
-
-  React.useEffect(() => {
     setDraftTitle(unit.title);
     setDraftDescription(unit.description);
-  }, [unit.title, unit.description]);  
+  }, [unit.id]);  
+
+  React.useEffect(() => {
+    if (workspaceMode === "edit") {
+      setDraftTitle(unit.title);
+      setDraftDescription(unit.description);
+    }
+  }, [workspaceMode]);  
+
 
   return (
     <div className={styles.unitEditor}>

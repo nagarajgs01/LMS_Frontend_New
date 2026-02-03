@@ -4,6 +4,7 @@ import styles from './index.module.scss';
 import {AssignmentItem} from "../AssignmentsList/AssignmentItem";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
+import { assignmentApiService } from "@/apis/services/assignment-api";
 
 interface AssignmentsListProps {
   activeUnitId: number | null;
@@ -17,19 +18,58 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
   const {
     course,
     getRelated,
-    setWorkspaceMode,
     workspaceMode,
-    openDetailWorkspace
+    openDetailWorkspace,
+    delete: deleteEntity,
+    removeRelations
   } = useCourseWorkspaceStore();
+  
+
+  const [pendingDeletes, setPendingDeletes] = React.useState<Set<number>>(new Set());
   
   const assignments: AssignmentEntity[] = React.useMemo(() => {
     if (activeUnitId === null) return [];
-    return getRelated("courseUnits", activeUnitId, "courseUnitAssignments");
-  }, [course, activeUnitId, getRelated]);
+  
+    return getRelated("courseUnits", activeUnitId, "courseUnitAssignments")
+      .filter(a => !pendingDeletes.has(a.id));
+  }, [course, activeUnitId, getRelated, pendingDeletes]);
+  
   
   if (activeUnitId === null) {
     return null;
   }
+
+  const stageDeleteAssignment = (assignmentId: number) => {
+    const confirmed = window.confirm(
+      t("assignment.confirmDelete") || "Delete this assignment?"
+    );
+  
+    if (!confirmed) return;
+  
+    setPendingDeletes(prev => new Set(prev).add(assignmentId));
+  };  
+  
+  const cancelEdits = () => {
+    setPendingDeletes(new Set());
+  };
+  
+  const saveEdits = async () => {
+    if (!course || activeUnitId === null) return;
+  
+    for (const assignmentId of pendingDeletes) {
+      await assignmentApiService.deleteAssignment(
+        course.id,
+        activeUnitId,
+        assignmentId
+      );
+  
+      removeRelations("courseUnitAssignments", activeUnitId, [assignmentId]);
+      deleteEntity("assignments", assignmentId);
+    }
+  
+    setPendingDeletes(new Set());
+  };
+  
   
   return (
     <div className={`${styles.card} ${assignments.length === 0 ? styles.hoverBg : ''}`}>
@@ -90,9 +130,12 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
       {assignments.length > 0 && (
         <div className={styles.assignmentsList}>
           {assignments.map((assignment, index) => (
-            <AssignmentItem key={assignment.id}
-                            assignment={{...assignment, dueTime: assignment.dueTime.toLocaleString(), index}}
-                            activeUnitId={activeUnitId}/>
+            <AssignmentItem
+            key={assignment.id}
+            assignment={{ ...assignment, dueTime: assignment.dueTime.toLocaleString(), index }}
+            activeUnitId={activeUnitId}
+            onStageDelete={stageDeleteAssignment}
+          />          
           ))}
         </div>
       )}
