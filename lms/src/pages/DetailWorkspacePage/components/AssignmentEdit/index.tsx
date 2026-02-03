@@ -1,20 +1,47 @@
 import React from "react";
-import {useTranslation} from "react-i18next";
-import {FileSection} from "@/components/FileSection";
+import { useTranslation } from "react-i18next";
+import { FileSection } from "@/components/FileSection";
 import styles from "./index.module.scss";
-import {useAssignmentEditStore} from "../../stores/useAssignmentEditStore";
-import {ActionButtons} from "./ActionButtons";
-import {PropertyRow} from "@/components/PropertyRow";
-import {PropertyForm} from "@/components/PropertyForm";
-import {RichTextEditor} from "@/components/RichTextEditor";
-import {IntegerInput} from "@/components/IntegerInput";
+import { useAssignmentEditStore } from "../../stores/useAssignmentEditStore";
+import { ActionButtons } from "./ActionButtons";
+import { PropertyRow } from "@/components/PropertyRow";
+import { PropertyForm } from "@/components/PropertyForm";
+import { RichTextEditor } from "@/components/RichTextEditor";
+import { IntegerInput } from "@/components/IntegerInput";
+
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
 export const AssignmentEdit: React.FC = () => {
-  const {t} = useTranslation("detailWorkspace");
+  const { t } = useTranslation("detailWorkspace");
+
+  const { update, assignment, updateRoot} = useAssignmentEditStore();
   
-  const {update, assignment} = useAssignmentEditStore();
+
+  const toDateTimeLocalValue = (value: Date | string | null | undefined) => {
+    if (!value) return "";
+  
+    const date = value instanceof Date ? value : new Date(value);
+    if (isNaN(date.getTime())) return "";
+  
+    const pad = (n: number) => n.toString().padStart(2, "0");
+  
+    return (
+      `${date.getFullYear()}-` +
+      `${pad(date.getMonth() + 1)}-` +
+      `${pad(date.getDate())}T` +
+      `${pad(date.getHours())}:` +
+      `${pad(date.getMinutes())}`
+    );
+  };  
+
+  const fromDateTimeLocalValue = (value: string) => {
+    const [datePart, timePart] = value.split("T");
+    const [year, month, day] = datePart.split("-").map(Number);
+    const [hour, minute] = timePart.split(":").map(Number);
+  
+    return new Date(year, month - 1, day, hour, minute);
+  };
   
   return (
     <form
@@ -28,36 +55,38 @@ export const AssignmentEdit: React.FC = () => {
           type="text"
           value={assignment.title}
           onChange={(e) => {
-            update("assignments", assignment.id, {
+            updateRoot({
               title: e.target.value,
-            })
+            });            
           }}
           placeholder={t("assignmentModal.titlePlaceholder")}
           className={styles.titleInput}
           maxLength={50}
         />
       </div>
-      
+
       <PropertyForm title={t("assignment.basics")}>
         <PropertyRow title={t("assignmentModal.dueTimeLabel")}>
           <input
             type="datetime-local"
-            value={assignment.dueTime.toString()}
+            value={toDateTimeLocalValue(assignment.dueTime)}
             onChange={(e) => {
-              update("assignments", assignment.id, {dueTime: new Date(e.target.value)});
-            }}
+              updateRoot({
+                dueTime: fromDateTimeLocalValue(e.target.value),
+              });
+            }}            
             className={styles.datetimeInput}
-            min={new Date().toISOString().slice(0, 16)}
+            min={toDateTimeLocalValue(new Date())}
             required
           />
         </PropertyRow>
-        
+
         <PropertyRow title={t("assignmentModal.typeLabel")}>
           <select
             value={assignment.type}
             onChange={(e) => {
-              update("assignments", assignment.id, {type: e.target.value});
-            }}
+              updateRoot({ type: e.target.value });
+            }}            
             className={styles.typeSelect}
           >
             {DOCUMENT_CATEGORIES.map((type) => (
@@ -68,52 +97,51 @@ export const AssignmentEdit: React.FC = () => {
           </select>
         </PropertyRow>
       </PropertyForm>
-      
+
       <PropertyForm title={t('assignmentEdit.settings')}>
         <PropertyRow title={t('assignmentEdit.allowLateSubmission')}
-                     description={t('assignmentEdit.allowLateSubmissionHint')}
+          description={t('assignmentEdit.allowLateSubmissionHint')}
         >
           <input
             type="checkbox"
             checked={assignment.settings.allowLateSubmission}
             onChange={(e) => {
-              update("assignments", assignment.id, {
+              updateRoot({
                 settings: {
-                  allowedResubmissionCount: assignment.settings.allowedResubmissionCount,
+                  ...assignment.settings,
                   allowLateSubmission: e.target.checked,
-                }
+                },
               });
-            }}
+            }}                     
             className={styles.settingCheckbox}
           />
         </PropertyRow>
         <PropertyRow title={t('assignmentEdit.allowedResubmissionCount')}
-                     description={t('assignmentEdit.allowedResubmissionCountHint')}
+          description={t('assignmentEdit.allowedResubmissionCountHint')}
         >
           <IntegerInput value={assignment.settings.allowedResubmissionCount}
-                        onUpdate={(value) => {
-                          update("assignments", assignment.id, {
-                            settings: {
-                              allowedResubmissionCount: value,
-                              allowLateSubmission: assignment.settings.allowLateSubmission,
-                            }
-                          });
-                        }}/>
+            onUpdate={(value) => {
+              updateRoot({
+                settings: {
+                  ...assignment.settings,
+                  allowedResubmissionCount: value,
+                },
+              });
+            }}
+             />
         </PropertyRow>
       </PropertyForm>
-      
+
       <PropertyForm title={t('assignmentEdit.description')} transparent={true}>
         <RichTextEditor
           content={assignment.description}
           placeholder={t("blockEditor.placeholder")}
           onChange={(value) => {
-            update("assignments", assignment.id, {
-              description: value,
-            })
-          }}
+            updateRoot({ description: value });
+          }}          
         />
       </PropertyForm>
-      
+
       <PropertyForm title={t('assignmentEdit.attachments')} transparent={true}>
         <FileSection
           files={[]}
@@ -122,8 +150,8 @@ export const AssignmentEdit: React.FC = () => {
           }}
         />
       </PropertyForm>
-      
-      <ActionButtons/>
+
+      <ActionButtons />
     </form>
   );
 };

@@ -22,6 +22,21 @@ export class AssignmentApiService {
   async getAssignmentForEdit(assignmentId: number): Promise<ApiResponse<AssignmentForEditResponse>> {
     return this.apiClient.get<AssignmentForEditResponse>(`/v2/assignments/${assignmentId}/edit`);
   }
+
+  async createAssignment(
+    courseId: number,
+    courseUnitId: number,
+    request: {
+      title: string;
+      type: string;
+      dueTime: Date;
+    }
+  ): Promise<ApiResponse<number>> {
+    return this.apiClient.post<number>(
+      `/v2/courses/${courseId}/units/${courseUnitId}/assignments/new`,
+      request
+    );
+  }  
   
   async editAssignment(
     assignmentId: number,

@@ -13,6 +13,19 @@ export const DEFAULT_ASSIGNMENT_BASE: Omit<AssignmentBase, keyof BaseEntity> = {
   },
 }
 
+export const EMPTY_ASSIGNMENT_BASE = {
+  title: "",
+  description: "",
+  type: "Homework",
+  dueTime: new Date(),
+  attachments: [],
+  settings: {
+    allowLateSubmission: false,
+    allowedResubmissionCount: 0,
+  },
+};
+
+
 export const DEFAULT_ASSIGNMENT_FOR_STUDENT: Omit<AssignmentForStudent, keyof BaseEntity> = {
   ...DEFAULT_ASSIGNMENT_BASE,
   submission: null,

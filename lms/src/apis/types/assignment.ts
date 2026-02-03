@@ -27,6 +27,25 @@ export interface AssignmentForEditResponse {
   attachments: FileResponse[];
 }
 
+export interface CreateAssignmentRequest {
+  unitId: number;
+  title: string;
+  description: string;
+  type: string;
+  dueTime: Date;
+  settings: AssignmentSettings;
+  attachments?: number[]; // file IDs if needed
+}
+
+export interface AssignmentForCreateResponse {
+  title: string;
+  description: string;
+  type: string;
+  dueTime: Date | null;
+  settings: AssignmentSettings;
+  attachments: FileResponse[];
+}
+
 export interface EditAssignmentRequest {
   title?: string;
   description?: string;

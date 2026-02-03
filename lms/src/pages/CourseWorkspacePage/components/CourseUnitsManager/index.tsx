@@ -18,7 +18,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                                                                         setActiveUnitId,
                                                                       }) => {
   const {t} = useTranslation("course");
-  const {course, getRelated, delete: deleteEntity, workspaceMode} = useCourseWorkspaceStore();
+  const {course, getRelated, delete: deleteEntity, workspaceMode, setWorkspaceMode} = useCourseWorkspaceStore();
   
   const courseUnits: CourseUnitEntity[] = getRelated("courses", course.id, "courseCourseUnits");
   const {user} = useRequiredAuth();
@@ -108,6 +108,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
           <button
             className={styles.addUnitButton}
             onClick={() => {
+              setWorkspaceMode("detailWorkspace")
             }}
           >
             <span className={styles.addIcon}>+</span>

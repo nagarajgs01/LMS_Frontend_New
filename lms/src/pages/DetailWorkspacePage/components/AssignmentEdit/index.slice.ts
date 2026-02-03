@@ -6,6 +6,7 @@ import {AssignmentForEditResponse} from "@/apis";
 
 export interface AssignmentEditSlice extends LoadableStore<AssignmentForEditResponse> {
   assignment: AssignmentEntity,
+  updateRoot: (patch: Partial<AssignmentEntity>) => void;
 }
 
 export const createAssignmentEditSlice: StateCreator<
@@ -28,6 +29,30 @@ export const createAssignmentEditSlice: StateCreator<
     
     set(state => {
       state.assignment = {...data};
+    });
+  },
+
+  updateRoot: (patch: Partial<AssignmentEntity>) => {
+    set(state => {
+      state.assignment = {
+        ...state.assignment,
+        ...patch,
+        updatedAt: new Date(),
+      };
+
+      const entityName = 'assignments';
+      const id = state.assignment.id;
+      if (state.entities && state.entities[entityName] && id !== undefined && id !== null) {
+        const existing = state.entities[entityName].byId[id];
+        if (existing) {
+          state.entities[entityName].byId[id] = {
+            ...existing,
+            ...patch,
+            updatedAt: new Date(),
+          } as any;
+          state.__meta.dirty.add(`${entityName}:${id}`);
+        }
+      }
     });
   },
   

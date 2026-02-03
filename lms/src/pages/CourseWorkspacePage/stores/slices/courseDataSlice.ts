@@ -1,11 +1,25 @@
-﻿import {StateCreator} from 'zustand';
-import {CourseWorkspaceStore} from "../useCourseWorkspaceStore";
-import {CourseEntity} from "@/pages/DetailWorkspacePage/config";
-import {CourseDetailDTO} from "@/apis";
+﻿import { StateCreator } from "zustand";
+import { CourseWorkspaceStore } from "../useCourseWorkspaceStore";
+import { CourseEntity } from "@/pages/DetailWorkspacePage/config";
+import { CourseDetailDTO } from "@/apis";
 
 export interface CourseDataSlice {
   loadCourseInfo: (courseInfo: CourseDetailDTO) => void;
   course: CourseEntity;
+
+  beginEdit: () => void;
+  cancelEdit: () => void;
+  commitEdit: () => void;
+
+  commitUnitDraft: (
+    unitId: number,
+    data: { title: string; description: string }
+  ) => void;
+
+  _editSnapshot?: {
+    course: CourseEntity;
+    courseUnits: any[];
+  };
 }
 
 export const createCourseDataSlice: StateCreator<
@@ -14,32 +28,92 @@ export const createCourseDataSlice: StateCreator<
   [],
   CourseDataSlice
 > = (set, get) => ({
-  loadCourseInfo: (courseInfo) => {
-    const {load, addRelations} = get();
-    load("courses", {...courseInfo.courseInfo});
-    const unitIds = Array<number>();
-    
-    for (const unit of courseInfo.courseUnits) {
-      load("courseUnits", {...unit});
-      unitIds.push(unit.id);
-    }
-    addRelations("courseCourseUnits", courseInfo.courseInfo.id, unitIds);
-    
-    for (const assignment of courseInfo.assignments) {
-      load("assignments", {
-        ...assignment, description: "", settings: {
-          allowLateSubmission: false,
-          allowedResubmissionCount: 0
-        }, dueTime: new Date(assignment.dueTime)
-      });
-      addRelations("courseUnitAssignments", assignment.courseUnitId, [assignment.id]);
-    }
-    
+  _editSnapshot: undefined,
+
+  beginEdit: () => {
+    const course = get().course;
+    const courseUnits = get().getAll("courseUnits");
+
     set((state) => {
-      state.course = {...courseInfo.courseInfo};
+      state._editSnapshot = {
+        course: structuredClone(course),
+        courseUnits: structuredClone(courseUnits),
+      };
+    });
+  },
+
+  cancelEdit: () => {
+    const snapshot = get()._editSnapshot;
+    if (!snapshot) return;
+  
+    const { load, addRelations } = get();
+  
+    set((state) => {
+      state.course = snapshot.course;
+    });
+  
+    const unitIds: number[] = [];
+    snapshot.courseUnits.forEach((unit) => {
+      load("courseUnits", unit);
+      unitIds.push(unit.id);
+    });
+  
+    addRelations(
+      "courseCourseUnits",
+      snapshot.course.id,
+      unitIds
+    );
+  
+    set((state) => {
+      state._editSnapshot = undefined;
     });
   },
   
+
+  commitEdit: () => {
+    set((state) => {
+      state._editSnapshot = undefined;
+    });
+  },
+
+  commitUnitDraft: (unitId, data) => {
+    get().update("courseUnits", unitId, data);
+  },
+
+  loadCourseInfo: (courseInfo) => {
+    const { load, addRelations } = get();
+
+    load("courses", { ...courseInfo.courseInfo });
+
+    const unitIds: number[] = [];
+    for (const unit of courseInfo.courseUnits) {
+      load("courseUnits", { ...unit });
+      unitIds.push(unit.id);
+    }
+
+    addRelations("courseCourseUnits", courseInfo.courseInfo.id, unitIds);
+
+    for (const assignment of courseInfo.assignments) {
+      load("assignments", {
+        ...assignment,
+        description: "",
+        settings: {
+          allowLateSubmission: false,
+          allowedResubmissionCount: 0,
+        },
+        dueTime: new Date(assignment.dueTime),
+      });
+      addRelations("courseUnitAssignments", assignment.courseUnitId, [
+        assignment.id,
+      ]);
+    }
+
+    set((state) => {
+      state.course = { ...courseInfo.courseInfo };
+      state._editSnapshot = undefined;
+    });
+  },
+
   course: {
     courseCode: "",
     name: "",
@@ -51,6 +125,6 @@ export const createCourseDataSlice: StateCreator<
     teacherEmail: "",
     id: -1,
     createdAt: new Date(),
-    updatedAt: new Date()
-  }
+    updatedAt: new Date(),
+  },
 });

@@ -45,7 +45,7 @@ export const createContextSlice: StateCreator<
     
     closeDetailWorkspace: () => {
       set((state) => {
-        state.workspaceMode = previousWorkspaceMode;
+        state.workspaceMode = "view";
         state.detailWorkspaceProps = null;
       });
     },

@@ -1,61 +1,81 @@
 ﻿import React from "react";
-import {useTranslation} from "react-i18next";
+import { useTranslation } from "react-i18next";
 import styles from "./Editor.module.scss";
 import AssignmentsList from "../AssignmentsList";
-import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
+import { useCourseWorkspaceStore } from "../../stores/useCourseWorkspaceStore";
 
 interface EditorProps {
   activeUnitId: number;
 }
 
 export const Editor: React.FC<EditorProps> = ({
-                                                activeUnitId,
-                                              }) => {
-  const {t} = useTranslation("course");
-  const {get, update, workspaceMode} = useCourseWorkspaceStore();
-  
+  activeUnitId,
+}) => {
+  const { t } = useTranslation("course");
+  const { get, update, workspaceMode, commitUnitDraft } = useCourseWorkspaceStore();
+
+  const [draftTitle, setDraftTitle] = React.useState("");
+  const [draftDescription, setDraftDescription] = React.useState("");
+
+
   const isEditable = React.useMemo(() => {
     return workspaceMode === "edit";
   }, [workspaceMode]);
-  
+
   const unit = React.useMemo(() => {
     const u = get("courseUnits", activeUnitId);
     if (!u) throw new Error("Unknown course unit");
     return u;
   }, [activeUnitId, get]);
+
+  React.useEffect(() => {
+    if (workspaceMode !== "edit") return;
   
+    return () => {
+      commitUnitDraft(unit.id, {
+        title: draftTitle,
+        description: draftDescription,
+      });
+    };
+  }, [workspaceMode, unit.id, draftTitle, draftDescription, commitUnitDraft]);  
+
+  React.useEffect(() => {
+    setDraftTitle(unit.title);
+    setDraftDescription(unit.description);
+  }, [unit.title, unit.description]);  
+
   return (
     <div className={styles.unitEditor}>
       <div className={styles.unitHeader}>
         <input
           type="text"
-          value={unit.title}
+          value={draftTitle}
           disabled={!isEditable}
           onChange={(e) => {
             if (!isEditable) return;
-            update("courseUnits", unit.id, {title: e.target.value});
+            setDraftTitle(e.target.value)
           }}
           className={styles.unitTitleInput}
           placeholder={t('detail.unitPlaceholder')}
         />
       </div>
-      
+
       <div className={styles.unitDescription}>
         <textarea
-          value={unit.description}
+          value={draftDescription}
           disabled={!isEditable}
           onChange={(e) => {
             if (!isEditable) return;
-            update("courseUnits", unit.id, {description: e.target.value});
+            setDraftDescription(e.target.value);
           }}
           className={styles.textarea}
           placeholder={t('form.descriptionLabel')}
           rows={3}
         />
       </div>
-      
+
       <div className={styles.assignmentsSection}>
-        <AssignmentsList activeUnitId={activeUnitId}/>
+        <AssignmentsList activeUnitId={activeUnitId} />
       </div>
     </div>
   );

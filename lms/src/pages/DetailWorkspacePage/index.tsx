@@ -1,8 +1,9 @@
-﻿import React, {useEffect, useMemo} from "react";
-import {useSuspenseQuery} from "@tanstack/react-query";
-import {StudentAssignmentConfig} from "./components/AssignmentSubmit/index.config";
-import {AssignmentReviewConfig} from "./components/AssignmentReview/index.config";
-import {AssignmentEditConfig} from "./components/AssignmentEdit/index.config";
+﻿import React, { useEffect, useMemo } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { StudentAssignmentConfig } from "./components/AssignmentSubmit/index.config";
+import { AssignmentReviewConfig } from "./components/AssignmentReview/index.config";
+import { AssignmentEditConfig } from "./components/AssignmentEdit/index.config";
+import { AssignmentAddConfig } from "./components/AssignmentAdd/index.config";
 import {
   DetailWorkspaceConfigMap,
   DetailWorkspaceType,
@@ -13,13 +14,16 @@ import {
   AssignmentForReview,
   AssignmentForStudent,
 } from "@/types";
-import {LoadableStore} from "@/types/stores";
+import { LoadableStore } from "@/types/stores";
 import styles from "./index.module.scss";
+import { EMPTY_ASSIGNMENT_BASE } from "./constants";
+
 
 const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
   'student-assignment': StudentAssignmentConfig,
   'teacher-assignment-review': AssignmentReviewConfig,
   'teacher-assignment-edit': AssignmentEditConfig,
+  "teacher-assignment-add": AssignmentAddConfig,
 };
 
 export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
@@ -29,26 +33,26 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
   type: TType;
   query: DetailWorkspaceQueryMap[TType];
 }) {
-  
+
   const config = useMemo(() => {
-    return  detailWorkspaceConfigs[type];
+    return detailWorkspaceConfigs[type];
   }, [type, query]);
-  
+
   if (!config) {
     throw new Error(`No configuration found for workspace type`);
   }
-  
+
   const store = config.store();
-  
+
   const queryKey = useMemo(() =>
-      config.queryKey(query),
+    config.queryKey(query),
     [config, query]);
-  
+
   const getQueryFn = useMemo(() =>
-      config.queryFn(query),
+    config.queryFn(query),
     [config, query]);
-  
-  const {data} = useSuspenseQuery({
+
+  const { data } = useSuspenseQuery({
     queryKey,
     queryFn: getQueryFn,
     staleTime: 5 * 60 * 1000,
@@ -56,7 +60,7 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
-  
+
   useEffect(() => {
     if (data !== null && data !== undefined) {
       switch (config.type) {
@@ -71,26 +75,19 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
           break;
       }
     }
-  }, [data]);
 
-  useEffect(() => {
-    if (data === null && config.type === "teacher-assignment-edit") {
-      (store as LoadableStore<any>).loadRoot({
-        id: crypto.randomUUID(),
-        title: "",
-        description: "",
-        dueTime: new Date(),
-        type: "Homework",
-        attachments: [],
-        settings: {
-          allowLateSubmission: false,
-          allowedResubmissionCount: 0,
-        },
+    if (data === null && config.type === "teacher-assignment-add") {
+      store.loadRoot({
+        id: -1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        ...EMPTY_ASSIGNMENT_BASE,
       });
-    }
-  }, [data]);
-  
+    }    
+  }, [data, config.type]);
+
+
   return <div className={styles.container}>
-    <config.component/>
+    <config.component />
   </div>;
 }

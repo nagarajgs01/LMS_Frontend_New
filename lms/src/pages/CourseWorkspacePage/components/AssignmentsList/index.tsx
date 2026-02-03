@@ -43,9 +43,11 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
             className={styles.lightActionBtn}
             onClick={() => {
               openDetailWorkspace({
-                type: "teacher-assignment-edit",
-                query: {}
-              });
+                type: "teacher-assignment-add",
+                query: {
+                  unitId: activeUnitId,
+                },
+              });              
             }}
             title={t("assignmentsList.addAssignmentTitle")}
           >
@@ -67,7 +69,12 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
             <div
               className={styles.dashedPlaceholder}
               onClick={() => {
-                setWorkspaceMode("detailWorkspace")
+                openDetailWorkspace({
+                  type: "teacher-assignment-add",
+                  query: {
+                    unitId: activeUnitId,
+                  },
+                });                
               }}
             >
               

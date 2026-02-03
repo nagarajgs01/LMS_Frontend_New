@@ -17,6 +17,11 @@ export const IntegerInput: React.FC<IntegerInputProps> = ({
                                                             maxValue = Number.MAX_SAFE_INTEGER,
                                                           }) => {
   const [innerValue, setInnerValue] = React.useState(value);
+
+  React.useEffect(() => {
+    setInnerValue(value);
+  }, [value]);
+  
   
   return (
     <div className={styles.container}>
@@ -24,9 +29,10 @@ export const IntegerInput: React.FC<IntegerInputProps> = ({
         className={styles.button}
         type="button"
         onClick={() => {
-          setInnerValue(innerValue - 1);
-          onUpdate && onUpdate(innerValue);
-        }}
+          const next = innerValue - 1;
+          setInnerValue(next);
+          onUpdate && onUpdate(next);
+        }}        
         disabled={disabled}
       >
         -
@@ -36,8 +42,9 @@ export const IntegerInput: React.FC<IntegerInputProps> = ({
         type="number"
         value={innerValue}
         onChange={(e) => {
-          setInnerValue(parseInt(e.target.value) || 0);
-          onUpdate && onUpdate(innerValue);
+          const next = Number(e.target.value);
+          setInnerValue(next);
+          onUpdate && onUpdate(next);
         }}
         min={minValue}
         max={maxValue}
@@ -47,9 +54,10 @@ export const IntegerInput: React.FC<IntegerInputProps> = ({
         className={styles.button}
         type="button"
         onClick={() => {
-          setInnerValue(innerValue + 1);
-          onUpdate && onUpdate(innerValue);
-        }}
+          const next = innerValue + 1;
+          setInnerValue(next);
+          onUpdate && onUpdate(next);
+        }}        
         disabled={disabled}
       >
         +
