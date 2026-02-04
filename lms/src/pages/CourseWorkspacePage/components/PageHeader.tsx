@@ -8,7 +8,16 @@ import { useCourseWorkspaceStore } from "../stores/useCourseWorkspaceStore";
 export const PageHeader: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation("course");
-  const { workspaceMode, setWorkspaceMode, role, course, update } = useCourseWorkspaceStore();
+  const {
+    workspaceMode,
+    setWorkspaceMode,
+    role,
+    course,
+    update,
+    commitStagedAssignmentDeletes,
+    clearStagedAssignmentDeletes
+  } = useCourseWorkspaceStore();
+  
 
   const renderActionButtons = useMemo(() => {
     if (workspaceMode === "view") {
@@ -32,8 +41,10 @@ export const PageHeader: React.FC = () => {
         <button
           className={styles.cancelButton}
           onClick={() => {
+            clearStagedAssignmentDeletes();
             setWorkspaceMode("view");
           }}
+          
         >
           {t("addContent.cancelButton")}
         </button>
@@ -41,15 +52,17 @@ export const PageHeader: React.FC = () => {
           className={styles.publishButton}
           onClick={async () => {
             try {
+              await commitStagedAssignmentDeletes(course.id);
+          
               await update("courses", course.id, {
                 name: course.name,
               });
-
+          
               setWorkspaceMode("view");
             } catch (err) {
               console.error("Failed to save", err);
             }
-          }}
+          }}          
         >
           {t("addContent.saveButton")}
         </button>

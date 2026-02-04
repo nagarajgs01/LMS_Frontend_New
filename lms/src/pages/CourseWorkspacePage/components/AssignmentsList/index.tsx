@@ -4,7 +4,6 @@ import styles from './index.module.scss';
 import {AssignmentItem} from "../AssignmentsList/AssignmentItem";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
-import { assignmentApiService } from "@/apis/services/assignment-api";
 
 interface AssignmentsListProps {
   activeUnitId: number | null;
@@ -20,19 +19,18 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
     getRelated,
     workspaceMode,
     openDetailWorkspace,
-    delete: deleteEntity,
-    removeRelations
+    stagedAssignmentDeletes,
+    stageAssignmentDelete
   } = useCourseWorkspaceStore();
   
-
-  const [pendingDeletes, setPendingDeletes] = React.useState<Set<number>>(new Set());
+  
   
   const assignments: AssignmentEntity[] = React.useMemo(() => {
     if (activeUnitId === null) return [];
   
     return getRelated("courseUnits", activeUnitId, "courseUnitAssignments")
-      .filter(a => !pendingDeletes.has(a.id));
-  }, [course, activeUnitId, getRelated, pendingDeletes]);
+    .filter(a => !stagedAssignmentDeletes.has(a.id))
+  }, [course, activeUnitId, getRelated, stagedAssignmentDeletes]);
   
   
   if (activeUnitId === null) {
@@ -46,30 +44,8 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
   
     if (!confirmed) return;
   
-    setPendingDeletes(prev => new Set(prev).add(assignmentId));
+    stageAssignmentDelete(assignmentId, activeUnitId);
   };  
-  
-  const cancelEdits = () => {
-    setPendingDeletes(new Set());
-  };
-  
-  const saveEdits = async () => {
-    if (!course || activeUnitId === null) return;
-  
-    for (const assignmentId of pendingDeletes) {
-      await assignmentApiService.deleteAssignment(
-        course.id,
-        activeUnitId,
-        assignmentId
-      );
-  
-      removeRelations("courseUnitAssignments", activeUnitId, [assignmentId]);
-      deleteEntity("assignments", assignmentId);
-    }
-  
-    setPendingDeletes(new Set());
-  };
-  
   
   return (
     <div className={`${styles.card} ${assignments.length === 0 ? styles.hoverBg : ''}`}>

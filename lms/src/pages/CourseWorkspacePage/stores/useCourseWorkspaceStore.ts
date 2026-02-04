@@ -1,8 +1,8 @@
-﻿import {create} from 'zustand';
-import {ContextSlice, createContextSlice} from "./slices/contextSlice";
-import {CourseDataSlice, createCourseDataSlice} from "./slices/courseDataSlice";
-import {immer} from 'zustand/middleware/immer';
-import {AggregateRootSlice, DataSliceConfig, RelationConfig} from "@/types/core/base";
+﻿import { create } from 'zustand';
+import { ContextSlice, createContextSlice } from "./slices/contextSlice";
+import { CourseDataSlice, createCourseDataSlice } from "./slices/courseDataSlice";
+import { immer } from 'zustand/middleware/immer';
+import { AggregateRootSlice, DataSliceConfig, RelationConfig } from "@/types/core/base";
 import {
   AssignmentEntity,
   assignmentEntityConfig,
@@ -11,7 +11,9 @@ import {
   FileEntity,
   fileEntityConfig
 } from "@/pages/DetailWorkspacePage/config";
-import {AggregateRootGenerator} from "@/stores/core/AggregateRootGenerator";
+import { AggregateRootGenerator } from "@/stores/core/AggregateRootGenerator";
+import { assignmentApiService } from "@/apis/services/assignment-api";
+
 
 const relationsConfig: RelationConfig[] = [{
   sourceEntity: 'courses',
@@ -30,6 +32,14 @@ const relationsConfig: RelationConfig[] = [{
   type: 'oneToMany'
 }];
 
+type AssignmentDeleteDraftSlice = {
+  stagedAssignmentDeletes: Map<number, number>;
+  stageAssignmentDelete: (assignmentId: number, unitId: number) => void;
+  clearStagedAssignmentDeletes: () => void;
+  commitStagedAssignmentDeletes: (courseId: number) => Promise<void>;
+};
+
+
 type AggregateRoot = {
   courses: CourseEntity;
   courseUnits: CourseUnitEntity;
@@ -47,15 +57,61 @@ const config: DataSliceConfig<AggregateRoot> = {
   relations: relationsConfig
 };
 
-export type CourseWorkspaceStore = AggregateRootSlice<AggregateRoot> & ContextSlice & CourseDataSlice;
+export type CourseWorkspaceStore =
+  AggregateRootSlice<AggregateRoot> &
+  ContextSlice &
+  CourseDataSlice &
+  AssignmentDeleteDraftSlice;
+
 
 export const createCourseWorkspaceStore = () => {
   return create<CourseWorkspaceStore>()(
-    immer((...args) => ({
-      ...AggregateRootGenerator.createAggregateRoot(config)(...args),
-      ...createContextSlice(...args),
-      ...createCourseDataSlice(...args),
+    immer((set, get, api) => ({
+      ...AggregateRootGenerator.createAggregateRoot(config)(set, get, api),
+      ...createContextSlice(set, get, api),
+      ...createCourseDataSlice(set, get, api),
+
+      stagedAssignmentDeletes: new Map<number, number>(),
+
+      stageAssignmentDelete: (assignmentId, unitId) =>
+        set(state => {
+          state.stagedAssignmentDeletes.set(assignmentId, unitId);
+        }),      
+
+      clearStagedAssignmentDeletes: () =>
+        set(state => {
+          state.stagedAssignmentDeletes.clear();
+        }),
+
+      commitStagedAssignmentDeletes: async (courseId: number) => {
+        const {
+          stagedAssignmentDeletes,
+          removeRelations,
+          delete: deleteEntity
+        } = get();
+        
+
+        for (const [assignmentId, unitId] of stagedAssignmentDeletes) {
+          await assignmentApiService.deleteAssignment(
+            courseId,
+            unitId,
+            assignmentId
+          );
+        
+          removeRelations("courseUnitAssignments", unitId, [assignmentId]);
+          deleteEntity("assignments", assignmentId);
+        }
+        
+        set(state => {
+          state.stagedAssignmentDeletes.clear();
+        });
+      },
+
     })));
+
+
+
+
 };
 
 export const useCourseWorkspaceStore = createCourseWorkspaceStore();
