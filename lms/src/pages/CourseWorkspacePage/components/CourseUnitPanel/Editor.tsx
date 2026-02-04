@@ -19,7 +19,7 @@ export const Editor: React.FC<EditorProps> = ({
 
 
   const isEditable = React.useMemo(() => {
-    return workspaceMode === "edit";
+    return workspaceMode === "edit" || workspaceMode === "create";
   }, [workspaceMode]);
 
   const unit = React.useMemo(() => {

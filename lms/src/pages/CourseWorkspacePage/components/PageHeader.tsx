@@ -41,9 +41,18 @@ export const PageHeader: React.FC = () => {
         <button
           className={styles.cancelButton}
           onClick={() => {
+            // Always rollback staged deletes
             clearStagedAssignmentDeletes();
-            setWorkspaceMode("view");
-          }}
+          
+            // Preserve original behavior
+            if (workspaceMode === "edit") {
+              setWorkspaceMode("view");
+            }
+          
+            if (workspaceMode === "create") {
+              navigate("/course");
+            }
+          }}          
           
         >
           {t("addContent.cancelButton")}
