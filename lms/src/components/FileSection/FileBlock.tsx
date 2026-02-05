@@ -1,88 +1,76 @@
-import React from 'react';
-import {useTranslation} from 'react-i18next';
-import styles from './FileBlock.module.scss';
-import {FileView} from "@/types";
-import {getFileIcon} from "@/utils/file-utils";
+import React from "react";
+import { useTranslation } from "react-i18next";
+import styles from "./FileBlock.module.scss";
+import { FileView } from "@/types/file";
+import { getFileIcon } from "@/utils/file-utils";
 
-/**
- * FileBlock Component
- * Displays a single file with its status, progress, and actions
- * @param {FileView} block - The file information to display
- */
 interface FileBlockProps {
   block: FileView;
   disabled?: boolean;
+
+  onOpen?: (file: FileView) => void;
+  onRetry?: (file: FileView) => void;
+  onDelete?: (file: FileView) => void;
 }
 
 export const FileBlock: React.FC<FileBlockProps> = ({
-                                                      block,
-                                                      disabled = false,
-                                                    }) => {
-  const {t} = useTranslation("course");
-  
-  const ext = block.filename?.split('.').pop()?.toUpperCase() || '';
-  const fileSize = `${(block.fileSize / 1024).toFixed(1)} MB`;
-  const isUploading = block.uploadStatus === 'uploading';
-  const isError = block.uploadStatus === 'error';
-  
-  const handleFileOpen = () => {
-    if (!isUploading && !isError) {
-      
-    }
-  };
-  
-  const handleRetry = () => {
-    
-  };
-  
-  const handleDelete = () => {
-    
-  };
-  
+  block,
+  disabled = false,
+  onOpen,
+  onRetry,
+  onDelete,
+}) => {
+  const { t } = useTranslation("course");
+
+  const ext = block.filename?.split(".").pop()?.toUpperCase() || "";
+  const fileSize = `${(block.fileSize / (1024 * 1024)).toFixed(1)} MB`;
+
+  const isUploading = block.uploadStatus === "uploading";
+  const isError = block.uploadStatus === "error";
+
   return (
     <div
-      className={`${styles.fileBlock} ${isUploading ? styles.uploading : ''} ${isError ? styles.error : ''}`}
-      onClick={handleFileOpen}
+      className={`${styles.fileBlock} ${isUploading ? styles.uploading : ""} ${isError ? styles.error : ""
+        }`}
+      onClick={() => {
+        if (!isUploading && !isError) onOpen?.(block);
+      }}
+      role="button"
+      tabIndex={0}
     >
-      <img
-        src={getFileIcon(ext)}
-        alt={ext}
-        className={styles.fileIcon}
-      />
+      <img src={getFileIcon(ext)} alt={ext} className={styles.fileIcon} />
+
       <div className={styles.fileInfo}>
         <span className={styles.fileName}>
-          {block.filename && block.filename.length > 30
-            ? `${block.filename.slice(0, 30)}...`
-            : block.filename}
+          {block.filename.length > 30 ? `${block.filename.slice(0, 30)}...` : block.filename}
         </span>
-        <span className={styles.fileSize}>
-          {fileSize}
-        </span>
+
+        <span className={styles.fileSize}>{fileSize}</span>
+
         {isUploading && (
           <div className={styles.uploadProgress}>
             <div className={styles.progressBar}>
               <div
                 className={styles.progressFill}
-                style={{width: `${block.uploadProgress || 0}%`}}
+                style={{ width: `${block.uploadProgress || 0}%` }}
               />
             </div>
-            <span className={styles.progressText}>
-              {block.uploadProgress || 0}%
-            </span>
+            <span className={styles.progressText}>{block.uploadProgress || 0}%</span>
           </div>
         )}
+
         {isError && block.errorMessage && (
-          <span className={styles.errorMessage}>
-            {block.errorMessage}
-          </span>
+          <span className={styles.errorMessage}>{block.errorMessage}</span>
         )}
       </div>
+
       <div className={styles.fileActions}>
         {isError && (
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
-              handleRetry();
+              onRetry?.(block);
             }}
             className={styles.retryButton}
             title={t("blockEditor.retryUploadTitle") || "Retry"}
@@ -97,11 +85,13 @@ export const FileBlock: React.FC<FileBlockProps> = ({
             </svg>
           </button>
         )}
-        {!disabled &&
+
+        {!disabled && (
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
-              handleDelete();
+              onDelete?.(block);
             }}
             className={styles.deleteButton}
             title={t("blockEditor.deleteFileTitle")}
@@ -116,7 +106,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
               />
             </svg>
           </button>
-        }
+        )}
       </div>
     </div>
   );
