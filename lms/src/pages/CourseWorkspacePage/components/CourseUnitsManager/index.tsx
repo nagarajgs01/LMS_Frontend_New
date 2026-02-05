@@ -18,7 +18,7 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                                                                         setActiveUnitId,
                                                                       }) => {
   const {t} = useTranslation("course");
-  const {course, getRelated, create, addRelations, delete: deleteEntity, workspaceMode, setWorkspaceMode} = useCourseWorkspaceStore();
+  const {course, getRelated, create, load, addRelations, delete: deleteEntity, workspaceMode, setWorkspaceMode} = useCourseWorkspaceStore();
   
   const courseUnits: CourseUnitEntity[] = getRelated("courses", course.id, "courseCourseUnits");
   const {user} = useRequiredAuth();
@@ -107,14 +107,31 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
         <div className={styles.addUnitSection}>
           <button
             className={styles.addUnitButton}
-            onClick={() => {
+            onClick={async () => {
+              const sortOrder = courseUnits.length;
               const newUnit = create("courseUnits", {
-                sortOrder: courseUnits.length,
+                sortOrder,
                 title: "",
                 description: "",
               });
               addRelations("courseCourseUnits", course.id, [newUnit.id]);
               setActiveUnitId(newUnit.id);
+
+              try {
+                const res = await courseApiService.createCourseUnit(course.id, {
+                  sortOrder,
+                  title: "",
+                  description: "",
+                });
+                const realId = res.data;
+                // Replace the temp unit with the server-assigned ID
+                deleteEntity("courseUnits", newUnit.id);
+                load("courseUnits", { ...newUnit, id: realId });
+                addRelations("courseCourseUnits", course.id, [realId]);
+                setActiveUnitId(realId);
+              } catch (err) {
+                console.error("Failed to create course unit", err);
+              }
             }}
           >
             <span className={styles.addIcon}>+</span>
