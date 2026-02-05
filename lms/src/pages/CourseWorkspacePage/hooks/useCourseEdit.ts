@@ -11,7 +11,7 @@ export const useCourseEdit = () => {
   const {courseId} = useParams();
   if (!courseId) throw new Error("Course id is required");
   
-  const {loadCourseInfo} = useCourseWorkspaceStore();
+  const {loadCourseInfo, setWorkspaceMode} = useCourseWorkspaceStore();
   
   const queryClient = useQueryClient();
   const {data} = useSuspenseQuery<CourseDetailDTO>({
@@ -26,6 +26,7 @@ export const useCourseEdit = () => {
   React.useEffect(() => {
     if (data) {
       loadCourseInfo(data);
+      setWorkspaceMode("view");
     }
   }, [data]);
 };

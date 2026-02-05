@@ -6,6 +6,7 @@ import { CourseDetailDTO } from "@/apis";
 export interface CourseDataSlice {
   loadCourseInfo: (courseInfo: CourseDetailDTO) => void;
   course: CourseEntity;
+  updateCourse: (data: Partial<Omit<CourseEntity, 'id' | 'createdAt' | 'updatedAt'>>) => void;
 
   beginEdit: () => void;
   cancelEdit: () => void;
@@ -73,6 +74,14 @@ export const createCourseDataSlice: StateCreator<
   commitEdit: () => {
     set((state) => {
       state._editSnapshot = undefined;
+    });
+  },
+
+  updateCourse: (data) => {
+    const { course, update } = get();
+    update("courses", course.id, data);
+    set((state) => {
+      Object.assign(state.course, data);
     });
   },
 

@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import styles from "./PageHeader.module.scss";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useCourseWorkspaceStore } from "../stores/useCourseWorkspaceStore";
+import { courseApiService } from "@/apis/services/course-api";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const PageHeader: React.FC = () => {
   const navigate = useNavigate();
@@ -17,7 +19,7 @@ export const PageHeader: React.FC = () => {
     commitStagedAssignmentDeletes,
     clearStagedAssignmentDeletes
   } = useCourseWorkspaceStore();
-  
+  const queryClient = useQueryClient();
 
   const renderActionButtons = useMemo(() => {
     if (workspaceMode === "view") {
@@ -41,19 +43,10 @@ export const PageHeader: React.FC = () => {
         <button
           className={styles.cancelButton}
           onClick={() => {
-            // Always rollback staged deletes
             clearStagedAssignmentDeletes();
-          
-            // Preserve original behavior
-            if (workspaceMode === "edit") {
-              setWorkspaceMode("view");
-            }
-          
-            if (workspaceMode === "create") {
-              navigate("/course");
-            }
-          }}          
-          
+            if (workspaceMode === "edit") setWorkspaceMode("view");
+            if (workspaceMode === "create") navigate("/course");
+          }}
         >
           {t("addContent.cancelButton")}
         </button>
@@ -61,23 +54,35 @@ export const PageHeader: React.FC = () => {
           className={styles.publishButton}
           onClick={async () => {
             try {
-              await commitStagedAssignmentDeletes(course.id);
-          
-              await update("courses", course.id, {
-                name: course.name,
-              });
-          
-              setWorkspaceMode("view");
+              if (workspaceMode === "create") {
+                const res = await courseApiService.createCourse({
+                  courseCode: course.courseCode,
+                  name: course.name,
+                  description: course.description,
+                  school: course.school,
+                  semester: course.semester,
+                });
+                await queryClient.invalidateQueries({ queryKey: ['courses-list'] });
+                setWorkspaceMode("edit");
+                navigate(`/course/${res.data}`);
+              } else {
+                await commitStagedAssignmentDeletes(course.id);
+                await update("courses", course.id, {
+                  name: course.name,
+                });
+                setWorkspaceMode("view");
+              }
             } catch (err) {
               console.error("Failed to save", err);
+              alert("Failed to save: " + (err instanceof Error ? err.message : String(err)));
             }
-          }}          
+          }}
         >
           {t("addContent.saveButton")}
         </button>
       </React.Fragment>
     );
-  }, [workspaceMode, t, navigate, setWorkspaceMode]);
+  }, [workspaceMode, role, t, navigate, setWorkspaceMode, course, queryClient, clearStagedAssignmentDeletes, commitStagedAssignmentDeletes, update]);
 
   return (
     <div className={styles.workspaceHeader}>
