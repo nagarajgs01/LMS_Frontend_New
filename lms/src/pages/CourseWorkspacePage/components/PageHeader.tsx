@@ -63,8 +63,7 @@ export const PageHeader: React.FC = () => {
                   semester: course.semester,
                 });
                 await queryClient.invalidateQueries({ queryKey: ['courses-list'] });
-                setWorkspaceMode("edit");
-                navigate(`/course/${res.data}`);
+                navigate("/course");
               } else {
                 await commitStagedAssignmentDeletes(course.id);
                 await update("courses", course.id, {
