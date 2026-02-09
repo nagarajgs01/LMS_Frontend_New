@@ -13,6 +13,7 @@ import {
 } from "@/pages/DetailWorkspacePage/config";
 import { AggregateRootGenerator } from "@/stores/core/AggregateRootGenerator";
 import { assignmentApiService } from "@/apis/services/assignment-api";
+import { courseApiService } from "@/apis/services/course-api";
 
 
 const relationsConfig: RelationConfig[] = [{
@@ -39,6 +40,13 @@ type AssignmentDeleteDraftSlice = {
   commitStagedAssignmentDeletes: (courseId: number) => Promise<void>;
 };
 
+type UnitDeleteDraftSlice = {
+  stagedUnitDeletes: Set<number>;
+  stageUnitDelete: (unitId: number) => void;
+  clearStagedUnitDeletes: () => void;
+  commitStagedUnitDeletes: (courseId: number) => Promise<void>;
+};
+
 
 type AggregateRoot = {
   courses: CourseEntity;
@@ -61,7 +69,8 @@ export type CourseWorkspaceStore =
   AggregateRootSlice<AggregateRoot> &
   ContextSlice &
   CourseDataSlice &
-  AssignmentDeleteDraftSlice;
+  AssignmentDeleteDraftSlice &
+  UnitDeleteDraftSlice;
 
 
 export const createCourseWorkspaceStore = () => {
@@ -89,7 +98,7 @@ export const createCourseWorkspaceStore = () => {
           removeRelations,
           delete: deleteEntity
         } = get();
-        
+
 
         for (const [assignmentId, unitId] of stagedAssignmentDeletes) {
           await assignmentApiService.deleteAssignment(
@@ -97,13 +106,52 @@ export const createCourseWorkspaceStore = () => {
             unitId,
             assignmentId
           );
-        
+
           removeRelations("courseUnitAssignments", unitId, [assignmentId]);
           deleteEntity("assignments", assignmentId);
         }
-        
+
         set(state => {
           state.stagedAssignmentDeletes.clear();
+        });
+      },
+
+      stagedUnitDeletes: new Set<number>(),
+
+      stageUnitDelete: (unitId) =>
+        set(state => {
+          state.stagedUnitDeletes.add(unitId);
+        }),
+
+      clearStagedUnitDeletes: () =>
+        set(state => {
+          state.stagedUnitDeletes.clear();
+        }),
+
+      commitStagedUnitDeletes: async (courseId: number) => {
+        const {
+          stagedUnitDeletes,
+          stagedAssignmentDeletes,
+          getRelated,
+          removeRelations,
+          delete: deleteEntity
+        } = get();
+
+        for (const unitId of stagedUnitDeletes) {
+          await courseApiService.deleteCourseUnit(courseId, unitId);
+
+          const assignments = getRelated("courseUnits", unitId, "courseUnitAssignments");
+          assignments.forEach((a) => {
+            stagedAssignmentDeletes.delete(a.id);
+            deleteEntity("assignments", a.id);
+          });
+
+          removeRelations("courseCourseUnits", courseId, [unitId]);
+          deleteEntity("courseUnits", unitId);
+        }
+
+        set(state => {
+          state.stagedUnitDeletes.clear();
         });
       },
 

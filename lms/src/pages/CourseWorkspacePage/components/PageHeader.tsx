@@ -17,7 +17,9 @@ export const PageHeader: React.FC = () => {
     course,
     update,
     commitStagedAssignmentDeletes,
-    clearStagedAssignmentDeletes
+    clearStagedAssignmentDeletes,
+    commitStagedUnitDeletes,
+    clearStagedUnitDeletes
   } = useCourseWorkspaceStore();
   const queryClient = useQueryClient();
 
@@ -43,6 +45,7 @@ export const PageHeader: React.FC = () => {
         <button
           className={styles.cancelButton}
           onClick={() => {
+            clearStagedUnitDeletes();
             clearStagedAssignmentDeletes();
             if (workspaceMode === "edit") setWorkspaceMode("view");
             if (workspaceMode === "create") navigate("/course");
@@ -65,6 +68,7 @@ export const PageHeader: React.FC = () => {
                 await queryClient.invalidateQueries({ queryKey: ['courses-list'] });
                 navigate("/course");
               } else {
+                await commitStagedUnitDeletes(course.id);
                 await commitStagedAssignmentDeletes(course.id);
                 await update("courses", course.id, {
                   name: course.name,
@@ -81,7 +85,7 @@ export const PageHeader: React.FC = () => {
         </button>
       </React.Fragment>
     );
-  }, [workspaceMode, role, t, navigate, setWorkspaceMode, course, queryClient, clearStagedAssignmentDeletes, commitStagedAssignmentDeletes, update]);
+  }, [workspaceMode, role, t, navigate, setWorkspaceMode, course, queryClient, clearStagedAssignmentDeletes, commitStagedAssignmentDeletes, clearStagedUnitDeletes, commitStagedUnitDeletes, update]);
 
   return (
     <div className={styles.workspaceHeader}>
