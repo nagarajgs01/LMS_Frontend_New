@@ -1,11 +1,11 @@
-﻿import {LoadableStore} from "@/types/stores";
-import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
-import {StateCreator} from "zustand";
-import {AssignmentReviewStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentReviewStore";
-import {AssignmentForReviewResponse} from "@/apis";
+﻿import { LoadableStore } from "@/types/stores";
+import { AssignmentEntity, StudentEntity } from "@/pages/DetailWorkspacePage/config";
+import { StateCreator } from "zustand";
+import { AssignmentReviewStore } from "@/pages/DetailWorkspacePage/stores/useAssignmentReviewStore";
+import { AssignmentForReviewResponse } from "@/apis";
 
 export interface AssignmentReviewSlice extends LoadableStore<AssignmentForReviewResponse> {
-  assignment: AssignmentEntity,
+  assignment: AssignmentEntity;
 }
 
 export const createAssignmentReviewSlice: StateCreator<
@@ -14,14 +14,15 @@ export const createAssignmentReviewSlice: StateCreator<
   [],
   AssignmentReviewSlice
 > = (set, get) => ({
-  loadRoot: (data) => {
-    const {load, addRelations, clearAll} = get();
+  loadRoot: (data: any) => {
+    const { load, addRelations, clearAll } = get();
     clearAll();
-    load("assignments", {...data.assignment});
-    
-    const assignmentAttachmentIds = Array<number>();
+
+    load("assignments", { ...data.assignment });
+
+    const assignmentAttachmentIds: number[] = [];
     for (const file of data.files) {
-      load("files", {...file});
+      load("files", { ...file });
       if (file.entityType === "nw_assignment") {
         assignmentAttachmentIds.push(file.id);
       } else if (file.entityType === "nw_submission") {
@@ -29,24 +30,39 @@ export const createAssignmentReviewSlice: StateCreator<
       }
     }
     addRelations("assignmentFiles", data.assignment.id, assignmentAttachmentIds);
-    
-    const submissionIds = Array<number>();
+
+    const submissionIds: number[] = [];
     for (const submission of data.submissions) {
-      load("submissions", {...submission});
+      load("submissions", { ...submission });
       submissionIds.push(submission.id);
     }
     addRelations("assignmentSubmissions", data.assignment.id, submissionIds);
-    
+
     for (const review of data.reviews) {
-      load("reviews", {...review});
+      load("reviews", { ...review });
       addRelations("submissionReviews", review.submissionId, [review.id]);
     }
-    
-    set(state => {
-      state.assignment = {...data.assignment};
+
+    const students: StudentEntity[] = (data.students ?? []) as StudentEntity[];
+    const studentIds: number[] = [];
+
+    for (const s of students) {
+      load("students", {
+        id: s.id,
+        name: s.name,
+        username: s.username,
+        email: (s as any).email ?? null,
+      } as StudentEntity);
+      studentIds.push(s.id);
+    }
+
+    addRelations("assignmentStudents", data.assignment.id, studentIds);
+
+    set((state) => {
+      state.assignment = { ...data.assignment };
     });
   },
-  
+
   assignment: {
     title: "",
     description: "",
@@ -54,10 +70,10 @@ export const createAssignmentReviewSlice: StateCreator<
     dueTime: new Date(),
     settings: {
       allowLateSubmission: false,
-      allowedResubmissionCount: 0
+      allowedResubmissionCount: 0,
     },
     id: -1,
     createdAt: new Date(),
-    updatedAt: new Date()
+    updatedAt: new Date(),
   },
 });
