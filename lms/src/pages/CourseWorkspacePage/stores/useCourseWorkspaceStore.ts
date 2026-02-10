@@ -13,6 +13,7 @@ import {
 } from "@/pages/DetailWorkspacePage/config";
 import { AggregateRootGenerator } from "@/stores/core/AggregateRootGenerator";
 import { assignmentApiService } from "@/apis/services/assignment-api";
+import { courseApiService } from "@/apis/services/course-api";
 
 
 const relationsConfig: RelationConfig[] = [{
@@ -39,6 +40,11 @@ type AssignmentDeleteDraftSlice = {
   commitStagedAssignmentDeletes: (courseId: number) => Promise<void>;
 };
 
+type WorkspacePersistenceSlice = {
+  persistWorkspaceChanges: (courseId: number) => Promise<void>;
+};
+
+
 
 type AggregateRoot = {
   courses: CourseEntity;
@@ -61,7 +67,9 @@ export type CourseWorkspaceStore =
   AggregateRootSlice<AggregateRoot> &
   ContextSlice &
   CourseDataSlice &
+  WorkspacePersistenceSlice &
   AssignmentDeleteDraftSlice;
+
 
 
 export const createCourseWorkspaceStore = () => {
@@ -76,7 +84,7 @@ export const createCourseWorkspaceStore = () => {
       stageAssignmentDelete: (assignmentId, unitId) =>
         set(state => {
           state.stagedAssignmentDeletes.set(assignmentId, unitId);
-        }),      
+        }),
 
       clearStagedAssignmentDeletes: () =>
         set(state => {
@@ -89,7 +97,7 @@ export const createCourseWorkspaceStore = () => {
           removeRelations,
           delete: deleteEntity
         } = get();
-        
+
 
         for (const [assignmentId, unitId] of stagedAssignmentDeletes) {
           await assignmentApiService.deleteAssignment(
@@ -97,16 +105,76 @@ export const createCourseWorkspaceStore = () => {
             unitId,
             assignmentId
           );
-        
+
           removeRelations("courseUnitAssignments", unitId, [assignmentId]);
           deleteEntity("assignments", assignmentId);
         }
-        
+
         set(state => {
           state.stagedAssignmentDeletes.clear();
         });
       },
 
+      persistWorkspaceChanges: async (courseId: number) => {
+        const {
+          __meta,
+          entities,
+          markAsClean,
+          commitStagedAssignmentDeletes,
+        } = get() as any;
+
+        await commitStagedAssignmentDeletes(courseId);
+
+        const dirtyKeys = Array.from(__meta.dirty) as string[];
+
+        for (const dirtyKey of dirtyKeys) {
+          const [entityType, id] = dirtyKey.split(":");
+          const entityId = Number(id);
+
+          switch (entityType) {
+            case "courses": {
+              const course = entities.courses.byId[entityId];
+
+              await courseApiService.updateCourse(entityId, {
+                name: course.name,
+                description: course.description,
+                school: course.school,
+                semester: course.semester,
+              });
+
+              markAsClean("courses", entityId);
+              break;
+            }
+
+            case "courseUnits": {
+              const unit = entities.courseUnits.byId[entityId];
+
+              await courseApiService.editCourseUnit(courseId, entityId, {
+                title: unit.title,
+                description: unit.description,
+              });
+
+              markAsClean("courseUnits", entityId);
+              break;
+            }
+
+            case "assignments": {
+              const assignment = entities.assignments.byId[entityId];
+
+              await assignmentApiService.editAssignment(entityId, {
+                title: assignment.title,
+                description: assignment.description,
+                type: assignment.type,
+                dueTime: assignment.dueTime,
+                settings: assignment.settings,
+              });
+
+              markAsClean("assignments", entityId);
+              break;
+            }
+          }
+        }
+      },
     })));
 
 

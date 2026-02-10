@@ -136,9 +136,9 @@ export const AssignmentEdit: React.FC = () => {
         <RichTextEditor
           content={assignment.description}
           placeholder={t("blockEditor.placeholder")}
-          onChange={(value) => {
-            updateRoot({ description: value });
-          }}          
+          // onChange={(value) => {
+          //   updateRoot({ description: value });
+          // }}         
         />
       </PropertyForm>
 

@@ -86,7 +86,13 @@ export const createCourseDataSlice: StateCreator<
   },
 
   commitUnitDraft: (unitId, data) => {
+    console.log("commitUnitDraft CALLED", unitId, data);
     get().update("courseUnits", unitId, data);
+
+    console.log(
+      "DIRTY AFTER UNIT EDIT:",
+      Array.from(get().__meta.dirty)
+    );
   },
 
   loadCourseInfo: (courseInfo) => {

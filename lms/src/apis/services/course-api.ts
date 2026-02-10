@@ -5,18 +5,21 @@
   CreateCourseRequest,
   CreateCourseUnitRequest,
   UpdateCourseRequest,
-  V2ApiClient
+  V2ApiClient,
 } from '@/apis';
+
+import { V2ApiClient8083 } from "@/apis/v2-api-client-8083";
+
 
 export class CourseApiService {
   private apiClient = V2ApiClient;
-  
+
   constructor(apiClient?: typeof V2ApiClient) {
     if (apiClient) {
       this.apiClient = apiClient;
     }
   }
-  
+
   async getCourseCatalogues(): Promise<ApiResponse<CoursePreviewResponse[]>> {
     try {
       return await this.apiClient.get<CoursePreviewResponse[]>("/v2/courses");
@@ -25,7 +28,7 @@ export class CourseApiService {
       throw error;
     }
   }
-  
+
   async getCourseDetail(courseId: number): Promise<ApiResponse<CourseDetailDTO>> {
     try {
       return await this.apiClient.get<CourseDetailDTO>(
@@ -36,7 +39,7 @@ export class CourseApiService {
       throw error;
     }
   }
-  
+
   async createCourse(
     request: CreateCourseRequest
   ): Promise<ApiResponse<number>> {
@@ -50,7 +53,7 @@ export class CourseApiService {
       throw error;
     }
   }
-  
+
   async createCourseUnit(
     courseId: number,
     request: CreateCourseUnitRequest
@@ -65,6 +68,35 @@ export class CourseApiService {
       throw error;
     }
   }
+
+  async editCourseUnit(
+    courseId: number,
+    courseUnitId: number,
+    request: {
+      sortOrder?: number;
+      title?: string;
+      description?: string;
+    }
+  ): Promise<ApiResponse<boolean>> {
+    const token = localStorage.getItem("accToken");
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  
+    return V2ApiClient8083.post<boolean>(
+      `/v2/courses/${courseId}/units/${courseUnitId}/edit`,
+      {
+        [courseUnitId]: {
+          ...request,
+        },
+      },
+      {
+        skipAuth: true,
+        headers: {
+          ...(token ? { token } : {}),
+          "X-Timezone": timezone,
+        },
+      }
+    );
+  }  
   
   async createAssignment(
     courseId: number,
@@ -81,7 +113,7 @@ export class CourseApiService {
       throw error;
     }
   }
-  
+
   async updateCourse(
     courseId: number,
     request: UpdateCourseRequest
@@ -96,7 +128,7 @@ export class CourseApiService {
       throw error;
     }
   }
-  
+
   async deleteCourse(courseId: number): Promise<ApiResponse<boolean>> {
     try {
       return await this.apiClient.post<boolean>(
@@ -107,7 +139,7 @@ export class CourseApiService {
       throw error;
     }
   }
-  
+
   async deleteCourseUnit(
     courseId: number,
     courseUnitId: number
@@ -121,7 +153,7 @@ export class CourseApiService {
       throw error;
     }
   }
-  
+
   async deleteAssignment(
     courseId: number,
     courseUnitId: number,
