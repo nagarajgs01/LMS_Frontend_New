@@ -91,6 +91,8 @@ const LoginPage: React.FC = () => {
         login(response.data);
         V2ApiClient.setAccessToken(response.data.nwAccessToken);
         localStorage.setItem('accToken', response.data.nwAccessToken);
+        localStorage.setItem('oldAccToken', response.data.accessToken);
+        localStorage.setItem('level', response.data.level);
         navigate('/');
         return;
       }

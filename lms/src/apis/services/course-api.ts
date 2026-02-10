@@ -78,7 +78,7 @@ export class CourseApiService {
       description?: string;
     }
   ): Promise<ApiResponse<boolean>> {
-    const token = localStorage.getItem("accToken");
+    const token = localStorage.getItem("oldAccToken");
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   
     return V2ApiClient8083.post<boolean>(
