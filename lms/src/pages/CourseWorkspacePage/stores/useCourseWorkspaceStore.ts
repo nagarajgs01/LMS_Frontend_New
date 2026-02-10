@@ -40,7 +40,15 @@ type AssignmentDeleteDraftSlice = {
   commitStagedAssignmentDeletes: (courseId: number) => Promise<void>;
 };
 
+type UnitDeleteDraftSlice = {
+  stagedUnitDeletes: Set<number>;
+  stageUnitDelete: (unitId: number) => void;
+  clearStagedUnitDeletes: () => void;
+  commitStagedUnitDeletes: (courseId: number) => Promise<void>;
+};
+
 type WorkspacePersistenceSlice = {
+  isPersisting?: boolean; // OPTIONAL: guard against concurrent runs
   persistWorkspaceChanges: (courseId: number) => Promise<void>;
 };
 
@@ -67,9 +75,9 @@ export type CourseWorkspaceStore =
   AggregateRootSlice<AggregateRoot> &
   ContextSlice &
   CourseDataSlice &
-  WorkspacePersistenceSlice &
-  AssignmentDeleteDraftSlice;
-
+  AssignmentDeleteDraftSlice &
+  UnitDeleteDraftSlice &
+  WorkspacePersistenceSlice;
 
 
 export const createCourseWorkspaceStore = () => {
@@ -79,6 +87,8 @@ export const createCourseWorkspaceStore = () => {
       ...createContextSlice(set, get, api),
       ...createCourseDataSlice(set, get, api),
 
+      isPersisting: false,
+      
       stagedAssignmentDeletes: new Map<number, number>(),
 
       stageAssignmentDelete: (assignmentId, unitId) =>
@@ -98,7 +108,6 @@ export const createCourseWorkspaceStore = () => {
           delete: deleteEntity
         } = get();
 
-
         for (const [assignmentId, unitId] of stagedAssignmentDeletes) {
           await assignmentApiService.deleteAssignment(
             courseId,
@@ -114,67 +123,142 @@ export const createCourseWorkspaceStore = () => {
           state.stagedAssignmentDeletes.clear();
         });
       },
+      stagedUnitDeletes: new Set<number>(),
+
+      stageUnitDelete: (unitId) =>
+        set(state => {
+          state.stagedUnitDeletes.add(unitId);
+        }),
+
+      clearStagedUnitDeletes: () =>
+        set(state => {
+          state.stagedUnitDeletes.clear();
+        }),
+
+      commitStagedUnitDeletes: async (courseId: number) => {
+        const {
+          stagedUnitDeletes,
+          stagedAssignmentDeletes,
+          getRelated,
+          removeRelations,
+          delete: deleteEntity
+        } = get();
+
+        for (const unitId of stagedUnitDeletes) {
+          await courseApiService.deleteCourseUnit(courseId, unitId);
+
+          const assignments = getRelated(
+            "courseUnits",
+            unitId,
+            "courseUnitAssignments"
+          );
+
+          assignments.forEach((a) => {
+            stagedAssignmentDeletes.delete(a.id);
+            deleteEntity("assignments", a.id);
+          });
+
+          removeRelations("courseCourseUnits", courseId, [unitId]);
+          deleteEntity("courseUnits", unitId);
+        }
+
+        set(state => {
+          state.stagedUnitDeletes.clear();
+        });
+      },
 
       persistWorkspaceChanges: async (courseId: number) => {
         const {
+          commitStagedAssignmentDeletes,
+          commitStagedUnitDeletes,
           __meta,
           entities,
           markAsClean,
-          commitStagedAssignmentDeletes,
         } = get() as any;
-
-        await commitStagedAssignmentDeletes(courseId);
-
-        const dirtyKeys = Array.from(__meta.dirty) as string[];
-
-        for (const dirtyKey of dirtyKeys) {
-          const [entityType, id] = dirtyKey.split(":");
-          const entityId = Number(id);
-
-          switch (entityType) {
-            case "courses": {
-              const course = entities.courses.byId[entityId];
-
-              await courseApiService.updateCourse(entityId, {
-                name: course.name,
-                description: course.description,
-                school: course.school,
-                semester: course.semester,
-              });
-
-              markAsClean("courses", entityId);
-              break;
+      
+        if ((get() as any).isPersisting) {
+          throw new Error("persistWorkspaceChanges already running");
+        }
+        set((state: any) => { state.isPersisting = true; });
+      
+        try {
+          await commitStagedAssignmentDeletes(courseId);
+          await commitStagedUnitDeletes(courseId);
+      
+          const dirtyKeys = Array.from((__meta && __meta.dirty) || []) as string[];
+      
+          for (const dirtyKey of dirtyKeys) {
+            if (typeof dirtyKey !== "string" || !dirtyKey.includes(":")) continue;
+      
+            const [entityType, id] = dirtyKey.split(":");
+            const entityId = Number(id);
+            if (Number.isNaN(entityId)) continue;
+      
+            const bucket = entities?.[entityType]?.byId;
+            if (!bucket) {
+              continue;
             }
-
-            case "courseUnits": {
-              const unit = entities.courseUnits.byId[entityId];
-
-              await courseApiService.editCourseUnit(courseId, entityId, {
-                title: unit.title,
-                description: unit.description,
-              });
-
-              markAsClean("courseUnits", entityId);
-              break;
+      
+            const entity = bucket[entityId];
+            if (!entity) {
+              
+              
+              try {
+                markAsClean(entityType, entityId);
+              } catch (err) {
+              }
+              continue;
             }
-
-            case "assignments": {
-              const assignment = entities.assignments.byId[entityId];
-
-              await assignmentApiService.editAssignment(entityId, {
-                title: assignment.title,
-                description: assignment.description,
-                type: assignment.type,
-                dueTime: assignment.dueTime,
-                settings: assignment.settings,
-              });
-
-              markAsClean("assignments", entityId);
-              break;
+      
+            try {
+              switch (entityType) {
+                case "courses": {
+                  await courseApiService.updateCourse(entityId, {
+                    name: entity.name,
+                    description: entity.description,
+                    school: entity.school,
+                    semester: entity.semester,
+                  });
+                  markAsClean("courses", entityId);
+                  break;
+                }
+      
+                case "courseUnits": {
+                  await courseApiService.editCourseUnit(courseId, entityId, {
+                    title: entity.title,
+                    description: entity.description,
+                  });
+                  markAsClean("courseUnits", entityId);
+                  break;
+                }
+      
+                case "assignments": {
+                  await assignmentApiService.editAssignment(entityId, {
+                    title: entity.title,
+                    description: entity.description,
+                    type: entity.type,
+                    dueTime: entity.dueTime,
+                    settings: entity.settings,
+                  });
+                  markAsClean("assignments", entityId);
+                  break;
+                }
+      
+                default:
+                  break;
+              }
+            } catch (err) {
+              
+              
+              console.error(`Failed to persist ${entityType}:${entityId}`, err);
+              throw err;
             }
           }
+        } finally {
+          set((state: any) => { state.isPersisting = false; });
         }
       },
+
     })));
 
 
