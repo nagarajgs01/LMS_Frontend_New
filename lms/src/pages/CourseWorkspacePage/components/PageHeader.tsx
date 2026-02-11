@@ -18,14 +18,17 @@ export const PageHeader: React.FC = () => {
     persistWorkspaceChanges,
     clearStagedAssignmentDeletes
   } = useCourseWorkspaceStore();
-  
+
   const queryClient = useQueryClient();
 
   const renderActionButtons = useMemo(() => {
     if (workspaceMode === "view") {
       return role === "teacher" ? (
         <React.Fragment>
-          <button className={styles.publishButton}>
+          <button
+            className={styles.publishButton}
+            onClick={() => navigate(`/roster/${course.id}`)}
+          >
             {t("detail.manageGroup")}
           </button>
           <button
@@ -62,7 +65,7 @@ export const PageHeader: React.FC = () => {
                   school: course.school,
                   semester: course.semester,
                 });
-          
+
                 await queryClient.invalidateQueries({ queryKey: ["courses-list"] });
                 setWorkspaceMode("edit");
                 navigate(`/course/${res.data}`);
@@ -74,17 +77,17 @@ export const PageHeader: React.FC = () => {
               console.error("Failed to save", err);
               alert(
                 "Failed to save: " +
-                  (err instanceof Error ? err.message : String(err))
+                (err instanceof Error ? err.message : String(err))
               );
             }
-          }}                   
+          }}
         >
           {t("addContent.saveButton")}
         </button>
       </React.Fragment>
     );
   }, [
-    workspaceMode, role, t, navigate, setWorkspaceMode, course, queryClient, clearStagedAssignmentDeletes,persistWorkspaceChanges]);
+    workspaceMode, role, t, navigate, setWorkspaceMode, course, queryClient, clearStagedAssignmentDeletes, persistWorkspaceChanges]);
   return (
     <div className={styles.workspaceHeader}>
       <button
