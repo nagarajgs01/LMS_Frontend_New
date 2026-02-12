@@ -17,27 +17,37 @@ export interface CourseUnitEntity extends BaseEntity {
   description: string;
 }
 
-export interface AssignmentEntity extends BaseEntity {
+export interface AssignmentEntity {
+  id: number;
+  courseUnitId: number;
   title: string;
-  description: string;
   type: string;
   dueTime: Date;
+
+  description: string;
+
   settings: {
     allowLateSubmission: boolean;
     allowedResubmissionCount: number;
   };
+
+  gradePublish: number;       
+  submissionNumber: number;   
+
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-export const assignmentEntityConfig: EntityConfig<AssignmentEntity> = {
-  defaultValues: {
-    title: "New assignment",
-    description: "No description...",
-    type: "homework",
-    dueTime: new Date(),
+
+export const assignmentEntityConfig = {
+  defaults: {
+    description: "",
     settings: {
       allowLateSubmission: false,
       allowedResubmissionCount: 0,
-    }
+    },
+    gradePublish: 0,         
+    submissionNumber: 0,     
   },
   validate: (data) => {
     const errors: Record<string, string> = {};

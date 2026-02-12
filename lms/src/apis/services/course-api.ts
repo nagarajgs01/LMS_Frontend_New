@@ -30,14 +30,24 @@ export class CourseApiService {
   }
 
   async getCourseDetail(courseId: number): Promise<ApiResponse<CourseDetailDTO>> {
-    try {
-      return await this.apiClient.get<CourseDetailDTO>(
-        `/v2/courses/${courseId}/detail`
-      );
-    } catch (error) {
-      console.error(`Failed to get course detail for courseId: ${courseId}`, error);
-      throw error;
-    }
+    const token = localStorage.getItem("oldAccToken");
+    const userRaw = localStorage.getItem("user");
+    const studentId = userRaw ? JSON.parse(userRaw).id : null;
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    console.log("IMP LOCAL STORAGE")
+    console.log(localStorage);
+
+
+    return V2ApiClient8083.get(
+      `/v2/courses/${courseId}/detail?studentId=${studentId}`,
+      {
+        headers: {
+          token: token ?? "",
+        }
+      }
+    );    
+
   }
 
   async createCourse(
@@ -78,9 +88,9 @@ export class CourseApiService {
       description?: string;
     }
   ): Promise<ApiResponse<boolean>> {
-    const token = localStorage.getItem("oldAccToken");
+    const token = localStorage.getItem("accToken");
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  
+
     return V2ApiClient8083.post<boolean>(
       `/v2/courses/${courseId}/units/${courseUnitId}/edit`,
       {
@@ -96,8 +106,8 @@ export class CourseApiService {
         },
       }
     );
-  }  
-  
+  }
+
   async createAssignment(
     courseId: number,
     courseUnitId: number,

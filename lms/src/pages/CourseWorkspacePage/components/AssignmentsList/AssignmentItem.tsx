@@ -68,70 +68,100 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
   };
 
   const ActionButtonsList = useMemo(() => {
-    if (workspaceMode === "view") {
+    if (workspaceMode !== "view") {
       return (
-        <React.Fragment>
+        <>
           <IconButton
-            type={"view"}
+            type="edit"
             onClick={(e) => {
               e.stopPropagation();
-              if (role === "teacher") {
-                openDetailWorkspace({
-                  type: "teacher-assignment-review",
-                  query: {
-                    assignmentId: assignment.id
-                  }
-                });
-              } else {
-                openDetailWorkspace({
-                  type: "student-assignment",
-                  query: {
-                    assignmentId: assignment.id
-                  }
-                })
-              }
+              openDetailWorkspace({
+                type: "teacher-assignment-edit",
+                query: { assignmentId: assignment.id },
+              });
             }}
-            title={t('assignment.viewDetails')}
+            title={t("assignment.editDetails")}
           />
-        </React.Fragment>
+          <IconButton
+            type="delete"
+            onClick={(e) => {
+              e.stopPropagation();
+              onStageDelete(assignment.id);
+            }}
+            title={t("assignment.delete")}
+          />
+        </>
       );
     }
+  
+  
+    const isPublished = Number((assignment as any).gradePublish) === 1;
+    const submissionNumber = Number((assignment as any).submissionNumber ?? 0);
+    const allowedResubmission =
+      Number((assignment as any).settings?.allowedResubmissionCount ?? 0);
+  
+    const hasSubmitted = submissionNumber > 0;
+    const resubmitLimitReached =
+      hasSubmitted && submissionNumber >= allowedResubmission;
+  
+    const handleClick = (e: React.MouseEvent) => {
+      e.stopPropagation();
+  
+      if (role === "teacher") {
+        openDetailWorkspace({
+          type: "teacher-assignment-review",
+          query: { assignmentId: assignment.id },
+        });
+        return;
+      }
+  
+      openDetailWorkspace({
+        type: "student-assignment",
+        query: { assignmentId: assignment.id },
+      });
+    };
+  
+    if (role === "teacher") {
+      return (
+        <button
+          className={styles.primaryActionButton}
+          onClick={handleClick}
+        >
+          Grade
+        </button>
+      );
+    }
+    
+    let label = "Submit";
+  
+    if (isPublished) {
+      label = "View Grade";
+    } else if (hasSubmitted) {
+      label = "Resubmit";
+    }
+  
     return (
-      <React.Fragment>
-        <IconButton
-          type={"edit"}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (activeUnitId === null) return;
-            openDetailWorkspace({
-              type: "teacher-assignment-edit",
-              query: {
-                assignmentId: assignment.id,
-              }
-            });
-          }}
-          title={t('assignment.editDetails')}
-        />
-        <IconButton
-          type={"delete"}
-          onClick={(e) => {
-            e.stopPropagation();
-            onStageDelete(assignment.id);
-          }}
-          title={t('assignment.delete')}
-        />
-      </React.Fragment>
+      <button
+        className={styles.primaryActionButton}
+        onClick={handleClick}
+        disabled={!isPublished && resubmitLimitReached}
+        title={
+          resubmitLimitReached
+            ? "You have reached maximum submission attempts"
+            : ""
+        }
+      >
+        {label}
+      </button>
     );
   }, [
     workspaceMode,
     role,
+    assignment,
     openDetailWorkspace,
-    activeUnitId,
-    assignment.id,
     onStageDelete,
-    t
-  ]);
-
+    t,
+  ]); 
 
   const handleItemClick = (e: React.MouseEvent) => {
     if (workspaceMode !== 'view' && !e.defaultPrevented) {
