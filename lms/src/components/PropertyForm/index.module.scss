@@ -1,6 +1,7 @@
 ﻿.settingsSection {
-    padding: 0;
-    background-color: transparent;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
 }
 
 .settingsSection.noTransparent {
@@ -18,7 +19,11 @@
 }
 
 .settingsGrid {
-    font-size: 1rem;
-    display: grid;
-    gap: 1.25rem;
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+.settingsGrid>* {
+    min-width: 0;
 }
