@@ -11,6 +11,8 @@ interface FileSectionProps {
 
   onUploaded: (file: FileView) => void;
 
+  onDelete?: (file: FileView) => void;
+
   disabled?: boolean;
 }
 
@@ -18,6 +20,7 @@ export const FileSection: React.FC<FileSectionProps> = ({
   files,
   uploadFunction,
   onUploaded,
+  onDelete,
   disabled = false,
 }) => {
   const [fileInfo, setFileInfo] = React.useState<FileView[]>(() => [...files]);
@@ -74,7 +77,16 @@ export const FileSection: React.FC<FileSectionProps> = ({
 
       <div className={styles.fileList}>
         {fileInfo.map((fileBlock) => (
-          <FileBlock key={fileBlock.id} block={fileBlock} disabled={disabled} />
+          <FileBlock
+            key={fileBlock.id}
+            block={fileBlock}
+            disabled={disabled}
+            onDelete={(file) => {
+              setFileInfo(prev => prev.filter(f => f.id !== file.id));
+              onDelete?.(file);
+            }}
+          />
+
         ))}
       </div>
     </>
