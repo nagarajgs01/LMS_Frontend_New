@@ -51,14 +51,14 @@ const CourseCataloguePage: React.FC = () => {
   );
 };
 
+const COURSES_PER_PAGE = 6;
+
 const CoursesList: React.FC = () => {
   const {user} = useRequiredAuth();
   const [currentPage, setCurrentPage] = useState(1);
-  
-  const totalPages = 1;
-  
+
   const {data} = useSuspenseQuery({
-    queryKey: ['courses-list', user.id, currentPage],
+    queryKey: ['courses-list', user.id],
     queryFn: async () => {
       return (await courseApiService.getCourseCatalogues()).data;
     },
@@ -67,10 +67,15 @@ const CoursesList: React.FC = () => {
     retry: 2,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
+
+  const totalPages = Math.ceil(data.length / COURSES_PER_PAGE);
+  const startIndex = (currentPage - 1) * COURSES_PER_PAGE;
+  const paginatedCourses = data.slice(startIndex, startIndex + COURSES_PER_PAGE);
+
   return (
     <React.Fragment>
       <div className={styles.courseGrid}>
-        {data.map((course, index) => (
+        {paginatedCourses.map((course, index) => (
           <CoursePreview
             key={`${course.courseCode}-${index}`}
             {...course}
@@ -78,7 +83,7 @@ const CoursesList: React.FC = () => {
         ))}
       </div>
       
-      {data.length > 0 && (
+      {totalPages > 1 && (
         <div className={styles.paginationContainer}>
           <button
             className={styles.paginationButton}

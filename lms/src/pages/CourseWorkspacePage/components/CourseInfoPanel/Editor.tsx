@@ -9,7 +9,7 @@ import {PropertyForm} from "@/components/PropertyForm";
 
 export const Editor: React.FC = () => {
   const {t} = useTranslation('course');
-  const {course, update} = useCourseWorkspaceStore();
+  const {course, updateCourse} = useCourseWorkspaceStore();
   
   return (
     <div className={styles.courseInfoEditor}>
@@ -17,10 +17,10 @@ export const Editor: React.FC = () => {
         <PropertyRow title={t('form.courseCode')}>
           <input
             type="text"
-            value={course.id}
+            value={course.courseCode}
+            onChange={(e) => updateCourse({courseCode: e.target.value})}
             className={styles.textInput}
             placeholder="CS101"
-            disabled={false}
           />
         </PropertyRow>
         
@@ -28,7 +28,7 @@ export const Editor: React.FC = () => {
           <input
             type="text"
             value={course.name}
-            onChange={(e) => update("courses", course.id, {name: e.target.value})}
+            onChange={(e) => updateCourse({name: e.target.value})}
             className={styles.textInput}
             placeholder={t('form.courseNamePlaceholder')}
           />
@@ -38,7 +38,7 @@ export const Editor: React.FC = () => {
           <input
             type="text"
             value={course.school}
-            onChange={(e) => update("courses", course.id, {school: e.target.value})}
+            onChange={(e) => updateCourse({school: e.target.value})}
             className={styles.textInput}
             placeholder={t('form.schoolPlaceholder')}
           />
@@ -48,7 +48,7 @@ export const Editor: React.FC = () => {
           <input
             type="text"
             value={course.semester}
-            onChange={(e) => update("courses", course.id, {semester: e.target.value})}
+            onChange={(e) => updateCourse({semester: e.target.value})}
             className={styles.textInput}
             placeholder="2024 Spring"
           />
@@ -60,7 +60,7 @@ export const Editor: React.FC = () => {
           <input
             type="text"
             value={course.teacherName}
-            onChange={(e) => update("courses", course.id, {teacherName: e.target.value})}
+            onChange={(e) => updateCourse({teacherName: e.target.value})}
             className={styles.textInput}
             placeholder={t('form.teacherNamePlaceholder')}
           />
@@ -70,7 +70,7 @@ export const Editor: React.FC = () => {
           <input
             type="email"
             value={course.teacherEmail}
-            onChange={(e) => update("courses", course.id, {teacherEmail: e.target.value})}
+            onChange={(e) => updateCourse({teacherEmail: e.target.value})}
             className={styles.textInput}
             placeholder="teacher@example.com"
           />
@@ -80,7 +80,7 @@ export const Editor: React.FC = () => {
           <input
             type="tel"
             value={course.teacherPhone}
-            onChange={(e) => update("courses", course.id, {teacherPhone: e.target.value})}
+            onChange={(e) => updateCourse({teacherPhone: e.target.value})}
             className={styles.textInput}
             placeholder="1234567890"
           />
@@ -91,7 +91,7 @@ export const Editor: React.FC = () => {
         <RichTextEditor
           content={course.description}
           onChange={(content) => {
-            update("courses", course.id, {description: content});
+            updateCourse({description: content});
           }}
           placeholder={t('form.descriptionPlaceholder')}
         />

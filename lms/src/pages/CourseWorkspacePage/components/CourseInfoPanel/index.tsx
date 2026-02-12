@@ -6,5 +6,5 @@ import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 export const CourseInfoPanel: React.FC = () => {
   const {workspaceMode} = useCourseWorkspaceStore();
   
-  return (workspaceMode === "edit" ? <Editor/> : <Display/>)
+  return (workspaceMode === "edit" || workspaceMode === "create" ? <Editor/> : <Display/>)
 }

@@ -303,6 +303,13 @@
         "attachments": "附件",
         "allowLateSubmission": "允许迟交",
         "allowedResubmissionCount": "允许重新提交次数",
-        "remainingResubmissions": "剩余提交次数"
+        "remainingResubmissions": "剩余提交次数",
+        "type": "类型",
+        "untitled": "未命名作业",
+        "noDescription": "暂无描述",
+        "noAttachments": "暂无附件",
+        "viewDetails": "查看详情",
+        "editDetails": "编辑详情",
+        "delete": "删除"
     }
 }

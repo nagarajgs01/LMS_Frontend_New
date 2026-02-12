@@ -4,9 +4,7 @@ import styles from './index.module.scss';
 import {CourseUnitItem} from "./CourseUnitItem";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {CourseUnitEntity} from "@/pages/DetailWorkspacePage/config";
-import {useQueryClient} from '@tanstack/react-query';
 import {courseApiService} from "@/apis/services/course-api";
-import {useRequiredAuth} from "@/contexts/RequiredAuthContext";
 
 interface CourseUnitsManagerProps {
   activeUnitId: number | null;
@@ -18,11 +16,10 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                                                                         setActiveUnitId,
                                                                       }) => {
   const {t} = useTranslation("course");
-  const {course, getRelated, delete: deleteEntity, workspaceMode, setWorkspaceMode} = useCourseWorkspaceStore();
-  
-  const courseUnits: CourseUnitEntity[] = getRelated("courses", course.id, "courseCourseUnits");
-  const {user} = useRequiredAuth();
-  const queryClient = useQueryClient();
+  const {course, getRelated, create, load, addRelations, delete: deleteEntity, workspaceMode, setWorkspaceMode, stageUnitDelete, stagedUnitDeletes} = useCourseWorkspaceStore();
+
+  const courseUnits: CourseUnitEntity[] = getRelated("courses", course.id, "courseCourseUnits")
+    .filter(unit => !stagedUnitDeletes.has(unit.id));
   return (
     <React.Fragment>
       <div
@@ -73,16 +70,10 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
                 isActive={activeUnitId === unit.id}
                 onSelect={() => setActiveUnitId(unit.id)}
                 onDelete={() => {
-                  courseApiService.deleteCourseUnit(course.id, unit.id).then();
-                  
-                  const assignments = getRelated("courseUnits", unit.id, "courseUnitAssignments");
-                  assignments.forEach((a) => deleteEntity("assignments", a.id));
-                  deleteEntity("courseUnits", unit.id);
+                  stageUnitDelete(unit.id);
                   if (activeUnitId === unit.id) {
                     setActiveUnitId(null);
                   }
-                  
-                  queryClient.invalidateQueries({queryKey: ['course-detail', course.id, user.id]}).then();
                 }}
                 t={t}
               />
@@ -103,12 +94,35 @@ export const CourseUnitsManager: React.FC<CourseUnitsManagerProps> = ({
         )}
       </div>
       
-      {workspaceMode === "edit" && (
+      {(workspaceMode === "edit" || workspaceMode === "create") && (
         <div className={styles.addUnitSection}>
           <button
             className={styles.addUnitButton}
-            onClick={() => {
-              setWorkspaceMode("detailWorkspace")
+            onClick={async () => {
+              const sortOrder = courseUnits.length;
+              const newUnit = create("courseUnits", {
+                sortOrder,
+                title: "",
+                description: "",
+              });
+              addRelations("courseCourseUnits", course.id, [newUnit.id]);
+              setActiveUnitId(newUnit.id);
+
+              try {
+                const res = await courseApiService.createCourseUnit(course.id, {
+                  sortOrder,
+                  title: "",
+                  description: "",
+                });
+                const realId = res.data;
+                // Replace the temp unit with the server-assigned ID
+                deleteEntity("courseUnits", newUnit.id);
+                load("courseUnits", { ...newUnit, id: realId });
+                addRelations("courseCourseUnits", course.id, [realId]);
+                setActiveUnitId(realId);
+              } catch (err) {
+                console.error("Failed to create course unit", err);
+              }
             }}
           >
             <span className={styles.addIcon}>+</span>

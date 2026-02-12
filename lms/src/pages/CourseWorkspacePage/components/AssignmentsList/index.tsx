@@ -53,7 +53,7 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
         <h3>
           {t("assignmentsList.weeklyAssignments")}
         </h3>
-        {workspaceMode === "edit" && (
+        {(workspaceMode === "edit" || workspaceMode === "create") && (
           <button
             type="button"
             className={styles.lightActionBtn}
@@ -81,7 +81,7 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
               </span>
             </div>
           )}
-          {workspaceMode === "edit" && (
+          {(workspaceMode === "edit" || workspaceMode === "create") && (
             <div
               className={styles.dashedPlaceholder}
               onClick={() => {
