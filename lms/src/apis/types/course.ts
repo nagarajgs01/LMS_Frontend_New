@@ -7,6 +7,11 @@
   avatarUrl?: string;
 }
 
+export interface CourseDetailsForUserResponse {
+  enrolledCourses: CoursePreviewResponse[];
+  createdCourses: CoursePreviewResponse[];
+}
+
 export interface CourseInfo {
   id: number;
   createdAt: Date;

@@ -1,6 +1,8 @@
 ﻿import {
   ApiResponse,
-  CourseDetailDTO, CoursePreviewResponse,
+  CourseDetailsForUserResponse,
+  CourseDetailDTO,
+  CoursePreviewResponse,
   CreateAssignmentRequest,
   CreateCourseRequest,
   CreateCourseUnitRequest,
@@ -29,6 +31,31 @@ export class CourseApiService {
     }
   }
 
+  async getCourseDetailsForUser(
+    studentId: number
+  ): Promise<ApiResponse<CourseDetailsForUserResponse>> {
+    try {
+      const token = localStorage.getItem("oldAccToken"); // use correct key
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+      return await V2ApiClient8083.get<CourseDetailsForUserResponse>(
+        `/v2/courses/courseDetailsForUser?studentId=${studentId}`,
+        {
+          headers: {
+            token: token ?? "",
+            "X-Timezone": timezone,
+          }
+        }
+      );
+    } catch (error) {
+      console.error(
+        `Failed to get course details for studentId: ${studentId}`,
+        error
+      );
+      throw error;
+    }
+  }
+
   async getCourseDetail(courseId: number): Promise<ApiResponse<CourseDetailDTO>> {
     const token = localStorage.getItem("oldAccToken");
     const userRaw = localStorage.getItem("user");
@@ -46,7 +73,7 @@ export class CourseApiService {
           token: token ?? "",
         }
       }
-    );    
+    );
 
   }
 
