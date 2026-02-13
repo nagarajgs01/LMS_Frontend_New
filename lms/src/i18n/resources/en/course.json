@@ -47,7 +47,17 @@
         "startDateLabel": "Start date",
         "endDateLabel": "End date",
         "createButton": "Create course",
-        "updateButton": "Update course"
+        "updateButton": "Update course",
+        "courseFiles": "Course Files"
+    },
+    "display": {
+        "teacherInfo": "Teacher Information",
+        "teacherName": "Name",
+        "teacherEmail": "Email",
+        "teacherPhone": "Phone",
+        "courseDescription": "Course Description",
+        "courseFiles": "Course Files",
+        "noFiles": "No files available"
     },
     "card": {
         "instructorLabel": "Instructor",

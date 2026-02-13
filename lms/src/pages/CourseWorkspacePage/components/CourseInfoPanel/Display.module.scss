@@ -141,6 +141,18 @@
     border: 1px solid #E2E8F0;
 }
 
+.filesList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.noFiles {
+    font-size: 0.85rem;
+    color: #94A3B8;
+    font-style: italic;
+}
+
 @media (max-width: 768px) {
     .courseInfoDisplay {
         gap: 1rem;
