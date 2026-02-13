@@ -15,17 +15,17 @@ const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 export const AssignmentEdit: React.FC = () => {
   const { t } = useTranslation("detailWorkspace");
 
-  const { update, assignment, updateRoot} = useAssignmentEditStore();
-  
+  const { update, assignment, updateRoot } = useAssignmentEditStore();
+
 
   const toDateTimeLocalValue = (value: Date | string | null | undefined) => {
     if (!value) return "";
-  
+
     const date = value instanceof Date ? value : new Date(value);
     if (isNaN(date.getTime())) return "";
-  
+
     const pad = (n: number) => n.toString().padStart(2, "0");
-  
+
     return (
       `${date.getFullYear()}-` +
       `${pad(date.getMonth() + 1)}-` +
@@ -33,16 +33,16 @@ export const AssignmentEdit: React.FC = () => {
       `${pad(date.getHours())}:` +
       `${pad(date.getMinutes())}`
     );
-  };  
+  };
 
   const fromDateTimeLocalValue = (value: string) => {
     const [datePart, timePart] = value.split("T");
     const [year, month, day] = datePart.split("-").map(Number);
     const [hour, minute] = timePart.split(":").map(Number);
-  
+
     return new Date(year, month - 1, day, hour, minute);
   };
-  
+
   return (
     <form
       className={styles.container}
@@ -57,7 +57,7 @@ export const AssignmentEdit: React.FC = () => {
           onChange={(e) => {
             updateRoot({
               title: e.target.value,
-            });            
+            });
           }}
           placeholder={t("assignmentModal.titlePlaceholder")}
           className={styles.titleInput}
@@ -74,7 +74,7 @@ export const AssignmentEdit: React.FC = () => {
               updateRoot({
                 dueTime: fromDateTimeLocalValue(e.target.value),
               });
-            }}            
+            }}
             className={styles.datetimeInput}
             min={toDateTimeLocalValue(new Date())}
             required
@@ -86,7 +86,7 @@ export const AssignmentEdit: React.FC = () => {
             value={assignment.type}
             onChange={(e) => {
               updateRoot({ type: e.target.value });
-            }}            
+            }}
             className={styles.typeSelect}
           >
             {DOCUMENT_CATEGORIES.map((type) => (
@@ -112,7 +112,7 @@ export const AssignmentEdit: React.FC = () => {
                   allowLateSubmission: e.target.checked,
                 },
               });
-            }}                     
+            }}
             className={styles.settingCheckbox}
           />
         </PropertyRow>
@@ -128,7 +128,7 @@ export const AssignmentEdit: React.FC = () => {
                 },
               });
             }}
-             />
+          />
         </PropertyRow>
       </PropertyForm>
 
@@ -136,9 +136,9 @@ export const AssignmentEdit: React.FC = () => {
         <RichTextEditor
           content={assignment.description}
           placeholder={t("blockEditor.placeholder")}
-          // onChange={(value) => {
-          //   updateRoot({ description: value });
-          // }}         
+          onChange={(value) => {
+            updateRoot({ description: value });
+          }}
         />
       </PropertyForm>
 

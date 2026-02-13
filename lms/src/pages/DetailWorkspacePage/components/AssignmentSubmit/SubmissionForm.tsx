@@ -1,24 +1,24 @@
 import React from "react";
 import styles from "./SubmissionForm.module.scss";
-import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
-import {useTranslation} from "react-i18next";
-import {FileEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
-import {PropertyForm} from "@/components/PropertyForm";
-import {RichTextEditor} from "@/components/RichTextEditor";
-import {FileSection} from "@/components/FileSection";
-import {DictionaryArea} from "@/components/DictionaryArea";
+import { useAssignmentSubmitStore } from "../../stores/useAssignmentSubmitStore";
+import { useTranslation } from "react-i18next";
+import { FileEntity, SubmissionEntity } from "@/pages/DetailWorkspacePage/config";
+import { PropertyForm } from "@/components/PropertyForm";
+import { RichTextEditor } from "@/components/RichTextEditor";
+import { FileSection } from "@/components/FileSection";
+import { DictionaryArea } from "@/components/DictionaryArea";
 import ReactMarkdown from "react-markdown";
 
 export const SubmissionForm: React.FC = () => {
-  const {t} = useTranslation("detailWorkspace");
-  const {assignment, getRelated} = useAssignmentSubmitStore();
-  
+  const { t } = useTranslation("detailWorkspace");
+  const { assignment, getRelated } = useAssignmentSubmitStore();
+
   const submission = React.useMemo(() => {
     const s: SubmissionEntity = getRelated("assignments", assignment.id, "assignmentSubmissions")[0];
     if (!s) return null;
     return s;
   }, [assignment, getRelated]);
-  
+
   const submissionFiles = React.useMemo(() => {
     if (submission === null) return Array<{
       id: number;
@@ -34,7 +34,7 @@ export const SubmissionForm: React.FC = () => {
       };
     });
   }, [submission]);
-  
+
   const settings = React.useMemo(() => {
     const result: Record<string, string> = {};
     if (submission === null) {
@@ -46,41 +46,59 @@ export const SubmissionForm: React.FC = () => {
     }
     return result;
   }, [assignment, submission]);
-  
+  const hasSubmitted = submission !== null;
+
+  const allowedResubmissions =
+    assignment.settings.allowedResubmissionCount;
+
+  const submissionCount =
+    submission?.submissionCount ?? 0;
+
+  const isPublished = Number(assignment.gradePublish) === 1;
+
+  const canResubmit =
+    hasSubmitted &&
+    submissionCount < allowedResubmissions &&
+    !isPublished;
+
+  const isEditable = !hasSubmitted || canResubmit;
+
+
   return (
     <div className={styles.submissionSection}>
-      {submission !== null ? (
-        <React.Fragment>
+      {!isEditable ? (
+        <>
           <PropertyForm title={t("assignmentSubmit.submissionContent")}>
-            <ReactMarkdown>{submission.submissionContent}</ReactMarkdown>
+            <ReactMarkdown>{submission!.submissionContent}</ReactMarkdown>
           </PropertyForm>
-          
-          {submissionFiles.length > 0 &&
+
+          {submissionFiles.length > 0 && (
             <PropertyForm>
-              <FileSection files={submissionFiles}
-                           uploadFunction={async () => ""}
-                           onUploaded={() => {
-                           }}
-                           disabled={true}/>
+              <FileSection
+                files={submissionFiles}
+                uploadFunction={async () => ""}
+                onUploaded={() => { }}
+                disabled={true}
+              />
             </PropertyForm>
-          }
-        </React.Fragment>
+          )}
+        </>
       ) : (
-        <React.Fragment>
-          <PropertyForm title={t("assignmentSubmit.submit")}
-                        transparent={true}>
-            <RichTextEditor/>
+        <>
+          <PropertyForm title={t("assignmentSubmit.submit")}>
+            <RichTextEditor />
           </PropertyForm>
-          
+
           <PropertyForm title={t("assignment.uploadFile")}>
-            <FileSection files={submissionFiles}
-                         uploadFunction={async () => ""}
-                         onUploaded={() => {
-                         }}/>
+            <FileSection
+              files={submissionFiles}
+              uploadFunction={async () => ""}
+              onUploaded={() => { }}
+            />
           </PropertyForm>
-        </React.Fragment>
+        </>
       )}
-      <DictionaryArea dictionary={settings}/>
+      <DictionaryArea dictionary={settings} />
     </div>
   );
 };
