@@ -1,7 +1,8 @@
 {
     "list": {
         "title": "My Courses",
-        "noCourses": "You are not enrolled in any courses yet.",
+        "s": "You are not enrolled in any courses yet.",
+        "noCourseUnits": "No Course content yet.",
         "createCourse": "Create course",
         "joinCourse": "Join course",
         "tabs": {

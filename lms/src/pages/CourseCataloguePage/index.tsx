@@ -62,25 +62,27 @@ const CoursesList: React.FC = () => {
   const { data } = useSuspenseQuery({
     queryKey: ['courses-list', user!.id],
     queryFn: async () => {
-      const resp = await courseApiService.getCourseDetailsForUser(user!.id);
-      return resp.data;
+      return await courseApiService.getCourseDetailsForUser(user!.id);
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 5 * 60 * 1000,
     retry: 2,
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
+  
+  console.log("Logged in user level:", user.level);
 
-
-  const allCourses = Array.from(
-    new Map(
-      [...data.enrolledCourses, ...data.createdCourses].map(c => [c.id, c])
-    ).values()
-  );
-
+  const allCourses =
+    user.level === "TEACHER"
+      ? data.createdCourses
+      : data.enrolledCourses;
+  
   const totalPages = Math.ceil(allCourses.length / COURSES_PER_PAGE);
   const startIndex = (currentPage - 1) * COURSES_PER_PAGE;
-  const paginatedCourses = allCourses.slice(startIndex, startIndex + COURSES_PER_PAGE);
+  const paginatedCourses = allCourses.slice(
+    startIndex,
+    startIndex + COURSES_PER_PAGE
+  );
+  
 
 
 

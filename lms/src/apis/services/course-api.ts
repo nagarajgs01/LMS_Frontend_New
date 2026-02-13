@@ -35,7 +35,7 @@ export class CourseApiService {
     studentId: number
   ): Promise<ApiResponse<CourseDetailsForUserResponse>> {
     try {
-      const token = localStorage.getItem("oldAccToken"); // use correct key
+      const token = localStorage.getItem("oldAccToken");
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
       return await V2ApiClient8083.get<CourseDetailsForUserResponse>(
@@ -43,7 +43,6 @@ export class CourseApiService {
         {
           headers: {
             token: token ?? "",
-            "X-Timezone": timezone,
           }
         }
       );
