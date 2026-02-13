@@ -1,8 +1,8 @@
-import React from "react";
-import {useTranslation} from "react-i18next";
+import React, { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import styles from "./StudentItem.module.scss";
-import {useAssignmentReviewStore} from "../../stores/useAssignmentReviewStore";
-import {SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
+import { useAssignmentReviewStore } from "../../stores/useAssignmentReviewStore";
+import { StudentEntity, SubmissionEntity } from "@/pages/DetailWorkspacePage/config";
 
 const STATUS_COLORS: Record<string, string> = {
   'not-submitted': '#e53e3e',
@@ -11,48 +11,47 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 interface StudentItemProps {
-  submission: SubmissionEntity;
+  student: StudentEntity;
+  submission: SubmissionEntity | null;
   selected: boolean;
-  onSelected: (submissionId: number) => void;
+  onSelected: (studentName: string) => void;
 }
 
 export const StudentItem: React.FC<StudentItemProps> = ({
-                                                          submission,
-                                                          selected,
-                                                          onSelected,
-                                                        }) => {
-  const {t} = useTranslation('detailWorkspace');
-  
-  const {getRelated} = useAssignmentReviewStore();
-  
-  const submissionStatus = React.useMemo(() => {
-    if (submission === null) return 'not-submitted';
-    const reviewed = getRelated("submissions", submission?.id, "submissionReviews").length > 0;
+  student,
+  submission,
+  selected,
+  onSelected,
+}) => {
+  const { t } = useTranslation('detailWorkspace');
+  const { getRelated } = useAssignmentReviewStore();
+
+  const status = useMemo(() => {
+    if (!submission) return 'not-submitted';
+    const reviewed =
+      getRelated("submissions", submission.id, "submissionReviews").length > 0;
     return reviewed ? 'graded' : 'submitted';
-  }, [submission, getRelated])
-  
+  }, [submission, getRelated]);
+
   return (
     <button
-      key={submission.id}
       className={`${styles.studentItem} ${selected ? styles.selected : ''}`}
-      onClick={() => {
-        onSelected(submission.id);
-      }}
+      onClick={() => onSelected(student.name)}
     >
       <div className={styles.studentInfo}>
-        <span className={styles.studentName}>{submission.studentName}</span>
+        <span className={styles.studentName}>{student.name}</span>
         <span className={styles.submissionTime}>
-          {new Date(submission.updatedAt).toLocaleDateString()}
+          {submission ? new Date(submission.updatedAt).toLocaleDateString() : '—'}
         </span>
       </div>
-      
+
       <div className={styles.statusIndicator}>
         <span
           className={styles.statusDot}
-          style={{backgroundColor: STATUS_COLORS[submissionStatus] || '#94a3b8'}}
+          style={{ backgroundColor: STATUS_COLORS[status] }}
         />
         <span className={styles.statusText}>
-          {t(`assignmentReview.status.${submissionStatus}`)}
+          {t(`assignmentReview.status.${status}`)}
         </span>
       </div>
     </button>

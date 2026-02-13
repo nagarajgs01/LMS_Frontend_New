@@ -5,6 +5,7 @@ import { AssignmentPreview } from "../../types";
 import { useTranslation } from "react-i18next";
 import { useCourseWorkspaceStore } from "../../stores/useCourseWorkspaceStore";
 import { assignmentApiService } from "@/apis/services/assignment-api";
+import { AssignmentDetailCard } from "./AssignmentDetailCard";
 
 
 
@@ -29,6 +30,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
 
   if (activeUnitId === null) throw new Error("Unknown unit");
 
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState(assignment.title);
 
@@ -164,7 +166,11 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
   ]); 
 
   const handleItemClick = (e: React.MouseEvent) => {
-    if (workspaceMode !== 'view' && !e.defaultPrevented) {
+    if (workspaceMode === 'view') {
+      setIsDetailOpen(true);
+      return;
+    }
+    if (!e.defaultPrevented) {
       const target = e.target as HTMLElement;
       const isButton = target.closest(`.${styles.actionButtonsList}`) ||
         target.closest('button') ||
@@ -231,6 +237,13 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
       <div className={styles.actionButtonsList}>
         {ActionButtonsList}
       </div>
+
+      {isDetailOpen && (
+        <AssignmentDetailCard
+          assignmentId={assignment.id}
+          onClose={() => setIsDetailOpen(false)}
+        />
+      )}
     </div>
   );
 };

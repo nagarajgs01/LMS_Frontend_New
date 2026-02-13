@@ -1,47 +1,62 @@
-import {AggregateRootSlice, DataSliceConfig, RelationConfig} from "@/types/core/base";
+import { AggregateRootSlice, DataSliceConfig, RelationConfig } from "@/types/core/base";
 import {
   AssignmentEntity,
   assignmentEntityConfig,
   FileEntity,
   fileEntityConfig,
   ReviewEntity,
-  SubmissionEntity
+  SubmissionEntity,
+  StudentEntity,
 } from "@/pages/DetailWorkspacePage/config";
-import {create} from "zustand";
-import {immer} from "zustand/middleware/immer";
-import {AggregateRootGenerator} from "@/stores/core/AggregateRootGenerator";
+import { create } from "zustand";
+import { immer } from "zustand/middleware/immer";
+import { AggregateRootGenerator } from "@/stores/core/AggregateRootGenerator";
 import {
   AssignmentReviewSlice,
-  createAssignmentReviewSlice
+  createAssignmentReviewSlice,
 } from "@/pages/DetailWorkspacePage/components/AssignmentReview/index.slice";
 
-const relationsConfig: RelationConfig[] = [{
-  sourceEntity: 'assignments',
-  targetEntity: 'files',
-  relationName: 'assignmentFiles',
-  type: 'oneToMany'
-}, {
-  sourceEntity: "assignments",
-  targetEntity: "submissions",
-  relationName: "assignmentSubmissions",
-  type: "oneToMany"
-}, {
-  sourceEntity: "submissions",
-  targetEntity: "files",
-  relationName: "submissionFiles",
-  type: "oneToMany"
-}, {
-  sourceEntity: "submissions",
-  targetEntity: "reviews",
-  relationName: "submissionReviews",
-  type: "oneToMany"
-}];
+const relationsConfig: RelationConfig[] = [
+  {
+    sourceEntity: "assignments",
+    targetEntity: "files",
+    relationName: "assignmentFiles",
+    type: "oneToMany",
+  },
+  {
+    sourceEntity: "assignments",
+    targetEntity: "submissions",
+    relationName: "assignmentSubmissions",
+    type: "oneToMany",
+  },
+
+  {
+    sourceEntity: "assignments",
+    targetEntity: "students",
+    relationName: "assignmentStudents",
+    type: "oneToMany",
+  },
+
+  {
+    sourceEntity: "submissions",
+    targetEntity: "files",
+    relationName: "submissionFiles",
+    type: "oneToMany",
+  },
+  {
+    sourceEntity: "submissions",
+    targetEntity: "reviews",
+    relationName: "submissionReviews",
+    type: "oneToMany",
+  },
+];
 
 type AggregateRoot = {
   assignments: AssignmentEntity;
   files: FileEntity;
   submissions: SubmissionEntity;
   reviews: ReviewEntity;
+  students: StudentEntity;
 };
 
 const config: DataSliceConfig<AggregateRoot> = {
@@ -49,7 +64,8 @@ const config: DataSliceConfig<AggregateRoot> = {
     assignments: assignmentEntityConfig,
     files: fileEntityConfig,
     submissions: {},
-    reviews: {}
+    reviews: {},
+    students: {},
   },
   relations: relationsConfig,
 };

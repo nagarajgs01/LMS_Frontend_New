@@ -305,6 +305,13 @@
         "attachments": "Attachments",
         "allowLateSubmission": "Allow Late Submission",
         "allowedResubmissionCount": "Allowed Resubmissions",
-        "remainingResubmissions": "Remaining Resubmissions"
+        "remainingResubmissions": "Remaining Resubmissions",
+        "type": "Type",
+        "untitled": "Untitled Assignment",
+        "noDescription": "No description",
+        "noAttachments": "No attachments",
+        "viewDetails": "View Details",
+        "editDetails": "Edit Details",
+        "delete": "Delete"
     }
 }

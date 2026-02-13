@@ -1,0 +1,197 @@
+.backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.card {
+  background-color: white;
+  padding: 2rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  width: 90%;
+  max-width: 500px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #E2E8F0;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #2D3748;
+  word-break: break-word;
+}
+
+.closeButton {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #A0AEC0;
+  flex-shrink: 0;
+  line-height: 1;
+  padding: 0;
+  transition: color 0.2s;
+
+  &:hover {
+    color: #4A5568;
+  }
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.metaLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 90px;
+  color: #A0AEC0;
+  font-size: 0.85rem;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+}
+
+.metaValue {
+  font-size: 0.85rem;
+  color: #4A5568;
+}
+
+.typeBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 9999px;
+  color: white;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.homeworkBadge { background-color: #4299E1; }
+.quizBadge { background-color: #48BB78; }
+.projectBadge { background-color: #ED8936; }
+.examBadge { background-color: #9F7AEA; }
+.labBadge { background-color: #F56565; }
+.defaultBadge { background-color: #718096; }
+
+.divider {
+  width: 100%;
+  height: 1px;
+  background-color: #E2E8F0;
+  margin: 0.25rem 0;
+}
+
+.descriptionSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sectionLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #A0AEC0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.description {
+  font-size: 0.875rem;
+  color: #4A5568;
+  line-height: 1.6;
+  background-color: #F7FAFC;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.emptyDescription {
+  font-size: 0.85rem;
+  color: #A0AEC0;
+  font-style: italic;
+}
+
+.filesSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.filesList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.loadingText {
+  font-size: 0.85rem;
+  color: #A0AEC0;
+  padding: 0.5rem 0;
+}
+
+.noFiles {
+  font-size: 0.85rem;
+  color: #A0AEC0;
+  font-style: italic;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  margin-top: 0.5rem;
+  border-top: 1px solid #E2E8F0;
+}
+
+.detailButton {
+  background-color: #566FE8;
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0.5rem 1.25rem;
+  border-radius: 0.75rem;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: rgba(86, 111, 232, 0.8);
+  }
+}

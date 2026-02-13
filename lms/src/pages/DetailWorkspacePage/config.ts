@@ -1,4 +1,4 @@
-﻿import {BaseEntity, EntityConfig} from "@/types/core/base";
+﻿import { BaseEntity, EntityConfig } from "@/types/core/base";
 
 export interface CourseEntity extends BaseEntity {
   courseCode: string;
@@ -70,6 +70,12 @@ export const fileEntityConfig: EntityConfig<FileEntity> = {
     return Object.keys(errors).length > 0 ? errors : null;
   }
 };
+
+export interface StudentEntity extends BaseEntity {
+  name: string;
+  username: string;
+  email?: string | null;
+}
 
 export interface SubmissionEntity extends BaseEntity {
   studentName: string;
