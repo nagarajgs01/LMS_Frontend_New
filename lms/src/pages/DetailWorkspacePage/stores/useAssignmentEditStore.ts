@@ -30,6 +30,7 @@ const config: DataSliceConfig<AggregateRoot> = {
     assignments: assignmentEntityConfig,
     files: fileEntityConfig,
   },
+  
   relations: relationsConfig
 };
 

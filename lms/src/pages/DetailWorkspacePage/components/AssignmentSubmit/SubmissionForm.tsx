@@ -8,6 +8,9 @@ import { RichTextEditor } from "@/components/RichTextEditor";
 import { FileSection } from "@/components/FileSection";
 import { DictionaryArea } from "@/components/DictionaryArea";
 import ReactMarkdown from "react-markdown";
+import { ActionButtons } from "./ActionButtons";
+import { submissionApiService } from "@/apis/services/submission-api";
+
 
 export const SubmissionForm: React.FC = () => {
   const { t } = useTranslation("detailWorkspace");
@@ -18,6 +21,18 @@ export const SubmissionForm: React.FC = () => {
     if (!s) return null;
     return s;
   }, [assignment, getRelated]);
+
+  const [editorContent, setEditorContent] = React.useState(
+    submission?.submissionContent ?? ""
+  );
+
+  type LocalFile = {
+    id: string;
+    file: File;
+  };
+
+  const [selectedFiles, setSelectedFiles] = React.useState<LocalFile[]>([]);
+
 
   const submissionFiles = React.useMemo(() => {
     if (submission === null) return Array<{
@@ -86,19 +101,53 @@ export const SubmissionForm: React.FC = () => {
       ) : (
         <>
           <PropertyForm title={t("assignmentSubmit.submit")}>
-            <RichTextEditor />
+            <RichTextEditor
+              content={editorContent}
+              onChange={setEditorContent}
+            />
           </PropertyForm>
 
           <PropertyForm title={t("assignment.uploadFile")}>
             <FileSection
-              files={submissionFiles}
-              uploadFunction={async () => ""}
+              files={selectedFiles.map(f => ({
+                id: f.id,
+                filename: f.file.name,
+                mimeType: f.file.type,
+                fileSize: f.file.size,
+                updatedAt: new Date(),
+              }))}
+              uploadFunction={async (file, abortSignal) => {
+                // Simulate local upload success
+                const id = crypto.randomUUID();
+
+                setSelectedFiles(prev => [
+                  ...prev,
+                  {
+                    id,
+                    file,
+                  }
+                ]);
+
+                return id; // IMPORTANT: return stable id
+              }}
               onUploaded={() => { }}
+              onDelete={(file) => {
+                setSelectedFiles(prev =>
+                  prev.filter(f => f.id !== file.id)
+                );
+              }}
             />
           </PropertyForm>
         </>
       )}
       <DictionaryArea dictionary={settings} />
+
+      <ActionButtons
+        submissionContent={editorContent}
+        submission={submission}
+        selectedFiles={selectedFiles}
+      />
+
     </div>
   );
 };

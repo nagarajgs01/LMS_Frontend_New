@@ -23,11 +23,13 @@ export const FileSection: React.FC<FileSectionProps> = ({
   onDelete,
   disabled = false,
 }) => {
-  const [fileInfo, setFileInfo] = React.useState<FileView[]>(() => [...files]);
+  const [fileInfo, setFileInfo] = React.useState<FileView[]>(() =>
+    Array.isArray(files) ? [...files] : []
+  );  
 
   React.useEffect(() => {
-    setFileInfo([...files]);
-  }, [files]);
+    setFileInfo(Array.isArray(files) ? [...files] : []);
+  }, [files]);  
 
   const onUploadStart = (file: FileView) => {
     setFileInfo((prev) => [...prev, file]);

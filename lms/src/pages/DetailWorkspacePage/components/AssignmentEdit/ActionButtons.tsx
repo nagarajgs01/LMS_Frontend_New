@@ -26,51 +26,86 @@ export const ActionButtons: React.FC = () => {
     closeDetailWorkspace();
   };
 
-  const handleSave = async () => {
-    try {
-      if (isCreate) {
-        const courseId = course?.id;
-        const unitId = detailWorkspaceProps?.query?.unitId;
+const handleSave = async () => {
+  try {
+    const courseId = course?.id;
+    const unitId = detailWorkspaceProps?.query?.unitId;
 
-        if (!courseId || !unitId) {
-          throw new Error("Missing courseId or unitId");
-        }
-
-        await assignmentApiService.createAssignment(
-          courseId,
-          unitId,
-          {
-            title: assignment.title,
-            type: assignment.type,
-            dueTime: assignment.dueTime,
-          }
-        );
-      } else {
-        await assignmentApiService.editAssignment(
-          assignment.id,
-          {
-            title: assignment.title,
-            description: assignment.description,
-            type: assignment.type,
-            dueTime: assignment.dueTime,
-            settings: assignment.settings,
-          }
-        );
+    if (isCreate) {
+      if (!courseId || !unitId) {
+        throw new Error("Missing courseId or unitId");
       }
 
-      await queryClient.invalidateQueries({
-        queryKey: ['course-detail'],
+      const createRes = await assignmentApiService.createAssignment(courseId, unitId, {
+        title: assignment.title,
+        type: assignment.type,
+        dueTime: assignment.dueTime,
       });
-
-      closeDetailWorkspace();
-    } catch (err) {
-      console.error(err);
-      const errorEl = document.getElementById("assignment-error");
-      if (errorEl) {
-        errorEl.textContent = t("assignmentModal.saveError");
+      
+      const newAssignmentId = createRes?.data;
+      if (!newAssignmentId) {
+        throw new Error('Create assignment returned no id');
       }
+      
+      const { newFiles } = useAssignmentEditStore.getState();
+      if (newFiles && newFiles.length > 0) {
+        for (const file of newFiles) {
+          await assignmentApiService.uploadAssignmentAttachment(
+            newAssignmentId, 
+            file
+          );
+        }
+      }
+
+      useAssignmentEditStore.getState().clearFileChanges();
+    } else {
+      await assignmentApiService.editAssignment(
+        assignment.id,
+        {
+          title: assignment.title,
+          description: assignment.description,
+          type: assignment.type,
+          dueTime: assignment.dueTime,
+          settings: assignment.settings,
+        }
+      );
+
+      const { deletedExistingFileIds, newFiles, clearFileChanges } = useAssignmentEditStore.getState();
+
+      if (deletedExistingFileIds && deletedExistingFileIds.length > 0) {
+        for (const fileId of deletedExistingFileIds) {
+          await assignmentApiService.deleteAssignmentAttachment(
+            assignment.id,
+            fileId
+          );
+        }
+      }
+
+      if (newFiles && newFiles.length > 0) {
+        for (const file of newFiles) {
+          await assignmentApiService.uploadAssignmentAttachment(
+            assignment.id,
+            file
+          );
+        }
+      }
+
+      useAssignmentEditStore.getState().clearFileChanges();
     }
-  };
+
+    await queryClient.invalidateQueries({
+      queryKey: ['course-detail'],
+    });
+
+    closeDetailWorkspace();
+  } catch (err) {
+    console.error(err);
+    const errorEl = document.getElementById("assignment-error");
+    if (errorEl) {
+      errorEl.textContent = t("assignmentModal.saveError");
+    }
+  }
+};
   
   return (
     <div className={styles.footerContainer}>

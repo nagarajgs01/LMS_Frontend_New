@@ -15,13 +15,17 @@ export const AssignmentSubmit: React.FC = () => {
   
   const attachments = React.useMemo(() => {
     const att: FileEntity[] = getRelated("assignments", assignment.id, "assignmentFiles");
+  
     return att.map(a => {
+      const date = new Date(a.createdAt);
+  
       return {
         ...a,
-        uploadedAt: a.createdAt.toISOString().substring(0, 10),
+        uploadedAt: date.toISOString().substring(0, 10),
       };
     });
   }, [assignment.id]);
+  
   
   return (
     <div className={styles.container}>

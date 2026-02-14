@@ -15,39 +15,75 @@ export const createAssignmentSubmitSlice: StateCreator<
   AssignmentSubmissionSlice
 > = (set, get) => ({
   loadRoot: (data) => {
-    const {load, addRelations, clearAll} = get();
+    const { load, addRelations, clearAll } = get();
     clearAll();
-    load("assignments", {...data.assignment});
-    
-    const fileIds = Array<number>();
+  
+    // 🔥 Normalize assignment dates
+    const normalizedAssignment = {
+      ...data.assignment,
+      createdAt: new Date(data.assignment.createdAt),
+      updatedAt: new Date(data.assignment.updatedAt),
+      dueTime: new Date(data.assignment.dueTime),
+    };
+  
+    load("assignments", normalizedAssignment);
+  
+    const fileIds: number[] = [];
+  
+    // 🔥 Normalize attachment file dates
     for (const file of data.assignment.attachments) {
-      load("files", {...file});
+      load("files", {
+        ...file,
+        createdAt: new Date(file.createdAt),
+        updatedAt: new Date(file.updatedAt),
+      });
       fileIds.push(file.id);
     }
+  
     addRelations("assignmentFiles", data.assignment.id, fileIds);
-    
+  
     if (data.submission !== null && data.submission !== undefined) {
-      load("submissions", {...data.submission, studentName: ""});
-      addRelations("assignmentSubmissions", data.assignment.id, [data.submission.id]);
-      
-      const submissionFileIds = Array<number>();
+      const normalizedSubmission = {
+        ...data.submission,
+        createdAt: new Date(data.submission.createdAt),
+        updatedAt: new Date(data.submission.updatedAt),
+        studentName: "",
+      };
+  
+      load("submissions", normalizedSubmission);
+      addRelations("assignmentSubmissions", data.assignment.id, [
+        data.submission.id,
+      ]);
+  
+      const submissionFileIds: number[] = [];
+  
       for (const file of data.submission.files) {
-        load("files", {...file});
+        load("files", {
+          ...file,
+          createdAt: new Date(file.createdAt),
+          updatedAt: new Date(file.updatedAt),
+        });
         submissionFileIds.push(file.id);
       }
+  
       addRelations("submissionFiles", data.submission.id, submissionFileIds);
-      
+  
       if (data.review !== null && data.review !== undefined) {
-        load("reviews", {...data.review});
-        addRelations("submissionReviews", data.submission.id, [data.review.id]);
+        load("reviews", {
+          ...data.review,
+          createdAt: new Date(data.review.createdAt),
+          updatedAt: new Date(data.review.updatedAt),
+        });
+        addRelations("submissionReviews", data.submission.id, [
+          data.review.id,
+        ]);
       }
     }
-    
-    set(state => {
-      state.assignment = {...data.assignment};
-    });
-  },
   
+    set((state) => {
+      state.assignment = normalizedAssignment;
+    });
+  },  
   assignment: {
     title: "",
     description: "",

@@ -8,15 +8,53 @@ import { PropertyRow } from "@/components/PropertyRow";
 import { PropertyForm } from "@/components/PropertyForm";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { IntegerInput } from "@/components/IntegerInput";
-
+import { FileView } from "@/types/file";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
 export const AssignmentEdit: React.FC = () => {
   const { t } = useTranslation("detailWorkspace");
 
-  const { update, assignment, updateRoot } = useAssignmentEditStore();
+  const {
+    update,
+    assignment,
+    updateRoot,
+    relations,
+    entities,
+    newFiles,
+    deletedExistingFileIds,
+    addNewFile,
+    removeNewFile,
+    markExistingFileDeleted,
+  } = useAssignmentEditStore();
 
+  const relatedFiles = useAssignmentEditStore.getState().getRelated(
+    "assignments",
+    assignment.id,
+    "assignmentFiles"
+  ) as any[];
+  
+  const existingFiles: FileView[] = relatedFiles
+    .filter((f) => !deletedExistingFileIds.includes(f.id))
+    .map((f) => ({
+      id: f.id,
+      filename: f.fileName ?? f.filename,
+      mimeType: f.mimeType,
+      fileSize: f.fileSize ?? 0,
+      updatedAt: f.updatedAt ? new Date(f.updatedAt) : new Date(),
+      uploadStatus: undefined,
+    }));  
+
+  const newFileViews: FileView[] = newFiles.map((file, index) => ({
+    id: -1000 - index,
+    filename: file.name,
+    fileSize: file.size,
+    mimeType: file.type,
+    updatedAt: new Date(),
+    uploadStatus: "idle",
+  }));
+
+  const allFiles: FileView[] = [...existingFiles, ...newFileViews];
 
   const toDateTimeLocalValue = (value: Date | string | null | undefined) => {
     if (!value) return "";
@@ -42,6 +80,7 @@ export const AssignmentEdit: React.FC = () => {
 
     return new Date(year, month - 1, day, hour, minute);
   };
+
 
   return (
     <form
@@ -144,9 +183,19 @@ export const AssignmentEdit: React.FC = () => {
 
       <PropertyForm title={t('assignmentEdit.attachments')} transparent={true}>
         <FileSection
-          files={[]}
-          uploadFunction={async () => ""}
-          onUploaded={() => {
+          files={allFiles}
+          uploadFunction={async (file: File) => {
+            addNewFile(file);
+            return -1;
+          }}
+          onUploaded={() => { }}
+          onDelete={(file) => {
+            if (file.id > 0) {
+              markExistingFileDeleted(file.id);
+            } else {
+              const index = Math.abs(file.id) - 1000;
+              removeNewFile(index);
+            }
           }}
         />
       </PropertyForm>

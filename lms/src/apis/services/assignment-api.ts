@@ -10,8 +10,11 @@
   V2ApiClient
 } from "@/apis";
 
+import { V2ApiClient8083 } from "@/apis/v2-api-client-8083";
+
 export class AssignmentApiService {
   private apiClient = V2ApiClient;
+
 
   constructor(apiClient?: typeof V2ApiClient) {
     if (apiClient) {
@@ -63,16 +66,15 @@ export class AssignmentApiService {
     const formData = new FormData();
     formData.append(fieldName, file);
 
-    return this.apiClient.post<number>(
+    console.log("Is FormData:", formData instanceof FormData);
+    console.log("File object:", file);
+
+    return V2ApiClient8083.post<number>(
       `/v2/assignments/${assignmentId}/edit/attachments`,
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      }
+      formData
     );
   }
+
 
   async deleteAssignmentAttachment(
     assignmentId: number,
@@ -93,7 +95,7 @@ export class AssignmentApiService {
 
   async submitAssignment(
     assignmentId: number,
-    request: AssignmentSubmissionRequest
+    request: { submissionContent: string }
   ): Promise<ApiResponse<boolean>> {
     return this.apiClient.post<boolean>(
       `/v2/assignments/${assignmentId}/submission`,
@@ -104,7 +106,7 @@ export class AssignmentApiService {
   async resubmitAssignment(
     assignmentId: number,
     submissionId: number,
-    request: AssignmentSubmissionRequest
+    request: { submissionContent: string }
   ): Promise<ApiResponse<boolean>> {
     return this.apiClient.post<boolean>(
       `/v2/assignments/${assignmentId}/submissions/${submissionId}`,
@@ -116,7 +118,7 @@ export class AssignmentApiService {
     assignmentId: number,
     submissionId: number,
     file: File,
-    fieldName = 'file'
+    fieldName = 'attachment'
   ): Promise<ApiResponse<number>> {
     const formData = new FormData();
     formData.append(fieldName, file);
@@ -124,11 +126,6 @@ export class AssignmentApiService {
     return this.apiClient.post<number>(
       `/v2/assignments/${assignmentId}/submissions/${submissionId}/files`,
       formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      }
     );
   }
 
