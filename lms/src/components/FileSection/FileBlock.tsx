@@ -29,13 +29,19 @@ export const FileBlock: React.FC<FileBlockProps> = ({
   const isUploading = block.uploadStatus === "uploading";
   const isError = block.uploadStatus === "error";
 
+  const handleOpen = async () => {
+    console.log("File clicked:", block);
+  };
+
   return (
     <div
       className={`${styles.fileBlock} ${isUploading ? styles.uploading : ""} ${isError ? styles.error : ""
         }`}
-      onClick={() => {
-        if (!isUploading && !isError) onOpen?.(block);
-      }}
+        onClick={() => {
+          if (!isUploading && !isError) {
+            handleOpen();
+          }
+        }}
       role="button"
       tabIndex={0}
     >

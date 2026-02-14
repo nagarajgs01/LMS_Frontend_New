@@ -18,7 +18,6 @@ export const createAssignmentSubmitSlice: StateCreator<
     const { load, addRelations, clearAll } = get();
     clearAll();
   
-    // 🔥 Normalize assignment dates
     const normalizedAssignment = {
       ...data.assignment,
       createdAt: new Date(data.assignment.createdAt),
@@ -30,15 +29,16 @@ export const createAssignmentSubmitSlice: StateCreator<
   
     const fileIds: number[] = [];
   
-    // 🔥 Normalize attachment file dates
     for (const file of data.assignment.attachments) {
       load("files", {
         ...file,
+        filename: file.fileName, 
         createdAt: new Date(file.createdAt),
         updatedAt: new Date(file.updatedAt),
       });
       fileIds.push(file.id);
     }
+    
   
     addRelations("assignmentFiles", data.assignment.id, fileIds);
   
@@ -64,7 +64,7 @@ export const createAssignmentSubmitSlice: StateCreator<
           updatedAt: new Date(file.updatedAt),
         });
         submissionFileIds.push(file.id);
-      }
+      }      
   
       addRelations("submissionFiles", data.submission.id, submissionFileIds);
   

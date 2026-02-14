@@ -117,7 +117,6 @@ export const SubmissionForm: React.FC = () => {
                 updatedAt: new Date(),
               }))}
               uploadFunction={async (file, abortSignal) => {
-                // Simulate local upload success
                 const id = crypto.randomUUID();
 
                 setSelectedFiles(prev => [
@@ -128,7 +127,7 @@ export const SubmissionForm: React.FC = () => {
                   }
                 ]);
 
-                return id; // IMPORTANT: return stable id
+                return id; 
               }}
               onUploaded={() => { }}
               onDelete={(file) => {
