@@ -32,59 +32,46 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
   const handleSubmit = async () => {
     const hasText = submissionContent.trim().length > 0;
     const hasFiles = selectedFiles.length > 0;
-
+  
     if (!hasText && !hasFiles) {
       alert("Please add text or upload at least one file before submitting.");
       return;
     }
-
-    const confirmed = window.confirm(
-      t("submissionModal.confirmSubmit") || "Are you sure you want to submit?"
-    );
-
-    if (!confirmed) return;
-
-
+  
+    if (!window.confirm(t("submissionModal.confirmSubmit"))) return;
+  
     try {
       let submissionId = submission?.id;
-
+  
       if (!submissionId) {
-        await submissionApiService.createSubmission(
-          assignment.id,
-          submissionContent
-        );
-      
-        const response = await submissionApiService.getSubmission(
-          assignment.id
-        );
-      
-        submissionId = response.data.data.id;
+        await submissionApiService.createSubmission(assignment.id, submissionContent);
+  
+        const response = await submissionApiService.getSubmission(assignment.id);
+        submissionId =response?.data?.submission?.id;
+  
+        if (!submissionId) {
+          console.error("Unable to determine submissionId from getSubmission response:", response);
+          throw new Error("Submission created but server response missing submission id.");
+        }
       } else {
-        await submissionApiService.resubmit(
-          assignment.id,
-          submissionId,
-          submissionContent
-        );
+        await submissionApiService.resubmit(assignment.id, submissionId, submissionContent);
       }
-      
+  
       if (hasFiles && submissionId) {
-        await submissionApiService.uploadFiles(
-          assignment.id,
-          submissionId,
-          selectedFiles.map(f => f.file)
-        );
-      }      
-
-      await queryClient.invalidateQueries({
-        queryKey: ["course-detail"],
-      });
-
+        const filesArray = selectedFiles.map(f => f.file);
+        await submissionApiService.uploadFiles(assignment.id, submissionId, filesArray);
+      }
+  
+      await queryClient.invalidateQueries({ queryKey: ["course-detail"] });
+      await queryClient.refetchQueries({ queryKey: ["course-detail"] });
+  
       closeDetailWorkspace();
-
-    } catch (error) {
-      console.error(error);
+  
+    } catch (err) {
+      console.error("Submit failed:", err);
     }
   };
+  
 
   return (
     <div className={styles.footerContainer}>
