@@ -1,34 +1,60 @@
 import React from "react";
 import styles from "./Header.module.scss";
-import {useAssignmentSubmitStore} from "../../stores/useAssignmentSubmitStore";
-import {useTranslation} from "react-i18next";
-import {ReviewEntity, SubmissionEntity} from "@/pages/DetailWorkspacePage/config";
+import { useAssignmentSubmitStore } from "../../stores/useAssignmentSubmitStore";
+import { useTranslation } from "react-i18next";
+import { ReviewEntity, SubmissionEntity } from "@/pages/DetailWorkspacePage/config";
 
 export const Header: React.FC = () => {
-  const {t} = useTranslation("detailWorkspace");
-  const {assignment, getRelated} = useAssignmentSubmitStore();
-  
+  const { t } = useTranslation("detailWorkspace");
+  const { assignment, getRelated } = useAssignmentSubmitStore();
+
   const submission = React.useMemo(() => {
     const s: SubmissionEntity = getRelated("assignments", assignment.id, "assignmentSubmissions")[0];
     if (!s) return null;
     return s;
   }, [assignment, getRelated]);
-  
+
   const review = React.useMemo(() => {
     const r: ReviewEntity = getRelated("assignments", assignment.id, "assignmentReviews")[0];
     if (!r) return null;
     return r;
   }, [assignment, getRelated]);
+
+  {submission && review && (() => {
+    const submissionTime = new Date(submission.createdAt);
+    const dueTime = new Date(assignment.dueTime);
   
+    if (submissionTime <= dueTime) return null;
+  
+    const diff = submissionTime.getTime() - dueTime.getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hrs = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const mins = Math.floor((diff / (1000 * 60)) % 60);
+  
+    return (
+      <span style={{ color: "red" }}>
+        Late by: {days}d : {hrs}h : {mins}m
+      </span>
+    );
+  })()}  
+
   return (
     <div className={styles.headerSection}>
       <div className={styles.assignmentInfo}>
         <h1 className={styles.assignmentTitle}>{assignment.title}</h1>
         <div className={styles.metaInfo}>
           <span className={styles.typeBadge}>{assignment.type}</span>
-          <span className={styles.dueTime}>
-            {t("assignment.dueTime")}: {new Date(assignment.dueTime).toLocaleString()}
-          </span>
+          {!review ? (
+            <span className={styles.dueTime}>
+              {t("assignment.dueTime")}: {new Date(assignment.dueTime).toLocaleString()}
+            </span>
+          ) : (
+            submission && (
+              <span className={styles.dueTime}>
+                {t("assignmentSubmit.submittedAt")}: {new Date(submission.createdAt).toLocaleString()}
+              </span>
+            )
+          )}
           {submission && (
             <span className={styles.submissionCount}>
               {t("assignment.submissionCount")}: {submission.submissionCount}
@@ -36,7 +62,7 @@ export const Header: React.FC = () => {
           )}
         </div>
       </div>
-      
+
       {review && (
         <div className={styles.reviewSummary}>
           <div className={styles.gradeDisplay}>

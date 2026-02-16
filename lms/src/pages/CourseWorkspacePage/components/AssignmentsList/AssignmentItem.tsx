@@ -95,20 +95,24 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
         </>
       );
     }
-  
-  
+
+
     const isPublished = Number((assignment as any).gradePublish) === 1;
+
     const submissionNumber = Number((assignment as any).submissionNumber ?? 0);
     const allowedResubmission =
       Number((assignment as any).settings?.allowedResubmissionCount ?? 0);
-  
+
+    const submissionRequired =
+      Number((assignment as any).submissionRequired ?? 1) === 1;
+
     const hasSubmitted = submissionNumber > 0;
     const resubmitLimitReached =
       hasSubmitted && submissionNumber >= allowedResubmission;
-  
+
     const handleClick = (e: React.MouseEvent) => {
       e.stopPropagation();
-  
+
       if (role === "teacher") {
         openDetailWorkspace({
           type: "teacher-assignment-review",
@@ -116,13 +120,13 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
         });
         return;
       }
-  
+
       openDetailWorkspace({
         type: "student-assignment",
         query: { assignmentId: assignment.id },
       });
     };
-  
+
     if (role === "teacher") {
       return (
         <button
@@ -133,15 +137,19 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
         </button>
       );
     }
-    
+
+    if (!submissionRequired) {
+      return null;
+    }
+
     let label = "Submit";
-  
+
     if (isPublished) {
       label = "View Grade";
     } else if (hasSubmitted) {
       label = "Resubmit";
     }
-  
+
     return (
       <button
         className={styles.primaryActionButton}
@@ -163,7 +171,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
     openDetailWorkspace,
     onStageDelete,
     t,
-  ]); 
+  ]);
 
   const handleItemClick = (e: React.MouseEvent) => {
     if (workspaceMode === 'view') {

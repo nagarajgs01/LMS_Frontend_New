@@ -4,6 +4,7 @@ import { StudentAssignmentConfig } from "./components/AssignmentSubmit/index.con
 import { AssignmentReviewConfig } from "./components/AssignmentReview/index.config";
 import { AssignmentEditConfig } from "./components/AssignmentEdit/index.config";
 import { AssignmentAddConfig } from "./components/AssignmentAdd/index.config";
+
 import {
   DetailWorkspaceConfigMap,
   DetailWorkspaceType,
@@ -83,7 +84,7 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
         updatedAt: new Date(),
         ...EMPTY_ASSIGNMENT_BASE,
       });
-    }    
+    }
   }, [data, config.type]);
 
 

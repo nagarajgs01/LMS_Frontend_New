@@ -60,6 +60,7 @@ export const createAssignmentSubmitSlice: StateCreator<
       for (const file of data.submission.files) {
         load("files", {
           ...file,
+          filename: file.fileName,
           createdAt: new Date(file.createdAt),
           updatedAt: new Date(file.updatedAt),
         });

@@ -30,25 +30,38 @@ export const createAssignmentEditSlice: StateCreator<
   deletedExistingFileIds: [],
 
   loadRoot: (data) => {
-    console.log("loadRoot data:", data);
-    console.log("attachments inside loadRoot:", data.attachments);
     const { load, addRelations, clearAll } = get();
     clearAll();
-    load("assignments", { ...data });
 
-    const fileIds = Array<number>();
-    for (const file of data.attachments) {
-      load("files", { ...file });
-      fileIds.push(file.id);
+    const isNew = !data || data.id === -1;
+
+    if (!isNew) {
+      load("assignments", { ...data });
+
+      const fileIds: number[] = [];
+
+      for (const file of data.attachments || []) {
+        load("files", { ...file });
+        fileIds.push(file.id);
+      }
+
+      addRelations("assignmentFiles", data.id, fileIds);
     }
-    addRelations("assignmentFiles", data.id, fileIds);
-
-    console.log("fileIds added:", fileIds);
-    console.log("relations after add:", get().relations);
-
 
     set(state => {
-      state.assignment = { ...data };
+      if (isNew) {
+        state.assignment = { ...state.assignment };
+      } else {
+        state.assignment = {
+          ...state.assignment,
+          ...data,
+          settings: {
+            ...state.assignment.settings,
+            ...data.settings,
+          }
+        };
+      }
+
       state.newFiles = [];
       state.deletedExistingFileIds = [];
     });
@@ -108,11 +121,17 @@ export const createAssignmentEditSlice: StateCreator<
   assignment: {
     title: "",
     description: "",
-    type: "",
-    dueTime: new Date(),
+    type: "Homework",
+    dueTime: (() => {
+      const d = new Date();
+      d.setHours(23, 59, 0, 0);
+      return d;
+    })(),
+    isGroup: 0,
+    submissionRequired: 1,
     settings: {
-      allowLateSubmission: false,
-      allowedResubmissionCount: 0
+      allowLateSubmission: true,
+      allowedResubmissionCount: 20
     },
     id: -1,
     createdAt: new Date(),

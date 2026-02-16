@@ -238,11 +238,16 @@ export const createCourseWorkspaceStore = () => {
                     description: entity.description,
                     type: entity.type,
                     dueTime: entity.dueTime,
-                    settings: entity.settings,
+                    isGroup: entity.isGroup,
+                    submissionRequired: entity.submissionRequired,
+                    settings: {
+                      allowLateSubmission: entity.settings.allowLateSubmission,
+                      allowedResubmissionCount: entity.settings.allowedResubmissionCount,
+                    },
                   });
                   markAsClean("assignments", entityId);
                   break;
-                }
+                }                
       
                 default:
                   break;

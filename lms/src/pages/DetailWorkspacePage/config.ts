@@ -23,6 +23,8 @@ export interface AssignmentEntity {
   title: string;
   type: string;
   dueTime: Date;
+  isGroup:number;
+  submissionRequired: number;
 
   description: string;
 
@@ -42,19 +44,18 @@ export interface AssignmentEntity {
 export const assignmentEntityConfig = {
   defaults: {
     description: "",
+    isGroup: 0,
+    submissionRequired: 1, 
     settings: {
-      allowLateSubmission: false,
-      allowedResubmissionCount: 0,
+      allowLateSubmission: true, 
+      allowedResubmissionCount: 20,
     },
-    gradePublish: 0,         
-    submissionNumber: 0,     
-  },
-  validate: (data) => {
-    const errors: Record<string, string> = {};
-    if (!data.title) errors.title = 'Title is required';
-    return Object.keys(errors).length > 0 ? errors : null;
+    gradePublish: 0,
+    submissionNumber: 0,
   },
 };
+
+
 
 export interface FileEntity extends BaseEntity {
   filename: string;

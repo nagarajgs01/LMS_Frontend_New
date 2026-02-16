@@ -34,7 +34,7 @@ export interface CreateAssignmentRequest {
   type: string;
   dueTime: Date;
   settings: AssignmentSettings;
-  attachments?: number[]; // file IDs if needed
+  attachments?: number[];
 }
 
 export interface AssignmentForCreateResponse {
@@ -52,6 +52,8 @@ export interface EditAssignmentRequest {
   type?: string;
   dueTime?: Date;
   settings?: AssignmentSettings;
+  isGroup?: number;
+  submissionRequired?:number;
 }
 
 export interface SubmissionResponse {

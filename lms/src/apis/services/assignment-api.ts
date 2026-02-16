@@ -33,6 +33,13 @@ export class AssignmentApiService {
       title: string;
       type: string;
       dueTime: Date;
+      description: string;
+      isGroup: number;
+      submissionRequired: number;
+      settings: {
+        allowLateSubmission: boolean;
+        allowedResubmissionCount: number;
+      };
     }
   ): Promise<ApiResponse<number>> {
     return this.apiClient.post<number>(
@@ -53,7 +60,7 @@ export class AssignmentApiService {
     courseUnitId: number,
     assignmentId: number
   ): Promise<ApiResponse<boolean>> {
-    return this.apiClient.post<boolean>(
+    return V2ApiClient8083.delete<boolean>(
       `/v2/courses/${courseId}/units/${courseUnitId}/assignments/${assignmentId}/delete`
     );
   }

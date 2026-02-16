@@ -33,7 +33,7 @@ export const AssignmentEdit: React.FC = () => {
     assignment.id,
     "assignmentFiles"
   ) as any[];
-  
+
   const existingFiles: FileView[] = relatedFiles
     .filter((f) => !deletedExistingFileIds.includes(f.id))
     .map((f) => ({
@@ -43,7 +43,7 @@ export const AssignmentEdit: React.FC = () => {
       fileSize: f.fileSize ?? 0,
       updatedAt: f.updatedAt ? new Date(f.updatedAt) : new Date(),
       uploadStatus: undefined,
-    }));  
+    }));
 
   const newFileViews: FileView[] = newFiles.map((file, index) => ({
     id: -1000 - index,
@@ -167,6 +167,34 @@ export const AssignmentEdit: React.FC = () => {
                 },
               });
             }}
+          />
+        </PropertyRow>
+        <PropertyRow title={t('assignmentEdit.groupAssignment')}
+          description={t('assignmentEdit.groupAssignmentHint')}
+        >
+          <input
+            type="checkbox"
+            checked={assignment.isGroup === 1}
+            onChange={(e) => {
+              updateRoot({
+                isGroup: e.target.checked ? 1 : 0,
+              });
+            }}
+            className={styles.settingCheckbox}
+          />
+        </PropertyRow>
+        <PropertyRow title={t('assignmentEdit.submissionRequired')}
+          description={t('assignmentEdit.submissionRequiredHint')}
+        >
+          <input
+            type="checkbox"
+            checked={assignment.submissionRequired === 1}
+            onChange={(e) => {
+              updateRoot({
+                submissionRequired: e.target.checked ? 1 : 0,
+              });
+            }}
+            className={styles.settingCheckbox}
           />
         </PropertyRow>
       </PropertyForm>

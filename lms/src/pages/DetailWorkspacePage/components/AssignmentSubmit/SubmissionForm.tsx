@@ -127,7 +127,7 @@ export const SubmissionForm: React.FC = () => {
                   }
                 ]);
 
-                return id; 
+                return id;
               }}
               onUploaded={() => { }}
               onDelete={(file) => {
@@ -141,11 +141,13 @@ export const SubmissionForm: React.FC = () => {
       )}
       <DictionaryArea dictionary={settings} />
 
-      <ActionButtons
-        submissionContent={editorContent}
-        submission={submission}
-        selectedFiles={selectedFiles}
-      />
+      {isEditable && (
+        <ActionButtons
+          submissionContent={editorContent}
+          submission={submission}
+          selectedFiles={selectedFiles}
+        />
+      )}
 
     </div>
   );

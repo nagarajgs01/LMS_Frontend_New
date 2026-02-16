@@ -13,6 +13,10 @@
     "allowLateSubmissionHint": "Students can submit assignments after the deadline",
     "allowedResubmissionCount": "Allowed Resubmission Count",
     "allowedResubmissionCountHint": "Maximum number of times students can resubmit assignments",
+    "groupAssignment":"This is a Group Assignment",
+    "groupAssignmentHint":"One student from a group has to submit this assignment",
+    "submissionRequired":"Submission Required",
+    "submissionRequiredHint": "Students can only submit this assignment if the checkbox is checked",
     "saving": "Saving..."
   },
   "assignmentReview": {
