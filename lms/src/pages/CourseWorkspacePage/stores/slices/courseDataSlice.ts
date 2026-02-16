@@ -124,7 +124,7 @@ export const createCourseDataSlice: StateCreator<
     
         gradePublish: Number(assignment.gradePublish ?? 0),
         submissionNumber: Number(assignment.submissionNumber ?? 0),
-    
+        submissionRequired: Number(assignment.submissionRequired ?? 0),
         dueTime: new Date(assignment.dueTime),
         createdAt: new Date(assignment.createdAt),
         updatedAt: new Date(assignment.updatedAt),

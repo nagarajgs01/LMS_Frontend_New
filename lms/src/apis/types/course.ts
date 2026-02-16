@@ -41,7 +41,7 @@ export interface AssignmentPreview {
   title: string;
   type: string;
   dueTime: string;
-
+  submissionRequired: number;
   gradePublish: number;
   submissionNumber: number;
 
