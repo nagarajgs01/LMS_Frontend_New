@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import styles from "./AssignmentDetailCard.module.scss";
 import { useTranslation } from "react-i18next";
 import { useCourseWorkspaceStore } from "../../stores/useCourseWorkspaceStore";
 import { assignmentApiService } from "@/apis/services/assignment-api";
+import { V2ApiClient } from "@/apis";
 import { FileBlock } from "@/components/FileSection/FileBlock";
 import { FileView } from "@/types/file";
 import { FileResponse } from "@/apis/types/assignment";
@@ -29,6 +30,7 @@ const toFileView = (f: FileResponse): FileView => ({
   mimeType: f.mimeType,
   fileSize: f.fileSize,
   updatedAt: new Date(f.updatedAt),
+  filePath: f.filePath,
 });
 
 export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
@@ -43,6 +45,36 @@ export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
   const [files, setFiles] = useState<FileView[]>([]);
   const [loading, setLoading] = useState(true);
   const [description, setDescription] = useState(assignment?.description || "");
+
+  const handleFileOpen = useCallback(async (file: FileView) => {
+    try {
+      const response = await V2ApiClient.getClient().get(
+        `/v2/files/${file.id}/download`,
+        { responseType: "blob" },
+      );
+      const blob = new Blob([response.data], { type: file.mimeType });
+      const url = URL.createObjectURL(blob);
+
+      const isPdf =
+        file.mimeType === "application/pdf" ||
+        file.filename?.toLowerCase().endsWith(".pdf");
+
+      if (isPdf) {
+        window.open(url, "_blank");
+      } else {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = file.filename || "download";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (err) {
+      console.error("Failed to download file:", err);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -163,7 +195,7 @@ export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
             ) : files.length > 0 ? (
               <div className={styles.filesList}>
                 {files.map((file) => (
-                  <FileBlock key={file.id} block={file} disabled />
+                  <FileBlock key={file.id} block={file} disabled onOpen={handleFileOpen} />
                 ))}
               </div>
             ) : (

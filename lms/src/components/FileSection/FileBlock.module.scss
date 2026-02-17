@@ -140,6 +140,26 @@ $spacing-xl: 1.25rem;
     }
 }
 
+.downloadButton {
+    cursor: pointer;
+    color: $text-secondary;
+    background: none;
+    border: none;
+    padding: $spacing-xs;
+    border-radius: 50%;
+    transition: all 0.2s ease-in-out;
+
+    &:hover {
+        color: $blue-medium;
+        background-color: $blue-light;
+    }
+
+    svg {
+        width: 1rem;
+        height: 1rem;
+    }
+}
+
 .retryButton {
     cursor: pointer;
     color: $blue-medium;
