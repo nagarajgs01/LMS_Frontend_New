@@ -49,11 +49,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
 
       <div className={styles.fileInfo}>
         <span className={styles.fileName}>
-<<<<<<< HEAD
-          {filenameSafe.length > 30 ? `${filenameSafe.slice(0, 30)}...` : filenameSafe}
-=======
           {filename.length > 30 ? `${filename.slice(0, 30)}...` : filename}
->>>>>>> 1bb820b (bug fixes on pop up card)
         </span>
 
         <span className={styles.fileSize}>{fileSize}</span>
