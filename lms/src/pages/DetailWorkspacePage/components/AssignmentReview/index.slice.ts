@@ -1,5 +1,5 @@
 ﻿import { LoadableStore } from "@/types/stores";
-import { AssignmentEntity, StudentEntity } from "@/pages/DetailWorkspacePage/config";
+import { AssignmentEntity, StudentEntity, assignmentEntityConfig } from "@/pages/DetailWorkspacePage/config";
 import { StateCreator } from "zustand";
 import { AssignmentReviewStore } from "@/pages/DetailWorkspacePage/stores/useAssignmentReviewStore";
 import { AssignmentForReviewResponse, FileResponse, Review } from "@/apis";
@@ -88,18 +88,13 @@ export const createAssignmentReviewSlice: StateCreator<
   },
 
   assignment: {
-    title: "",
-    description: "",
-    type: "",
-    dueTime: new Date(),
-    settings: {
-      allowLateSubmission: false,
-      allowedResubmissionCount: 0,
-    },
+    ...(assignmentEntityConfig as any).defaults,
     id: -1,
     createdAt: new Date(),
     updatedAt: new Date(),
-  },
+  } as AssignmentEntity,
+
+
 
   loadedSubmissionFiles: {},
 

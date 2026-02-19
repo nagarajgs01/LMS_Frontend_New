@@ -33,23 +33,33 @@ export const FileBlock: React.FC<FileBlockProps> = ({
   const isUploading = block?.uploadStatus === "uploading";
   const isError = block?.uploadStatus === "error";
 
+  // ✅ 修复：补上 handleOpen
+  const handleOpen = React.useCallback(() => {
+    if (isUploading || isError) return;
+    onOpen?.(block);
+  }, [block, isUploading, isError, onOpen]);
+
   return (
     <div
       className={`${styles.fileBlock} ${isUploading ? styles.uploading : ""} ${isError ? styles.error : ""
         }`}
       onClick={() => {
-        if (!isUploading && !isError) {
-          handleOpen();
-        }
+        // 点击整块区域：只要可打开就打开
+        handleOpen();
       }}
       role="button"
       tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleOpen();
+        }
+      }}
     >
       <img src={getFileIcon(ext)} alt={ext} className={styles.fileIcon} />
 
       <div className={styles.fileInfo}>
         <span className={styles.fileName}>{displayName}</span>
-
         <span className={styles.fileSize}>{fileSize}</span>
 
         {isUploading && (
