@@ -4,7 +4,6 @@ import { AssignmentReview } from "./index";
 import { assignmentApiService } from "@/apis/services/assignment-api";
 import { useCourseWorkspaceStore } from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
-
 export interface AssignmentReviewQuery {
   assignmentId: number;
 }
@@ -19,6 +18,9 @@ export const AssignmentReviewConfig: DetailWorkspaceConfig<"teacher-assignment-r
 
     const reviewRes = await assignmentApiService.getAssignmentForReview(query.assignmentId);
     const reviewData: any = reviewRes.data;
+
+
+    reviewData.__assignmentId = query.assignmentId;
 
     const courseState = useCourseWorkspaceStore.getState();
     const courseId = courseState?.course?.id;
@@ -37,18 +39,15 @@ export const AssignmentReviewConfig: DetailWorkspaceConfig<"teacher-assignment-r
     }
 
     const studentsRes = await assignmentApiService.selectStudentsByCourseId(courseId);
-
-
     const raw: any = studentsRes.data;
 
     const students =
       Array.isArray(raw) ? raw :
-        Array.isArray(raw?.data) ? raw.data :
-          Array.isArray(raw?.data?.data) ? raw.data.data :
-            [];
+      Array.isArray(raw?.data) ? raw.data :
+      Array.isArray(raw?.data?.data) ? raw.data.data :
+      [];
 
     console.log("[AssignmentReviewConfig] students fetched:", students.length, "raw=", raw);
-
 
     return {
       ...reviewData,

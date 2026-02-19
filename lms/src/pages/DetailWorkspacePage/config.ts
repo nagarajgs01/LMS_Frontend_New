@@ -68,12 +68,16 @@ export interface StudentEntity extends BaseEntity {
 }
 
 export interface SubmissionEntity extends BaseEntity {
+  assignmentId: number;
   studentName: string;
   submissionCount: number;
   submissionContent: string;
 }
 
+
 export interface ReviewEntity extends BaseEntity {
+  submissionId: number;
   grade: number;
   teacherComment: string;
 }
+

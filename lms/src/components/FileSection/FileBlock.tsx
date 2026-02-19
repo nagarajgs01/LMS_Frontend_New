@@ -22,11 +22,16 @@ export const FileBlock: React.FC<FileBlockProps> = ({
 }) => {
   const { t } = useTranslation("course");
 
-  const ext = block.filename?.split(".").pop()?.toUpperCase() || "";
-  const fileSize = `${(block.fileSize / (1024 * 1024)).toFixed(1)} MB`;
+  const filename = block?.filename ?? "";
+  const ext = filename.split(".").pop()?.toUpperCase() || "";
+  const fileSizeBytes = block?.fileSize ?? 0;
+  const fileSize = `${(fileSizeBytes / (1024 * 1024)).toFixed(1)} MB`;
 
-  const isUploading = block.uploadStatus === "uploading";
-  const isError = block.uploadStatus === "error";
+  const displayName =
+    filename.length > 30 ? `${filename.slice(0, 30)}...` : filename || "Unnamed file";
+
+  const isUploading = block?.uploadStatus === "uploading";
+  const isError = block?.uploadStatus === "error";
 
   return (
     <div
@@ -41,9 +46,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
       <img src={getFileIcon(ext)} alt={ext} className={styles.fileIcon} />
 
       <div className={styles.fileInfo}>
-        <span className={styles.fileName}>
-          {block.filename.length > 30 ? `${block.filename.slice(0, 30)}...` : block.filename}
-        </span>
+        <span className={styles.fileName}>{displayName}</span>
 
         <span className={styles.fileSize}>{fileSize}</span>
 
@@ -52,14 +55,14 @@ export const FileBlock: React.FC<FileBlockProps> = ({
             <div className={styles.progressBar}>
               <div
                 className={styles.progressFill}
-                style={{ width: `${block.uploadProgress || 0}%` }}
+                style={{ width: `${block?.uploadProgress || 0}%` }}
               />
             </div>
-            <span className={styles.progressText}>{block.uploadProgress || 0}%</span>
+            <span className={styles.progressText}>{block?.uploadProgress || 0}%</span>
           </div>
         )}
 
-        {isError && block.errorMessage && (
+        {isError && block?.errorMessage && (
           <span className={styles.errorMessage}>{block.errorMessage}</span>
         )}
       </div>

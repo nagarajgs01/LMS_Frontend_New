@@ -7,20 +7,25 @@
   CreateSubmissionReviewRequest,
   EditAssignmentRequest,
   UpdateSubmissionReviewRequest,
-  V2ApiClient
+  V2ApiClient,
+  FileResponse,
 } from "@/apis";
 
-export class AssignmentApiService {
-  private apiClient = V2ApiClient;
+type ApiClientInstance = typeof V2ApiClient;
 
-  constructor(apiClient?: typeof V2ApiClient) {
-    if (apiClient) {
-      this.apiClient = apiClient;
-    }
+export class AssignmentApiService {
+  private apiClient: ApiClientInstance;
+
+  constructor(apiClient?: ApiClientInstance) {
+    this.apiClient = apiClient ?? V2ApiClient;
   }
 
-  async getAssignmentForEdit(assignmentId: number): Promise<ApiResponse<AssignmentForEditResponse>> {
-    return this.apiClient.get<AssignmentForEditResponse>(`/v2/assignments/${assignmentId}/edit`);
+  async getAssignmentForEdit(
+    assignmentId: number
+  ): Promise<ApiResponse<AssignmentForEditResponse>> {
+    return this.apiClient.get<AssignmentForEditResponse>(
+      `/v2/assignments/${assignmentId}/edit`
+    );
   }
 
   async createAssignment(
@@ -42,7 +47,10 @@ export class AssignmentApiService {
     assignmentId: number,
     request: EditAssignmentRequest
   ): Promise<ApiResponse<boolean>> {
-    return this.apiClient.post<boolean>(`/v2/assignments/${assignmentId}/edit`, request);
+    return this.apiClient.post<boolean>(
+      `/v2/assignments/${assignmentId}/edit`,
+      request
+    );
   }
 
   async deleteAssignment(
@@ -58,7 +66,7 @@ export class AssignmentApiService {
   async uploadAssignmentAttachment(
     assignmentId: number,
     file: File,
-    fieldName = 'attachment'
+    fieldName = "attachment"
   ): Promise<ApiResponse<number>> {
     const formData = new FormData();
     formData.append(fieldName, file);
@@ -68,8 +76,8 @@ export class AssignmentApiService {
       formData,
       {
         headers: {
-          'Content-Type': 'multipart/form-data'
-        }
+          "Content-Type": "multipart/form-data",
+        },
       }
     );
   }
@@ -116,7 +124,7 @@ export class AssignmentApiService {
     assignmentId: number,
     submissionId: number,
     file: File,
-    fieldName = 'file'
+    fieldName = "file"
   ): Promise<ApiResponse<number>> {
     const formData = new FormData();
     formData.append(fieldName, file);
@@ -126,8 +134,8 @@ export class AssignmentApiService {
       formData,
       {
         headers: {
-          'Content-Type': 'multipart/form-data'
-        }
+          "Content-Type": "multipart/form-data",
+        },
       }
     );
   }
@@ -139,6 +147,15 @@ export class AssignmentApiService {
   ): Promise<ApiResponse<boolean>> {
     return this.apiClient.post<boolean>(
       `/v2/assignments/${assignmentId}/submissions/${submissionId}/files/${fileId}/delete`
+    );
+  }
+
+  async getAssignmentSubmissionFiles(
+    assignmentId: number,
+    submissionId: number
+  ): Promise<ApiResponse<FileResponse[]>> {
+    return this.apiClient.get<FileResponse[]>(
+      `/v2/assignments/${assignmentId}/submissions/${submissionId}/files`
     );
   }
 
@@ -180,6 +197,15 @@ export class AssignmentApiService {
     );
   }
 
+
+  getAssignmentFileDownloadUrl(fileId: number): string {
+    const base = `${import.meta.env.VITE_STATIC_BASE_URL}:8085${import.meta.env.VITE_BASE_PATH}`
+      .replace(/\/+$/, "");
+
+    return `${base}/v2/assignments/download/assignmentFile?fileId=${encodeURIComponent(
+      String(fileId)
+    )}`;
+  }
 }
 
 export const assignmentApiService = new AssignmentApiService();

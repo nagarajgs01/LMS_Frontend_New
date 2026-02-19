@@ -7,22 +7,16 @@ import { AssignmentAddConfig } from "./components/AssignmentAdd/index.config";
 import {
   DetailWorkspaceConfigMap,
   DetailWorkspaceType,
-  DetailWorkspaceQueryMap
+  DetailWorkspaceQueryMap,
 } from "./types";
-import {
-  AssignmentBase,
-  AssignmentForReview,
-  AssignmentForStudent,
-} from "@/types";
-import { LoadableStore } from "@/types/stores";
 import styles from "./index.module.scss";
 import { EMPTY_ASSIGNMENT_BASE } from "./constants";
-
+import { LoadableStore } from "@/types/stores";
 
 const detailWorkspaceConfigs: DetailWorkspaceConfigMap = {
-  'student-assignment': StudentAssignmentConfig,
-  'teacher-assignment-review': AssignmentReviewConfig,
-  'teacher-assignment-edit': AssignmentEditConfig,
+  "student-assignment": StudentAssignmentConfig,
+  "teacher-assignment-review": AssignmentReviewConfig,
+  "teacher-assignment-edit": AssignmentEditConfig,
   "teacher-assignment-add": AssignmentAddConfig,
 };
 
@@ -33,10 +27,7 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
   type: TType;
   query: DetailWorkspaceQueryMap[TType];
 }) {
-
-  const config = useMemo(() => {
-    return detailWorkspaceConfigs[type];
-  }, [type, query]);
+  const config = useMemo(() => detailWorkspaceConfigs[type], [type, query]);
 
   if (!config) {
     throw new Error(`No configuration found for workspace type`);
@@ -44,13 +35,8 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
 
   const store = config.store();
 
-  const queryKey = useMemo(() =>
-    config.queryKey(query),
-    [config, query]);
-
-  const getQueryFn = useMemo(() =>
-    config.queryFn(query),
-    [config, query]);
+  const queryKey = useMemo(() => config.queryKey(query), [config, query]);
+  const getQueryFn = useMemo(() => config.queryFn(query), [config, query]);
 
   const { data } = useSuspenseQuery({
     queryKey,
@@ -62,32 +48,27 @@ export function DetailWorkspacePage<TType extends DetailWorkspaceType>({
   });
 
   useEffect(() => {
+    const loadable = store as unknown as LoadableStore<any>;
+
     if (data !== null && data !== undefined) {
-      switch (config.type) {
-        case 'student-assignment':
-          (store as LoadableStore<AssignmentForStudent>).loadRoot(data as AssignmentForStudent);
-          break;
-        case 'teacher-assignment-review':
-          (store as LoadableStore<AssignmentForReview>).loadRoot(data as AssignmentForReview);
-          break;
-        case 'teacher-assignment-edit':
-          (store as LoadableStore<AssignmentBase>).loadRoot(data as AssignmentBase);
-          break;
-      }
+
+      loadable.loadRoot(data as unknown as any);
+      return;
     }
 
     if (data === null && config.type === "teacher-assignment-add") {
-      store.loadRoot({
+      loadable.loadRoot({
         id: -1,
         createdAt: new Date(),
         updatedAt: new Date(),
         ...EMPTY_ASSIGNMENT_BASE,
       });
-    }    
+    }
   }, [data, config.type]);
 
-
-  return <div className={styles.container}>
-    <config.component />
-  </div>;
+  return (
+    <div className={styles.container}>
+      <config.component />
+    </div>
+  );
 }

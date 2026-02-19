@@ -2,11 +2,14 @@
 import { AssignmentEntity, StudentEntity } from "@/pages/DetailWorkspacePage/config";
 import { StateCreator } from "zustand";
 import { AssignmentReviewStore } from "@/pages/DetailWorkspacePage/stores/useAssignmentReviewStore";
-import { AssignmentForReviewResponse } from "@/apis";
+import { AssignmentForReviewResponse, FileResponse, Review } from "@/apis";
 
 export interface AssignmentReviewSlice extends LoadableStore<AssignmentForReviewResponse> {
   assignment: AssignmentEntity;
+  loadedSubmissionFiles: Record<number, boolean>;
+  markSubmissionFilesLoaded: (submissionId: number) => void;
 }
+
 
 export const createAssignmentReviewSlice: StateCreator<
   AssignmentReviewStore,
@@ -17,32 +20,54 @@ export const createAssignmentReviewSlice: StateCreator<
   loadRoot: (data: any) => {
     const { load, addRelations, clearAll } = get();
     clearAll();
+    set((state) => {
+      state.loadedSubmissionFiles = {};
+    });
 
-    load("assignments", { ...data.assignment });
+
+    const assignmentIdFromQuery = data.__assignmentId;
+
+    const assignmentNormalized = {
+      ...data.assignment,
+      id: data.assignment?.id ?? assignmentIdFromQuery ?? data.assignment?.id,
+    };
+
+    load("assignments", assignmentNormalized);
 
     const assignmentAttachmentIds: number[] = [];
-    for (const file of data.files) {
-      load("files", { ...file });
-      if (file.entityType === "nw_assignment") {
-        assignmentAttachmentIds.push(file.id);
-      } else if (file.entityType === "nw_submission") {
-        addRelations("submissionFiles", file.entityId, [file.id]);
+    for (const rawFile of data.files ?? []) {
+      const file = rawFile as FileResponse & { fileName?: string; filename?: string };
+
+      const normalized = {
+        ...file,
+        filename: file.filename ?? file.fileName ?? "",
+      };
+
+      load("files", normalized);
+
+      if (normalized.entityType === "nw_assignment") {
+        assignmentAttachmentIds.push(normalized.id);
+      } else if (normalized.entityType === "nw_submission") {
+        addRelations("submissionFiles", normalized.entityId, [normalized.id]);
       }
     }
-    addRelations("assignmentFiles", data.assignment.id, assignmentAttachmentIds);
+    addRelations("assignmentFiles", assignmentNormalized.id, assignmentAttachmentIds);
 
+    // submissions
     const submissionIds: number[] = [];
-    for (const submission of data.submissions) {
+    for (const submission of data.submissions ?? []) {
       load("submissions", { ...submission });
       submissionIds.push(submission.id);
     }
-    addRelations("assignmentSubmissions", data.assignment.id, submissionIds);
+    addRelations("assignmentSubmissions", assignmentNormalized.id, submissionIds);
 
-    for (const review of data.reviews) {
+    // reviews
+    for (const review of data.reviews ?? []) {
       load("reviews", { ...review });
-      addRelations("submissionReviews", review.submissionId, [review.id]);
+      addRelations("submissionReviews", (review as Review).submissionId, [review.id]);
     }
 
+    // students
     const students: StudentEntity[] = (data.students ?? []) as StudentEntity[];
     const studentIds: number[] = [];
 
@@ -55,11 +80,10 @@ export const createAssignmentReviewSlice: StateCreator<
       } as StudentEntity);
       studentIds.push(s.id);
     }
-
-    addRelations("assignmentStudents", data.assignment.id, studentIds);
+    addRelations("assignmentStudents", assignmentNormalized.id, studentIds);
 
     set((state) => {
-      state.assignment = { ...data.assignment };
+      state.assignment = { ...assignmentNormalized };
     });
   },
 
@@ -76,4 +100,13 @@ export const createAssignmentReviewSlice: StateCreator<
     createdAt: new Date(),
     updatedAt: new Date(),
   },
+
+  loadedSubmissionFiles: {},
+
+  markSubmissionFilesLoaded: (submissionId: number) => {
+    set((state) => {
+      state.loadedSubmissionFiles[submissionId] = true;
+    });
+  },
+
 });
