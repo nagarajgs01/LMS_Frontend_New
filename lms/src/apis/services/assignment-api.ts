@@ -17,9 +17,12 @@ export class AssignmentApiService {
   private apiClient = V2ApiClient;
 
 
-  constructor(apiClient?: ApiClientInstance) {
-    this.apiClient = apiClient ?? V2ApiClient;
+  constructor(apiClient?: typeof V2ApiClient) {
+    if (apiClient) {
+      this.apiClient = apiClient;
+    }
   }
+
 
   async getAssignmentForEdit(
     assignmentId: number
