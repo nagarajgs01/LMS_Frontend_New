@@ -7,6 +7,7 @@ export interface FileDto {
   mimeType: string;
   fileSize: number;
   updatedAt: Date;
+  filePath?: string;
 }
 
 // Extends FileDto with UI-specific fields for upload status

@@ -17,34 +17,45 @@ export interface CourseUnitEntity extends BaseEntity {
   description: string;
 }
 
-export interface AssignmentEntity extends BaseEntity {
+export interface AssignmentEntity {
+  id: number;
+  courseUnitId: number;
   title: string;
-  description: string;
   type: string;
   dueTime: Date;
+  isGroup:number;
+  submissionRequired: number;
+
+  description: string;
+
   settings: {
     allowLateSubmission: boolean;
     allowedResubmissionCount: number;
   };
+
+  gradePublish: number;       
+  submissionNumber: number;   
+
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-export const assignmentEntityConfig: EntityConfig<AssignmentEntity> = {
-  defaultValues: {
-    title: "New assignment",
-    description: "No description...",
-    type: "homework",
-    dueTime: new Date(),
+
+export const assignmentEntityConfig = {
+  defaults: {
+    description: "",
+    isGroup: 0,
+    submissionRequired: 1, 
     settings: {
-      allowLateSubmission: false,
-      allowedResubmissionCount: 0,
-    }
-  },
-  validate: (data) => {
-    const errors: Record<string, string> = {};
-    if (!data.title) errors.title = 'Title is required';
-    return Object.keys(errors).length > 0 ? errors : null;
+      allowLateSubmission: true, 
+      allowedResubmissionCount: 20,
+    },
+    gradePublish: 0,
+    submissionNumber: 0,
   },
 };
+
+
 
 export interface FileEntity extends BaseEntity {
   filename: string;

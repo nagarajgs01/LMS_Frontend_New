@@ -38,7 +38,9 @@ export const FileBlock: React.FC<FileBlockProps> = ({
       className={`${styles.fileBlock} ${isUploading ? styles.uploading : ""} ${isError ? styles.error : ""
         }`}
       onClick={() => {
-        if (!isUploading && !isError) onOpen?.(block);
+        if (!isUploading && !isError) {
+          handleOpen();
+        }
       }}
       role="button"
       tabIndex={0}
@@ -84,6 +86,28 @@ export const FileBlock: React.FC<FileBlockProps> = ({
                 strokeLinejoin="round"
                 strokeWidth={2}
                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+          </button>
+        )}
+
+        {/* Download button — visible in readonly mode when onOpen is available */}
+        {disabled && onOpen && !isUploading && !isError && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen(block);
+            }}
+            className={styles.downloadButton}
+            title={t("blockEditor.downloadFileTitle") || "Download"}
+          >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
               />
             </svg>
           </button>

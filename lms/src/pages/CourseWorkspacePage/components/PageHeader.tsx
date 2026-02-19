@@ -15,19 +15,20 @@ export const PageHeader: React.FC = () => {
     setWorkspaceMode,
     role,
     course,
-    update,
-    commitStagedAssignmentDeletes,
-    clearStagedAssignmentDeletes,
-    commitStagedUnitDeletes,
-    clearStagedUnitDeletes
+    persistWorkspaceChanges,
+    clearStagedAssignmentDeletes
   } = useCourseWorkspaceStore();
+
   const queryClient = useQueryClient();
 
   const renderActionButtons = useMemo(() => {
     if (workspaceMode === "view") {
       return role === "teacher" ? (
         <React.Fragment>
-          <button className={styles.publishButton}>
+          <button
+            className={styles.publishButton}
+            onClick={() => navigate(`/roster/${course.id}`)}
+          >
             {t("detail.manageGroup")}
           </button>
           <button
@@ -45,7 +46,6 @@ export const PageHeader: React.FC = () => {
         <button
           className={styles.cancelButton}
           onClick={() => {
-            clearStagedUnitDeletes();
             clearStagedAssignmentDeletes();
             if (workspaceMode === "edit") setWorkspaceMode("view");
             if (workspaceMode === "create") navigate("/course");
@@ -65,19 +65,20 @@ export const PageHeader: React.FC = () => {
                   school: course.school,
                   semester: course.semester,
                 });
-                await queryClient.invalidateQueries({ queryKey: ['courses-list'] });
-                navigate("/course");
+
+                await queryClient.invalidateQueries({ queryKey: ["courses-list"] });
+                setWorkspaceMode("edit");
+                navigate(`/course/${res.data}`);
               } else {
-                await commitStagedUnitDeletes(course.id);
-                await commitStagedAssignmentDeletes(course.id);
-                await update("courses", course.id, {
-                  name: course.name,
-                });
+                await persistWorkspaceChanges(course.id);
                 setWorkspaceMode("view");
               }
             } catch (err) {
               console.error("Failed to save", err);
-              alert("Failed to save: " + (err instanceof Error ? err.message : String(err)));
+              alert(
+                "Failed to save: " +
+                (err instanceof Error ? err.message : String(err))
+              );
             }
           }}
         >
@@ -85,8 +86,8 @@ export const PageHeader: React.FC = () => {
         </button>
       </React.Fragment>
     );
-  }, [workspaceMode, role, t, navigate, setWorkspaceMode, course, queryClient, clearStagedAssignmentDeletes, commitStagedAssignmentDeletes, clearStagedUnitDeletes, commitStagedUnitDeletes, update]);
-
+  }, [
+    workspaceMode, role, t, navigate, setWorkspaceMode, course, queryClient, clearStagedAssignmentDeletes, persistWorkspaceChanges]);
   return (
     <div className={styles.workspaceHeader}>
       <button

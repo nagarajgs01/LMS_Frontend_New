@@ -7,6 +7,11 @@
   avatarUrl?: string;
 }
 
+export interface CourseDetailsForUserResponse {
+  enrolledCourses: CoursePreviewResponse[];
+  createdCourses: CoursePreviewResponse[];
+}
+
 export interface CourseInfo {
   id: number;
   createdAt: Date;
@@ -32,18 +37,43 @@ export interface CourseUnit {
 
 export interface AssignmentPreview {
   id: number;
-  createdAt: Date;
-  updatedAt: Date;
+  index: number;
+  title: string;
+  type: string;
+  dueTime: string;
+  submissionRequired: number;
+  gradePublish: number;
+  submissionNumber: number;
+
+  settings: {
+    allowLateSubmission: boolean;
+    allowedResubmissionCount: number;
+  };
+}
+
+export interface CourseAssignmentDTO {
+  id: number;
+  createdAt: string;
+  updatedAt: string;
   courseUnitId: number;
   title: string;
   type: string;
-  dueTime: Date;
+  dueTime: string;
+
+  settings?: {
+    allowLateSubmission: boolean;
+    allowedResubmissionCount: number;
+  };
+
+  gradePublish?: number;
+  submissionNumber?: number;
 }
+
 
 export interface CourseDetailDTO {
   courseInfo: CourseInfo;
   courseUnits: CourseUnit[];
-  assignments: AssignmentPreview[];
+  assignments: CourseAssignmentDTO[]
 }
 
 export interface CreateCourseRequest {

@@ -4,6 +4,7 @@ import { StudentAssignmentConfig } from "./components/AssignmentSubmit/index.con
 import { AssignmentReviewConfig } from "./components/AssignmentReview/index.config";
 import { AssignmentEditConfig } from "./components/AssignmentEdit/index.config";
 import { AssignmentAddConfig } from "./components/AssignmentAdd/index.config";
+
 import {
   DetailWorkspaceConfigMap,
   DetailWorkspaceType,

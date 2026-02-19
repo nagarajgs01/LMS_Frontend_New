@@ -8,24 +8,62 @@ import { PropertyRow } from "@/components/PropertyRow";
 import { PropertyForm } from "@/components/PropertyForm";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { IntegerInput } from "@/components/IntegerInput";
-
+import { FileView } from "@/types/file";
 
 const DOCUMENT_CATEGORIES = ["Homework", "Lab", "Project", "Others"];
 
 export const AssignmentEdit: React.FC = () => {
   const { t } = useTranslation("detailWorkspace");
 
-  const { update, assignment, updateRoot} = useAssignmentEditStore();
-  
+  const {
+    update,
+    assignment,
+    updateRoot,
+    relations,
+    entities,
+    newFiles,
+    deletedExistingFileIds,
+    addNewFile,
+    removeNewFile,
+    markExistingFileDeleted,
+  } = useAssignmentEditStore();
+
+  const relatedFiles = useAssignmentEditStore.getState().getRelated(
+    "assignments",
+    assignment.id,
+    "assignmentFiles"
+  ) as any[];
+
+  const existingFiles: FileView[] = relatedFiles
+    .filter((f) => !deletedExistingFileIds.includes(f.id))
+    .map((f) => ({
+      id: f.id,
+      filename: f.fileName ?? f.filename,
+      mimeType: f.mimeType,
+      fileSize: f.fileSize ?? 0,
+      updatedAt: f.updatedAt ? new Date(f.updatedAt) : new Date(),
+      uploadStatus: undefined,
+    }));
+
+  const newFileViews: FileView[] = newFiles.map((file, index) => ({
+    id: -1000 - index,
+    filename: file.name,
+    fileSize: file.size,
+    mimeType: file.type,
+    updatedAt: new Date(),
+    uploadStatus: "idle",
+  }));
+
+  const allFiles: FileView[] = [...existingFiles, ...newFileViews];
 
   const toDateTimeLocalValue = (value: Date | string | null | undefined) => {
     if (!value) return "";
-  
+
     const date = value instanceof Date ? value : new Date(value);
     if (isNaN(date.getTime())) return "";
-  
+
     const pad = (n: number) => n.toString().padStart(2, "0");
-  
+
     return (
       `${date.getFullYear()}-` +
       `${pad(date.getMonth() + 1)}-` +
@@ -33,16 +71,17 @@ export const AssignmentEdit: React.FC = () => {
       `${pad(date.getHours())}:` +
       `${pad(date.getMinutes())}`
     );
-  };  
+  };
 
   const fromDateTimeLocalValue = (value: string) => {
     const [datePart, timePart] = value.split("T");
     const [year, month, day] = datePart.split("-").map(Number);
     const [hour, minute] = timePart.split(":").map(Number);
-  
+
     return new Date(year, month - 1, day, hour, minute);
   };
-  
+
+
   return (
     <form
       className={styles.container}
@@ -57,7 +96,7 @@ export const AssignmentEdit: React.FC = () => {
           onChange={(e) => {
             updateRoot({
               title: e.target.value,
-            });            
+            });
           }}
           placeholder={t("assignmentModal.titlePlaceholder")}
           className={styles.titleInput}
@@ -74,7 +113,7 @@ export const AssignmentEdit: React.FC = () => {
               updateRoot({
                 dueTime: fromDateTimeLocalValue(e.target.value),
               });
-            }}            
+            }}
             className={styles.datetimeInput}
             min={toDateTimeLocalValue(new Date())}
             required
@@ -86,7 +125,7 @@ export const AssignmentEdit: React.FC = () => {
             value={assignment.type}
             onChange={(e) => {
               updateRoot({ type: e.target.value });
-            }}            
+            }}
             className={styles.typeSelect}
           >
             {DOCUMENT_CATEGORIES.map((type) => (
@@ -112,7 +151,7 @@ export const AssignmentEdit: React.FC = () => {
                   allowLateSubmission: e.target.checked,
                 },
               });
-            }}                     
+            }}
             className={styles.settingCheckbox}
           />
         </PropertyRow>
@@ -128,7 +167,35 @@ export const AssignmentEdit: React.FC = () => {
                 },
               });
             }}
-             />
+          />
+        </PropertyRow>
+        <PropertyRow title={t('assignmentEdit.groupAssignment')}
+          description={t('assignmentEdit.groupAssignmentHint')}
+        >
+          <input
+            type="checkbox"
+            checked={assignment.isGroup === 1}
+            onChange={(e) => {
+              updateRoot({
+                isGroup: e.target.checked ? 1 : 0,
+              });
+            }}
+            className={styles.settingCheckbox}
+          />
+        </PropertyRow>
+        <PropertyRow title={t('assignmentEdit.submissionRequired')}
+          description={t('assignmentEdit.submissionRequiredHint')}
+        >
+          <input
+            type="checkbox"
+            checked={assignment.submissionRequired === 1}
+            onChange={(e) => {
+              updateRoot({
+                submissionRequired: e.target.checked ? 1 : 0,
+              });
+            }}
+            className={styles.settingCheckbox}
+          />
         </PropertyRow>
       </PropertyForm>
 
@@ -138,15 +205,25 @@ export const AssignmentEdit: React.FC = () => {
           placeholder={t("blockEditor.placeholder")}
           onChange={(value) => {
             updateRoot({ description: value });
-          }}          
+          }}
         />
       </PropertyForm>
 
       <PropertyForm title={t('assignmentEdit.attachments')} transparent={true}>
         <FileSection
-          files={[]}
-          uploadFunction={async () => ""}
-          onUploaded={() => {
+          files={allFiles}
+          uploadFunction={async (file: File) => {
+            addNewFile(file);
+            return -1;
+          }}
+          onUploaded={() => { }}
+          onDelete={(file) => {
+            if (file.id > 0) {
+              markExistingFileDeleted(file.id);
+            } else {
+              const index = Math.abs(file.id) - 1000;
+              removeNewFile(index);
+            }
           }}
         />
       </PropertyForm>

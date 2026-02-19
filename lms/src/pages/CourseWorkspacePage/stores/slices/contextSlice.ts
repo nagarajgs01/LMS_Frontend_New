@@ -13,6 +13,12 @@ export interface ContextSlice {
   closeDetailWorkspace: () => void;
 }
 
+const storedRole = localStorage.getItem("level");
+
+const initialRole: UserRole =
+  storedRole?.toLowerCase() === "teacher" ? "teacher" : "student";
+
+
 export const createContextSlice: StateCreator<
   CourseWorkspaceStore,
   [["zustand/immer", never]],
@@ -22,7 +28,7 @@ export const createContextSlice: StateCreator<
   let previousWorkspaceMode: WorkspaceMode = "view";
   
   return {
-    role: "teacher",
+    role: initialRole,
     workspaceMode: "view",
     detailWorkspaceProps: null,
     

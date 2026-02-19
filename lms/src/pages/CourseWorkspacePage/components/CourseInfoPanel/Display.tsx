@@ -3,11 +3,16 @@ import ReactMarkdown from 'react-markdown';
 import {useTranslation} from 'react-i18next';
 import styles from './Display.module.scss';
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
+import {FileBlock} from "@/components/FileSection/FileBlock";
+import {FileView} from "@/types/file";
 
 export const Display: React.FC = () => {
   const {t} = useTranslation("course");
   const {course} = useCourseWorkspaceStore();
   
+  // TODO: replace with actual course files from API once backend is ready
+  const courseFiles: FileView[] = [];
+
   const formatCourseName = (code: string, name: string) => {
     if (name.startsWith(`[${code}]`)) {
       return name;
@@ -59,6 +64,21 @@ export const Display: React.FC = () => {
         <div className={styles.markdownContent}>
           <ReactMarkdown>{course.description}</ReactMarkdown>
         </div>
+      </div>
+
+      <div className={styles.infoSection}>
+        <h3 className={styles.sectionTitle}>{t('display.courseFiles')}</h3>
+        {courseFiles.length > 0 ? (
+          <div className={styles.filesList}>
+            {courseFiles.map((file) => (
+              <FileBlock key={file.id} block={file} disabled />
+            ))}
+          </div>
+        ) : (
+          <span className={styles.noFiles}>
+            {t('display.noFiles')}
+          </span>
+        )}
       </div>
     </div>
   );

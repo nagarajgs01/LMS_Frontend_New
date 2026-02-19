@@ -78,7 +78,7 @@ export const CoursePreview: React.FC<CoursePreviewProps> = ({
             <span>{courseUnitsCount} {t("course.unit")}</span>
           </div>
           
-          {fakeSchedules.length > 0 ? (
+          {/* {fakeSchedules.length > 0 ? (
             <div className={styles.scheduleContainer}>
               {fakeSchedules.map((schedule, index) => (
                 <div key={index} className={styles.scheduleItem}>
@@ -98,7 +98,7 @@ export const CoursePreview: React.FC<CoursePreviewProps> = ({
             <div className={styles.schedulePlaceholder}>
             
             </div>
-          )}
+          )} */}
         </div>
       </div>
     </div>

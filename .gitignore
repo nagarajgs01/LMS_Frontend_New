@@ -21,4 +21,4 @@ lms/lms@0.0.0
 lms/vite
 node_modules/
 
-.idea
+.idea.claude/

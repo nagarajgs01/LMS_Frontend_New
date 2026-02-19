@@ -128,9 +128,9 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
     ],
     content,
     editable: !disabled,
-    onUpdate: ({editor}) => {
-      const md = editor.getText();
-      onChange?.(md);
+    onUpdate: ({ editor }) => {
+      const text = editor.getText();
+      onChange?.(text);
     },
     onSelectionUpdate: ({editor}) => {
       if (onMouseUp && editor.state.selection.empty === false) {
@@ -166,10 +166,13 @@ const RichTextEditorClient: React.FC<TextBlockProps> = ({
   }, [editor?.getHTML(), adjustHeight, index]);
   
   useEffect(() => {
-    if (editor && content !== editor.getHTML()) {
-      editor.commands.setContent(content);
+    if (!editor) return;
+    const currentText = editor.getText();
+    if (content !== currentText) {
+      editor.commands.setContent(content || "");
     }
   }, [content, editor]);
+  
   
   useEffect(() => {
     if (editor) {

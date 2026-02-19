@@ -2,6 +2,7 @@
 import {useTranslation} from 'react-i18next';
 import styles from './Editor.module.scss';
 import {RichTextEditor} from "@/components/RichTextEditor";
+import {FileSection} from "@/components/FileSection";
 import {ChevronDown, ChevronUp} from "lucide-react";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {PropertyRow} from "@/components/PropertyRow";
@@ -96,6 +97,14 @@ export const Editor: React.FC = () => {
           placeholder={t('form.descriptionPlaceholder')}
         />
       </CollapsibleSection>
+
+      <PropertyForm title={t('form.courseFiles')} transparent={true}>
+        <FileSection
+          files={[]}
+          uploadFunction={async () => -1}
+          onUploaded={() => {}}
+        />
+      </PropertyForm>
     </div>
   );
 };

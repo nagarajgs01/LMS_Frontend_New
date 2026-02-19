@@ -86,7 +86,13 @@ export const createCourseDataSlice: StateCreator<
   },
 
   commitUnitDraft: (unitId, data) => {
+    console.log("commitUnitDraft CALLED", unitId, data);
     get().update("courseUnits", unitId, data);
+
+    console.log(
+      "DIRTY AFTER UNIT EDIT:",
+      Array.from(get().__meta.dirty)
+    );
   },
 
   loadCourseInfo: (courseInfo) => {
@@ -104,19 +110,31 @@ export const createCourseDataSlice: StateCreator<
 
     for (const assignment of courseInfo.assignments) {
       load("assignments", {
-        ...assignment,
+        id: assignment.id,
+        courseUnitId: assignment.courseUnitId,
+        title: assignment.title,
+        type: assignment.type,
+    
         description: "",
-        settings: {
+    
+        settings: assignment.settings ?? {
           allowLateSubmission: false,
           allowedResubmissionCount: 0,
         },
+    
+        gradePublish: Number(assignment.gradePublish ?? 0),
+        submissionNumber: Number(assignment.submissionNumber ?? 0),
+        submissionRequired: Number(assignment.submissionRequired ?? 0),
         dueTime: new Date(assignment.dueTime),
+        createdAt: new Date(assignment.createdAt),
+        updatedAt: new Date(assignment.updatedAt),
       });
+    
       addRelations("courseUnitAssignments", assignment.courseUnitId, [
         assignment.id,
       ]);
-    }
-
+    }       
+    
     set((state) => {
       state.course = { ...courseInfo.courseInfo };
       state._editSnapshot = undefined;

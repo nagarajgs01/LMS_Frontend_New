@@ -1,11 +1,21 @@
-﻿import {LoadableStore} from "@/types/stores";
-import {AssignmentEntity} from "@/pages/DetailWorkspacePage/config";
-import {StateCreator} from "zustand";
-import {AssignmentEditStore} from "@/pages/DetailWorkspacePage/stores/useAssignmentEditStore";
-import {AssignmentForEditResponse} from "@/apis";
+﻿import { LoadableStore } from "@/types/stores";
+import { AssignmentEntity } from "@/pages/DetailWorkspacePage/config";
+import { StateCreator } from "zustand";
+import { AssignmentEditStore } from "@/pages/DetailWorkspacePage/stores/useAssignmentEditStore";
+import { AssignmentForEditResponse } from "@/apis";
 
 export interface AssignmentEditSlice extends LoadableStore<AssignmentForEditResponse> {
-  assignment: AssignmentEntity,
+  assignment: AssignmentEntity;
+
+  newFiles: File[];
+  deletedExistingFileIds: number[];
+
+  addNewFile: (file: File) => void;
+  removeNewFile: (index: number) => void;
+  markExistingFileDeleted: (id: number) => void;
+
+  clearFileChanges: () => void;
+
   updateRoot: (patch: Partial<AssignmentEntity>) => void;
 }
 
@@ -15,20 +25,45 @@ export const createAssignmentEditSlice: StateCreator<
   [],
   AssignmentEditSlice
 > = (set, get) => ({
+
+  newFiles: [],
+  deletedExistingFileIds: [],
+
   loadRoot: (data) => {
-    const {load, addRelations, clearAll} = get();
+    const { load, addRelations, clearAll } = get();
     clearAll();
-    load("assignments", {...data});
-    
-    const fileIds = Array<number>();
-    for (const file of data.attachments) {
-      load("files", {...file});
-      fileIds.push(file.id);
+
+    const isNew = !data || data.id === -1;
+
+    if (!isNew) {
+      load("assignments", { ...data });
+
+      const fileIds: number[] = [];
+
+      for (const file of data.attachments || []) {
+        load("files", { ...file });
+        fileIds.push(file.id);
+      }
+
+      addRelations("assignmentFiles", data.id, fileIds);
     }
-    addRelations("assignmentFiles", data.id, fileIds);
-    
+
     set(state => {
-      state.assignment = {...data};
+      if (isNew) {
+        state.assignment = { ...state.assignment };
+      } else {
+        state.assignment = {
+          ...state.assignment,
+          ...data,
+          settings: {
+            ...state.assignment.settings,
+            ...data.settings,
+          }
+        };
+      }
+
+      state.newFiles = [];
+      state.deletedExistingFileIds = [];
     });
   },
 
@@ -55,15 +90,48 @@ export const createAssignmentEditSlice: StateCreator<
       }
     });
   },
-  
+
+  addNewFile: (file) => {
+    set(state => {
+      state.newFiles.push(file);
+    });
+  },
+
+  removeNewFile: (index) => {
+    set(state => {
+      state.newFiles.splice(index, 1);
+    });
+  },
+
+  markExistingFileDeleted: (id) => {
+    set(state => {
+      if (!state.deletedExistingFileIds.includes(id)) {
+        state.deletedExistingFileIds.push(id);
+      }
+    });
+  },
+
+  clearFileChanges: () => {
+    set(state => {
+      state.newFiles = [];
+      state.deletedExistingFileIds = [];
+    });
+  },
+
   assignment: {
     title: "",
     description: "",
-    type: "",
-    dueTime: new Date(),
+    type: "Homework",
+    dueTime: (() => {
+      const d = new Date();
+      d.setHours(23, 59, 0, 0);
+      return d;
+    })(),
+    isGroup: 0,
+    submissionRequired: 1,
     settings: {
-      allowLateSubmission: false,
-      allowedResubmissionCount: 0
+      allowLateSubmission: true,
+      allowedResubmissionCount: 20
     },
     id: -1,
     createdAt: new Date(),
