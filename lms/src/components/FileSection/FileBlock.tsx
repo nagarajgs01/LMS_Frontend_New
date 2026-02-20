@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import styles from "./FileBlock.module.scss";
 import { FileView } from "@/types/file";
 import { getFileIcon } from "@/utils/file-utils";
+import { V2ApiClient8083 } from "@/apis/v2-api-client-8083";
 
 interface FileBlockProps {
   block: FileView;
@@ -30,18 +31,47 @@ export const FileBlock: React.FC<FileBlockProps> = ({
   const isError = block.uploadStatus === "error";
 
   const handleOpen = async () => {
-    console.log("File clicked:", block);
+    try {
+      const blob = await V2ApiClient8083.get(
+        "/v2/assignments/download/assignmentFile",
+        {
+          params: { fileId: block.id },
+          responseType: "blob",
+        }
+      );
+  
+      const url = URL.createObjectURL(blob);
+  
+      const isPdf = blob.type.includes("pdf");
+  
+      if (isPdf) {
+        window.open(url, "_blank");
+      } else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = block.filename ?? "file";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+  
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 2000);
+    } catch (error) {
+      console.error("File download failed:", error);
+    }
   };
 
   return (
     <div
       className={`${styles.fileBlock} ${isUploading ? styles.uploading : ""} ${isError ? styles.error : ""
         }`}
-        onClick={() => {
-          if (!isUploading && !isError) {
-            handleOpen();
-          }
-        }}
+      onClick={() => {
+        if (!isUploading && !isError) {
+          handleOpen();
+        }
+      }}
       role="button"
       tabIndex={0}
     >
@@ -93,7 +123,6 @@ export const FileBlock: React.FC<FileBlockProps> = ({
           </button>
         )}
 
-        {/* Download button — visible in readonly mode when onOpen is available */}
         {disabled && onOpen && !isUploading && !isError && (
           <button
             type="button"

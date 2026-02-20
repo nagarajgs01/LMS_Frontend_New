@@ -33,21 +33,64 @@ export const submissionApiService = {
         );
     },
 
+    async createGroupSubmission(
+        assignmentId: number,
+        studentId: number
+      ): Promise<number> {
+      
+        const now = new Date();
+        const formattedDate =
+          now.getFullYear() + "-" +
+          String(now.getMonth() + 1).padStart(2, "0") + "-" +
+          String(now.getDate()).padStart(2, "0") + " " +
+          String(now.getHours()).padStart(2, "0") + ":" +
+          String(now.getMinutes()).padStart(2, "0") + ":" +
+          String(now.getSeconds()).padStart(2, "0");
+      
+        const payload = {
+          assignmentId,
+          studentId,
+          date: formattedDate,
+          status: "submit",
+          grade: 0,
+          comment: ""
+        };
+      
+        const backend = await V2ApiClient8083.post<any>(
+          `/assignmentSubmission/addAsGroup`,
+          payload,
+          {
+            headers: {
+              token: localStorage.getItem("accToken"),
+              "X-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone
+            }
+          }
+        );
+      
+        console.log("Backend raw response:", backend);
+      
+        if (!backend || backend.code !== 200) {
+          throw new Error(backend?.data.msg || "Error creating group submission");
+        }
+      
+        return backend.data?.submissionId;
+      },          
+
     async uploadFiles(
         assignmentId: number,
         submissionId: number,
         files: File[]
-      ): Promise<void> {
-      
+    ): Promise<void> {
+
         for (const file of files) {
-          const formData = new FormData();
-          formData.append("file", file);
-      
-          await V2ApiClient8083.post(
-            `/v2/assignments/${assignmentId}/submissions/${submissionId}/files`,
-            formData
-          );
+            const formData = new FormData();
+            formData.append("file", file);
+
+            await V2ApiClient8083.post(
+                `/v2/assignments/${assignmentId}/submissions/${submissionId}/files`,
+                formData
+            );
         }
-      }      
+    }
 
 };
