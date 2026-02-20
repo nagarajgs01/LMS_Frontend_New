@@ -117,6 +117,8 @@ export const createCourseDataSlice: StateCreator<
     
         description: "",
     
+        isGroup: Number(assignment.isGroup ?? 0),
+    
         settings: assignment.settings ?? {
           allowLateSubmission: false,
           allowedResubmissionCount: 0,
@@ -133,7 +135,7 @@ export const createCourseDataSlice: StateCreator<
       addRelations("courseUnitAssignments", assignment.courseUnitId, [
         assignment.id,
       ]);
-    }       
+    }           
     
     set((state) => {
       state.course = { ...courseInfo.courseInfo };

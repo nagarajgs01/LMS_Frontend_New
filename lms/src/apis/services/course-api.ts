@@ -61,10 +61,6 @@ export class CourseApiService {
     const studentId = userRaw ? JSON.parse(userRaw).id : null;
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-    console.log("IMP LOCAL STORAGE")
-    console.log(localStorage);
-
-
     return V2ApiClient8083.get(
       `/v2/courses/${courseId}/detail?studentId=${studentId}`,
       {

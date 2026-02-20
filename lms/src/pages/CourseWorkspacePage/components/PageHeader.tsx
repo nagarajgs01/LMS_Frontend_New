@@ -23,23 +23,27 @@ export const PageHeader: React.FC = () => {
 
   const renderActionButtons = useMemo(() => {
     if (workspaceMode === "view") {
-      return role === "teacher" ? (
-        <React.Fragment>
+      return (
+        <>
           <button
             className={styles.publishButton}
             onClick={() => navigate(`/roster/${course.id}`)}
           >
             {t("detail.manageGroup")}
           </button>
-          <button
-            className={styles.publishButton}
-            onClick={() => setWorkspaceMode("edit")}
-          >
-            {t("detail.editCourse")}
-          </button>
-        </React.Fragment>
-      ) : null;
+    
+          {role === "teacher" && (
+            <button
+              className={styles.publishButton}
+              onClick={() => setWorkspaceMode("edit")}
+            >
+              {t("detail.editCourse")}
+            </button>
+          )}
+        </>
+      );
     }
+    
 
     return (
       <React.Fragment>

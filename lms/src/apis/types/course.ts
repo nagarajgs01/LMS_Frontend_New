@@ -59,6 +59,9 @@ export interface CourseAssignmentDTO {
   title: string;
   type: string;
   dueTime: string;
+  
+  isGroup: number;               
+  submissionRequired?: number; 
 
   settings?: {
     allowLateSubmission: boolean;
