@@ -18,15 +18,57 @@ interface MainContentProps {
 
 export const MainContent: React.FC<MainContentProps> = ({ studentName, submission }) => {
   const { t } = useTranslation("detailWorkspace");
-  const { assignment, getRelated } = useAssignmentReviewStore();
+  const { assignment, getRelated, load } = useAssignmentReviewStore();
 
-  // ✅ 直接从 review API 的 store 关系里拿该 submission 的 files
+  const initialPublished = Boolean((assignment as any)?.gradePublish === 1);
+
+  const [published, setPublished] = React.useState<boolean>(initialPublished);
+  const [publishing, setPublishing] = React.useState(false);
+  const [publishError, setPublishError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setPublished(Boolean((assignment as any)?.gradePublish === 1));
+  }, [assignment?.id, (assignment as any)?.gradePublish]);
+
+  const handleTogglePublish = async () => {
+    const assignmentId = assignment?.id;
+    if (!assignmentId || assignmentId <= 0) {
+      setPublishError(`Invalid assignmentId: ${assignmentId}`);
+      return;
+    }
+
+    const next = published ? 0 : 1;
+
+    setPublishing(true);
+    setPublishError(null);
+
+    try {
+      const res = await assignmentApiService.setGradePublish(assignmentId, next);
+
+      if (res.code !== 200) {
+        throw new Error(res.message || `Publish failed (code ${res.code})`);
+      }
+
+      setPublished(next === 1);
+
+      load("assignments", {
+        ...(assignment as any),
+        gradePublish: next,
+        updatedAt: new Date(),
+      } as any);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setPublishError(msg);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   const submissionFiles = React.useMemo(() => {
     if (!submission) return [];
     return (getRelated("submissions", submission.id, "submissionFiles") as FileEntity[]) ?? [];
   }, [submission, getRelated]);
 
-  // ✅ 显示用 FileView（注意 fileName 字段）
   const fileViews: FileView[] = React.useMemo(() => {
     return (submissionFiles ?? []).map((f: any) => ({
       id: f.id,
@@ -39,7 +81,6 @@ export const MainContent: React.FC<MainContentProps> = ({ studentName, submissio
     }));
   }, [submissionFiles]);
 
-  // ✅ 点击下载：用你新给的 download API（只需要 fileId）
   const onOpenFile = React.useCallback((file: FileView) => {
     const url = assignmentApiService.getAssignmentFileDownloadUrl(file.id);
     window.open(url, "_blank", "noopener,noreferrer");
@@ -49,10 +90,26 @@ export const MainContent: React.FC<MainContentProps> = ({ studentName, submissio
     <div className={styles.mainContent}>
       <Header title={assignment.title}>
         <span className={styles.typeBadge}>{assignment.type}</span>
+
         <span className={styles.dueTime}>
           {t("assignment.dueTime")}: {new Date(assignment.dueTime).toLocaleString()}
         </span>
+
+        <button
+          type="button"
+          onClick={handleTogglePublish}
+          disabled={publishing}
+          className={`${styles.publishButton} ${published ? styles.publishButtonActive : ""}`}
+        >
+          {publishing ? "Saving..." : published ? "Unpublish" : "Publish"}
+        </button>
       </Header>
+
+      {publishError && (
+        <div style={{ marginTop: 8, color: "#e53e3e", fontSize: 13 }}>
+          {publishError}
+        </div>
+      )}
 
       <div className={styles.contentContainer}>
         <div className={styles.contentArea}>

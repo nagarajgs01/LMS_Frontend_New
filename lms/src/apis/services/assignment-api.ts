@@ -211,6 +211,15 @@ export class AssignmentApiService {
       String(fileId)
     )}`;
   }
+
+  async setGradePublish(
+    assignmentId: number,
+    gradePublish: 0 | 1
+  ): Promise<ApiResponse<boolean>> {
+    return this.apiClient.post<boolean>(`/v2/assignments/${assignmentId}/edit`, {
+      gradePublish,
+    });
+  }
 }
 
 export const assignmentApiService = new AssignmentApiService();
