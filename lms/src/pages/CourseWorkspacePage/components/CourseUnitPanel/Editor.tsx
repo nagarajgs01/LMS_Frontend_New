@@ -7,6 +7,7 @@ import FileUploadBox from "../../../../components/FileSection/FileUploadBox";
 import { FileView } from "@/types/file";
 import { FileBlock } from "@/components/FileSection/FileBlock";
 import { FileDisplay } from "@/components/FileSection/FileDisplay";
+import { courseApiService } from "@/apis/services/course-api";
 
 interface EditorProps {
   activeUnitId: number;
@@ -34,6 +35,35 @@ export const Editor: React.FC<EditorProps> = ({
     if (!u) throw new Error("Unknown course unit");
     return u;
   }, [activeUnitId, get]);
+
+  React.useEffect(() => {
+    const fetchFiles = async () => {
+      try {
+        const res = await courseApiService.getCourseUnitFiles(unit.id);
+        const data = res?.data?.data ?? [];
+
+        const mapped: FileView[] = data.map((f: any) => ({
+          id: f.id,
+          filename: f.fileName,
+          fileSize: f.fileSize,
+          mimeType: f.mimeType,
+          createdAt: f.createdAt ? new Date(f.createdAt) : new Date(),
+          uploadStatus: "done",
+          uploadProgress: 100,
+        }));
+
+        setWeeklyFiles(mapped);
+      } catch (err) {
+        console.error("Failed to fetch weekly files", err);
+      }
+    };
+
+    if (unit?.id) {
+      fetchFiles();
+    }
+  }, [unit.id]);
+
+
 
   const filesToDisplay = showAllFiles
     ? weeklyFiles
@@ -83,27 +113,47 @@ export const Editor: React.FC<EditorProps> = ({
     );
   };
 
-  const handleDelete = (file: FileView) => {
-    setWeeklyFiles((prev) =>
-      prev.filter((f) => f.id !== file.id)
-    );
+  const handleDelete = async (file: FileView) => {
+    try {
+      await courseApiService.deleteCourseUnitFile(file.id);
+
+      setWeeklyFiles((prev) =>
+        prev.filter((f) => f.id !== file.id)
+      );
+    } catch (err) {
+      console.error("Delete failed", err);
+    }
   };
 
-  // Mock upload function (until backend is ready)
-  const mockUploadFunction = async (
+  const uploadFunction = async (
     file: File,
     abortSignal: AbortSignal
   ): Promise<number> => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    return Date.now();
-  };
-
-  const removeFile = (fileId: number) => {
-    setWeeklyFiles((prev) =>
-      prev.filter((file) => file.id !== fileId)
+    const res = await courseApiService.uploadCourseUnitFile(
+      unit.id,
+      file,
+      abortSignal
     );
-  };
 
+    const uploadedId = res?.data?.data;
+
+    const refresh = await courseApiService.getCourseUnitFiles(unit.id);
+    const refreshedData = refresh?.data?.data ?? [];
+
+    const mapped: FileView[] = refreshedData.map((f: any) => ({
+      id: f.id,
+      filename: f.fileName,
+      fileSize: f.fileSize,
+      mimeType: f.mimeType,
+      createdAt: f.createdAt ? new Date(f.createdAt) : new Date(),
+      uploadStatus: "done",
+      uploadProgress: 100,
+    }));
+
+    setWeeklyFiles(mapped);
+
+    return uploadedId;
+  };
 
   return (
     <div className={styles.unitEditor}>
@@ -159,7 +209,7 @@ export const Editor: React.FC<EditorProps> = ({
 
         {isEditable && (
           <FileUploadBox
-            uploadFunction={mockUploadFunction}
+            uploadFunction={uploadFunction}
             onUploadStart={handleUploadStart}
             onUploadSucceed={handleUploadSucceed}
             onUploadError={handleUploadError}
