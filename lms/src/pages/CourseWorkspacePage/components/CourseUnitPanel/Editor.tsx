@@ -9,6 +9,7 @@ import { FileBlock } from "@/components/FileSection/FileBlock";
 import { FileDisplay } from "@/components/FileSection/FileDisplay";
 import { courseApiService } from "@/apis/services/course-api";
 
+
 interface EditorProps {
   activeUnitId: number;
 }
@@ -17,13 +18,21 @@ export const Editor: React.FC<EditorProps> = ({
   activeUnitId,
 }) => {
   const { t } = useTranslation("course");
-  const { get, workspaceMode, commitUnitDraft } = useCourseWorkspaceStore();
+  const { get, workspaceMode, commitUnitDraft, stageFileDelete } = useCourseWorkspaceStore();
+  const {
+    create,
+    delete: deleteEntity,
+    addRelations,
+    removeRelations,
+    getRelated,
+    load,
+  } = useCourseWorkspaceStore();
 
+  const relationsVersion = useCourseWorkspaceStore(state => state.__relations);
 
   const [draftTitle, setDraftTitle] = React.useState("");
   const [draftDescription, setDraftDescription] = React.useState("");
 
-  const [weeklyFiles, setWeeklyFiles] = React.useState<FileView[]>([]);
   const [showAllFiles, setShowAllFiles] = React.useState(false);
 
   const isEditable = React.useMemo(() => {
@@ -40,36 +49,45 @@ export const Editor: React.FC<EditorProps> = ({
     const fetchFiles = async () => {
       try {
         const res = await courseApiService.getCourseUnitFiles(unit.id);
-        const data = res?.data?.data ?? [];
-
-        const mapped: FileView[] = data.map((f: any) => ({
-          id: f.id,
-          filename: f.fileName,
-          fileSize: f.fileSize,
-          mimeType: f.mimeType,
-          createdAt: f.createdAt ? new Date(f.createdAt) : new Date(),
-          uploadStatus: "done",
-          uploadProgress: 100,
-        }));
-
-        setWeeklyFiles(mapped);
+        const data = res?.data ?? [];
+     
+        data.forEach((f: any) => {
+          const existing = get("files", f.id);
+  
+          if (!existing) {
+            load("files", {
+              id: f.id,
+              filename: f.fileName,
+              fileSize: f.fileSize,
+              mimeType: f.mimeType,
+              filePath: f.filePath,
+              createdAt: new Date(f.createdAt),
+              updatedAt: new Date(f.updatedAt),
+            });
+          }
+  
+          addRelations("courseUnitFiles", unit.id, [f.id]);
+        });
+  
       } catch (err) {
         console.error("Failed to fetch weekly files", err);
       }
     };
-
+  
     if (unit?.id) {
       fetchFiles();
     }
   }, [unit.id]);
 
-
+  const unitFiles = React.useMemo(() => {
+    return getRelated("courseUnits", unit.id, "courseUnitFiles");
+  }, [unit.id, relationsVersion]);
 
   const filesToDisplay = showAllFiles
-    ? weeklyFiles
-    : weeklyFiles.slice(0, 2);
+    ? unitFiles
+    : unitFiles.slice(0, 2);
 
-  const shouldShowToggle = weeklyFiles.length > 2;
+  const shouldShowToggle = unitFiles.length > 2;
 
   React.useEffect(() => {
     setDraftTitle(unit.title);
@@ -82,77 +100,29 @@ export const Editor: React.FC<EditorProps> = ({
       setDraftDescription(unit.description);
     }
   }, [workspaceMode]);
-  const handleUploadStart = (fileInfo: FileView) => {
-    setWeeklyFiles((prev) => [...prev, fileInfo]);
-  };
 
-  const handleUploadSucceed = (
-    tempId: number,
-    uploadedFileId: number
-  ) => {
-    setWeeklyFiles((prev) =>
-      prev.map((file) =>
-        file.id === tempId
-          ? {
-            ...file,
-            id: uploadedFileId,
-            uploadStatus: "done",
-          }
-          : file
-      )
-    );
-  };
 
-  const handleUploadError = (tempId: number, error: Error) => {
-    setWeeklyFiles((prev) =>
-      prev.map((file) =>
-        file.id === tempId
-          ? { ...file, uploadStatus: "error" }
-          : file
-      )
-    );
-  };
-
-  const handleDelete = async (file: FileView) => {
-    try {
-      await courseApiService.deleteCourseUnitFile(file.id);
-
-      setWeeklyFiles((prev) =>
-        prev.filter((f) => f.id !== file.id)
-      );
-    } catch (err) {
-      console.error("Delete failed", err);
-    }
-  };
+const handleDelete = (file: any) => {
+  removeRelations("courseUnitFiles", unit.id, [file.id]);
+  stageFileDelete(file.id);
+};
 
   const uploadFunction = async (
     file: File,
     abortSignal: AbortSignal
   ): Promise<number> => {
-    const res = await courseApiService.uploadCourseUnitFile(
-      unit.id,
-      file,
-      abortSignal
-    );
 
-    const uploadedId = res?.data?.data;
+    const newFile = create("files", {
+      filename: file.name,
+      fileSize: file.size,
+      mimeType: file.type,
+      filePath: "",
+      _rawFile: file,
+    });
 
-    const refresh = await courseApiService.getCourseUnitFiles(unit.id);
-    const refreshedData = refresh?.data?.data ?? [];
+    addRelations("courseUnitFiles", unit.id, [newFile.id]);
 
-    const mapped: FileView[] = refreshedData.map((f: any) => ({
-      id: f.id,
-      filename: f.fileName,
-      fileSize: f.fileSize,
-      mimeType: f.mimeType,
-      createdAt: f.createdAt ? new Date(f.createdAt) : new Date(),
-      uploadStatus: "done",
-      uploadProgress: 100,
-    }));
-
-    setWeeklyFiles(mapped);
-
-    return uploadedId;
+    return newFile.id;
   };
 
   return (
@@ -210,13 +180,10 @@ export const Editor: React.FC<EditorProps> = ({
         {isEditable && (
           <FileUploadBox
             uploadFunction={uploadFunction}
-            onUploadStart={handleUploadStart}
-            onUploadSucceed={handleUploadSucceed}
-            onUploadError={handleUploadError}
           />
         )}
 
-        {weeklyFiles.length === 0 ? (
+        {unitFiles.length === 0 ? (
           <div className={styles.emptyState}>
             No weekly content available.
           </div>
@@ -246,7 +213,7 @@ export const Editor: React.FC<EditorProps> = ({
                 >
                   {showAllFiles
                     ? "Show Less"
-                    : `Show More (${weeklyFiles.length - 2} more files)`}
+                    : `Show More (${unitFiles.length - 2} more files)`}
                 </button>
               </div>
             )}
