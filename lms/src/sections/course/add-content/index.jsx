@@ -96,7 +96,7 @@ const AddContent = () => {
             const combinedAssignments = courseDetails.flatMap((unit, index) =>
                 (unit.assignments || []).map((assignment) => ({
                     ...assignment,
-                    unitIndex: index,  
+                    unitIndex: index,
                 }))
             );
             setAssignmentsList(combinedAssignments);
@@ -216,11 +216,36 @@ const AddContent = () => {
                     name: bundle.course?.name ?? "",
                     title: bundle.course?.title ?? "",
                     units: bundle.course?.courseUnitCount ?? 0,
-                    contents: (bundle.courseInfoBlocks ?? []).map((block) =>
-                        typeof block === "string"
-                            ? { type: "text", content: block }
-                            : block
-                    ),
+                    contents: (bundle.courseInfoBlocks ?? []).map((block) => {
+                        if (typeof block === "string") {
+                            return {
+                                type: "text",
+                                content: block,
+                            };
+                        }
+                    
+                        if (block.type === "file") {
+                            const meta = bundle.courseFiles.find(
+                                f => f.fileId === block.fileId
+                            );
+                    
+                            return {
+                                id: block.id,
+                                type: "file",
+                                fileId: block.fileId,
+                                name: meta?.name || "Untitled",
+                                path: meta?.path || "",
+                                size: meta?.size || 0,
+                                content: "", 
+                            };
+                        }
+                    
+                        return {
+                            id: block.id,
+                            type: "text",
+                            content: block.content ?? "<div><br></div>",
+                        };
+                    }),
                 }));
 
                 // keep raw original course info blocks for delete-on-edit logic
@@ -242,10 +267,34 @@ const AddContent = () => {
 
                 const weeksWithAssignments = (bundle.weeks ?? []).map((w, index) => ({
                     id: w.id,
-                    name: `WEEK ${index + 1}`,   // 👈 force ascending WEEK 1,2,3...
+                    name: `WEEK ${index + 1}`, 
                     title: w.title ?? "",
                     description: w.description ?? "",
-                    contents: w.items ?? [],
+                    contents: (w.items ?? []).map(item => {
+                        if (item.type === "text") {
+                            return {
+                                id: item.id,
+                                type: "text",
+                                content: item.content ?? "<div><br></div>",
+                            };
+                        }
+                    
+                        if (item.type === "file") {
+                            const meta = bundle.courseFiles.find(f => f.fileId === item.fileId);
+                    
+                            return {
+                                id: item.id,
+                                type: "file",
+                                fileId: item.fileId,
+                                name: meta?.name || "Untitled",
+                                path: meta?.path || "",
+                                size: meta?.size || 0,
+                                content: "", 
+                            };
+                        }
+                    
+                        return item;
+                    }),
                     assignments: assignments.filter(
                         (a) => a.courseContentId === w.id
                     ),
@@ -435,15 +484,21 @@ const AddContent = () => {
 
     let content = "";
     let block = null;
-    if (!isCourseContent) {
-        if (courseDetails[activeIndex].contents.length > 0 && courseDetails[activeIndex].contents[0].content !== "<div><br></div>") {
-            content = courseDetails[activeIndex].contents[0].content;
-            block = courseDetails[activeIndex].contents[0];
+
+    if (!isCourseContent && activeIndex !== null) {
+        const week = courseDetails[activeIndex];
+        const textBlock = week?.contents?.find(c => c.type === "text");
+
+        if (textBlock && textBlock.content !== "<div><br></div>") {
+            content = textBlock.content;
+            block = textBlock;
         }
     } else {
-        if (courseInfo.contents.length > 0 && courseInfo.contents[0].content !== "<div><br></div>") {
-            content = courseInfo.contents[0].content;
-            block = courseInfo.contents[0];
+        const textBlock = courseInfo?.contents?.find(c => c.type === "text");
+
+        if (textBlock && textBlock.content !== "<div><br></div>") {
+            content = textBlock.content;
+            block = textBlock;
         }
     }
 
@@ -490,13 +545,22 @@ const AddContent = () => {
     }, [courseInfo.name]);
 
     const renderBlock = (block) => {
-        if (block) {
-            if (block.type === "image") {
-                return `<img class="max-w-full w-auto h-auto max-h-[10rem]" style="max-width: 100%; height: auto;" src="${block.src}" alt="${block.alt || ''}" />`;
-            }
-            return block.content;
+        if (!block) return "";
+    
+        if (block.type === "image") {
+            return `<img class="max-w-full w-auto h-auto max-h-[10rem]" 
+                    style="max-width: 100%; height: auto;" 
+                    src="${block.src}" 
+                    alt="${block.alt || ''}" />`;
         }
-    }
+    
+        if (block.type === "text") {
+            return block.content || "";
+        }
+    
+        // Ignore file blocks in preview
+        return "";
+    };
 
     const renderUnitContent = (content) => {
         if (content) {
@@ -992,7 +1056,11 @@ const AddContent = () => {
                         <h3 className={styles.courseContentTitle}>{!isCourseContent ? "Weekly Summary" : "Course Summary"}</h3>
                         <input
                             type="text"
-                            value={!isCourseContent ? courseDetails[activeIndex].name : courseInfo.name}
+                            value={
+                                !isCourseContent && activeIndex !== null
+                                    ? courseDetails[activeIndex]?.name ?? ""
+                                    : courseInfo.name ?? ""
+                            }
                             onChange={(e) => {
                                 if (!isCourseContent) {
                                     updateCourseDetail(activeIndex, 'name', e.target.value)
