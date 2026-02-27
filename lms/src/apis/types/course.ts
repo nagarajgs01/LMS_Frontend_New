@@ -73,10 +73,23 @@ export interface CourseAssignmentDTO {
 }
 
 
+export interface CourseFileResponse {
+  id: number;
+  createdAt: string;
+  updatedAt: string;
+  entityId: number;
+  entityType: string;
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  filePath: string;
+}
+
 export interface CourseDetailDTO {
   courseInfo: CourseInfo;
   courseUnits: CourseUnit[];
-  assignments: CourseAssignmentDTO[]
+  assignments: CourseAssignmentDTO[];
+  courseFiles?: CourseFileResponse[];
 }
 
 export interface CreateCourseRequest {

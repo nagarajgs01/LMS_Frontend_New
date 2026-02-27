@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import styles from "./FileBlock.module.scss";
 import { FileView } from "@/types/file";
 import { getFileIcon } from "@/utils/file-utils";
-import { V2ApiClient8083 } from "@/apis/v2-api-client-8083";
 
 interface FileBlockProps {
   block: FileView;
@@ -23,72 +22,30 @@ export const FileBlock: React.FC<FileBlockProps> = ({
 }) => {
   const { t } = useTranslation("course");
 
-  const filename = block?.filename ?? "";
+  const filename = block.filename || "unknown";
   const ext = filename.split(".").pop()?.toUpperCase() || "";
-  const fileSizeBytes = block?.fileSize ?? 0;
-  const fileSize = `${(fileSizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+  const fileSize = `${(block.fileSize / (1024 * 1024)).toFixed(1)} MB`;
 
-  const displayName =
-    filename.length > 30 ? `${filename.slice(0, 30)}...` : filename || "Unnamed file";
-
-  const isUploading = block?.uploadStatus === "uploading";
-  const isError = block?.uploadStatus === "error";
-
-  const handleOpen = async () => {
-    try {
-      const blob = await V2ApiClient8083.get(
-        "/v2/assignments/download/assignmentFile",
-        {
-          params: { fileId: block.id },
-          responseType: "blob",
-        }
-      );
-  
-      const url = URL.createObjectURL(blob);
-  
-      const isPdf = blob.type.includes("pdf");
-  
-      if (isPdf) {
-        window.open(url, "_blank");
-      } else {
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = block.filename ?? "file";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
-  
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-      }, 2000);
-    } catch (error) {
-      console.error("File download failed:", error);
-    }
-  };
+  const isUploading = block.uploadStatus === "uploading";
+  const isError = block.uploadStatus === "error";
 
   return (
     <div
       className={`${styles.fileBlock} ${isUploading ? styles.uploading : ""} ${isError ? styles.error : ""
         }`}
       onClick={() => {
-        if (!isUploading && !isError) {
-          handleOpen();
-        }
+        if (!isUploading && !isError) onOpen?.(block);
       }}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          handleOpen();
-        }
-      }}
     >
       <img src={getFileIcon(ext)} alt={ext} className={styles.fileIcon} />
 
       <div className={styles.fileInfo}>
-        <span className={styles.fileName}>{displayName}</span>
+        <span className={styles.fileName}>
+          {filename.length > 30 ? `${filename.slice(0, 30)}...` : filename}
+        </span>
+
         <span className={styles.fileSize}>{fileSize}</span>
 
         {isUploading && (
@@ -96,14 +53,14 @@ export const FileBlock: React.FC<FileBlockProps> = ({
             <div className={styles.progressBar}>
               <div
                 className={styles.progressFill}
-                style={{ width: `${block?.uploadProgress || 0}%` }}
+                style={{ width: `${block.uploadProgress || 0}%` }}
               />
             </div>
-            <span className={styles.progressText}>{block?.uploadProgress || 0}%</span>
+            <span className={styles.progressText}>{block.uploadProgress || 0}%</span>
           </div>
         )}
 
-        {isError && block?.errorMessage && (
+        {isError && block.errorMessage && (
           <span className={styles.errorMessage}>{block.errorMessage}</span>
         )}
       </div>
@@ -130,6 +87,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
           </button>
         )}
 
+        {/* Download button — visible in readonly mode when onOpen is available */}
         {disabled && onOpen && !isUploading && !isError && (
           <button
             type="button"

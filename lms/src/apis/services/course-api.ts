@@ -225,6 +225,20 @@ export class CourseApiService {
     }
   }
 
+  async uploadCourseFile(
+    courseId: number,
+    file: File
+  ): Promise<ApiResponse<number>> {
+    const formData = new FormData();
+    formData.append('attachment', file);
+
+    return V2ApiClient8083.post<number>(
+      `/v2/courses/upload/${courseId}/addFile`,
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } }
+    );
+  }
+
   async deleteCourse(courseId: number): Promise<ApiResponse<boolean>> {
     try {
       return await this.apiClient.post<boolean>(

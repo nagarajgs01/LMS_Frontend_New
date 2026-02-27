@@ -1,17 +1,45 @@
-﻿import React from 'react';
+﻿import React, {useCallback} from 'react';
 import ReactMarkdown from 'react-markdown';
 import {useTranslation} from 'react-i18next';
 import styles from './Display.module.scss';
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {FileBlock} from "@/components/FileSection/FileBlock";
 import {FileView} from "@/types/file";
+import {V2ApiClient8083} from "@/apis/v2-api-client-8083";
 
 export const Display: React.FC = () => {
   const {t} = useTranslation("course");
-  const {course} = useCourseWorkspaceStore();
-  
-  // TODO: replace with actual course files from API once backend is ready
-  const courseFiles: FileView[] = [];
+  const {course, courseFiles} = useCourseWorkspaceStore();
+
+  const handleFileOpen = useCallback(async (file: FileView) => {
+    try {
+      const response = await V2ApiClient8083.getClient().get(
+        `/v2/courses/download/courseFile`,
+        { params: { fileId: file.id }, responseType: "blob" },
+      );
+      const blob = new Blob([response.data], { type: file.mimeType });
+      const url = URL.createObjectURL(blob);
+
+      const isPdf =
+        file.mimeType === "application/pdf" ||
+        file.filename?.toLowerCase().endsWith(".pdf");
+
+      if (isPdf) {
+        window.open(url, "_blank");
+      } else {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = file.filename || "download";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (err) {
+      console.error("Failed to download course file:", err);
+    }
+  }, []);
 
   const formatCourseName = (code: string, name: string) => {
     if (name.startsWith(`[${code}]`)) {
@@ -71,7 +99,7 @@ export const Display: React.FC = () => {
         {courseFiles.length > 0 ? (
           <div className={styles.filesList}>
             {courseFiles.map((file) => (
-              <FileBlock key={file.id} block={file} disabled />
+              <FileBlock key={file.id} block={file} disabled onOpen={handleFileOpen} />
             ))}
           </div>
         ) : (

@@ -26,7 +26,7 @@ const getBadgeColor = (type: string) => {
 
 const toFileView = (f: FileResponse): FileView => ({
   id: f.id,
-  filename: f.filename,
+  filename: (f as any).fileName ?? f.filename,
   mimeType: f.mimeType,
   fileSize: f.fileSize,
   updatedAt: new Date(f.updatedAt),
@@ -49,8 +49,11 @@ export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
   const handleFileOpen = useCallback(async (file: FileView) => {
     try {
       const response = await V2ApiClient.getClient().get(
-        `/v2/files/${file.id}/download`,
-        { responseType: "blob" },
+        `/v2/assignments/download/assignmentFile`,
+        {
+          params: { fileId: file.id },
+          responseType: "blob",
+        },
       );
       const blob = new Blob([response.data], { type: file.mimeType });
       const url = URL.createObjectURL(blob);

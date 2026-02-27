@@ -1,4 +1,4 @@
-﻿import React, {useState} from 'react';
+﻿import React, {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import styles from './Editor.module.scss';
 import {RichTextEditor} from "@/components/RichTextEditor";
@@ -7,10 +7,22 @@ import {ChevronDown, ChevronUp} from "lucide-react";
 import {useCourseWorkspaceStore} from "../../stores/useCourseWorkspaceStore";
 import {PropertyRow} from "@/components/PropertyRow";
 import {PropertyForm} from "@/components/PropertyForm";
+import {FileView} from "@/types/file";
 
 export const Editor: React.FC = () => {
   const {t} = useTranslation('course');
-  const {course, updateCourse} = useCourseWorkspaceStore();
+  const {course, updateCourse, courseFiles, newCourseFiles, addCourseFile, removeCourseFile} = useCourseWorkspaceStore();
+
+  const allFileViews: FileView[] = useMemo(() => {
+    const newViews = newCourseFiles.map((file, index) => ({
+      id: -(index + 1),
+      filename: file.name,
+      mimeType: file.type,
+      fileSize: file.size,
+      updatedAt: new Date(),
+    }));
+    return [...courseFiles, ...newViews];
+  }, [courseFiles, newCourseFiles]);
   
   return (
     <div className={styles.courseInfoEditor}>
@@ -100,9 +112,20 @@ export const Editor: React.FC = () => {
 
       <PropertyForm title={t('form.courseFiles')} transparent={true}>
         <FileSection
-          files={[]}
-          uploadFunction={async () => -1}
+          files={allFileViews}
+          uploadFunction={async (file: File) => {
+            addCourseFile(file);
+            return -(newCourseFiles.length + 1);
+          }}
           onUploaded={() => {}}
+          onDelete={(file) => {
+            if (file.id < 0) {
+              const index = newCourseFiles.findIndex(
+                (_f, i) => -(i + 1) === file.id
+              );
+              if (index !== -1) removeCourseFile(index);
+            }
+          }}
         />
       </PropertyForm>
     </div>
