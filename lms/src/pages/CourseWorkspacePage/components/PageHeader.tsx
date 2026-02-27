@@ -16,7 +16,8 @@ export const PageHeader: React.FC = () => {
     role,
     course,
     persistWorkspaceChanges,
-    clearStagedAssignmentDeletes
+    clearStagedAssignmentDeletes,
+    clearStagedFileDeletes,
   } = useCourseWorkspaceStore();
 
   const queryClient = useQueryClient();
@@ -51,6 +52,8 @@ export const PageHeader: React.FC = () => {
           className={styles.cancelButton}
           onClick={() => {
             clearStagedAssignmentDeletes();
+            clearStagedFileDeletes(); 
+          
             if (workspaceMode === "edit") setWorkspaceMode("view");
             if (workspaceMode === "create") navigate("/course");
           }}
@@ -91,7 +94,18 @@ export const PageHeader: React.FC = () => {
       </React.Fragment>
     );
   }, [
-    workspaceMode, role, t, navigate, setWorkspaceMode, course, queryClient, clearStagedAssignmentDeletes, persistWorkspaceChanges]);
+    workspaceMode,
+    role,
+    t,
+    navigate,
+    setWorkspaceMode,
+    course,
+    queryClient,
+    clearStagedAssignmentDeletes,
+    clearStagedFileDeletes,  // ← add this
+    persistWorkspaceChanges
+  ]);
+  
   return (
     <div className={styles.workspaceHeader}>
       <button
