@@ -203,15 +203,6 @@ export class AssignmentApiService {
   }
 
 
-  getAssignmentFileDownloadUrl(fileId: number): string {
-    const base = `${import.meta.env.VITE_STATIC_BASE_URL}:8085${import.meta.env.VITE_BASE_PATH}`
-      .replace(/\/+$/, "");
-
-    return `${base}/v2/assignments/download/assignmentFile?fileId=${encodeURIComponent(
-      String(fileId)
-    )}`;
-  }
-
   async setGradePublish(
     assignmentId: number,
     gradePublish: 0 | 1
@@ -219,6 +210,32 @@ export class AssignmentApiService {
     return this.apiClient.post<boolean>(`/v2/assignments/${assignmentId}/edit`, {
       gradePublish,
     });
+  }
+
+
+  getAssignmentFileDownloadUrl(fileId: number): string {
+    const base = (this.apiClient as any)?.getClient?.()?.defaults?.baseURL ?? "";
+    const url = `${base}/v2/assignments/download/assignmentFile?fileId=${encodeURIComponent(
+      String(fileId)
+    )}`;
+    return url;
+  }
+
+  async downloadAssignmentFileBlob(fileId: number): Promise<Blob> {
+    const client = (this.apiClient as any).getClient?.();
+    if (!client) {
+      throw new Error("V2ApiClient.getClient() not available");
+    }
+
+    const res = await client.get(
+      `/v2/assignments/download/assignmentFile`,
+      {
+        params: { fileId },
+        responseType: "blob",
+      }
+    );
+
+    return res.data as Blob;
   }
 }
 
