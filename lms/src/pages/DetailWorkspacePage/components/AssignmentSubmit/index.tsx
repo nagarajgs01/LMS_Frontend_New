@@ -1,6 +1,7 @@
 import React from "react";
 import styles from "./index.module.scss";
 import { useAssignmentSubmitStore } from "../../stores/useAssignmentSubmitStore";
+import { useCourseWorkspaceStore } from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 import { Header } from "./Header";
 import { useTranslation } from "react-i18next";
 import { PropertyForm } from "@/components/PropertyForm";
@@ -11,7 +12,21 @@ import { SubmissionForm } from "@/pages/DetailWorkspacePage/components/Assignmen
 
 export const AssignmentSubmit: React.FC<{ viewOnly?: boolean }> = ({ viewOnly = false }) => {
   const { t } = useTranslation("detailWorkspace");
-  const { assignment, getRelated } = useAssignmentSubmitStore();
+  const submitStore = useAssignmentSubmitStore();
+  const courseStore = useCourseWorkspaceStore();
+
+  const assignmentFromSubmit = submitStore.assignment;
+
+  const assignmentFromCourse = courseStore
+    .getAll("assignments")
+    .find(a => a.id === assignmentFromSubmit.id);
+
+  const assignment = {
+    ...assignmentFromSubmit,
+    gradePublish: assignmentFromCourse?.gradePublish ?? assignmentFromSubmit.gradePublish,
+  };
+
+  const getRelated = submitStore.getRelated;
 
   const submission = React.useMemo(() => {
     const s = getRelated("assignments", assignment.id, "assignmentSubmissions")[0];
@@ -29,7 +44,6 @@ export const AssignmentSubmit: React.FC<{ viewOnly?: boolean }> = ({ viewOnly = 
   const dueTime = new Date(assignment.dueTime);
 
   const diff = submissionTime.getTime() - dueTime.getTime();
-
 
   const attachments = React.useMemo(() => {
     const att: FileEntity[] = getRelated("assignments", assignment.id, "assignmentFiles");

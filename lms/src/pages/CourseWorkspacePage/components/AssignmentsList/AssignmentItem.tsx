@@ -103,7 +103,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
     const allowedResubmission =
       Number((assignment as any).settings?.allowedResubmissionCount ?? 0);
 
-      const submissionRequired =assignment.submissionRequired === 1;
+    const submissionRequired = assignment.submissionRequired === 1;
 
     const hasSubmitted = submissionNumber > 0;
     const resubmitLimitReached =
@@ -138,7 +138,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
     if (!submissionRequired) {
       return null;
     }
-    
+
     let label = "Submit";
 
     if (isPublished) {
