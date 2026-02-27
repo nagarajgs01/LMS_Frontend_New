@@ -130,6 +130,70 @@ export class CourseApiService {
     );
   }
 
+  async getCourseUnitFiles(
+    courseUnitId: number
+  ): Promise<ApiResponse<any[]>> {
+    try {
+      return await V2ApiClient8083.get(
+        `/v2/courses/${courseUnitId}/getFile`
+      );
+    } catch (error) {
+      console.error(
+        `Failed to get files for courseUnitId: ${courseUnitId}`,
+        error
+      );
+      throw error;
+    }
+  }
+
+  async uploadCourseUnitFile(
+    courseUnitId: number,
+    file: File,
+    signal?: AbortSignal
+  ): Promise<ApiResponse<number>> {
+    try {
+      const form = new FormData();
+      form.append("attachment", file);
+      form.append("courseUnitId", String(courseUnitId));
+
+      return await V2ApiClient8083.post(
+        `/v2/courses/upload/courseUnit/addFile`,
+        form,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+          signal,
+        }
+      );
+    } catch (error) {
+      console.error(
+        `Failed to upload file for courseUnitId: ${courseUnitId}`,
+        error
+      );
+      throw error;
+    }
+  }
+
+  async deleteCourseUnitFile(
+    fileId: number
+  ): Promise<ApiResponse<boolean>> {
+    try {
+      return await V2ApiClient8083.delete(
+        `/v2/courses/deletecourseUnitFile`,
+        {
+          params: { fileId },
+        }
+      );
+    } catch (error) {
+      console.error(
+        `Failed to delete file: ${fileId}`,
+        error
+      );
+      throw error;
+    }
+  }
+
   async createAssignment(
     courseId: number,
     courseUnitId: number,

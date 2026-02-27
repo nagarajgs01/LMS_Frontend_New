@@ -27,11 +27,17 @@ const relationsConfig: RelationConfig[] = [{
   relationName: 'courseUnitAssignments',
   type: 'oneToMany'
 }, {
+  sourceEntity: 'courseUnits',
+  targetEntity: 'files',
+  relationName: 'courseUnitFiles',
+  type: 'oneToMany'
+}, {
   sourceEntity: 'assignments',
   targetEntity: 'files',
   relationName: 'assignmentFiles',
   type: 'oneToMany'
 }];
+
 
 type AssignmentDeleteDraftSlice = {
   stagedAssignmentDeletes: Map<number, number>;
@@ -48,11 +54,12 @@ type UnitDeleteDraftSlice = {
 };
 
 type WorkspacePersistenceSlice = {
-  isPersisting?: boolean; // OPTIONAL: guard against concurrent runs
+  isPersisting?: boolean;
   persistWorkspaceChanges: (courseId: number) => Promise<void>;
+  stagedFileDeletes: Set<number>;
+  stageFileDelete: (fileId: number) => void;
+  clearStagedFileDeletes: () => void;
 };
-
-
 
 type AggregateRoot = {
   courses: CourseEntity;
@@ -88,7 +95,19 @@ export const createCourseWorkspaceStore = () => {
       ...createCourseDataSlice(set, get, api),
 
       isPersisting: false,
-      
+
+      stagedFileDeletes: new Set<number>(),
+
+      stageFileDelete: (fileId: number) =>
+        set(state => {
+          state.stagedFileDeletes.add(fileId);
+        }),
+
+      clearStagedFileDeletes: () =>
+        set(state => {
+          state.stagedFileDeletes.clear();
+        }),
+
       stagedAssignmentDeletes: new Map<number, number>(),
 
       stageAssignmentDelete: (assignmentId, unitId) =>
@@ -175,41 +194,51 @@ export const createCourseWorkspaceStore = () => {
           entities,
           markAsClean,
         } = get() as any;
-      
+
         if ((get() as any).isPersisting) {
           throw new Error("persistWorkspaceChanges already running");
         }
         set((state: any) => { state.isPersisting = true; });
-      
+
         try {
           await commitStagedAssignmentDeletes(courseId);
           await commitStagedUnitDeletes(courseId);
-      
+
+          const { stagedFileDeletes } = get();
+
+          for (const fileId of stagedFileDeletes) {
+            await courseApiService.deleteCourseUnitFile(fileId);
+            get().delete("files", fileId);
+          }
+
+          set(state => {
+            state.stagedFileDeletes.clear();
+          });
+
           const dirtyKeys = Array.from((__meta && __meta.dirty) || []) as string[];
-      
+
           for (const dirtyKey of dirtyKeys) {
             if (typeof dirtyKey !== "string" || !dirtyKey.includes(":")) continue;
-      
+
             const [entityType, id] = dirtyKey.split(":");
-            const entityId = Number(id);
-            if (Number.isNaN(entityId)) continue;
-      
+            const entityId = id;
+
             const bucket = entities?.[entityType]?.byId;
             if (!bucket) {
               continue;
             }
-      
+
             const entity = bucket[entityId];
             if (!entity) {
-              
-              
+
+
               try {
                 markAsClean(entityType, entityId);
               } catch (err) {
               }
               continue;
             }
-      
+
             try {
               switch (entityType) {
                 case "courses": {
@@ -222,7 +251,7 @@ export const createCourseWorkspaceStore = () => {
                   markAsClean("courses", entityId);
                   break;
                 }
-      
+
                 case "courseUnits": {
                   await courseApiService.editCourseUnit(courseId, entityId, {
                     title: entity.title,
@@ -231,7 +260,7 @@ export const createCourseWorkspaceStore = () => {
                   markAsClean("courseUnits", entityId);
                   break;
                 }
-      
+
                 case "assignments": {
                   await assignmentApiService.editAssignment(entityId, {
                     title: entity.title,
@@ -247,14 +276,47 @@ export const createCourseWorkspaceStore = () => {
                   });
                   markAsClean("assignments", entityId);
                   break;
-                }                
-      
+                }
+
+                case "files": {
+
+                  const relation = get().__relations["courseUnits.courseUnitFiles"];
+                  let relatedUnit: number | null = null;
+
+                  if (relation) {
+                    for (const unitId in relation) {
+                      if (relation[unitId].includes(entityId)) {
+                        relatedUnit = Number(unitId);
+                        break;
+                      }
+                    }
+                  }
+
+                  if (entity._rawFile && relatedUnit) {
+
+                    await courseApiService.uploadCourseUnitFile(
+                      relatedUnit,
+                      entity._rawFile
+                    );
+
+                    get().update("files", entityId, {
+                      _rawFile: undefined
+                    });
+
+                    markAsClean("files", entityId);
+                    break;
+                  }
+
+                  markAsClean("files", entityId);
+                  break;
+                }
+
                 default:
                   break;
               }
             } catch (err) {
-              
-              
+
+
               console.error(`Failed to persist ${entityType}:${entityId}`, err);
               throw err;
             }
