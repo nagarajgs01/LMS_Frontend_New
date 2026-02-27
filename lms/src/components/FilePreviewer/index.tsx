@@ -5,7 +5,6 @@ type Props = {
     files: FileView[];
     currentIndex: number;
     onChangeIndex: (next: number) => void;
-    onClose: () => void;
 
     getFileUrl: (fileId: number) => string;
 
@@ -32,7 +31,6 @@ export const FilePreviewer: React.FC<Props> = ({
     files,
     currentIndex,
     onChangeIndex,
-    onClose,
     getFileUrl,
     downloadBlob,
 }) => {
@@ -113,9 +111,16 @@ export const FilePreviewer: React.FC<Props> = ({
         }
     };
 
-    const openInNewTab = () => {
-        const url = getFileUrl(file.id);
-        window.open(url, "_blank", "noopener,noreferrer");
+    const openInNewTab = async () => {
+        if (!file) return;
+
+        try {
+            const blob = await downloadBlob(file.id);
+            const blobUrl = URL.createObjectURL(blob);
+            window.open(blobUrl, "_blank", "noopener,noreferrer");
+        } catch (e) {
+            alert(e instanceof Error ? e.message : String(e));
+        }
     };
 
     return (
@@ -209,21 +214,6 @@ export const FilePreviewer: React.FC<Props> = ({
                     >
                         Open
                     </button>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        style={{
-                            padding: "8px 10px",
-                            borderRadius: 10,
-                            border: "1px solid rgba(0,0,0,0.12)",
-                            background: "white",
-                            cursor: "pointer",
-                            fontWeight: 700,
-                        }}
-                    >
-                        Close
-                    </button>
                 </div>
             </div>
 
@@ -248,16 +238,18 @@ export const FilePreviewer: React.FC<Props> = ({
                             />
                         ) : mimeType.toLowerCase() === "application/pdf" ||
                             filename.toLowerCase().endsWith(".pdf") ? (
-                            <iframe
-                                title={filename}
-                                src={objectUrl}
-                                style={{
-                                    width: "100%",
-                                    height: 520,
-                                    border: "1px solid rgba(0,0,0,0.08)",
-                                    borderRadius: 10,
-                                }}
-                            />
+                            <div style={{ width: "100%", aspectRatio: "1 / 1.414" }}>
+                                <iframe
+                                    title={filename}
+                                    src={objectUrl}
+                                    style={{
+                                        width: "100%",
+                                        height: "100%",
+                                        border: "1px solid rgba(0,0,0,0.08)",
+                                        borderRadius: 10,
+                                    }}
+                                />
+                            </div>
                         ) : (
 
                             <iframe
