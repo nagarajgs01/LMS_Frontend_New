@@ -17,6 +17,8 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ submissionId }) =>
 
   const { assignment, getRelated, load, addRelations } = useAssignmentReviewStore();
 
+  const isGroupAssignment = Boolean((assignment as any)?.group);
+
   const review: ReviewEntity | null = React.useMemo(() => {
     const r = getRelated("submissions", submissionId, "submissionReviews")?.[0];
     return r ?? null;
@@ -39,7 +41,10 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ submissionId }) =>
     return (review?.grade ?? 0) !== grade || (review?.teacherComment ?? "") !== comment;
   }, [review?.grade, review?.teacherComment, grade, comment]);
 
-  const editorKey = React.useMemo(() => `${submissionId}-${review?.id ?? "new"}`, [submissionId, review?.id]);
+  const editorKey = React.useMemo(
+    () => `${submissionId}-${review?.id ?? "new"}`,
+    [submissionId, review?.id]
+  );
 
   const stopSpaceHotkey = (e: React.KeyboardEvent) => {
     if (e.key === " " || e.code === "Space") {
@@ -66,6 +71,38 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ submissionId }) =>
 
       const safeGrade = Number.isFinite(grade) ? grade : 0;
 
+      if (isGroupAssignment) {
+        const res = await assignmentApiService.updateGroupGrade({
+          id: submissionId,
+          assignmentId,
+          grade: safeGrade,
+          comment,
+          final: true,
+        });
+
+        if (res.code !== 200 && res.code !== 0) {
+          throw new Error(res.message || `updateGroupGrade failed (code ${res.code})`);
+        }
+
+        const localReviewId = review?.id ?? -submissionId;
+
+        load("reviews", {
+          id: localReviewId,
+          createdAt: (review as any)?.createdAt ?? new Date(),
+          updatedAt: new Date(),
+          grade: safeGrade,
+          teacherComment: comment,
+        } as any);
+
+        if (!review) {
+          addRelations("submissionReviews", submissionId, [localReviewId]);
+        }
+
+        setSuccessMsg(review ? "Resubmitted" : "Submitted");
+        await invalidateReviewQuery();
+        return;
+      }
+
       if (!review) {
         // create
         const res = await assignmentApiService.createSubmissionReview(assignmentId, submissionId, {
@@ -73,7 +110,7 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ submissionId }) =>
           teacherComment: comment,
         });
 
-        if (res.code !== 200) {
+        if (res.code !== 200 && res.code !== 0) {
           throw new Error(res.message || `Create review failed (code ${res.code})`);
         }
 
@@ -84,7 +121,6 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ submissionId }) =>
           id: newReviewId,
           createdAt: now,
           updatedAt: now,
-          submissionId,
           grade: safeGrade,
           teacherComment: comment,
         } as any);
@@ -95,18 +131,18 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ submissionId }) =>
       } else {
         // update
         const res = await assignmentApiService.updateSubmissionReview(assignmentId, submissionId, {
-          [review.id]: {
+          [(review as any).id]: {
             grade: safeGrade,
             teacherComment: comment,
           },
         });
 
-        if (res.code !== 200) {
+        if (res.code !== 200 && res.code !== 0) {
           throw new Error(res.message || `Update review failed (code ${res.code})`);
         }
 
         load("reviews", {
-          ...review,
+          ...(review as any),
           grade: safeGrade,
           teacherComment: comment,
           updatedAt: new Date(),
@@ -127,7 +163,10 @@ export const ReviewSection: React.FC<ReviewSectionProps> = ({ submissionId }) =>
   return (
     <div className={styles.wrap} onKeyDown={stopSpaceHotkey}>
       <div className={styles.gradeInputGroup}>
-        <label className={styles.gradeLabel}>{t("assignmentReview.grade")}</label>
+        <label className={styles.gradeLabel}>
+          {t("assignmentReview.grade")}
+          {isGroupAssignment ? " (Group)" : ""}
+        </label>
         <div className={styles.gradeInputWrapper}>
           <input
             type="number"

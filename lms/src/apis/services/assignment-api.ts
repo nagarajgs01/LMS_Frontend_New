@@ -11,57 +11,63 @@
   FileResponse,
 } from "@/apis";
 
-import { V2ApiClient8083 } from "@/apis/v2-api-client-8083";
+export type GroupGradeUpdateRequest = {
+  id: number;
+  assignmentId: number;
+  grade: number;
+  comment: string;
+
+  studentId?: number;
+  graderId?: number;
+  date?: string;
+  status?: string;
+  lateTime?: string;
+  groupId?: number;
+  late?: boolean;
+  final?: boolean;
+};
+
+export type GroupSubmissionRequest = {
+  id?: number;
+  assignmentId: number;
+  studentId?: number;
+  graderId?: number;
+  date?: string;
+  status?: string;
+  grade?: number;
+  comment?: string;
+  lateTime?: string;
+  groupId?: number;
+  late?: boolean;
+  final?: boolean;
+
+  submissionContent?: string;
+};
 
 export class AssignmentApiService {
   private apiClient = V2ApiClient;
 
-
   constructor(apiClient?: typeof V2ApiClient) {
-    if (apiClient) {
-      this.apiClient = apiClient;
-    }
+    if (apiClient) this.apiClient = apiClient;
   }
 
-
-  async getAssignmentForEdit(
-    assignmentId: number
-  ): Promise<ApiResponse<AssignmentForEditResponse>> {
-    return this.apiClient.get<AssignmentForEditResponse>(
-      `/v2/assignments/${assignmentId}/edit`
-    );
+  async getAssignmentForEdit(assignmentId: number): Promise<ApiResponse<AssignmentForEditResponse>> {
+    return this.apiClient.get<AssignmentForEditResponse>(`/v2/assignments/${assignmentId}/edit`);
   }
 
   async createAssignment(
     courseId: number,
     courseUnitId: number,
-    request: {
-      title: string;
-      type: string;
-      dueTime: Date;
-      description: string;
-      isGroup: number;
-      submissionRequired: number;
-      settings: {
-        allowLateSubmission: boolean;
-        allowedResubmissionCount: number;
-      };
-    }
+    request: { title: string; type: string; dueTime: Date }
   ): Promise<ApiResponse<number>> {
-    return V2ApiClient8083.post<number>(
+    return this.apiClient.post<number>(
       `/v2/courses/${courseId}/units/${courseUnitId}/assignments/new`,
       request
     );
   }
 
-  async editAssignment(
-    assignmentId: number,
-    request: EditAssignmentRequest
-  ): Promise<ApiResponse<boolean>> {
-    return this.apiClient.post<boolean>(
-      `/v2/assignments/${assignmentId}/edit`,
-      request
-    );
+  async editAssignment(assignmentId: number, request: EditAssignmentRequest): Promise<ApiResponse<boolean>> {
+    return this.apiClient.post<boolean>(`/v2/assignments/${assignmentId}/edit`, request);
   }
 
   async deleteAssignment(
@@ -69,7 +75,7 @@ export class AssignmentApiService {
     courseUnitId: number,
     assignmentId: number
   ): Promise<ApiResponse<boolean>> {
-    return V2ApiClient8083.delete<boolean>(
+    return this.apiClient.post<boolean>(
       `/v2/courses/${courseId}/units/${courseUnitId}/assignments/${assignmentId}/delete`
     );
   }
@@ -82,59 +88,40 @@ export class AssignmentApiService {
     const formData = new FormData();
     formData.append(fieldName, file);
 
-    console.log("Is FormData:", formData instanceof FormData);
-    console.log("File object:", file);
-
-    return V2ApiClient8083.post<number>(
+    return this.apiClient.post<number>(
       `/v2/assignments/${assignmentId}/edit/attachments`,
-      formData
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
     );
   }
 
-
-  async deleteAssignmentAttachment(
-    assignmentId: number,
-    attachmentId: number
-  ): Promise<ApiResponse<boolean>> {
+  async deleteAssignmentAttachment(assignmentId: number, attachmentId: number): Promise<ApiResponse<boolean>> {
     return this.apiClient.post<boolean>(
       `/v2/assignments/${assignmentId}/edit/attachments/${attachmentId}/delete`
     );
   }
 
-  async getAssignmentForSubmission(
-    assignmentId: number
-  ): Promise<ApiResponse<AssignmentForSubmissionResponse>> {
-    return this.apiClient.get<AssignmentForSubmissionResponse>(
-      `/v2/assignments/${assignmentId}/submission`
-    );
+  async getAssignmentForSubmission(assignmentId: number): Promise<ApiResponse<AssignmentForSubmissionResponse>> {
+    return this.apiClient.get<AssignmentForSubmissionResponse>(`/v2/assignments/${assignmentId}/submission`);
   }
 
-  async submitAssignment(
-    assignmentId: number,
-    request: { submissionContent: string }
-  ): Promise<ApiResponse<boolean>> {
-    return this.apiClient.post<boolean>(
-      `/v2/assignments/${assignmentId}/submission`,
-      request
-    );
+  async submitAssignment(assignmentId: number, request: AssignmentSubmissionRequest): Promise<ApiResponse<boolean>> {
+    return this.apiClient.post<boolean>(`/v2/assignments/${assignmentId}/submission`, request);
   }
 
   async resubmitAssignment(
     assignmentId: number,
     submissionId: number,
-    request: { submissionContent: string }
+    request: AssignmentSubmissionRequest
   ): Promise<ApiResponse<boolean>> {
-    return this.apiClient.post<boolean>(
-      `/v2/assignments/${assignmentId}/submissions/${submissionId}`,
-      request
-    );
+    return this.apiClient.post<boolean>(`/v2/assignments/${assignmentId}/submissions/${submissionId}`, request);
   }
 
   async uploadAssignmentSubmissionFile(
     assignmentId: number,
     submissionId: number,
     file: File,
-    fieldName = 'attachment'
+    fieldName = "file"
   ): Promise<ApiResponse<number>> {
     const formData = new FormData();
     formData.append(fieldName, file);
@@ -142,6 +129,7 @@ export class AssignmentApiService {
     return this.apiClient.post<number>(
       `/v2/assignments/${assignmentId}/submissions/${submissionId}/files`,
       formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
     );
   }
 
@@ -155,21 +143,8 @@ export class AssignmentApiService {
     );
   }
 
-  async getAssignmentSubmissionFiles(
-    assignmentId: number,
-    submissionId: number
-  ): Promise<ApiResponse<FileResponse[]>> {
-    return this.apiClient.get<FileResponse[]>(
-      `/v2/assignments/${assignmentId}/submissions/${submissionId}/files`
-    );
-  }
-
-  async getAssignmentForReview(
-    assignmentId: number
-  ): Promise<ApiResponse<AssignmentForReviewResponse>> {
-    return this.apiClient.get<AssignmentForReviewResponse>(
-      `/v2/assignments/${assignmentId}/review`
-    );
+  async getAssignmentForReview(assignmentId: number): Promise<ApiResponse<AssignmentForReviewResponse>> {
+    return this.apiClient.get<AssignmentForReviewResponse>(`/v2/assignments/${assignmentId}/review`);
   }
 
   async createSubmissionReview(
@@ -197,11 +172,25 @@ export class AssignmentApiService {
   async selectStudentsByCourseId(
     courseId: number
   ): Promise<ApiResponse<{ code: string; msg: string; data: any[] }>> {
-    return this.apiClient.get<{ code: string; msg: string; data: any[] }>(
-      `/learn/selectByCourseId/${courseId}`
-    );
+    return this.apiClient.get<{ code: string; msg: string; data: any[] }>(`/learn/selectByCourseId/${courseId}`);
   }
 
+  getAssignmentFileDownloadUrl(fileId: number): string {
+    const baseURL = (V2ApiClient as any)?.getClient?.()?.defaults?.baseURL || "";
+    return `${baseURL}/v2/assignments/download/assignmentFile?fileId=${encodeURIComponent(String(fileId))}`;
+  }
+
+  async downloadAssignmentFileBlob(fileId: number): Promise<Blob> {
+    const client = (V2ApiClient as any)?.getClient?.();
+    if (!client) throw new Error("V2ApiClient.getClient() not available");
+
+    const res = await client.get(`/v2/assignments/download/assignmentFile`, {
+      params: { fileId },
+      responseType: "blob",
+    });
+
+    return res.data as Blob;
+  }
 
   async setGradePublish(
     assignmentId: number,
@@ -212,31 +201,43 @@ export class AssignmentApiService {
     });
   }
 
+  async updateGroupGrade(request: GroupGradeUpdateRequest): Promise<ApiResponse<any>> {
+    const client = (V2ApiClient as any)?.getClient?.();
+    if (!client) throw new Error("V2ApiClient.getClient() not available");
 
-  getAssignmentFileDownloadUrl(fileId: number): string {
-    const base = (this.apiClient as any)?.getClient?.()?.defaults?.baseURL ?? "";
-    const url = `${base}/v2/assignments/download/assignmentFile?fileId=${encodeURIComponent(
-      String(fileId)
-    )}`;
-    return url;
+    const res = await client.post(`/assignmentSubmission/updateGroupGrade`, request);
+    return res.data as ApiResponse<any>;
   }
 
-  async downloadAssignmentFileBlob(fileId: number): Promise<Blob> {
-    const client = (this.apiClient as any).getClient?.();
-    if (!client) {
-      throw new Error("V2ApiClient.getClient() not available");
-    }
+  async addAsGroup(request: GroupSubmissionRequest): Promise<ApiResponse<any>> {
+    const client = (V2ApiClient as any)?.getClient?.();
+    if (!client) throw new Error("V2ApiClient.getClient() not available");
 
-    const res = await client.get(
-      `/v2/assignments/download/assignmentFile`,
-      {
-        params: { fileId },
-        responseType: "blob",
-      }
-    );
+    const res = await client.post(`/assignmentSubmission/addAsGroup`, request);
+    return res.data as ApiResponse<any>;
+  }
 
-    return res.data as Blob;
+  async selectGroupFinalByUser(params: Record<string, any> = {}): Promise<ApiResponse<any>> {
+    const client = (V2ApiClient as any)?.getClient?.();
+    if (!client) throw new Error("V2ApiClient.getClient() not available");
+
+    const res = await client.get(`/assignmentSubmission/selectGroupFinalByUser`, { params });
+    return res.data as ApiResponse<any>;
+  }
+
+  async selectFinalByUser(params: Record<string, any> = {}): Promise<ApiResponse<any>> {
+    const client = (V2ApiClient as any)?.getClient?.();
+    if (!client) throw new Error("V2ApiClient.getClient() not available");
+
+    const res = await client.get(`/assignmentSubmission/selectFinalByUser`, { params });
+    return res.data as ApiResponse<any>;
+  }
+
+  isGroupAssignmentFromReviewData(reviewData: any): boolean {
+    return Boolean(reviewData?.assignment?.group);
   }
 }
+
+
 
 export const assignmentApiService = new AssignmentApiService();
