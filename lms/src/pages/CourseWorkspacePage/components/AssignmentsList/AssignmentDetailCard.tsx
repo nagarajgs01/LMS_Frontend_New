@@ -3,7 +3,7 @@ import styles from "./AssignmentDetailCard.module.scss";
 import { useTranslation } from "react-i18next";
 import { useCourseWorkspaceStore } from "../../stores/useCourseWorkspaceStore";
 import { assignmentApiService } from "@/apis/services/assignment-api";
-import { V2ApiClient } from "@/apis";
+import { V2ApiClient8083 } from "@/apis/v2-api-client-8083";
 import { FileBlock } from "@/components/FileSection/FileBlock";
 import { FileView } from "@/types/file";
 import { FileResponse } from "@/apis/types/assignment";
@@ -48,7 +48,7 @@ export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
 
   const handleFileOpen = useCallback(async (file: FileView) => {
     try {
-      const response = await V2ApiClient.getClient().get(
+      const response = await V2ApiClient8083.getClient().get(
         `/v2/assignments/download/assignmentFile`,
         {
           params: { fileId: file.id },

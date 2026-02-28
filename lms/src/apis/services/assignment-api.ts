@@ -90,7 +90,7 @@ export class AssignmentApiService {
     const formData = new FormData();
     formData.append(fieldName, file);
 
-    return this.apiClient.post<number>(
+    return V2ApiClient8083.post<number>(
       `/v2/assignments/${assignmentId}/edit/attachments`,
       formData,
       { headers: { "Content-Type": "multipart/form-data" } }
@@ -98,7 +98,7 @@ export class AssignmentApiService {
   }
 
   async deleteAssignmentAttachment(assignmentId: number, attachmentId: number): Promise<ApiResponse<boolean>> {
-    return this.apiClient.post<boolean>(
+    return V2ApiClient8083.post<boolean>(
       `/v2/assignments/${assignmentId}/edit/attachments/${attachmentId}/delete`
     );
   }
