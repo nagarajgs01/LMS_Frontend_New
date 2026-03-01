@@ -62,7 +62,7 @@ export class AssignmentApiService {
     courseUnitId: number,
     request: { title: string; type: string; dueTime: Date }
   ): Promise<ApiResponse<number>> {
-    return this.apiClient.post<number>(
+    return V2ApiClient8083.post<number>(
       `/v2/courses/${courseId}/units/${courseUnitId}/assignments/new`,
       request
     );

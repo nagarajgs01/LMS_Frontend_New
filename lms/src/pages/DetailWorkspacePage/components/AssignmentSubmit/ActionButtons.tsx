@@ -84,6 +84,10 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
             user.id
         );
         } else {
+          console.log("RESUBMIT TRIGGERED");
+          console.log(submissionId);
+          
+          
           await submissionApiService.resubmit(
             assignment.id,
             submissionId,

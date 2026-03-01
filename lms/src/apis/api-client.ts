@@ -105,19 +105,72 @@ export class ApiClient {
       message: error.message,
       details: error.response?.data as any
     };
-
+  
+    console.error('[API Error]', {
+      status: error.response?.status,
+      url: error.config?.url,
+      method: error.config?.method,
+      headers: error.response?.headers,
+      data: error.response?.data,
+      message: error.message
+    });
+  
     if (error.response?.status === 401) {
       return this.handleAuthError(error);
     }
-
-    console.error('[API Error]', apiError);
+  
+    const respData = error.response?.data;
+    const contentType = error.response?.headers?.['content-type'] || '';
+  
+    const looksLikeHtmlError =
+      typeof respData === 'string' &&
+      (respData.trim().startsWith('<!doctype') ||
+        respData.includes('<html') ||
+        respData.includes('HTTP Status 500'));
+  
+    if (error.response?.status === 500 && looksLikeHtmlError) {
+      return this.handleAuthError(error);
+    }
+  
+    if (!error.response) {
+      console.warn('[API] Network/fetch error (no response). Forcing logout to recover UI.');
+      return this.handleAuthError(error);
+    }
+  
     return Promise.reject(apiError);
   }
-
+  
   private async handleAuthError(error: AxiosError): Promise<never> {
+    try {
+      console.warn('[API] Authentication or session error detected - forcing logout.', {
+        url: error.config?.url,
+        status: error.response?.status,
+      });
+    } catch (e) {
+    }
+  
+    try {
+      localStorage.removeItem('accToken');
+      localStorage.removeItem('oldAccToken');
+      localStorage.removeItem('user');
+    } catch (e) {
+      console.warn('[API] Error clearing localStorage', e);
+    }
+  
+    try {
+      this.clearAccessToken();
+    } catch (e) {
+    }
+
+    try {
+      window.location.replace('/login');
+    } catch (e) {
+      window.location.href = '/login';
+    }
+  
     return Promise.reject({
-      code: 401,
-      message: 'Authentication required',
+      code: error.response?.status || 401,
+      message: 'Session expired or authentication error. Redirecting to login.',
       details: error.response?.data
     });
   }
