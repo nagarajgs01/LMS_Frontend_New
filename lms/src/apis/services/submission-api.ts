@@ -33,6 +33,16 @@ export const submissionApiService = {
     );
   },
 
+  async deleteFile(
+    assignmentId: number,
+    submissionId: number,
+    fileId: number
+  ): Promise<void> {
+    await V2ApiClient8083.post(
+      `/v2/assignments/${assignmentId}/submissions/${submissionId}/files/${fileId}/delete`
+    );
+  },
+
   async createGroupSubmission(
     assignmentId: number,
     studentId: number
