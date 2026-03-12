@@ -149,7 +149,7 @@ export class AssignmentApiService {
     courseId: number,
     assignmentId: number
   ): Promise<ApiResponse<AssignmentForReviewResponse>> {
-    return this.apiClient.get<AssignmentForReviewResponse>(
+    return V2ApiClient8083.get<AssignmentForReviewResponse>(
       `/v2/assignments/${courseId}/${assignmentId}/review`
     );
   }
