@@ -38,7 +38,7 @@ export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation("course");
-  const { get, role, openDetailWorkspace } = useCourseWorkspaceStore();
+  const { get, role, openDetailWorkspace, course } = useCourseWorkspaceStore();
 
   const assignment = get("assignments", assignmentId);
 
@@ -108,7 +108,10 @@ export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
     if (role === "teacher") {
       openDetailWorkspace({
         type: "teacher-assignment-review",
-        query: { assignmentId },
+        query: {
+          courseId: course?.id ?? 0,
+          assignmentId,
+        },
       });
     } else {
       openDetailWorkspace({
@@ -120,12 +123,12 @@ export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
 
   const formattedDueTime = assignment?.dueTime
     ? new Date(assignment.dueTime).toLocaleString("en-US", {
-        month: "2-digit",
-        day: "2-digit",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
+      month: "2-digit",
+      day: "2-digit",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    })
     : "";
 
   return (

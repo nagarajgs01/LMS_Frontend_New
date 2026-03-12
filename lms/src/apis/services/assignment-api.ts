@@ -143,8 +143,13 @@ export class AssignmentApiService {
     );
   }
 
-  async getAssignmentForReview(assignmentId: number): Promise<ApiResponse<AssignmentForReviewResponse>> {
-    return this.apiClient.get<AssignmentForReviewResponse>(`/v2/assignments/${assignmentId}/review`);
+  async getAssignmentForReview(
+    courseId: number,
+    assignmentId: number
+  ): Promise<ApiResponse<AssignmentForReviewResponse>> {
+    return this.apiClient.get<AssignmentForReviewResponse>(
+      `/v2/assignments/${courseId}/${assignmentId}/review`
+    );
   }
 
   async createSubmissionReview(

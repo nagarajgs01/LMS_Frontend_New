@@ -5,6 +5,7 @@ import { assignmentApiService } from "@/apis/services/assignment-api";
 import { useCourseWorkspaceStore } from "@/pages/CourseWorkspacePage/stores/useCourseWorkspaceStore";
 
 export interface AssignmentReviewQuery {
+  courseId: number;
   assignmentId: number;
 }
 
@@ -16,38 +17,25 @@ export const AssignmentReviewConfig: DetailWorkspaceConfig<"teacher-assignment-r
   queryFn: (query) => async () => {
     console.log("[AssignmentReviewConfig] queryFn called", query);
 
-    const reviewRes = await assignmentApiService.getAssignmentForReview(query.assignmentId);
+    const reviewRes = await assignmentApiService.getAssignmentForReview(
+      query.courseId,
+      query.assignmentId
+    );
+
     const reviewData: any = reviewRes.data;
 
-
+    // 保留 assignmentId，防止 response 里 assignment.id 缺失
     reviewData.__assignmentId = query.assignmentId;
+    reviewData.__courseId = query.courseId;
 
-    const courseState = useCourseWorkspaceStore.getState();
-    const courseId = courseState?.course?.id;
-
-    console.log("[AssignmentReviewConfig] resolved courseId from course store =", courseId);
-
-    if (!courseId) {
-      console.error(
-        "[AssignmentReviewConfig] courseId not found in useCourseWorkspaceStore. course =",
-        courseState?.course
-      );
-      return {
-        ...reviewData,
-        students: [],
-      };
-    }
-
-    const studentsRes = await assignmentApiService.selectStudentsByCourseId(courseId);
+    const studentsRes = await assignmentApiService.selectStudentsByCourseId(query.courseId);
     const raw: any = studentsRes.data;
 
     const students =
       Array.isArray(raw) ? raw :
-      Array.isArray(raw?.data) ? raw.data :
-      Array.isArray(raw?.data?.data) ? raw.data.data :
-      [];
-
-    console.log("[AssignmentReviewConfig] students fetched:", students.length, "raw=", raw);
+        Array.isArray(raw?.data) ? raw.data :
+          Array.isArray(raw?.data?.data) ? raw.data.data :
+            [];
 
     return {
       ...reviewData,
@@ -56,6 +44,11 @@ export const AssignmentReviewConfig: DetailWorkspaceConfig<"teacher-assignment-r
   },
 
   queryKey: (query) => {
-    return ["assignment-review", query.assignmentId.toString(), "with-students-v3"];
+    return [
+      "assignment-review",
+      query.courseId.toString(),
+      query.assignmentId.toString(),
+      "with-students-v3",
+    ];
   },
 };

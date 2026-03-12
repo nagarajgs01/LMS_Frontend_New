@@ -24,7 +24,8 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
   const {
     workspaceMode,
     role,
-    openDetailWorkspace
+    openDetailWorkspace,
+    course,
   } = useCourseWorkspaceStore();
 
 
@@ -78,8 +79,11 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
             onClick={(e) => {
               e.stopPropagation();
               openDetailWorkspace({
-                type: "teacher-assignment-edit",
-                query: { assignmentId: assignment.id },
+                type: "teacher-assignment-review",
+                query: {
+                  courseId: course?.id ?? 0,
+                  assignmentId: assignment.id,
+                },
               });
             }}
             title={t("assignment.editDetails")}
@@ -103,7 +107,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
     const allowedResubmission =
       Number((assignment as any).settings?.allowedResubmissionCount ?? 0);
 
-      const submissionRequired =assignment.submissionRequired === 1;
+    const submissionRequired = assignment.submissionRequired === 1;
 
     const hasSubmitted = submissionNumber > 0;
     const resubmitLimitReached =
@@ -113,9 +117,19 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
       e.stopPropagation();
 
       if (role === "teacher") {
+        console.log("[AssignmentItem] open review", {
+          courseId: course?.id,
+          assignmentId: assignment.id,
+          title: assignment.title,
+          isGroup: (assignment as any).group,
+          isGroupAlt: (assignment as any).isGroup,
+        });
         openDetailWorkspace({
           type: "teacher-assignment-review",
-          query: { assignmentId: assignment.id },
+          query: {
+            courseId: course?.id ?? 0,
+            assignmentId: assignment.id,
+          },
         });
         return;
       }
@@ -138,7 +152,7 @@ export const AssignmentItem: React.FC<AssignmentItemProps> = ({
     if (!submissionRequired) {
       return null;
     }
-    
+
     let label = "Submit";
 
     if (isPublished) {
