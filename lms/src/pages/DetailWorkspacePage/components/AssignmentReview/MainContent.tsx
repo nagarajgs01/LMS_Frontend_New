@@ -84,8 +84,12 @@ export const MainContent: React.FC<MainContentProps> = ({ studentName, submissio
   const [previewIndex, setPreviewIndex] = React.useState<number | null>(null);
 
   React.useEffect(() => {
-    setPreviewIndex(null);
-  }, [submission?.id]);
+    if (fileViews.length > 0) {
+      setPreviewIndex(0);
+    } else {
+      setPreviewIndex(null);
+    }
+  }, [submission?.id, fileViews.length]);
 
   const handlePreview = (index: number) => {
     setPreviewIndex(index);
@@ -132,65 +136,7 @@ export const MainContent: React.FC<MainContentProps> = ({ studentName, submissio
               <>
                 <ReactMarkdown>{submission.submissionContent}</ReactMarkdown>
 
-                {fileViews.length > 0 ? (
-                  <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
-                    {fileViews.map((f, idx) => (
-                      <div
-                        key={f.id}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          border: "1px solid rgba(0,0,0,0.08)",
-                          borderRadius: 10,
-                          padding: "10px 12px",
-                        }}
-                      >
-                        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                          <div style={{ fontWeight: 600 }}>
-                            {f.filename && f.filename.trim().length > 0 ? f.filename : "Unnamed file"}
-                          </div>
-                          <div style={{ opacity: 0.7, fontSize: 12 }}>
-                            {(f.fileSize / (1024 * 1024)).toFixed(2)} MB{" "}
-                            {f.mimeType ? `• ${f.mimeType}` : ""}
-                          </div>
-                        </div>
-
-                        <div style={{ display: "flex", gap: 8 }}>
-                          <button
-                            type="button"
-                            onClick={() => handlePreview(idx)}
-                            style={{
-                              padding: "8px 10px",
-                              borderRadius: 10,
-                              border: "1px solid rgba(0,0,0,0.12)",
-                              background: "white",
-                              cursor: "pointer",
-                              fontWeight: 600,
-                            }}
-                          >
-                            Preview
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDownload(f)}
-                            style={{
-                              padding: "8px 10px",
-                              borderRadius: 10,
-                              border: "1px solid rgba(0,0,0,0.12)",
-                              background: "white",
-                              cursor: "pointer",
-                              fontWeight: 600,
-                            }}
-                          >
-                            Download
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
+                {fileViews.length === 0 && (
                   <div style={{ opacity: 0.7, marginTop: 8 }}>No files.</div>
                 )}
 
@@ -200,7 +146,6 @@ export const MainContent: React.FC<MainContentProps> = ({ studentName, submissio
                       files={fileViews}
                       currentIndex={previewIndex}
                       onChangeIndex={setPreviewIndex}
-                      onClose={() => setPreviewIndex(null)}
                       getFileUrl={(fileId) => assignmentApiService.getAssignmentFileDownloadUrl(fileId)}
                       downloadBlob={(fileId) => assignmentApiService.downloadAssignmentFileBlob(fileId)}
                     />

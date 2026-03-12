@@ -62,6 +62,7 @@ export interface FileEntity extends BaseEntity {
   fileSize: number;
   mimeType: string;
   filePath: string;
+  _rawFile?: File; 
 }
 
 export const fileEntityConfig: EntityConfig<FileEntity> = {

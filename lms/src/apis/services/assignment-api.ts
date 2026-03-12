@@ -11,6 +11,8 @@
   FileResponse,
 } from "@/apis";
 
+import { V2ApiClient8083 } from "@/apis/v2-api-client-8083";
+
 export type GroupGradeUpdateRequest = {
   id: number;
   assignmentId: number;
@@ -181,12 +183,12 @@ export class AssignmentApiService {
   }
 
   getAssignmentFileDownloadUrl(fileId: number): string {
-    const baseURL = (V2ApiClient as any)?.getClient?.()?.defaults?.baseURL || "";
+    const baseURL = (V2ApiClient8083 as any)?.getClient?.()?.defaults?.baseURL || "";
     return `${baseURL}/v2/assignments/download/assignmentFile?fileId=${encodeURIComponent(String(fileId))}`;
   }
 
   async downloadAssignmentFileBlob(fileId: number): Promise<Blob> {
-    const client = (V2ApiClient as any)?.getClient?.();
+    const client = (V2ApiClient8083 as any)?.getClient?.();
     if (!client) throw new Error("V2ApiClient.getClient() not available");
 
     const res = await client.get(`/v2/assignments/download/assignmentFile`, {
@@ -201,7 +203,7 @@ export class AssignmentApiService {
     assignmentId: number,
     gradePublish: 0 | 1
   ): Promise<ApiResponse<boolean>> {
-    return this.apiClient.post<boolean>(`/v2/assignments/${assignmentId}/edit`, {
+    return V2ApiClient8083.post<boolean>(`/v2/assignments/${assignmentId}/edit`, {
       gradePublish,
     });
   }

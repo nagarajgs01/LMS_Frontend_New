@@ -1,0 +1,66 @@
+.row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 0.75rem 1rem;
+    border: 1px solid #E2E8F0;
+    border-radius: 0.5rem;
+
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #2D3748;
+
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.row:hover {
+    background: #F8FAFC;
+}
+
+.leftSection {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1;
+    overflow: hidden;
+}
+
+.badge {
+    background: #E0F2FE;   
+    color: #0369A1;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.fileName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.downloadButton {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #4F46E5;
+    transition: opacity 0.2s ease;
+
+    &:hover {
+        opacity: 0.7;
+    }
+
+    svg {
+        width: 20px;
+        height: 20px;
+    }
+}
