@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '0.0.0.0',
-      port: 13010,
+      port: 13005,
       allowedHosts: [
         'dev.xlearnedu.com',
         'ec2.dev.xlearnedu.com',

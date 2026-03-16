@@ -51,9 +51,8 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
   };
 
   const processedAssignments = React.useMemo(() => {
-    let result = [...assignments].reverse(); // keep your reverse logic
+    let result = [...assignments].reverse(); 
 
-    // Filter by type
     if (selectedType !== "all") {
       result = result.filter(
         (assignment) =>
@@ -61,7 +60,6 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
       );
     }
 
-    // Search by title
     if (searchQuery.trim() !== "") {
       const query = searchQuery.toLowerCase();
       result = result.filter((assignment) =>
@@ -72,14 +70,14 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
     return result;
   }, [assignments, selectedType, searchQuery]);
 
-  const shouldShowToggle = processedAssignments.length > 2;
+  const shouldShowToggle = processedAssignments.length > 4;
 
   const visibleAssignments = showAll
     ? processedAssignments
-    : processedAssignments.slice(0, 2);
+    : processedAssignments.slice(0, 4);
 
   React.useEffect(() => {
-    if (assignments.length <= 2) {
+    if (assignments.length <= 4) {
       setShowAll(false);
     }
   }, [assignments.length]);
@@ -186,7 +184,7 @@ const AssignmentsList: React.FC<AssignmentsListProps> = ({
               >
                 {showAll
                   ? t("common.showLess") || "Show Less"
-                  : `Show More (${assignments.length - 2} more assignments)`}
+                  : `Show More (${assignments.length - 4} more assignments)`}
               </button>
             </div>
           )}

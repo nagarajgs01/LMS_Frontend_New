@@ -26,28 +26,44 @@ export const SubmissionForm: React.FC = () => {
     submission?.submissionContent ?? ""
   );
 
-  type LocalFile = {
-    id: string;
-    file: File;
+  type FileState = {
+    backendId?: number;
+    localId: string;
+    isNew: boolean;
+    isDeleted: boolean;
+    file?: File;
+    filename: string;
+    mimeType: string;
+    fileSize: number;
+    updatedAt: Date;
   };
 
-  const [selectedFiles, setSelectedFiles] = React.useState<LocalFile[]>([]);
+  const [filesState, setFilesState] = React.useState<FileState[]>([]);
 
+  React.useEffect(() => {
+    if (!submission) {
+      setFilesState([]);
+      return;
+    }
 
-  const submissionFiles = React.useMemo(() => {
-    if (submission === null) return Array<{
-      id: number;
-      filename: string;
-      mimeType: string;
-      fileSize: number;
-      updatedAt: Date;
-    }>();
-    const su: FileEntity[] = getRelated("submissions", submission.id, "submissionFiles");
-    return su.map(s => {
-      return {
-        ...s,
-      };
-    });
+    const su: FileEntity[] = getRelated(
+      "submissions",
+      submission.id,
+      "submissionFiles"
+    );
+
+    const preloaded = su.map(f => ({
+      backendId: f.id,
+      localId: `backend-${f.id}`,
+      isNew: false,
+      isDeleted: false,
+      filename: f.filename,
+      mimeType: f.mimeType,
+      fileSize: f.fileSize,
+      updatedAt: new Date(f.updatedAt),
+    }));
+
+    setFilesState(preloaded);
   }, [submission]);
 
   const settings = React.useMemo(() => {
@@ -78,7 +94,6 @@ export const SubmissionForm: React.FC = () => {
 
   const isEditable = !hasSubmitted || canResubmit;
 
-
   return (
     <div className={styles.submissionSection}>
       {!isEditable ? (
@@ -90,7 +105,16 @@ export const SubmissionForm: React.FC = () => {
           {submissionFiles.length > 0 && (
             <PropertyForm>
               <FileSection
-                files={submissionFiles}
+                files={filesState
+                  .filter(f => !f.isDeleted)
+                  .map(f => ({
+                    id: f.localId,
+                    filename: f.filename,
+                    mimeType: f.mimeType,
+                    fileSize: f.fileSize,
+                    updatedAt: f.updatedAt,
+                  }))
+                }
                 uploadFunction={async () => ""}
                 onUploaded={() => { }}
                 disabled={true}
@@ -109,30 +133,43 @@ export const SubmissionForm: React.FC = () => {
 
           <PropertyForm title={t("assignment.uploadFile")}>
             <FileSection
-              files={selectedFiles.map(f => ({
-                id: f.id,
-                filename: f.file.name,
-                mimeType: f.file.type,
-                fileSize: f.file.size,
-                updatedAt: new Date(),
-              }))}
-              uploadFunction={async (file, abortSignal) => {
-                const id = crypto.randomUUID();
+              files={filesState
+                .filter(f => !f.isDeleted)
+                .map(f => ({
+                  id: f.localId,
+                  filename: f.filename,
+                  mimeType: f.mimeType,
+                  fileSize: f.fileSize,
+                  updatedAt: f.updatedAt,
+                }))
+              }
+              uploadFunction={async (file) => {
+                const localId = crypto.randomUUID();
 
-                setSelectedFiles(prev => [
+                setFilesState(prev => [
                   ...prev,
                   {
-                    id,
+                    localId,
+                    isNew: true,
+                    isDeleted: false,
                     file,
+                    filename: file.name,
+                    mimeType: file.type,
+                    fileSize: file.size,
+                    updatedAt: new Date(),
                   }
                 ]);
 
-                return id;
+                return localId;
               }}
               onUploaded={() => { }}
               onDelete={(file) => {
-                setSelectedFiles(prev =>
-                  prev.filter(f => f.id !== file.id)
+                setFilesState(prev =>
+                  prev.map(f =>
+                    f.localId === file.id
+                      ? { ...f, isDeleted: true }
+                      : f
+                  )
                 );
               }}
             />
@@ -145,7 +182,7 @@ export const SubmissionForm: React.FC = () => {
         <ActionButtons
           submissionContent={editorContent}
           submission={submission}
-          selectedFiles={selectedFiles}
+          filesState={filesState}
         />
       )}
 

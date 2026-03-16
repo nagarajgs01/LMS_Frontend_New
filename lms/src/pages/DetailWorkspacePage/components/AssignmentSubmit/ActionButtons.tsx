@@ -6,19 +6,31 @@ import { submissionApiService } from "@/apis/services/submission-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAssignmentSubmitStore } from "../../stores/useAssignmentSubmitStore";
 import { SubmissionEntity } from "@/pages/DetailWorkspacePage/config";
-import {useAuth} from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/AuthContext"
 
+
+interface FileState {
+  backendId?: number;
+  localId: string;
+  isNew: boolean;
+  isDeleted: boolean;
+  file?: File;
+  filename: string;
+  mimeType: string;
+  fileSize: number;
+  updatedAt: Date;
+}
 
 interface ActionButtonsProps {
   submissionContent: string;
   submission: SubmissionEntity | null;
-  selectedFiles: { id: string; file: File }[];
+  filesState: FileState[];
 }
 
 export const ActionButtons: React.FC<ActionButtonsProps> = ({
   submissionContent,
   submission,
-  selectedFiles,
+  filesState,
 }) => {
   const { t } = useTranslation("detailWorkspace");
   const queryClient = useQueryClient();
@@ -38,10 +50,11 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
   );
 
   const isGroupAssignment = Number(assignmentFromWorkspace?.isGroup) === 1;
-  
+
   const handleSubmit = async () => {
     const hasText = submissionContent.trim().length > 0;
-    const hasFiles = selectedFiles.length > 0;
+
+    const hasFiles = filesState.some(f => !f.isDeleted);
 
     if (!hasText && !hasFiles) {
       alert("Please add text or upload at least one file before submitting.");
@@ -54,15 +67,12 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
       let submissionId = submission?.id;
 
       if (!submissionId) {
-        console.log("assignmentFromWorkspace:", assignmentFromWorkspace);
-        console.log("isGroupAssignment:", isGroupAssignment);
-        console.log("existing submissionId:", submission?.id);
 
         if (isGroupAssignment) {
           submissionId = await submissionApiService.createGroupSubmission(
             assignment.id,
             user.id
-        );
+          );
         } else {
           await submissionApiService.createSubmission(
             assignment.id,
@@ -77,12 +87,15 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
           throw new Error("Submission created but missing submission id.");
         }
 
-      } else {
+      }
+
+      else {
+
         if (isGroupAssignment) {
           submissionId = await submissionApiService.createGroupSubmission(
             assignment.id,
             user.id
-        );
+          );
         } else {
           await submissionApiService.resubmit(
             assignment.id,
@@ -92,24 +105,42 @@ export const ActionButtons: React.FC<ActionButtonsProps> = ({
         }
       }
 
-      if (hasFiles && submissionId) {
-        const filesArray = selectedFiles.map(f => f.file);
-        await submissionApiService.uploadFiles(
+      const filesToDelete = filesState.filter(
+        f => f.isDeleted && f.backendId
+      );
+
+      for (const f of filesToDelete) {
+        await submissionApiService.deleteFile(
           assignment.id,
           submissionId,
-          filesArray
+          f.backendId!
         );
       }
 
-      await queryClient.invalidateQueries({ queryKey: ["course-detail"] });
+      const filesToUpload = filesState
+        .filter(f => f.isNew && !f.isDeleted)
+        .map(f => f.file!)
+        .filter(Boolean);
+
+      if (filesToUpload.length > 0) {
+        await submissionApiService.uploadFiles(
+          assignment.id,
+          submissionId,
+          filesToUpload
+        );
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: ["course-detail"]
+      });
 
       closeDetailWorkspace();
 
     } catch (err) {
       console.error("Submit failed:", err);
+      alert("Submission failed. Please try again.");
     }
   };
-
 
 
   return (

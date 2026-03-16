@@ -49,6 +49,7 @@ export const AssignmentEdit: React.FC = () => {
     id: -1000 - index,
     filename: file.name,
     fileSize: file.size,
+    
     mimeType: file.type,
     updatedAt: new Date(),
     uploadStatus: "idle",

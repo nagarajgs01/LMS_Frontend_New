@@ -14,6 +14,7 @@ import {
 import { AggregateRootGenerator } from "@/stores/core/AggregateRootGenerator";
 import { assignmentApiService } from "@/apis/services/assignment-api";
 import { courseApiService } from "@/apis/services/course-api";
+import { FileView } from "@/types/file";
 
 
 const relationsConfig: RelationConfig[] = [{
@@ -53,6 +54,15 @@ type UnitDeleteDraftSlice = {
   commitStagedUnitDeletes: (courseId: number) => Promise<void>;
 };
 
+type CourseFileSlice = {
+  courseFiles: FileView[];
+  setCourseFiles: (files: FileView[]) => void;
+  newCourseFiles: File[];
+  addCourseFile: (file: File) => void;
+  removeCourseFile: (index: number) => void;
+  clearCourseFiles: () => void;
+};
+
 type WorkspacePersistenceSlice = {
   isPersisting?: boolean;
   persistWorkspaceChanges: (courseId: number) => Promise<void>;
@@ -84,6 +94,7 @@ export type CourseWorkspaceStore =
   CourseDataSlice &
   AssignmentDeleteDraftSlice &
   UnitDeleteDraftSlice &
+  CourseFileSlice &
   WorkspacePersistenceSlice;
 
 
@@ -93,6 +104,30 @@ export const createCourseWorkspaceStore = () => {
       ...AggregateRootGenerator.createAggregateRoot(config)(set, get, api),
       ...createContextSlice(set, get, api),
       ...createCourseDataSlice(set, get, api),
+
+      courseFiles: [] as FileView[],
+
+      setCourseFiles: (files: FileView[]) =>
+        set(state => {
+          state.courseFiles = files;
+        }),
+
+      newCourseFiles: [] as File[],
+
+      addCourseFile: (file: File) =>
+        set(state => {
+          state.newCourseFiles.push(file);
+        }),
+
+      removeCourseFile: (index: number) =>
+        set(state => {
+          state.newCourseFiles.splice(index, 1);
+        }),
+
+      clearCourseFiles: () =>
+        set(state => {
+          state.newCourseFiles = [];
+        }),
 
       isPersisting: false,
 
@@ -321,6 +356,14 @@ export const createCourseWorkspaceStore = () => {
               throw err;
             }
           }
+
+          const { newCourseFiles } = get();
+          for (const file of newCourseFiles) {
+            await courseApiService.uploadCourseFile(courseId, file);
+          }
+          set(state => {
+            state.newCourseFiles = [];
+          });
         } finally {
           set((state: any) => { state.isPersisting = false; });
         }

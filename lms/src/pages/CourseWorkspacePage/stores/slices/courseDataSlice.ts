@@ -46,25 +46,28 @@ export const createCourseDataSlice: StateCreator<
   cancelEdit: () => {
     const snapshot = get()._editSnapshot;
     if (!snapshot) return;
-  
-    const { load, addRelations } = get();
-  
+
+    const { load, addRelations, clearCourseFiles, clearStagedFileDeletes } = get();
+
     set((state) => {
       state.course = snapshot.course;
     });
-  
+
     const unitIds: number[] = [];
     snapshot.courseUnits.forEach((unit) => {
       load("courseUnits", unit);
       unitIds.push(unit.id);
     });
-  
+
     addRelations(
       "courseCourseUnits",
       snapshot.course.id,
       unitIds
     );
-  
+
+    clearCourseFiles();
+    clearStagedFileDeletes();
+
     set((state) => {
       state._editSnapshot = undefined;
     });
@@ -137,6 +140,17 @@ export const createCourseDataSlice: StateCreator<
       ]);
     }           
     
+    const courseFileViews = (courseInfo.courseFiles || []).map((f) => ({
+      id: f.id,
+      filename: f.fileName,
+      mimeType: f.mimeType,
+      fileSize: f.fileSize,
+      updatedAt: new Date(f.updatedAt),
+      filePath: f.filePath,
+    }));
+
+    get().setCourseFiles(courseFileViews);
+
     set((state) => {
       state.course = { ...courseInfo.courseInfo };
       state._editSnapshot = undefined;
