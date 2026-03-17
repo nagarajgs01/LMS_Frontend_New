@@ -329,16 +329,33 @@ export const createCourseWorkspaceStore = () => {
 
                   if (entity._rawFile && relatedUnit) {
 
-                    await courseApiService.uploadCourseUnitFile(
+                    const response = await courseApiService.uploadCourseUnitFile(
                       relatedUnit,
                       entity._rawFile
                     );
 
-                    get().update("files", entityId, {
-                      _rawFile: undefined
-                    });
+                    // Replace the temp client entity with the real server entity
+                    // to prevent duplication when files are re-fetched from server
+                    const serverFileId = response?.data;
+                    if (serverFileId != null && serverFileId !== entityId) {
+                      (get() as any).delete("files", entityId);
+                      (get() as any).load("files", {
+                        id: serverFileId,
+                        filename: entity.filename,
+                        fileSize: entity.fileSize,
+                        mimeType: entity.mimeType,
+                        filePath: entity.filePath || "",
+                        createdAt: entity.createdAt,
+                        updatedAt: entity.updatedAt,
+                      });
+                      get().addRelations("courseUnitFiles", relatedUnit, [serverFileId]);
+                    } else {
+                      get().update("files", entityId, {
+                        _rawFile: undefined
+                      });
+                      markAsClean("files", entityId);
+                    }
 
-                    markAsClean("files", entityId);
                     break;
                   }
 
