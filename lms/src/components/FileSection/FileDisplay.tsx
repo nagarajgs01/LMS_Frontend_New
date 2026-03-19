@@ -26,29 +26,44 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
         return `${trimmedBase}...${ext}`;
     };
 
-    const handleOpenOrDownload = async () => {
+    const fetchBlob = async () => {
+        const blob = await V2ApiClient8083.get(
+            "/v2/assignments/download/assignmentFile",
+            {
+                params: { fileId: file.id },
+                responseType: "blob",
+            }
+        );
+        return URL.createObjectURL(blob);
+    };
+
+    const triggerDownload = (url: string) => {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = file.filename ?? "file";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    const handleOpen = async () => {
         try {
-            const blob = await V2ApiClient8083.get(
-                "/v2/assignments/download/assignmentFile",
-                {
-                    params: { fileId: file.id },
-                    responseType: "blob",
-                }
-            );
-
-            const url = URL.createObjectURL(blob);
-
+            const url = await fetchBlob();
             if (isPdf) {
                 window.open(url, "_blank");
             } else {
-                const link = document.createElement("a");
-                link.href = url;
-                link.download = file.filename ?? "file";
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
+                triggerDownload(url);
             }
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        } catch (error) {
+            console.error("Open failed", error);
+        }
+    };
 
+    const handleDownload = async () => {
+        try {
+            const url = await fetchBlob();
+            triggerDownload(url);
             setTimeout(() => URL.revokeObjectURL(url), 2000);
         } catch (error) {
             console.error("Download failed", error);
@@ -58,13 +73,13 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
     return (
         <div
             className={styles.row}
-            onClick={handleOpenOrDownload}
+            onClick={handleOpen}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    handleOpenOrDownload();
+                    handleOpen();
                 }
             }}
         >
@@ -82,7 +97,7 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
                 className={styles.downloadButton}
                 onClick={(e) => {
                     e.stopPropagation();
-                    handleOpenOrDownload();
+                    handleDownload();
                 }}
             >
                 <svg

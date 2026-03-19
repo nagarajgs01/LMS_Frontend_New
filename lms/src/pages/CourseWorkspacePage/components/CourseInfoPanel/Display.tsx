@@ -41,6 +41,28 @@ export const Display: React.FC = () => {
     }
   }, []);
 
+  const handleFileDownload = useCallback(async (file: FileView) => {
+    try {
+      const response = await V2ApiClient8083.getClient().get(
+        `/v2/courses/download/courseFile`,
+        { params: { fileId: file.id }, responseType: "blob" },
+      );
+      const blob = new Blob([response.data], { type: file.mimeType });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.filename || "download";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (err) {
+      console.error("Failed to download course file:", err);
+    }
+  }, []);
+
   const formatCourseName = (code: string, name: string) => {
     if (name.startsWith(`[${code}]`)) {
       return name;
@@ -99,7 +121,7 @@ export const Display: React.FC = () => {
         {courseFiles.length > 0 ? (
           <div className={styles.filesList}>
             {courseFiles.map((file) => (
-              <FileBlock key={file.id} block={file} disabled onOpen={handleFileOpen} />
+              <FileBlock key={file.id} block={file} disabled onOpen={handleFileOpen} onDownload={handleFileDownload} />
             ))}
           </div>
         ) : (

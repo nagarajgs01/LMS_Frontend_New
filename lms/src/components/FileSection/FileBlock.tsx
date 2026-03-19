@@ -9,6 +9,7 @@ interface FileBlockProps {
   disabled?: boolean;
 
   onOpen?: (file: FileView) => void;
+  onDownload?: (file: FileView) => void;
   onRetry?: (file: FileView) => void;
   onDelete?: (file: FileView) => void;
 }
@@ -17,6 +18,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
   block,
   disabled = false,
   onOpen,
+  onDownload,
   onRetry,
   onDelete,
 }) => {
@@ -93,7 +95,7 @@ export const FileBlock: React.FC<FileBlockProps> = ({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onOpen(block);
+              (onDownload || onOpen)(block);
             }}
             className={styles.downloadButton}
             title={t("blockEditor.downloadFileTitle") || "Download"}

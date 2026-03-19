@@ -79,6 +79,31 @@ export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
     }
   }, []);
 
+  const handleFileDownload = useCallback(async (file: FileView) => {
+    try {
+      const response = await V2ApiClient8083.getClient().get(
+        `/v2/assignments/download/assignmentFile`,
+        {
+          params: { fileId: file.id },
+          responseType: "blob",
+        },
+      );
+      const blob = new Blob([response.data], { type: file.mimeType });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.filename || "download";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (err) {
+      console.error("Failed to download file:", err);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -198,7 +223,7 @@ export const AssignmentDetailCard: React.FC<AssignmentDetailCardProps> = ({
             ) : files.length > 0 ? (
               <div className={styles.filesList}>
                 {files.map((file) => (
-                  <FileBlock key={file.id} block={file} disabled onOpen={handleFileOpen} />
+                  <FileBlock key={file.id} block={file} disabled onOpen={handleFileOpen} onDownload={handleFileDownload} />
                 ))}
               </div>
             ) : (
